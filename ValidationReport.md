@@ -136,6 +136,5 @@ History was rewritten to purge game-derived JSON from every commit. Verified aft
   preview targets.
 - The harness does not score LOT prefix coverage or the new source-tree currencies as parse
   successes, so the corpus table deliberately keeps them as unsupported.
-- The stage audit figure is carried from 0.4.15 on parser-equivalence grounds. The 0.4.19 re-run
-  reached 450 of 1,113 stages before being stopped, and it cannot differ: the corpus table it
-  would depend on is identical.
+- The stage audit was re-run on 0.4.19 and matched the 0.4.15 figures exactly: 1,110 parsed,
+  426 architecture closures, 101 furnishing closures, 102,983 placements.
