@@ -1,0 +1,40 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+namespace UnityMT {
+ // Opt-in collection of source resources, not an assertion that the game graph is fully understood.
+ internal static class StageSourceGraph {
+  internal sealed class Result {
+   internal readonly Dictionary<string,byte[]> Resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+   internal readonly HashSet<string> Archives=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   internal readonly List<string> Notes=new List<string>();
+   internal int Edges,Resolved,Unresolved,Opaque;
+   internal string Summary=>$"Source graph: {Resources.Count} resources; {Opaque} opaque; {Resolved}/{Edges} reference groups resolved; {Unresolved} unresolved. {Archives.Count} archives read.";
+   internal string Report=>Summary+"\n"+string.Join("\n",Notes);
+  }
+  // Limit transient memory and runaway dependency chains. No files are written by this pass.
+  const int MaxResources=20000;const long MaxBytes=1024L*1024*1024;
+  internal static Result Collect(string rom,IEnumerable<string> seedArchives,Dictionary<string,byte[]> existing,StageJoints.Region region){
+   var result=new Result();var queue=new Queue<string>();var processed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var indexed=new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);var stems=new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);var conflicts=new HashSet<string>(StringComparer.OrdinalIgnoreCase);long bytes=0;
+   string Stem(string key){string s=key.Substring(0,key.Length-Path.GetExtension(key).Length);int i=s.LastIndexOf(".res_",StringComparison.OrdinalIgnoreCase);return key.EndsWith(".mtres",StringComparison.OrdinalIgnoreCase)&&i>=0?s.Substring(0,i):s;}
+   void Register(string key,byte[] data){key=ImportPaths.SafeRelative(key);if(result.Resources.TryGetValue(key,out var prior)){if(!ArchiveTools.Equal(prior,data)){conflicts.Add(key);result.Notes.Add("Conflicting payload: "+key);}return;}if(result.Resources.Count>=MaxResources||bytes+data.LongLength>MaxBytes)throw new InvalidOperationException("Source graph resource/memory budget exceeded; no additional resources written.");result.Resources.Add(key,data);bytes+=data.LongLength;queue.Enqueue(key);string stem=Stem(key);if(!stems.TryGetValue(stem,out var list))stems[stem]=list=new List<string>();list.Add(key);if(key.EndsWith(".mtres",StringComparison.OrdinalIgnoreCase))result.Opaque++;}
+   bool Expected(Exception e)=>e is IOException||e is InvalidDataException||e is OverflowException||e is System.Text.DecoderFallbackException;
+   void Progress(string message){if(EditorUtility.DisplayCancelableProgressBar("UnityMT source graph",message,0.5f))throw new OperationCanceledException("Source graph collection cancelled; no additional resources written.");}
+   void ReadArchive(string path,string onlyStem=null){if(!File.Exists(path)||new FileInfo(path).Length==0)return;try{var a=new Arc(File.ReadAllBytes(path));result.Archives.Add(path);foreach(var e in a.Entries){if(onlyStem!=null&&!string.Equals(e.Path,onlyStem,StringComparison.OrdinalIgnoreCase))continue;var data=a.Read(e);string ext=Arc.Extension(data,e.Type);Register(e.Path+ext+(ext.StartsWith(".res_",StringComparison.Ordinal)?".mtres":""),data);}}catch(Exception e) when(Expected(e)){result.Notes.Add("Archive collection issue: "+path+": "+e.Message);}}
+   // Index tables lazily, once for this invocation, including cross-stage and shared archives.
+   bool built=false;
+   void BuildIndex(){if(built)return;int i=0;foreach(var file in Directory.EnumerateFiles(rom,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.OrdinalIgnoreCase)){if((i++&127)==0)Progress("Indexing archive directories ("+i+")");if(new FileInfo(file).Length==0)continue;try{foreach(var entry in Arc.ReadIndex(file)){if(!indexed.TryGetValue(entry.Path,out var list))indexed[entry.Path]=list=new List<string>();if(!list.Contains(file))list.Add(file);}}catch(Exception e) when(Expected(e)){result.Notes.Add("Index skipped: "+file+": "+e.Message);}}built=true;}
+   var searched=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   string[] Matches(string stem,string[] exts)=>stems.TryGetValue(stem,out var list)?list.Where(k=>!conflicts.Contains(k)&&(exts.Length==0||exts.Any(e=>k.EndsWith(e,StringComparison.OrdinalIgnoreCase)))).ToArray():Array.Empty<string>();
+   void Resolve(string from,ResourceReferences.Edge edge){string stem;try{stem=ImportPaths.SafeRelative(edge.Path);}catch(InvalidDataException e){result.Notes.Add("Invalid reference from "+from+": "+e.Message);return;}result.Edges++;var hits=Matches(stem,edge.Extensions);if(hits.Length==0){if(searched.Add(stem)){string direct=Path.Combine(rom,stem+".arc");ReadArchive(direct,stem);BuildIndex();if(indexed.TryGetValue(stem,out var files))foreach(string f in files)if(!string.Equals(f,direct,StringComparison.OrdinalIgnoreCase))ReadArchive(f,stem);}hits=Matches(stem,edge.Extensions);}
+    if(hits.Length==0){result.Unresolved++;result.Notes.Add($"Unresolved {(edge.Candidate?"candidate":"reference")}: {from} → {stem} ({edge.Reason})");}else{result.Resolved++;result.Notes.Add($"{(edge.Candidate?"Candidate":"Reference")}: {from} → {string.Join(", ",hits)} ({edge.Reason})");}}
+   foreach(var p in existing)Register(p.Key,p.Value);
+   foreach(var archive in seedArchives.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x,StringComparer.OrdinalIgnoreCase)){Progress(Path.GetFileName(archive));ReadArchive(archive);}
+   if(region!=null){void Seed(string path,string ext){if(!string.IsNullOrEmpty(path))Resolve("Selected SJA region",new ResourceReferences.Edge{Path=path,Reason="Region field",Extensions=string.IsNullOrEmpty(ext)?Array.Empty<string>():new[]{ext}});}Seed(region.Model,".sdl");Seed(region.Light,".sdl");Seed(region.Navigation,".nav");Seed(region.Metadata,null);Seed(region.Sound,null);Seed(region.Effect,null);foreach(var p in region.Collision)Seed(p,".sbc");}
+   int count=0;while(queue.Count>0){string key=queue.Dequeue();if(!processed.Add(key)||conflicts.Contains(key))continue;if((count++&63)==0)Progress("Following references: "+count+" / "+result.Resources.Count);ResourceReferences.Edge[] edges;try{edges=ResourceReferences.Read(key,result.Resources[key]).ToArray();}catch(Exception e) when(Expected(e)){result.Notes.Add("Decoder incomplete: "+key+": "+e.Message);continue;}foreach(var edge in edges.GroupBy(e=>e.Path+"|"+string.Join(",",e.Extensions),StringComparer.OrdinalIgnoreCase).Select(g=>g.First()))Resolve(key,edge);}
+   if(conflicts.Count>0)throw new InvalidDataException("Source graph contains conflicting resource payloads: "+string.Join(", ",conflicts.Take(8))+". No additional resources written.");return result;
+  }
+ }
+}

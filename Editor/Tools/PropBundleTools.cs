@@ -27,17 +27,17 @@ namespace UnityMT {
    return found;
   }
   static bool HasRenderMesh(GameObject go)=>go&&go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>());
-  internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives){
+  internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1){
    string root=ImportPaths.Root(stagePath);
-   var layouts=FindLayouts(stagePath);var wanted=new HashSet<string>(layouts.Values.SelectMany(l=>l.Placements).Select(p=>p.ObjectId),StringComparer.Ordinal);
-   var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Length)};
+   var layouts=selectedLayouts??FindLayouts(stagePath);select=select??(_=>true);var wanted=new HashSet<string>(layouts.Values.SelectMany(l=>l.Placements).Where(select).Select(p=>p.ObjectId),StringComparer.Ordinal);
+   var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Count(select))};
    if(layouts.Count==0){Debug.LogWarning("UnityMT: no supported sibling LOT layouts to populate at "+stagePath);return result;}
    var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var seen=new HashSet<string>();var skipped=new List<string>();
    void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
    foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
     if(obj.ModelHash==0){skipped.Add(id+": no primary model");continue;}
     var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model");continue;}var model=candidates[0];
-    if(new Bin(model.Bytes).U16(6)!=0){skipped.Add(id+": skeletal model not supported");continue;}
+    if(new Bin(model.Bytes).U16(6)!=0){Add(model);foreach(var dep in entries.Where(e=>e.Magic=="MRL"||e.Magic=="TEX"||e.Magic=="LMT"))Add(dep);skipped.Add(id+": skeletal model source retained; skinning not supported");continue;}
     var mrl=entries.Where(e=>e.Magic=="MRL"&&e.Entry.Path==model.Entry.Path).ToArray();if(mrl.Length!=1){skipped.Add(id+": missing/ambiguous MRL");continue;}
     try{var decoded=new Model(model.Bytes);var mats=new MaterialData(mrl[0].Bytes);if(!decoded.Names.All(name=>mats.Records.Any(r=>r.Hash==Bin.NameHash(name))))throw new InvalidDataException("Unresolved material hashes");}
     catch(InvalidDataException ex){skipped.Add(id+": "+ex.Message);continue;}
@@ -54,12 +54,13 @@ namespace UnityMT {
     string mrl=Path.ChangeExtension(path,".mrl");if(File.Exists(mrl))AssetDatabase.ImportAsset(mrl,sync);
     AssetDatabase.ImportAsset(path,sync);
    }
-   var stage=AssetImporter.GetAtPath(stagePath) as StiImporter;if(!stage)throw new InvalidDataException("STI importer unavailable: "+stagePath);
-   var attached=new HashSet<string>(stage.layoutResources??Array.Empty<string>(),StringComparer.Ordinal);
+   var stage=AssetImporter.GetAtPath(stagePath) as StiImporter;
+   if(region<0&&!stage)throw new InvalidDataException("STI importer unavailable: "+stagePath);
+   var attached=new HashSet<string>(region<0?stage.layoutResources??Array.Empty<string>():Array.Empty<string>(),StringComparer.Ordinal);
    foreach(var pair in layouts){
     var lot=AssetImporter.GetAtPath(pair.Key) as LotImporter;if(!lot)throw new InvalidDataException("LOT importer not available: "+pair.Key);
     var mappings=new List<LotImporter.PropMapping>(lot.props??Array.Empty<LotImporter.PropMapping>());
-    foreach(string id in pair.Value.Placements.Select(x=>x.ObjectId).Distinct()){
+    foreach(string id in pair.Value.Placements.Where(select).Select(x=>x.ObjectId).Distinct()){
      if(!modelPaths.TryGetValue(id,out string path))continue;
      var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
      var mapping=mappings.FirstOrDefault(m=>m!=null&&m.objectId==id&&m.prefab)??mappings.FirstOrDefault(m=>m!=null&&m.objectId==id);
@@ -76,13 +77,19 @@ namespace UnityMT {
     // Count settings from the importer reloaded after the synchronous import, not the in-memory plan.
     var savedMappings=savedLot.props??Array.Empty<LotImporter.PropMapping>();
     var imported=AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key);
-    int rendered=imported?Enumerable.Range(0,imported.transform.childCount).Count(i=>HasRenderMesh(imported.transform.GetChild(i).gameObject)):0;
-    if(rendered==0){AssetDatabase.ImportAsset(pair.Key,sync);imported=AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key);rendered=imported?Enumerable.Range(0,imported.transform.childCount).Count(i=>HasRenderMesh(imported.transform.GetChild(i).gameObject)):0;}
-    result.Mapped+=pair.Value.Placements.Count(p=>savedMappings.Any(m=>m!=null&&m.objectId==p.ObjectId&&(m.prefab||(!string.IsNullOrEmpty(m.sourceModelPath)&&HasRenderMesh(AssetDatabase.LoadAssetAtPath<GameObject>(m.sourceModelPath))))));
+    int CountRendered(GameObject prefab)=>prefab?pair.Value.Placements.Where(select).Count(p=>{var anchor=prefab.transform.Find(p.Index.ToString("D3")+"_"+p.ObjectId);return anchor&&HasRenderMesh(anchor.gameObject);}):0;
+    int rendered=CountRendered(imported);
+    if(rendered==0){AssetDatabase.ImportAsset(pair.Key,sync);imported=AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key);rendered=CountRendered(imported);}
+    result.Mapped+=pair.Value.Placements.Where(select).Count(p=>savedMappings.Any(m=>m!=null&&m.objectId==p.ObjectId&&(m.prefab||(!string.IsNullOrEmpty(m.sourceModelPath)&&HasRenderMesh(AssetDatabase.LoadAssetAtPath<GameObject>(m.sourceModelPath))))));
     result.LayoutRendered+=rendered;
-    string detail=$"UnityMT: {Path.GetFileName(pair.Key)}: {rendered}/{pair.Value.Placements.Length} rendered anchors; {savedMappings.Length} saved mappings.";
-    if(rendered==0&&pair.Value.Placements.Any(p=>modelPaths.ContainsKey(p.ObjectId)))Debug.LogWarning(detail);else Debug.Log(detail);
+    string detail=$"UnityMT: {Path.GetFileName(pair.Key)}: {rendered}/{pair.Value.Placements.Count(select)} rendered anchors; {savedMappings.Length} saved mappings.";
+    if(rendered==0&&pair.Value.Placements.Where(select).Any(p=>modelPaths.ContainsKey(p.ObjectId)))Debug.LogWarning(detail);else Debug.Log(detail);
     attached.Add(pair.Key.Substring(root.Length,pair.Key.Length-root.Length-4));
+   }
+   if(region>=0){
+    OutdoorProps.SetLayouts(stagePath,region,attached.OrderBy(x=>x,StringComparer.Ordinal).ToArray());var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);var group=prefab?prefab.transform.Find("Region_"+region.ToString("D2")):null;
+    if(group)foreach(var pair in layouts){var child=group.Find("Layout_"+Path.GetFileNameWithoutExtension(pair.Key));if(!child){skipped.Add("Missing assembled layout: "+pair.Key);continue;}result.Attached++;for(int i=0;i<child.childCount;i++)if(HasRenderMesh(child.GetChild(i).gameObject))result.Rendered++;}
+    foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");Debug.Log("UnityMT outdoor: "+result.Summary+"\n"+string.Join("\n",skipped.Distinct()));return result;
    }
    stage=AssetImporter.GetAtPath(stagePath) as StiImporter;if(!stage)throw new InvalidDataException("STI importer disappeared: "+stagePath);
    var expectedLayouts=attached.OrderBy(x=>x,StringComparer.Ordinal).ToArray();

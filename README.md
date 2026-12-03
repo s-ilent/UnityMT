@@ -231,3 +231,26 @@ General ARC extraction now recognises EPV/EFL/EAN/EFS, WEP/WSI, LMT, SWM, COL/RB
 EAN entry/record framing and NAV geometry/links are structurally decoded. Effect path candidates can be browsed to existing imported assets but are not proven owning-field references. Weather, animation, collision, gimmick and wind resources have opaque source views, not functional projections. NAV has 156 links whose indicated edge is not shared by both triangles: do not assume ordinary adjacency or bake Unity navigation from this preview. No new runtime components.
 
 Reference: `python Tests~/Reference/check_other_resources.py <directory-containing-research-zips>`; native gate: `dotnet run --project Tests~/Core -- --other-resources Tests~/Reference/other_resources_expected.json <directory-containing-research-zips>`. Native/Unity execution pending.
+
+### 0.4.16 — Effect, weather and scheduler source inspection
+
+See [EffectWeather.md](Documentation~/EffectWeather.md). Expand SDL or select EPV/EFL/WEP/WSI source data to inspect authored entries, parameters, curves and links. Existing scene projections are unchanged.
+
+### 0.4.17
+
+- Experimental Scene Browser **Collect additional source resources** toggle and **Collect source graph only (copy report)** button. Source-only collection works independently of mesh projection. The optional traversal can perform a full ARC directory index, is cancelable, and reports unresolved links; it does not reconstruct effects, animations, weather or emitters. Unknown ARC types use `.res_<type>.mtres` for opaque inspection in this pass. See `Documentation~/FormatCoverage.md`.
+- LMT v67 motion slots / track descriptors / encoded key spans and GPL v70 indexed flag table exposed in the Source data Inspector. No AnimationClip or gimmick projection yet.
+- Reference check: `python Tests~/Reference/check_motion_gimmick.py <research-bundle-dir>`; C# counterpart: `dotnet run --project Tests~/Core -- --motion-gimmick Tests~/Reference/motion_gimmick_expected.json <research-bundle-dir>`.
+
+### 0.4.18
+- Unsupported MOD source inspection now includes known v210 mesh/material tables and skeletal hierarchy, two matrix banks and ID lookup; no skinning projection yet.
+- LMT constant vector/quaternion candidate components; compressed tracks remain opaque.
+- Optional Lestania regional static prop projection using SJA grid membership, including filtered stage-global LOT records. Existing indoor mappings preserved. Mixed LOTs retain their validated prefix in the source Inspector, but remain excluded from reconstruction.
+- See `Documentation~/SkeletonRegion.md` and `--skeleton-region` reference fixture. Python audits pass; C# / Unity validation pending.
+
+## 0.4.19 — Effect placement and atmosphere previews
+
+- `Tools > UnityMT > Effect placement preview...` uses imported EPV source nodes and optional reusable EffectPrefabMap assets to create editable effect anchors or replacement prefab instances. Candidate positions require explicit acknowledgement; no native EFL particle simulation yet.
+- `Tools > UnityMT > Atmosphere preview...` previews native directional lights and optionally applies approximate trilight ambient and linear fog to the active scene. No global settings are changed automatically by import. Ambient/fog application replaces settings, is not Undo-enabled, and requires confirmation.
+- EFL candidate paths now appear within their containing parameter blocks. Existing references are preserved.
+- Reference audit: 34 EPV positions, 264 EFL paths, 5 SDL atmospheric records. Mysree 13/13 candidates map to region 05. Native execution remains pending. See `Documentation~/EnvironmentPreview.md`.

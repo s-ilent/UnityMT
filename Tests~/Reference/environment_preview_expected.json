@@ -1,0 +1,1993 @@
+{
+  "providers": [
+    {
+      "path": "effect\\epv\\om\\p_om507110",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om507110\\l_om507110_00",
+          "offset": 97,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om507382",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om507382\\l_om507382_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om507383",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om507383\\l_om507383_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om507385",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om507385\\l_om507385_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om508016",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om508016\\l_om508016_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om508033",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om508033\\l_om508033_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "path": "effect\\efl\\om\\om508033\\l_om508033_00",
+          "offset": 372,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om508110",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om508110\\l_om508110_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om508151",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om508151\\l_om508151_00",
+          "offset": 93,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om510280",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om522500\\l_om522500_00",
+          "offset": 113,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om513041",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\ocm\\l_ocm00_00",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om513043",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\ocm\\l_ocm00_00",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om513071",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\ocm\\l_ocm00_01",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om513082",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\ocm\\l_ocm00_01",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om513100",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\ocm\\l_ocm01_00",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\om\\p_om522130",
+      "entries": [
+        {
+          "path": "effect\\efl\\om\\om522130\\l_om522130_00",
+          "offset": 113,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\st\\st\\st0100\\p_ma005_00",
+      "entries": [
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_000",
+          "offset": 98,
+          "position": [
+            -130582.671875,
+            8000.0,
+            13491.6923828125
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_001",
+          "offset": 374,
+          "position": [
+            -116431.1328125,
+            6000.0,
+            37283.921875
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_002",
+          "offset": 650,
+          "position": [
+            -99846.0234375,
+            8000.0,
+            5275.0634765625
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_003",
+          "offset": 926,
+          "position": [
+            -69044.6796875,
+            8000.0,
+            34317.66796875
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_004",
+          "offset": 1202,
+          "position": [
+            -73279.4921875,
+            3000.0,
+            49065.55078125
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_005",
+          "offset": 1478,
+          "position": [
+            -114533.9453125,
+            6000.0,
+            19860.38671875
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_006",
+          "offset": 1754,
+          "position": [
+            -121581.046875,
+            6000.0,
+            60312.8828125
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_007",
+          "offset": 2030,
+          "position": [
+            -145803.84375,
+            8000.0,
+            4249.951171875
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_008",
+          "offset": 2306,
+          "position": [
+            -94617.4453125,
+            6000.0,
+            44943.04296875
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_009",
+          "offset": 2582,
+          "position": [
+            -101650.0,
+            800.0,
+            30350.0
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_200",
+          "offset": 2866,
+          "position": [
+            -118549.359375,
+            822.264404296875,
+            26210.791015625
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_201",
+          "offset": 3142,
+          "position": [
+            -148550.0,
+            4000.0,
+            2900.0
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_202",
+          "offset": 3418,
+          "position": [
+            -127700.0,
+            2050.0,
+            64450.0
+          ]
+        }
+      ],
+      "regions": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "path": "effect\\epv\\st\\st\\st0100\\p_st0100_00",
+      "entries": [
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\l_st0100_000",
+          "offset": 89,
+          "position": [
+            -137857.609375,
+            3743.869140625,
+            -108823.53125
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0100\\l_st0100_200",
+          "offset": 364,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    },
+    {
+      "path": "effect\\epv\\st\\st\\st0322\\p_st0322_00",
+      "entries": [
+        {
+          "path": "effect\\efl\\st\\st\\st0322\\l_st0322_000",
+          "offset": 89,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0322\\l_st0322_100",
+          "offset": 360,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "path": "effect\\efl\\st\\st\\st0322\\l_st0322_200",
+          "offset": 631,
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "regions": []
+    }
+  ],
+  "blocks": [
+    {
+      "path": "effect\\efl\\om\\ocm\\l_ocm00_00",
+      "paths": [
+        {
+          "offset": 1824,
+          "owner": 1744,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_00"
+        },
+        {
+          "offset": 2144,
+          "owner": 2064,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_01"
+        },
+        {
+          "offset": 2464,
+          "owner": 2384,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_01"
+        },
+        {
+          "offset": 3008,
+          "owner": 2704,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3424,
+          "owner": 3120,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 3872,
+          "owner": 3568,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 4288,
+          "owner": 3984,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 4704,
+          "owner": 4400,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\ocm\\l_ocm00_01",
+      "paths": [
+        {
+          "offset": 2048,
+          "owner": 1744,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2496,
+          "owner": 2192,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2912,
+          "owner": 2608,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3360,
+          "owner": 3056,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3776,
+          "owner": 3472,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 4000,
+          "owner": 3920,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_00"
+        },
+        {
+          "offset": 4320,
+          "owner": 4240,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_01"
+        },
+        {
+          "offset": 4640,
+          "owner": 4560,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_01"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\ocm\\l_ocm01_00",
+      "paths": [
+        {
+          "offset": 1408,
+          "owner": 1328,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_00"
+        },
+        {
+          "offset": 1728,
+          "owner": 1648,
+          "path": "effect\\mod\\cm\\m_cm01_03\\m_cm01_03_00"
+        },
+        {
+          "offset": 2272,
+          "owner": 1968,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 2688,
+          "owner": 2384,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3104,
+          "owner": 2800,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 3520,
+          "owner": 3216,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om507110\\l_om507110_00",
+      "paths": [
+        {
+          "offset": 1664,
+          "owner": 1584,
+          "path": "effect\\mod\\om\\m_o00_01\\m_o00_01_00"
+        },
+        {
+          "offset": 1984,
+          "owner": 1904,
+          "path": "effect\\mod\\om\\m_o00_01\\m_o00_01_00"
+        },
+        {
+          "offset": 2304,
+          "owner": 2224,
+          "path": "effect\\mod\\om\\m_o00_01\\m_o00_01_00"
+        },
+        {
+          "offset": 2624,
+          "owner": 2544,
+          "path": "effect\\mod\\cm\\m_cm01_00\\m_cm01_00_00"
+        },
+        {
+          "offset": 2944,
+          "owner": 2864,
+          "path": "effect\\mod\\cm\\m_cm01_00\\m_cm01_00_00"
+        },
+        {
+          "offset": 3488,
+          "owner": 3184,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 4032,
+          "owner": 3728,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 4480,
+          "owner": 4176,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 4896,
+          "owner": 4592,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om507382\\l_om507382_00",
+      "paths": [
+        {
+          "offset": 2128,
+          "owner": 1824,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2544,
+          "owner": 2240,
+          "path": "effect\\tex\\cm\\t_cm02_01"
+        },
+        {
+          "offset": 2960,
+          "owner": 2656,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 3472,
+          "owner": 3168,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 4080,
+          "owner": 3776,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 4624,
+          "owner": 4320,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 5152,
+          "owner": 4848,
+          "path": "effect\\tex\\cm\\t_cm04_02"
+        },
+        {
+          "offset": 5648,
+          "owner": 5344,
+          "path": "effect\\tex\\cm\\t_cm01_02"
+        },
+        {
+          "offset": 6064,
+          "owner": 5760,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6480,
+          "owner": 6176,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om507383\\l_om507383_00",
+      "paths": [
+        {
+          "offset": 1488,
+          "owner": 1184,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1904,
+          "owner": 1600,
+          "path": "effect\\tex\\cm\\t_cm02_01"
+        },
+        {
+          "offset": 2320,
+          "owner": 2016,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 2832,
+          "owner": 2528,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 3440,
+          "owner": 3136,
+          "path": "effect\\tex\\cm\\t_cm05_01"
+        },
+        {
+          "offset": 3888,
+          "owner": 3584,
+          "path": "effect\\tex\\cm\\t_cm01_02"
+        },
+        {
+          "offset": 4304,
+          "owner": 4000,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4720,
+          "owner": 4416,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om507385\\l_om507385_00",
+      "paths": [
+        {
+          "offset": 2560,
+          "owner": 2256,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2976,
+          "owner": 2672,
+          "path": "effect\\tex\\cm\\t_cm05_01"
+        },
+        {
+          "offset": 3424,
+          "owner": 3120,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 3936,
+          "owner": 3632,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 4448,
+          "owner": 4144,
+          "path": "effect\\tex\\cm\\t_cm02_01"
+        },
+        {
+          "offset": 4960,
+          "owner": 4656,
+          "path": "effect\\tex\\cm\\t_cm01_02"
+        },
+        {
+          "offset": 5376,
+          "owner": 5072,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5840,
+          "owner": 5536,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 6288,
+          "owner": 5984,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 6832,
+          "owner": 6528,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7248,
+          "owner": 6944,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 7776,
+          "owner": 7472,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 8304,
+          "owner": 8000,
+          "path": "effect\\tex\\cm\\t_cm02_01"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om508016\\l_om508016_00",
+      "paths": [
+        {
+          "offset": 2752,
+          "owner": 2448,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3216,
+          "owner": 2912,
+          "path": "effect\\tex\\cm\\t_cm02_05"
+        },
+        {
+          "offset": 3904,
+          "owner": 3600,
+          "path": "effect\\tex\\cm\\t_cm02_05"
+        },
+        {
+          "offset": 4592,
+          "owner": 4288,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5088,
+          "owner": 4784,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5584,
+          "owner": 5280,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6000,
+          "owner": 5696,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6464,
+          "owner": 6160,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6928,
+          "owner": 6624,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om508033\\l_om508033_00",
+      "paths": [
+        {
+          "offset": 1600,
+          "owner": 1296,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2064,
+          "owner": 1760,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2560,
+          "owner": 2256,
+          "path": "effect\\tex\\cm\\t_cm02_05"
+        },
+        {
+          "offset": 3248,
+          "owner": 2944,
+          "path": "effect\\tex\\cm\\t_cm02_05"
+        },
+        {
+          "offset": 3936,
+          "owner": 3632,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4352,
+          "owner": 4048,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4816,
+          "owner": 4512,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om508110\\l_om508110_00",
+      "paths": [
+        {
+          "offset": 1056,
+          "owner": 752,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1520,
+          "owner": 1216,
+          "path": "effect\\tex\\cm\\t_cm02_05"
+        },
+        {
+          "offset": 2208,
+          "owner": 1904,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2704,
+          "owner": 2400,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3120,
+          "owner": 2816,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3536,
+          "owner": 3232,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om508151\\l_om508151_00",
+      "paths": [
+        {
+          "offset": 1536,
+          "owner": 1232,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2080,
+          "owner": 1776,
+          "path": "effect\\tex\\cm\\t_cm01_03"
+        },
+        {
+          "offset": 2496,
+          "owner": 2192,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2912,
+          "owner": 2608,
+          "path": "effect\\tex\\cm\\t_cm02_01"
+        },
+        {
+          "offset": 3328,
+          "owner": 3024,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 3840,
+          "owner": 3536,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 4352,
+          "owner": 4048,
+          "path": "effect\\tex\\cm\\t_cm02_02"
+        },
+        {
+          "offset": 4864,
+          "owner": 4560,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5280,
+          "owner": 4976,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5696,
+          "owner": 5392,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om522130\\l_om522130_00",
+      "paths": [
+        {
+          "offset": 1792,
+          "owner": 1488,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2208,
+          "owner": 1904,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2624,
+          "owner": 2320,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3040,
+          "owner": 2736,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3456,
+          "owner": 3152,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3872,
+          "owner": 3568,
+          "path": "effect\\tex\\cm\\t_cm09_01"
+        },
+        {
+          "offset": 4288,
+          "owner": 3984,
+          "path": "effect\\tex\\cm\\t_cm09_01"
+        },
+        {
+          "offset": 4704,
+          "owner": 4400,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5120,
+          "owner": 4816,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5568,
+          "owner": 5264,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6016,
+          "owner": 5712,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6432,
+          "owner": 6128,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6848,
+          "owner": 6544,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7056,
+          "owner": 6960,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7120,
+          "owner": 6960,
+          "path": "effect\\tex\\cm\\t_cm00_00_BM"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\om\\om522500\\l_om522500_00",
+      "paths": [
+        {
+          "offset": 880,
+          "owner": 800,
+          "path": "effect\\mod\\cm\\m_cm09_00\\m_cm09_00_00"
+        },
+        {
+          "offset": 2144,
+          "owner": 1840,
+          "path": "effect\\tex\\cm\\t_cm09_01"
+        },
+        {
+          "offset": 2752,
+          "owner": 2448,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3248,
+          "owner": 2944,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3744,
+          "owner": 3440,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4160,
+          "owner": 3856,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4656,
+          "owner": 4352,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5072,
+          "owner": 4768,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\l_st0100_000",
+      "paths": [
+        {
+          "offset": 496,
+          "owner": 272,
+          "path": "effect\\tex\\cm\\t_cm00_00_BM"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\l_st0100_200",
+      "paths": [
+        {
+          "offset": 608,
+          "owner": 304,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1104,
+          "owner": 800,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1600,
+          "owner": 1296,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_000",
+      "paths": [
+        {
+          "offset": 1440,
+          "owner": 1136,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 1904,
+          "owner": 1600,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2368,
+          "owner": 2064,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2832,
+          "owner": 2528,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3072,
+          "owner": 2992,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_001",
+      "paths": [
+        {
+          "offset": 1232,
+          "owner": 928,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 1696,
+          "owner": 1392,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2160,
+          "owner": 1856,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_002",
+      "paths": [
+        {
+          "offset": 1664,
+          "owner": 1360,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2128,
+          "owner": 1824,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2592,
+          "owner": 2288,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3056,
+          "owner": 2752,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3520,
+          "owner": 3216,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3984,
+          "owner": 3680,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 4448,
+          "owner": 4144,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        },
+        {
+          "offset": 4688,
+          "owner": 4608,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_003",
+      "paths": [
+        {
+          "offset": 1632,
+          "owner": 1328,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2096,
+          "owner": 1792,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2560,
+          "owner": 2256,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3024,
+          "owner": 2720,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3488,
+          "owner": 3184,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_004",
+      "paths": [
+        {
+          "offset": 4320,
+          "owner": 4016,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 4736,
+          "owner": 4432,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 5152,
+          "owner": 4848,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 5568,
+          "owner": 5264,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 5984,
+          "owner": 5680,
+          "path": "effect\\tex\\cm\\t_cm01_03"
+        },
+        {
+          "offset": 6400,
+          "owner": 6096,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 6816,
+          "owner": 6512,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 7232,
+          "owner": 6928,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 7680,
+          "owner": 7376,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 7872,
+          "owner": 7792,
+          "path": "effect\\mod\\cm\\m_cm04_02\\m_cm04_02_00"
+        },
+        {
+          "offset": 8448,
+          "owner": 8144,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 8896,
+          "owner": 8592,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 9344,
+          "owner": 9040,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 9856,
+          "owner": 9552,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 10304,
+          "owner": 10000,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 10720,
+          "owner": 10416,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 11168,
+          "owner": 10864,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 11616,
+          "owner": 11312,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 12032,
+          "owner": 11728,
+          "path": "effect\\tex\\cm\\t_cm05_00"
+        },
+        {
+          "offset": 12480,
+          "owner": 12176,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 13024,
+          "owner": 12720,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 13568,
+          "owner": 13264,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 14112,
+          "owner": 13808,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 14656,
+          "owner": 14352,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        },
+        {
+          "offset": 15072,
+          "owner": 14768,
+          "path": "effect\\tex\\cm\\t_cm01_01"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_005",
+      "paths": [
+        {
+          "offset": 848,
+          "owner": 544,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        },
+        {
+          "offset": 1088,
+          "owner": 1008,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        },
+        {
+          "offset": 1408,
+          "owner": 1328,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_006",
+      "paths": [
+        {
+          "offset": 816,
+          "owner": 512,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 1280,
+          "owner": 976,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 1744,
+          "owner": 1440,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_007",
+      "paths": [
+        {
+          "offset": 1888,
+          "owner": 1584,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2304,
+          "owner": 2000,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2720,
+          "owner": 2416,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3136,
+          "owner": 2832,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3552,
+          "owner": 3248,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        },
+        {
+          "offset": 3744,
+          "owner": 3664,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        },
+        {
+          "offset": 4064,
+          "owner": 3984,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        },
+        {
+          "offset": 4384,
+          "owner": 4304,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_008",
+      "paths": [
+        {
+          "offset": 1696,
+          "owner": 1392,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2160,
+          "owner": 1856,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 2624,
+          "owner": 2320,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3088,
+          "owner": 2784,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 3552,
+          "owner": 3248,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 4016,
+          "owner": 3712,
+          "path": "effect\\tex\\cm\\t_cm05_04"
+        },
+        {
+          "offset": 4256,
+          "owner": 4176,
+          "path": "effect\\mod\\cm\\m_cm06_05\\m_cm06_05_11"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_009",
+      "paths": [
+        {
+          "offset": 656,
+          "owner": 352,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1152,
+          "owner": 848,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1648,
+          "owner": 1344,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2144,
+          "owner": 1840,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2640,
+          "owner": 2336,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_200",
+      "paths": [
+        {
+          "offset": 1024,
+          "owner": 720,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1632,
+          "owner": 1328,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2240,
+          "owner": 1936,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2800,
+          "owner": 2496,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3344,
+          "owner": 3040,
+          "path": "effect\\tex\\cm\\t_cm09_01"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_201",
+      "paths": [
+        {
+          "offset": 4144,
+          "owner": 3840,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4640,
+          "owner": 4336,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5136,
+          "owner": 4832,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5552,
+          "owner": 5248,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6048,
+          "owner": 5744,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6592,
+          "owner": 6288,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7136,
+          "owner": 6832,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7632,
+          "owner": 7328,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 8128,
+          "owner": 7824,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 8624,
+          "owner": 8320,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 9168,
+          "owner": 8864,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 9712,
+          "owner": 9408,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 10256,
+          "owner": 9952,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 10800,
+          "owner": 10496,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 11344,
+          "owner": 11040,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 11888,
+          "owner": 11584,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 12384,
+          "owner": 12080,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 12880,
+          "owner": 12576,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 13424,
+          "owner": 13120,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 13840,
+          "owner": 13536,
+          "path": "effect\\tex\\cm\\t_cm01_03"
+        },
+        {
+          "offset": 14256,
+          "owner": 13952,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 14672,
+          "owner": 14368,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 15088,
+          "owner": 14784,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 15504,
+          "owner": 15200,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        },
+        {
+          "offset": 15920,
+          "owner": 15616,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_202",
+      "paths": [
+        {
+          "offset": 576,
+          "owner": 480,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 640,
+          "owner": 480,
+          "path": "effect\\tex\\cm\\t_cm00_00_BM"
+        },
+        {
+          "offset": 1008,
+          "owner": 704,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0322\\l_st0322_000",
+      "paths": [
+        {
+          "offset": 1392,
+          "owner": 1088,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 1808,
+          "owner": 1504,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2352,
+          "owner": 2048,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2896,
+          "owner": 2592,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3312,
+          "owner": 3008,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3728,
+          "owner": 3424,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4144,
+          "owner": 3840,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4560,
+          "owner": 4256,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5104,
+          "owner": 4800,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5600,
+          "owner": 5296,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6096,
+          "owner": 5792,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6592,
+          "owner": 6288,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7088,
+          "owner": 6784,
+          "path": "effect\\tex\\cm\\t_cm01_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0322\\l_st0322_100",
+      "paths": [
+        {
+          "offset": 2576,
+          "owner": 2272,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3120,
+          "owner": 2816,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3680,
+          "owner": 3376,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4240,
+          "owner": 3936,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4800,
+          "owner": 4496,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5360,
+          "owner": 5056,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 5808,
+          "owner": 5504,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6352,
+          "owner": 6048,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6912,
+          "owner": 6608,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7472,
+          "owner": 7168,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7888,
+          "owner": 7584,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 8384,
+          "owner": 8080,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 8800,
+          "owner": 8496,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 9344,
+          "owner": 9040,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    },
+    {
+      "path": "effect\\efl\\st\\st\\st0322\\l_st0322_200",
+      "paths": [
+        {
+          "offset": 2128,
+          "owner": 1824,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 2672,
+          "owner": 2368,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3232,
+          "owner": 2928,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 3776,
+          "owner": 3472,
+          "path": "effect\\tex\\cm\\t_cm04_00"
+        },
+        {
+          "offset": 4224,
+          "owner": 3920,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 4768,
+          "owner": 4464,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5328,
+          "owner": 5024,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 5744,
+          "owner": 5440,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6288,
+          "owner": 5984,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 6704,
+          "owner": 6400,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        },
+        {
+          "offset": 7248,
+          "owner": 6944,
+          "path": "effect\\tex\\cm\\t_cm00_00"
+        }
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "path": "effect\\sdl\\li\\s_li_cm",
+      "index": 1,
+      "name": "InfiniteLight",
+      "fields": {
+        "direction": [
+          0.0,
+          1.0,
+          9.999999747378752e-05
+        ],
+        "color": [
+          2.5,
+          2.5,
+          2.5
+        ]
+      }
+    },
+    {
+      "path": "scr\\fd\\sdl\\fd000_f00",
+      "index": 1,
+      "name": "DayNightInfiniteLight",
+      "fields": {
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "color": [
+          20.0,
+          20.0,
+          20.0
+        ]
+      }
+    },
+    {
+      "path": "scr\\rm\\rm000\\sdl\\rm000_f00",
+      "index": 1,
+      "name": "HemiSphereLightExt",
+      "fields": {
+        "top": [
+          0.11999999731779099,
+          0.15600000321865082,
+          0.18000000715255737
+        ],
+        "bottom": [
+          0.027499999850988388,
+          0.054499998688697815,
+          0.07249999791383743
+        ]
+      }
+    },
+    {
+      "path": "scr\\rm\\rm000\\sdl\\rm000_f00",
+      "index": 8,
+      "name": "InfiniteLight",
+      "fields": {
+        "direction": [
+          0.7070959806442261,
+          0.7071070075035095,
+          0.003949999809265137
+        ],
+        "color": [
+          0.699999988079071,
+          0.699999988079071,
+          0.699999988079071
+        ]
+      }
+    },
+    {
+      "path": "scr\\rm\\rm000\\sdl\\rm000_f00",
+      "index": 39,
+      "name": "ColorFogExt",
+      "fields": {
+        "color": [
+          0.17736800014972687,
+          0.1754010021686554,
+          0.11402200162410736
+        ],
+        "start": 1000.0,
+        "end": 10000.0
+      }
+    }
+  ]
+}

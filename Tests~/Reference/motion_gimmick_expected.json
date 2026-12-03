@@ -1,0 +1,117 @@
+[
+  {
+    "keybytes": 860,
+    "keyed": 4,
+    "kind": "LMT",
+    "path": "obj\\om\\om510280\\motion\\om510280",
+    "slots": 7,
+    "tracks": 63
+  },
+  {
+    "keybytes": 240,
+    "keyed": 2,
+    "kind": "LMT",
+    "path": "obj\\om\\om522120\\motion\\om522120",
+    "slots": 4,
+    "tracks": 36
+  },
+  {
+    "flagged": 489,
+    "kind": "GPL",
+    "path": "scr\\st0100\\etc\\st0100_e",
+    "slots": 512,
+    "tail": 182271
+  },
+  {
+    "flagged": 35,
+    "kind": "GPL",
+    "path": "scr\\st0100\\etc\\st0100_n",
+    "slots": 512,
+    "tail": 3839
+  },
+  {
+    "flagged": 171,
+    "kind": "GPL",
+    "path": "scr\\st0100\\etc\\st0100_p",
+    "slots": 512,
+    "tail": 35562
+  },
+  {
+    "flagged": 146,
+    "kind": "GPL",
+    "path": "scr\\st0100\\etc\\st0100_s",
+    "slots": 512,
+    "tail": 15366
+  },
+  {
+    "flagged": 475,
+    "kind": "GPL",
+    "path": "scr\\st0100\\etc\\st0100_t",
+    "slots": 512,
+    "tail": 55911
+  },
+  {
+    "flagged": 3,
+    "kind": "GPL",
+    "path": "scr\\st0101\\etc\\st0101_e",
+    "slots": 512,
+    "tail": 1065
+  },
+  {
+    "flagged": 1,
+    "kind": "GPL",
+    "path": "scr\\st0101\\etc\\st0101_n",
+    "slots": 512,
+    "tail": 141
+  },
+  {
+    "flagged": 12,
+    "kind": "GPL",
+    "path": "scr\\st0101\\etc\\st0101_p",
+    "slots": 512,
+    "tail": 1296
+  },
+  {
+    "flagged": 18,
+    "kind": "GPL",
+    "path": "scr\\st0101\\etc\\st0101_s",
+    "slots": 512,
+    "tail": 1910
+  },
+  {
+    "flagged": 4,
+    "kind": "GPL",
+    "path": "scr\\st0101\\etc\\st0101_t",
+    "slots": 512,
+    "tail": 456
+  },
+  {
+    "keybytes": 47344,
+    "keyed": 54,
+    "kind": "LMT",
+    "path": "scr\\st0101\\mot\\st0101_qm",
+    "slots": 2,
+    "tracks": 70
+  },
+  {
+    "flagged": 3,
+    "kind": "GPL",
+    "path": "scr\\st0322\\etc\\st0322_n",
+    "slots": 512,
+    "tail": 351
+  },
+  {
+    "flagged": 4,
+    "kind": "GPL",
+    "path": "scr\\st0322\\etc\\st0322_p",
+    "slots": 512,
+    "tail": 456
+  },
+  {
+    "flagged": 4,
+    "kind": "GPL",
+    "path": "scr\\st0322\\etc\\st0322_s",
+    "slots": 512,
+    "tail": 456
+  }
+]

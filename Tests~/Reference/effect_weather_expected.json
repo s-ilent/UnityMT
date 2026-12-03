@@ -1,0 +1,923 @@
+[
+  {
+    "effect_entries": 8,
+    "magic": "EFL",
+    "parameter_blocks": 37,
+    "parameter_references": 32,
+    "path": "effect/efl/om/ocm/l_ocm00_00",
+    "secondary_references": 7,
+    "sha256": "1e4469d44a003176a45fa878f71182ba8fc327a6a8a728e22d2113692f48a3ba",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 8,
+    "magic": "EFL",
+    "parameter_blocks": 35,
+    "parameter_references": 32,
+    "path": "effect/efl/om/ocm/l_ocm00_01",
+    "secondary_references": 5,
+    "sha256": "d31df8cdccdb7fbcf0327b935da416e5ff0a98a6e087f1db3247614538920882",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 6,
+    "magic": "EFL",
+    "parameter_blocks": 29,
+    "parameter_references": 24,
+    "path": "effect/efl/om/ocm/l_ocm01_00",
+    "secondary_references": 5,
+    "sha256": "774db59085524b5c507baa585db13ce9dd8fe607f87e379b84b3151adafa2834",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 9,
+    "magic": "EFL",
+    "parameter_blocks": 40,
+    "parameter_references": 36,
+    "path": "effect/efl/om/om507110/l_om507110_00",
+    "secondary_references": 9,
+    "sha256": "5ce69c218f0e4178d1a0b1ec7b86864e6388ef03f70a73aca490bc3184066260",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 12,
+    "magic": "EFL",
+    "parameter_blocks": 45,
+    "parameter_references": 48,
+    "path": "effect/efl/om/om507382/l_om507382_00",
+    "secondary_references": 11,
+    "sha256": "66b45db8a61f57aad06fddce71c1232345b2bb991fb136fceeab86aa8d4c1e28",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 9,
+    "magic": "EFL",
+    "parameter_blocks": 35,
+    "parameter_references": 36,
+    "path": "effect/efl/om/om507383/l_om507383_00",
+    "secondary_references": 8,
+    "sha256": "bb4e80f97815953cb0b1231b02c820c98960e05de120507b4c03ba337292ab06",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 14,
+    "magic": "EFL",
+    "parameter_blocks": 58,
+    "parameter_references": 56,
+    "path": "effect/efl/om/om507385/l_om507385_00",
+    "secondary_references": 14,
+    "sha256": "9976b9f39190ee44f1dc28417f2cbe7950246d0c49cf0f435e8407e863688b3c",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 14,
+    "magic": "EFL",
+    "parameter_blocks": 38,
+    "parameter_references": 56,
+    "path": "effect/efl/om/om508016/l_om508016_00",
+    "secondary_references": 13,
+    "sha256": "3d2fef4c84718cba05b8a1b9a0f1baf5b1a630e5a4421a3af7a508c23895664e",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 8,
+    "magic": "EFL",
+    "parameter_blocks": 26,
+    "parameter_references": 32,
+    "path": "effect/efl/om/om508033/l_om508033_00",
+    "secondary_references": 8,
+    "sha256": "3eb7a279d0943d80ffbcce5dd169753279624edd690a53031774d029f2fd1cbd",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 6,
+    "magic": "EFL",
+    "parameter_blocks": 19,
+    "parameter_references": 24,
+    "path": "effect/efl/om/om508110/l_om508110_00",
+    "secondary_references": 5,
+    "sha256": "d8b4db2c782e429d95439b3f0fc4438e860b0e8ec884bc095b79a2c5117ad4bf",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 11,
+    "magic": "EFL",
+    "parameter_blocks": 40,
+    "parameter_references": 44,
+    "path": "effect/efl/om/om508151/l_om508151_00",
+    "secondary_references": 10,
+    "sha256": "7db914286e7122bee35a9487bdff4f771ea181b5a9ee82b53d58a204dd7f5f5a",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 16,
+    "magic": "EFL",
+    "parameter_blocks": 45,
+    "parameter_references": 64,
+    "path": "effect/efl/om/om522130/l_om522130_00",
+    "secondary_references": 8,
+    "sha256": "73803ae9988842801a4b081e9e8942f84cede623f3488fa5ca9113546007ccfc",
+    "trailing_spans": 0
+  },
+  {
+    "effect_entries": 10,
+    "magic": "EFL",
+    "parameter_blocks": 27,
+    "parameter_references": 40,
+    "path": "effect/efl/om/om522500/l_om522500_00",
+    "secondary_references": 4,
+    "sha256": "4de6e9e54c387f3651b7edc18a06f31346aea617fa642d53d70c64611b65f6ec",
+    "trailing_spans": 0
+  },
+  {
+    "effect_entries": 1,
+    "magic": "EFL",
+    "parameter_blocks": 5,
+    "parameter_references": 4,
+    "path": "effect/efl/st/st/st0100/l_st0100_000",
+    "secondary_references": 1,
+    "sha256": "b8c429eb1678857903072c7477229326f48a25918aa1160ab09dcddb0c8c8c56",
+    "trailing_spans": 0
+  },
+  {
+    "effect_entries": 3,
+    "magic": "EFL",
+    "parameter_blocks": 7,
+    "parameter_references": 12,
+    "path": "effect/efl/st/st/st0100/l_st0100_200",
+    "secondary_references": 1,
+    "sha256": "7592eb084defd5c226cf77cba9c283a57d6aa713767e1388626508ad3a205944",
+    "trailing_spans": 0
+  },
+  {
+    "effect_entries": 6,
+    "magic": "EFL",
+    "parameter_blocks": 24,
+    "parameter_references": 24,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_000",
+    "secondary_references": 6,
+    "sha256": "e4f1bcee063f85c603d91b860843bd7fe2d6e88ec54de8bf1b1f6ca3e6c9d30c",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 5,
+    "magic": "EFL",
+    "parameter_blocks": 18,
+    "parameter_references": 20,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_001",
+    "secondary_references": 5,
+    "sha256": "9aeccc47757f2cadeca89b42a0f9e74e46a06f40cfc35c984708322e5eef714c",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 8,
+    "magic": "EFL",
+    "parameter_blocks": 34,
+    "parameter_references": 32,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_002",
+    "secondary_references": 8,
+    "sha256": "2e01aa541ff12406e0cebe3554e504701e6b548211c86e8dcbe6cef26081bfda",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 6,
+    "magic": "EFL",
+    "parameter_blocks": 25,
+    "parameter_references": 24,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_003",
+    "secondary_references": 6,
+    "sha256": "a98f97fca4c450947e84272dea5e584ca95fcce77b6ef61fff044175363ac673",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 26,
+    "magic": "EFL",
+    "parameter_blocks": 103,
+    "parameter_references": 104,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_004",
+    "secondary_references": 23,
+    "sha256": "e45a8c87afe6b78ebd976f401851eca0b36324b2deeda17213884e0e5aadad22",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 5,
+    "magic": "EFL",
+    "parameter_blocks": 15,
+    "parameter_references": 20,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_005",
+    "secondary_references": 5,
+    "sha256": "35a8ea7ed41cd8771157ee85f460af7fab3f3afaeae4fe6be88cd63a1229d96c",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 4,
+    "magic": "EFL",
+    "parameter_blocks": 13,
+    "parameter_references": 16,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_006",
+    "secondary_references": 4,
+    "sha256": "df5459d18108f4e675fe327224b5c5ffc138914e7b636b13a8c5367f29c48134",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 9,
+    "magic": "EFL",
+    "parameter_blocks": 36,
+    "parameter_references": 36,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_007",
+    "secondary_references": 9,
+    "sha256": "cc807043b0742b78afc1407099cd3d803c89f179e9107e24b5cd83c690c6803f",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 9,
+    "magic": "EFL",
+    "parameter_blocks": 32,
+    "parameter_references": 36,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_008",
+    "secondary_references": 9,
+    "sha256": "a115348657aaf0b4a12dfc5a94938de0c5e9c1c468e7c47f61b7676391d3d54d",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 5,
+    "magic": "EFL",
+    "parameter_blocks": 13,
+    "parameter_references": 20,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_009",
+    "secondary_references": 5,
+    "sha256": "11dd7606686aff4c75228852fa087fdb894ca45f6bb1ee05945e5509cb2e21e3",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 5,
+    "magic": "EFL",
+    "parameter_blocks": 13,
+    "parameter_references": 20,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_200",
+    "secondary_references": 3,
+    "sha256": "82f8919d5db0f4fa53271d858ba9611a1858c7e8ca35241d3ed5c3cca71a263d",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 27,
+    "magic": "EFL",
+    "parameter_blocks": 74,
+    "parameter_references": 108,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_201",
+    "secondary_references": 22,
+    "sha256": "1ba4a2c8c5ae39f35d674dd77baeac872b02aea21b78490cfc9e4c177d2399da",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 2,
+    "magic": "EFL",
+    "parameter_blocks": 10,
+    "parameter_references": 8,
+    "path": "effect/efl/st/st/st0100/ma005/l_ma005_m00_202",
+    "secondary_references": 2,
+    "sha256": "b17bfe76381fbc668a69cb37ce59a092c08ef500b45d820fcb026eabdd536a51",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 13,
+    "magic": "EFL",
+    "parameter_blocks": 37,
+    "parameter_references": 52,
+    "path": "effect/efl/st/st/st0322/l_st0322_000",
+    "secondary_references": 13,
+    "sha256": "9a4f482459f948ebc52756ef0e3b2f7f50527efb9eb0f7cc55e769be6c550aad",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 15,
+    "magic": "EFL",
+    "parameter_blocks": 44,
+    "parameter_references": 60,
+    "path": "effect/efl/st/st/st0322/l_st0322_100",
+    "secondary_references": 15,
+    "sha256": "6dfa81bd184b103c1a6c94a80be959bf23179777c2cf607c98c9e1fa7fb7f9fc",
+    "trailing_spans": 1
+  },
+  {
+    "effect_entries": 12,
+    "magic": "EFL",
+    "parameter_blocks": 36,
+    "parameter_references": 48,
+    "path": "effect/efl/st/st/st0322/l_st0322_200",
+    "secondary_references": 12,
+    "sha256": "75ded205b45c592fbaa58239854f821b1f2cbb00c6f54e09071889798a4fecff",
+    "trailing_spans": 1
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om507110",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om507110/l_om507110_00"
+    ],
+    "sha256": "705e4a2058e81e95762e56fe1c10eb06a650e6ae4852f69bbfc1c6bbb203551f"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om507382",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om507382/l_om507382_00"
+    ],
+    "sha256": "38a8bf67556b6a8a36a3e521b1f613b9daff942eb603d76dfa8c47dff789b8a5"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om507383",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om507383/l_om507383_00"
+    ],
+    "sha256": "e647d65b6aece3ce2bd38e2b2c69f7cd3869aefbce52e06f6e180856cec1b690"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om507385",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om507385/l_om507385_00"
+    ],
+    "sha256": "2ee22a708624945657f4a231ccd8d5a58a2cd6038e718b11a0cdff857d74ee76"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om508016",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om508016/l_om508016_00"
+    ],
+    "sha256": "8d9461e2c1d909aacb0d70f1ae14b693482f839f571bbfbbbfec008fa30d7669"
+  },
+  {
+    "effect_groups": 5,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om508033",
+    "provider_entries": 2,
+    "provider_group_counts": [
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om508033/l_om508033_00",
+      "effect/efl/om/om508033/l_om508033_00"
+    ],
+    "sha256": "9ab7b9a838b7599085decfba674768e0356a40c4222d36ffa5d48f6384e08a7d"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om508110",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om508110/l_om508110_00"
+    ],
+    "sha256": "121b207af92826cbc0d2d00f62ed1647dec3c66411b8385c7678f2d98ecb6de7"
+  },
+  {
+    "effect_groups": 2,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om508151",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om508151/l_om508151_00"
+    ],
+    "sha256": "b6a25438f51958395d1a90af1abc532b08577e72c4cc3669cf10579136b1a0ae"
+  },
+  {
+    "effect_groups": 7,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om510280",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om522500/l_om522500_00"
+    ],
+    "sha256": "04a30ee2b24c36e1fd2a0d8bb0e997c8dbef914c60cccb2253339cb16d245cf3"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om513041",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/ocm/l_ocm00_00"
+    ],
+    "sha256": "17720c6481437317c9b17d6869be6c42e2f5d9d9dc5c484334f376e861571c1f"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om513043",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/ocm/l_ocm00_00"
+    ],
+    "sha256": "122a71567d44893702253f2315d7f8c1b318ca6ab6c3d3cc566d9d88230085c4"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om513071",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/ocm/l_ocm00_01"
+    ],
+    "sha256": "13a83d3854018a2c4235f93377d71367486074b18e7924e7bf382ef454b52a6c"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om513082",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/ocm/l_ocm00_01"
+    ],
+    "sha256": "19154189a2b6967847142531f3b702148fb44319ee9009da7456181d3917741e"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om513100",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/ocm/l_ocm01_00"
+    ],
+    "sha256": "a85676063b50e04ca867c95ea0d4da23b864a83d160815f5e462dff7762f9e0b"
+  },
+  {
+    "effect_groups": 7,
+    "magic": "epv",
+    "path": "effect/epv/om/p_om522130",
+    "provider_entries": 1,
+    "provider_group_counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/om/om522130/l_om522130_00"
+    ],
+    "sha256": "48d7881f2715c1a66de39f3bcf7433d9258530c7f73d37c7f667fb8d909f71bb"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/st/st/st0100/p_ma005_00",
+    "provider_entries": 13,
+    "provider_group_counts": [
+      10,
+      0,
+      3
+    ],
+    "provider_paths": [
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_000",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_001",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_002",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_003",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_004",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_005",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_006",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_007",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_008",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_009",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_200",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_201",
+      "effect/efl/st/st/st0100/ma005/l_ma005_m00_202"
+    ],
+    "sha256": "78167240426319d9858322cd7ab282849d743fb3408bdd05a507e6b356934678"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/st/st/st0100/p_st0100_00",
+    "provider_entries": 2,
+    "provider_group_counts": [
+      1,
+      0,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/st/st/st0100/l_st0100_000",
+      "effect/efl/st/st/st0100/l_st0100_200"
+    ],
+    "sha256": "490e391c845e6a1d01083e85ed6f6f8c477937e37a396f05dba948d98ebcd792"
+  },
+  {
+    "effect_groups": 3,
+    "magic": "epv",
+    "path": "effect/epv/st/st/st0322/p_st0322_00",
+    "provider_entries": 3,
+    "provider_group_counts": [
+      1,
+      1,
+      1
+    ],
+    "provider_paths": [
+      "effect/efl/st/st/st0322/l_st0322_000",
+      "effect/efl/st/st/st0322/l_st0322_100",
+      "effect/efl/st/st/st0322/l_st0322_200"
+    ],
+    "sha256": "d1bd3963afba210e067040dc00294398af55ebb1380fea8d3cd9d10a97c96691"
+  },
+  {
+    "magic": "SDL",
+    "path": "effect/sdl/la/s_la_cm",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 2,
+    "scheduler_tracks": 4,
+    "sha256": "3da276911ceb931670b59367ac01451a6aa02b39eaca8fab63d0f9d241931465"
+  },
+  {
+    "magic": "SDL",
+    "path": "effect/sdl/li/s_li_cm",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 10,
+    "scheduler_tracks": 14,
+    "sha256": "f83a18027e2d6c80a8a45b410fe53caf6ed843c3bf85319992a955e0f9b0726e"
+  },
+  {
+    "magic": "wep",
+    "path": "effect/wep/w_cm_c",
+    "sha256": "a958e268fd55578f2bd51b534c54067d3f2f5e4e95d791d2ee78b19b27cbf252",
+    "weather_curves": 6,
+    "weather_keys": 36,
+    "weather_times": [
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ],
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ],
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ],
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ],
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ],
+      [
+        7200000,
+        21600000,
+        43200000,
+        64800000,
+        68400000,
+        79200000
+      ]
+    ]
+  },
+  {
+    "magic": "wep",
+    "path": "effect/wep/w_cm_f",
+    "sha256": "40b0ae6cd6c713ad566dd0a68c38dd1bc4e583bdb68cf3771dbdf15242fc7fe1",
+    "weather_curves": 6,
+    "weather_keys": 42,
+    "weather_times": [
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ],
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ],
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ],
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ],
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ],
+      [
+        10800000,
+        14880000,
+        18000000,
+        43200000,
+        68400000,
+        71460000,
+        75600000
+      ]
+    ]
+  },
+  {
+    "magic": "wep",
+    "path": "effect/wep/w_cm_r",
+    "sha256": "9e09a32653d68871ec1c70cbe91cc9248e62af931e12edff8cf26b6d13195203",
+    "weather_curves": 6,
+    "weather_keys": 36,
+    "weather_times": [
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ],
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ],
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ],
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ],
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ],
+      [
+        10800000,
+        25200000,
+        43200000,
+        61200000,
+        64800000,
+        75600000
+      ]
+    ]
+  },
+  {
+    "magic": "wep",
+    "path": "effect/wep/w_rm000_00_f",
+    "sha256": "ceb57ce7fdb2d468291463dfffa5365776bd83e9d08b65f985495a12cb6ddbf6",
+    "weather_curves": 6,
+    "weather_keys": 6,
+    "weather_times": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ]
+    ]
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/fd/sdl/fd000_f00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 15,
+    "scheduler_tracks": 17,
+    "sha256": "b3135505cb521c4145abd4c8f129e212caba62418283165c13d51d0995b7da1a"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/fd/sdl/fd000_m00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 7,
+    "scheduler_tracks": 9,
+    "sha256": "4ce03e09dc8678c55c472118de2bd21a434206e55253b68a0893b731242cec17"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/fd/sdl/ma005_l00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [
+      67,
+      133,
+      274,
+      315,
+      363,
+      395,
+      507,
+      555
+    ],
+    "scheduler_references": 8,
+    "scheduler_streams": 744,
+    "scheduler_tracks": 788,
+    "sha256": "8baac08a35f230b74bc17be2d6ec88749a0854663274d3b895025e731b0a3dd4"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/fd/sdl/ma005_m00",
+    "scheduler_commands": 8,
+    "scheduler_curves": 8,
+    "scheduler_light_targets": [],
+    "scheduler_references": 8,
+    "scheduler_streams": 344,
+    "scheduler_tracks": 361,
+    "sha256": "f3873269139dca7d8290641506bba82855c32b02bb8709bd14fec7d5879141fc"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/rm/rm000/sdl/rm000_f00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 1,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 43,
+    "scheduler_tracks": 50,
+    "sha256": "3e0b3222d37306237f247b5a62ef3fc25ed37049514612213998d7b9bce54592"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/rm/rm000/sdl/rm000_l00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [
+      249
+    ],
+    "scheduler_references": 1,
+    "scheduler_streams": 264,
+    "scheduler_tracks": 281,
+    "sha256": "83ee316eba6c5e2736634a2af00bb18b98630ef178917edc9157bdd509bdfb59"
+  },
+  {
+    "magic": "SDL",
+    "path": "scr/rm/rm000/sdl/rm000_m00",
+    "scheduler_commands": 0,
+    "scheduler_curves": 0,
+    "scheduler_light_targets": [],
+    "scheduler_references": 0,
+    "scheduler_streams": 7,
+    "scheduler_tracks": 10,
+    "sha256": "4a00ac8b6c956afb21383a12b47f8d766c4c91b3a4caeb27281abc725a35f7fb"
+  },
+  {
+    "magic": "WSI_",
+    "path": "scr/sky/w_st_no_sky",
+    "sha256": "016f83cd0ef6cfac9a3bb43b4b380fdc9cea35f39c8b5237ae7dce4f76ae1e64",
+    "sky_path": "scr/sky/hoshi2_BM",
+    "sky_values": 11
+  }
+]

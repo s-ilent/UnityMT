@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.15
+# UnityMT format coverage — 0.4.19
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -8,13 +8,13 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 |---|---|---|
 | ARC | PC ARCC v7; directory and checksum validation | Corpus-wide variants; dependency inventory and duplicate policy |
 | SLT / GMD | 561 numeric stage joins; local translated CSV | Direct SLT/GMD reader; unknown/debug stages, area/spot context, variants |
-| MOD | v210 static subset; index windows, seven layout hashes, selected packed vertex declarations | All static variants; full vertex semantics; skeletal meshes, LOD/pass masks |
+| MOD | v210 static subset; index windows, seven layout hashes, selected packed vertex declarations; skeletal hierarchy, matrices and remap inspection | All static variants; full vertex semantics; skeletal meshes, LOD/pass masks |
 | MRL | v34 observed material bindings, raw commands, external remaps | Shader family maps, parameter semantics, all texture slots, stable override tests |
 | TEX | 2D BC1/BC3 mip chains; DXT5nm; 0x13, 0x28, 0x2b, 0x0e previews; BC1 cubemaps | Cubemap orientation/colour space and metadata; confirm 0x28 and 0x2b PC mappings; remaining formats/arrays/flags |
 | STI | Partial stage reference prefix | Complete dependency graph, transforms, effects/audio/weather, version coverage |
-| SJA | v19 grid and region records; region preview | Complete regional assets, transitions, distant terrain, spatial LOTs, independent prefab configurations |
-| SDL | v22 tracks, single keys, static models and lights | Typed object graph, all supported property encodings, animation curves, hierarchy, particles, audio and light controllers |
-| LOT | v138 selected static placement records | Other record types, conditions, rotation validation, NPC filtering, outdoor cell layouts |
+| SJA | v19 grid and region records; region preview; opt-in Lestania static LOT projection | Complete regional assets, transitions, distant terrain, mixed LOTs, independent prefab configurations |
+| SDL | v22 tracks, single keys, static models and point lights; explicit directional/ambient/fog preview | Typed object graph, all supported property encodings, animation curves, hierarchy, particles, audio and light controllers |
+| LOT | v138 selected static placement records; validated mixed-layout prefixes inspectable | Other record types, conditions, rotation validation, NPC filtering, outdoor cell layouts |
 | OMPP | Primary model and two collision hashes | Secondary renderables, skeletal models, effects, sound and state logic |
 | SBC | Original partition topology for observed samples | Collision masks/sidedness, original physical material properties |
 | NAV | Python reference decoder only | Native graph asset, optional Unity NavMesh output, links and traversal |
@@ -85,3 +85,25 @@ The 26-resource 0.4.12 research bundle contains eight MOD/MRL pairs, four STI an
 13 resource extensions route to the metadata importer (11 newly recognised ARC extensions plus existing NAV/GPL). NAV v33: 2 samples, 5,968 vertices, 8,681 triangles and 22,614 links framed; 156 links fail the prior shared-edge assumption. No Unity NavMesh projection. EAN: 14 samples, 90 entry descriptors and 473 records framed (32 and 24 bytes respectively); record semantics unresolved. EFL/EFS: 32 files with verified header/payload length; 299 effect/sky path candidates across EPV/EFL/EFS/WSI, 296 have matching stems in the research corpus, not necessarily exact typed dependencies. OMPP 69: known ID/hash fields and opaque remainder. GPL, LMT, SWM, COL, RBD, WEP, WSI expose signatures/raw ranges only (WSI also candidate texture paths). MRL adds source tree for material records and commands. No effect, weather, animation or physics projection added. Legacy raw resources require explicit ARC re-extraction; browser collection and arbitrary unknown resource inspection remain pending.
 
 Next horizontal gates: complete scheduler/XFS typed reference registry and stage graph; effect primitives and animation channels; weather and lighting; collision/physics, nav hierarchy, gameplay placement; model skeletons and LMT. Keep all source nodes independently of projection.
+
+## 0.4.16 — Effects, weather, scheduler source structure
+
+Reference corpus: 63 resources (31 EFL, 18 EPV, 4 WEP, 1 WSI, 9 SDL). EFL v0x20120306: 292 tagged entry descriptors, 1,168 primary references, 256 secondary offsets, 1,013 distinct offset-derived parameter spans across files, 27 trailing spans. EPV v22: 58 groups, 34 effect-list references, all record boundaries validated for observed EFL-backed variant; unknown parameter payloads retained. WEP v3: six counted curves per file, 120 keys total; 40-byte records contain time-like millisecond values, two packed colour words, seven finite scalar values. WSI v7: typed texture reference and 11 floats; semantic order unresolved. SDL v22: 1,534 tracks, 1,436 paired key/value streams with bounded spans; 9 verified target-light links, 8 observed empty wind references, 9 16-float payloads, 8 command words. Existing static projection unchanged. No animated effects, sky or weather projection; EAN, EFS and multikey SDL semantics remain outstanding. Importer versions advanced for source-tree changes; Inspector can select typed dependencies that have already been imported, but no automatic extraction or new dependency tracking was added.
+
+Regression: `python Tests~/Reference/check_effect_weather.py <research-bundle-dir>` and `dotnet run --project Tests~/Core -- --effect-weather Tests~/Reference/effect_weather_expected.json <research-bundle-dir>`. Python reference passed on 63 fixtures; C#/Unity execution pending.
+
+## 0.4.17 — Source graph collection and motion/gimmick inspection
+
+Optional scene-browser collection traverses recognised typed references and explicitly labelled candidates from seeded stage archives, decoded STI / selected SJA region, SDL, MRL, XFS/ZON, EPV/EFL/EFS/WSI, SAR, SRQR and SBKR. The collector lazily indexes local ARC directory tables when a stem is missing, avoids revisiting resources, reports unresolved references and decoder failures, and aborts on conflicting collected payloads or explicit resource/memory limits before extracting. Unknown signatures retain original bytes under `*.res_<type>.mtres` (new opaque source Inspector). This naming is currently specific to the source-graph collector; existing raw files are not migrated. Source-only collection is independent of the scenery validation gate. No claim of a complete graph: unparsed fields, object-ID and hash-only links, outdoor cell LOT projection and unverified archive naming variants, streamed music and other unknown reference types remain outstanding. The opt-in pass may index the entire client, consume up to 1 GiB of retained payloads, and import large numbers of resources; transient archive buffers and Unity artifacts are additional. The report records collected resource edges, not Unity artifact success; existing extracted files are protected by the normal no-overwrite policy.
+
+LMT v67: 3 samples, 13 motion slots, 169 36-byte track descriptors, 60 encoded key spans (48,444 bytes summed). Motion header/descriptor/track offsets and key spans validated; compression, frame count meaning, auxiliary data, target binding and AnimationClip reconstruction remain pending. GPL v70: 13 samples, 6,656 index/flag slots, 1,365 high-bit flags with matching declared counts. Gimmick records after the table remain opaque. No scene projection changes. Python `check_motion_gimmick.py` passes; C# `--motion-gimmick` regression added but not executed here. Graph collector requires local Unity testing; no full corpus graph audit was run.
+
+SJA: source Inspector now exposes all cells, regions, reference fields and neighbour slots for supported v19 files, irrespective of selected projection region. Unsupported SJA envelopes now preserve an opaque source representation. No SJA parser acceptance changes.
+
+For the observed Lestania convention, selected-region LOT archive collection uses SJA grid row/column (`stNNNN_ZZmXXn.arc`) plus the shared `00m00n` layout. All 35 non-global LOT archives in the Mysree probe correspond to region 05. This is collection only, not prop assembly; other stage naming variants remain unverified.
+
+### 0.4.18 update
+Eight skeletal MOD fixtures expose 65 bones and 130 matrices; skinning and matrix interpretation remain pending. LMT exposes 109 constant track candidates. Lestania region filtering selects 115 supported source placements in the Mysree sample; actual object models and Unity projection require local validation. See `SkeletonRegion.md`.
+
+### 0.4.19 preview update
+EPV has per-entry position candidates, checked against the Mysree grid (13/13), and explicit prefab remapping/anchor authoring. EFL candidates are associated with containing parameter blocks (264/264). SDL has explicit static atmosphere authoring; original lighting/particle equations, triggers and complete transforms remain pending. See EnvironmentPreview.md.
