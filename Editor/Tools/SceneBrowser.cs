@@ -174,12 +174,12 @@ namespace UnityMT {
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
-  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,out string message,out bool outdoor){
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,out string message,out bool outdoor){
    var window=CreateInstance<SceneBrowser>();
    try{
     window.rom=NormalizeRoot(installRoot);
     window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
-    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;
     window.LoadStage(stageId);
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;

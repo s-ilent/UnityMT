@@ -14,6 +14,7 @@ param(
   [int]$Collision = 1,
   [string]$RemapTest = 'auto',
   [switch]$Grass,
+  [switch]$OutdoorProps,
   [int]$TimeoutMinutes = 60
 )
 
@@ -40,6 +41,7 @@ $config = [ordered]@{
   trees     = $true
   lights    = $true
   grass     = [bool]$Grass
+  outdoorProps = [bool]$OutdoorProps
   reimport  = $true
   remapTest = $RemapTest
 }

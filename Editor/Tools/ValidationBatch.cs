@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool reimport=true;public string remapTest;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;
   }
 
   public static void Run(){
@@ -35,6 +35,7 @@ namespace UnityMT {
      case "--trees":cfg.trees=argv[++j]!="0";break;
      case "--lights":cfg.lights=argv[++j]!="0";break;
      case "--grass":cfg.grass=argv[++j]!="0";break;
+     case "--outdoor-props":cfg.outdoorProps=argv[++j]!="0";break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
@@ -53,7 +54,7 @@ namespace UnityMT {
      .Append(",\n  \"stages\": [\n");
    foreach(string stage in stages){
     var sw=System.Diagnostics.Stopwatch.StartNew();string path=null,message=null;bool outdoor=false;string error=null;
-    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,out message,out outdoor);}
+    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out message,out outdoor);}
     catch(Exception ex){error=ex.GetType().Name+": "+ex.Message;Debug.LogException(ex);}
     string entry;
     if(error==null){
