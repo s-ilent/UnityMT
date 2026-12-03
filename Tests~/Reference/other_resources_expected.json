@@ -1,0 +1,25 @@
+{
+  "candidates_present_in_sample": 296,
+  "counts": {
+    "COL": 13,
+    "EAN": 14,
+    "EFL": 31,
+    "EFS": 1,
+    "LMT": 3,
+    "NAV": 2,
+    "OMPP": 69,
+    "RBD": 8,
+    "SWM": 10,
+    "WSI_": 1,
+    "epv": 18,
+    "gpl": 13,
+    "wep": 4
+  },
+  "ean_entries": 90,
+  "ean_records": 473,
+  "nav_links": 22614,
+  "nav_non_shared_edge_links": 156,
+  "nav_triangles": 8681,
+  "nav_vertices": 5968,
+  "path_candidates": 299
+}

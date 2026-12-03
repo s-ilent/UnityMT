@@ -5,13 +5,13 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(3,"mrl",-200)]
+ [ScriptedImporter(4,"mrl",-200)]
  public sealed class MrlImporter : ScriptedImporter {
   public Shader defaultShader;
-  public override void OnImportAsset(AssetImportContext ctx){var d=new MaterialData(File.ReadAllBytes(ctx.assetPath));var lib=ScriptableObject.CreateInstance<MaterialLibrary>();lib.name=Path.GetFileNameWithoutExtension(ctx.assetPath);lib.texturePaths=d.Textures;lib.textures=d.Textures.Select(p=>ImportPaths.Resolve<Texture>(ctx,ImportPaths.Resource(ctx.assetPath,p,".tex"))).ToArray();lib.entries=new MaterialLibrary.Entry[d.Records.Length];var map=GetExternalObjectMap();var shader=defaultShader?defaultShader:Shader.Find("Standard");if(!shader)throw new InvalidDataException("Assign a compatible default shader");if(defaultShader){string path=AssetDatabase.GetAssetPath(defaultShader);if(!string.IsNullOrEmpty(path))ctx.DependsOnArtifact(path);}
+  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);MaterialData d;try{d=new MaterialData(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){SourceDataAsset.Unsupported(ctx,bytes,"MRL",e);return;}var lib=ScriptableObject.CreateInstance<MaterialLibrary>();lib.name=Path.GetFileNameWithoutExtension(ctx.assetPath);lib.texturePaths=d.Textures;lib.textures=d.Textures.Select(p=>ImportPaths.Resolve<Texture>(ctx,ImportPaths.Resource(ctx.assetPath,p,".tex"))).ToArray();lib.entries=new MaterialLibrary.Entry[d.Records.Length];var map=GetExternalObjectMap();var shader=defaultShader?defaultShader:Shader.Find("Standard");if(!shader)throw new InvalidDataException("Assign a compatible default shader");if(defaultShader){string path=AssetDatabase.GetAssetPath(defaultShader);if(!string.IsNullOrEmpty(path))ctx.DependsOnArtifact(path);}
    for(int i=0;i<d.Records.Length;i++){var r=d.Records[i];string h=r.Hash.ToString("x8"),key="material_"+h;var m=new Material(shader){name=key};ApplyPreviewBindings(m,r,lib);ctx.AddObjectToAsset(key,m);var chosen=m;if(map.TryGetValue(new AssetImporter.SourceAssetIdentifier(typeof(Material),key),out var obj)&&obj is Material replacement&&replacement){chosen=replacement;string path=AssetDatabase.GetAssetPath(chosen);if(!string.IsNullOrEmpty(path))ctx.DependsOnArtifact(path);}
     lib.entries[i]=new MaterialLibrary.Entry{hash=h,sourceName=key,headerWords=r.Header.Select(x=>x.ToString("x8")).ToArray(),commandWords=r.Commands.Select(x=>x.ToString("x8")).ToArray(),material=chosen};}
-   ctx.AddObjectToAsset("library",lib);ctx.SetMainObject(lib);
+   SourceDataAsset.Attach(ctx,MaterialSourceTree.Build(bytes,d),"MRL v34");ctx.AddObjectToAsset("library",lib);ctx.SetMainObject(lib);
   }
   // DDON's observed primary albedo and normal slots. Other bindings remain in source metadata.
   static void ApplyPreviewBindings(Material m,MaterialData.Record r,MaterialLibrary lib){

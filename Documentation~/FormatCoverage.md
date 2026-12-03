@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.12
+# UnityMT format coverage — 0.4.15
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -79,3 +79,9 @@ The 26-resource 0.4.12 research bundle contains eight MOD/MRL pairs, four STI an
 - STI: parse optional filter, six collisions, optional navigation, optional occluder, then verify rStartPos. Four supplied variants pass; complete stage structure still pending.
 - TEX: 0x13 BC1, 0x0e RFloat (512 finite values from 0 to 1 in the LUT), provisional BGRA32/BC3 mappings for 0x28/0x2b based on related MT Framework format tables (https://github.com/RandomTBush/RTB-QuickBMS-Scripts/blob/master/Textures/CapcomMTFrameworkSwitch_TEX.bms). Six-face 0x14 cubemaps have 108 metadata bytes after the header and face-major mip offsets. Preview uses source face order and Unity's default cubemap colour space; orientation and colour must be tested locally. No compressed payload transcoding.
 - MOD, STI and TEX expose Source data subassets. Unsupported files preserve an opaque source node; supported model groups, stage prefix and texture faces/mips are inspectable.
+
+## 0.4.15 — Non-audio source inspection
+
+13 resource extensions route to the metadata importer (11 newly recognised ARC extensions plus existing NAV/GPL). NAV v33: 2 samples, 5,968 vertices, 8,681 triangles and 22,614 links framed; 156 links fail the prior shared-edge assumption. No Unity NavMesh projection. EAN: 14 samples, 90 entry descriptors and 473 records framed (32 and 24 bytes respectively); record semantics unresolved. EFL/EFS: 32 files with verified header/payload length; 299 effect/sky path candidates across EPV/EFL/EFS/WSI, 296 have matching stems in the research corpus, not necessarily exact typed dependencies. OMPP 69: known ID/hash fields and opaque remainder. GPL, LMT, SWM, COL, RBD, WEP, WSI expose signatures/raw ranges only (WSI also candidate texture paths). MRL adds source tree for material records and commands. No effect, weather, animation or physics projection added. Legacy raw resources require explicit ARC re-extraction; browser collection and arbitrary unknown resource inspection remain pending.
+
+Next horizontal gates: complete scheduler/XFS typed reference registry and stage graph; effect primitives and animation channels; weather and lighting; collision/physics, nav hierarchy, gameplay placement; model skeletons and LMT. Keep all source nodes independently of projection.

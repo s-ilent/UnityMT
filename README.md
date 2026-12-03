@@ -1,4 +1,4 @@
-# UnityMT 0.4.11 — DDON stage importer (preview)
+# UnityMT 0.4.15 — DDON stage importer (preview)
 
 First native C# implementation tranche for Unity 2022.3 LTS, Built-in Render Pipeline, and PC DDON. No game assets, runtime components, Python or third-party DLLs are required by the Unity package. The Python reference tools under Tests~ are optional development tools only.
 
@@ -223,3 +223,11 @@ Expand XFS/ZON/SDL/LOT assets and select **Source data** to inspect the original
 - Source data subassets on MOD/STI/TEX. Unknown payloads preserved.
 - Python reference regression: `python Tests~/Reference/check_research0412.py <unitymt-research-0.4.12.zip>`; compare with `Tests~/Reference/research0412_expected.json`. Native gate: `dotnet run --project Tests~/Core -- --research0412 <unitymt-research-0.4.12.zip> Tests~/Reference/research0412_expected.json`. Existing browser and prop reference fixtures reproduced unchanged. No C# or Unity runtime available here.
 - Integrate as changes on top of the local validation checkout, retaining Validation~/ and the SceneBrowser facade. Do not redistribute original game data.
+
+## 0.4.15 — Non-audio resource inspection
+
+General ARC extraction now recognises EPV/EFL/EAN/EFS, WEP/WSI, LMT, SWM, COL/RBD and OMPP as explicit metadata assets; NAV and GPL use their existing extensions. Re-extract the relevant ARC to obtain the newly named assets; old `.res_<hash>` files are left untouched. The scene browser is still a geometry-first selective extractor, not a complete resource dependency collector. MRL now exposes original material and command nodes.
+
+EAN entry/record framing and NAV geometry/links are structurally decoded. Effect path candidates can be browsed to existing imported assets but are not proven owning-field references. Weather, animation, collision, gimmick and wind resources have opaque source views, not functional projections. NAV has 156 links whose indicated edge is not shared by both triangles: do not assume ordinary adjacency or bake Unity navigation from this preview. No new runtime components.
+
+Reference: `python Tests~/Reference/check_other_resources.py <directory-containing-research-zips>`; native gate: `dotnet run --project Tests~/Core -- --other-resources Tests~/Reference/other_resources_expected.json <directory-containing-research-zips>`. Native/Unity execution pending.
