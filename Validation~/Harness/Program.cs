@@ -227,6 +227,7 @@ internal static class Commands {
     public string path { get; set; }
     public string type { get; set; }
     public string asFile { get; set; }
+    public string kind { get; set; }
   }
 
   internal static int Pack(Dictionary<string, List<string>> opt) {
@@ -254,6 +255,8 @@ internal static class Commands {
         if (wantType != 0 && e.Type != wantType) continue;
         byte[] payload;
         try { payload = arc.Read(e); } catch (Exception ex) { Console.Error.WriteLine($"read failed {item.path}: {ex.Message}"); break; }
+        // Match on the decoded payload kind so shared stems (MOD/MRL) stay unambiguous.
+        if (!string.IsNullOrEmpty(item.kind) && Audit.Detect(payload) != item.kind) continue;
         string target = Path.Combine(outDir, item.asFile.Replace('\\', '/'));
         Directory.CreateDirectory(Path.GetDirectoryName(target));
         File.WriteAllBytes(target, payload);

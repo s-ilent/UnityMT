@@ -427,7 +427,10 @@ internal static class StageGraph {
 
     // ---- render schedulers -------------------------------------------
     var renderStems = new List<string>();
-    if (sti != null) {
+    // The importer prefers the stage joints when a stage has both definitions, so the
+    // audit must follow the same rule or it measures a path the importer never takes.
+    if (sti != null && sja != null) r.Notes.Add("stage has both STI and SJA; SJA path measured");
+    if (sti != null && sja == null) {
       if (!string.IsNullOrEmpty(sti.Model)) renderStems.Add(sti.Model.Replace('\\', '/'));
       r.FilterFound = !string.IsNullOrEmpty(sti.Filter) && engine.Idx.Exists(sti.Filter.Replace('\\', '/')) ? 1 : 0;
       r.LightFound = !string.IsNullOrEmpty(sti.Light) && engine.Idx.Exists(sti.Light.Replace('\\', '/')) ? 1 : 0;

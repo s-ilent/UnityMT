@@ -25,6 +25,7 @@ VERDICT = {
     ("STI", "parse"): "parser-defect",
     ("SJA", "parse"): "parser-defect",
     ("ARCHIVE", "index"): "environment",
+    ("WAVE", "codec/channel"): "unsupported-variant",
 }
 
 FAMILY_NOTE = {
@@ -61,6 +62,8 @@ def main() -> int:
         return 2
 
     families = []
+    pkg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "package.json")
+    pkg = load(pkg_path) or {}
     for family in failures["families"]:
         key = (family["kind"], family["class"])
         verdict = VERDICT.get(key, "unclassified")
@@ -142,7 +145,7 @@ def main() -> int:
     document = {
         "schema": "unitymt-validation-summary/1",
         "generatedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
-        "package": {"name": "com.silent.unitymt", "version": "0.4.7", "baselineCommit": commit},
+        "package": {"name": pkg.get("name"), "version": pkg.get("version"), "auditCommit": commit, "auditedParsers": os.environ.get("AUDITED_PARSERS")},
         "client": {"root": os.environ.get("DDON_ROOT", "M:\\Windows Games\\Dragon's Dogma Online"), "season": "3 (PC)"},
         "environment": {"unity": "6000.0.67f1", "dotnetSdk": "10.0.404", "harnessTarget": "net8.0"},
         "corpus": {

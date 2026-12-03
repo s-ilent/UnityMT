@@ -6,6 +6,7 @@ repair can be attempted from a few kilobytes instead of the corpus.
 Usage: python select_bundle.py <audit.jsonl> <modsurvey.jsonl> <out selection.json>
 """
 import collections
+import re
 import json
 import sys
 
@@ -35,7 +36,9 @@ def main() -> int:
                 if rec["status"] == "ok":
                     sti.append(rec)
                 else:
-                    sti_by_message[rec["message"]].append(rec)
+                    # Family key ignores the embedded resource path so one
+                    # structural cause yields one representative.
+                    sti_by_message[re.sub(r"scr[\\/][^ ]*", "<resource>", rec["message"] or "")].append(rec)
             elif kind == "MOD" and rec["status"] == "fail":
                 mods_fail[key] = rec
             elif kind == "MRL" and rec["status"] == "ok":
@@ -64,7 +67,7 @@ def main() -> int:
     summary = []
 
     def add(rec, as_path, why, mod=None):
-        item = {"archive": rec["archive"], "path": rec["path"], "type": None, "asFile": as_path}
+        item = {"archive": rec["archive"], "path": rec["path"], "type": None, "kind": rec["kind"], "asFile": as_path}
         items.append(item)
         summary.append({"file": as_path, "why": why, "source": rec["path"], "archive": rec["archive"],
                         "size": rec["size"], "kind": rec["kind"], "status": rec["status"],
@@ -158,16 +161,22 @@ def main() -> int:
             rec = best[0]
             add(rec, f"tex/format-{fmt[2:]}/{rec['path'].split('/')[-1]}.tex",
                 f"TEX declared format {fmt}, rejected by the reader")
+    # Two cubemaps. Every cubemap in this client is declared 0x14, so the second
+    # pick differs by dimensions rather than compression.
     cube_formats = sorted(cubemaps, key=lambda f: -len(cubemaps[f]))
     taken = 0
+    shapes = set()
     for fmt in cube_formats:
-        best = smallest(cubemaps[fmt], MAX_TEX_BYTES)
-        if not best:
-            continue
-        rec = best[0]
-        add(rec, f"tex/cubemap-{fmt[2:]}/{rec['path'].split('/')[-1]}.tex",
-            f"cubemap: 6 faces, declared format {fmt}")
-        taken += 1
+        for rec in smallest(cubemaps[fmt], MAX_TEX_BYTES):
+            shape = (rec["metrics"].get("width"), rec["metrics"].get("height"), rec["metrics"].get("mips"))
+            if shape in shapes:
+                continue
+            shapes.add(shape)
+            add(rec, f"tex/cubemap-{fmt[2:]}-{shape[0]}x{shape[1]}/{rec['path'].split('/')[-1]}.tex",
+                f"cubemap: 6 faces, declared format {fmt}, {shape[0]}x{shape[1]}, {shape[2]} mips")
+            taken += 1
+            if taken >= 2:
+                break
         if taken >= 2:
             break
 

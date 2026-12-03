@@ -40,3 +40,11 @@ Validation~/Results*/
 Validation~/Pkg-*/
 Validation~/Harness/bin*/
 Validation~/Harness/obj*/
+
+# Research bundles carry original game payloads: keep them local, never tracked.
+Validation~/Research-*/bundle/
+Validation~/Research-*/*.zip
+Validation~/Results-*/
+!Validation~/Results-*/facts.txt
+!Validation~/Results-*/stages.json
+!Validation~/Results-*/stage-unity.json
