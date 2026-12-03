@@ -1,19 +1,19 @@
-# UnityMT 0.4.14 — full-client validation
+# UnityMT 0.4.15 — full-client validation
 
 Measurement of the current package against the complete installed Dragon's Dogma Online
 Season 3 PC client, with the 0.4.7 baseline and the 0.4.12 mid-point preserved for comparison.
 
 | | |
 |---|---|
-| Package | `com.silent.unitymt` 0.4.14 |
-| Integrated at | `e849cb7` (0.4.14 unpacked, batch facade and Unity 6 TreeView compatibility re-applied) |
-| Baselines | `ValidationReport-0.4.7.md`, `ValidationReport-0.4.12.md` |
+| Package | `com.silent.unitymt` 0.4.15 |
+| Integrated at | 0.4.15 unpacked over 0.4.14, batch facade and Unity 6 TreeView compatibility re-applied |
+| Baselines | `ValidationReport-0.4.7.md`, `ValidationReport-0.4.12.md`, `ValidationReport-0.4.14.md` |
 | Client | `M:\Windows Games\Dragon's Dogma Online`, Season 3 PC |
 | Unity | 6000.0.67f1, isolated project `Validation~/Project` |
 | Harness | `Validation~/Harness`, net8.0, compiles `Editor/Formats/*.cs` unchanged |
 | Corpus audit | 218.0 s, 33,698 archives, 34.81 GB, 408,478 resources |
 | Stage audit | 168.7 s, 1,113 stage definitions |
-| Unity batch | 243 s for 6 stages (first run after a version change reimports the package) |
+| Unity batch | 33.7 s for 6 stages |
 
 ## 0. Verdict
 
@@ -39,9 +39,12 @@ Season 3 PC client, with the 0.4.7 baseline and the 0.4.12 mid-point preserved f
 | 0.4.12 | Spatial sound, XFS schema preview, ZON and SAR importers. No geometry change. |
 | 0.4.13 | Source-tree inspection for XFS/ZON/SDL/LOT. No geometry change. Shipped a Unity 6 compile error. |
 | 0.4.14 | Layout-hash-driven MOD vertex offsets, optional STI typed pairs with occluder support, TEX formats `0x13`/`0x28`/`0x2b`/`0x0e` and cubemap face chains. |
+| 0.4.15 | Source-inspection decoders for EAN/EFL/EFS/epv/wep/WSI/LMT/SWM/COL/RBD plus NAV and OMPP trees. MRL import failures now become unsupported assets instead of aborting the import. |
 
 Parser identity was checked by file hash between every revision used for measurement, so each
-number below belongs to the revision that produced it.
+number below belongs to the revision that produced it. Between 0.4.14 and 0.4.15 only `Arc.cs`
+(extension dispatch) and the new `OtherResources.cs` differ, so every corpus and stage figure
+below is unchanged from the 0.4.14 measurement and was re-verified against the same sources.
 
 ## 2. Corpus coverage
 
@@ -139,7 +142,7 @@ With definitions no longer the bottleneck, the audit now measures the real stage
 stages with complete furnishings and incomplete architecture are the 124 rejected render models
 spread across them, plus stages whose render scheduler is absent from the extracted subset.
 
-## 5. Unity integration validation (0.4.14)
+## 5. Unity integration validation (0.4.15)
 
 | Stage | Active/total renderers | Vertices | Props populated | Trees | Grass | Collision verts | Lights | Reimport |
 |---|---|---|---|---|---|---|---|---|
@@ -150,7 +153,7 @@ spread across them, plus stages whose render scheduler is absent from the extrac
 | st0330 Black Grape Inn | 98/100 | 88,971 | 86/96 | – | – | 17,540 | 0 | stable |
 | st4261 | 400/400 | 281,927 | 474/484 | – | – | 19,160 | 47 | stable |
 
-Identical to the 0.4.12 run on every metric. Zero non-finite vertices, normals or UVs. Material
+Identical to the 0.4.12 and 0.4.14 runs on every metric. Zero non-finite vertices, normals or UVs. Material
 remaps survived two forced reimports. The two inactive renderers at `st0322` and `st0330` are the
 draw-mode-7 secondary models, by design.
 
