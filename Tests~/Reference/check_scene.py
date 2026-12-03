@@ -11,6 +11,10 @@ def stage(b):
     fields=b[8:].split(b'\0'); model,ft,filter,*rest=fields
     cols=rest[:6]; nt,nav=rest[6:8]
     assert ft in (b'',b'rScheduler') and nt in (b'',b'rNavigationMesh')
+    if nt==b'':
+        assert nav in (b'',b'rStartPos'), (nt,nav)
+        nav=b''
+    else: assert nav.startswith(b'scr\\'),nav
     lights=re.findall(rb'rScheduler\0(scr\\[^\0]+?\\sdl\\[^\0]+?_l00)\0',b)
     assert len(lights)<=1
     return dict(model=model.decode(),filter=filter.decode(),collisions=[x.decode() for x in cols],navigation=nav.decode(),light=lights[0].decode() if lights else '')

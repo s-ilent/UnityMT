@@ -1,0 +1,46 @@
+{
+  "catalogue": {
+    "entries": 561,
+    "installed": 508,
+    "named": 479
+  },
+  "grass": {
+    "quads": 59775,
+    "triangles": 119550,
+    "chunks": 767,
+    "resources": {
+      "scr\\fd\\model\\grass\\ma005_00": {
+        "quads": 38646,
+        "chunks": 260
+      },
+      "scr\\fd\\model\\grass\\ma005_01": {
+        "quads": 4056,
+        "chunks": 112
+      },
+      "scr\\fd\\model\\grass\\ma005_02": {
+        "quads": 2718,
+        "chunks": 104
+      },
+      "scr\\fd\\model\\grass\\ma005_03": {
+        "quads": 3762,
+        "chunks": 66
+      },
+      "scr\\fd\\model\\grass\\ma005_04": {
+        "quads": 4119,
+        "chunks": 70
+      },
+      "scr\\fd\\model\\grass\\ma005_05": {
+        "quads": 4554,
+        "chunks": 71
+      },
+      "scr\\fd\\model\\grass\\ma005_06": {
+        "quads": 900,
+        "chunks": 48
+      },
+      "scr\\fd\\model\\grass\\ma005_07": {
+        "quads": 1020,
+        "chunks": 36
+      }
+    }
+  }
+}

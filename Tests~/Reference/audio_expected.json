@@ -1,0 +1,4027 @@
+{
+  "clips": 268,
+  "ffmpeg_exact": 4,
+  "ffmpeg_mismatches": [],
+  "resources": {
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_down": {
+      "rate": 47976,
+      "samples": 42112,
+      "sha256": "fe7c2e576f3e32c45274f79b01e894a40c459062c83d0a71627f6a65bf6dc88f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_run01": {
+      "rate": 48079,
+      "samples": 18944,
+      "sha256": "ba55c8e48610f884ae78694a115c56e973021b58726138440fdd17786b10f0fe",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_run02": {
+      "rate": 47964,
+      "samples": 13312,
+      "sha256": "22fd2433072b2b32136bd435f498b044d1c57a73c2396c1e0dc915b5507a3049",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_run03": {
+      "rate": 48131,
+      "samples": 18048,
+      "sha256": "d81f2d480747ff71b70eda8c99a9510b327fcc46e9ef2a9627ba2c9e15418b88",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_run04": {
+      "rate": 47944,
+      "samples": 18688,
+      "sha256": "1037100680e5a53d0136bfb63a36943d1bc72f4f332f4a25bda2d1cea48fb747",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_slide01": {
+      "rate": 48065,
+      "samples": 41216,
+      "sha256": "c9b80706d63a317e261300784f50c5ccf0abf7dd69fc1d9ef9f008974b0f26d9",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_slide02": {
+      "rate": 48073,
+      "samples": 28416,
+      "sha256": "a19257387cc1fc860e80336858b4db0996b91868659616f25ff99126a3016576",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_slide03": {
+      "rate": 48030,
+      "samples": 31744,
+      "sha256": "fb99713e463a7228bea189bce9108a8eb6b7c87284d8b03d2a11e43d8d16821a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_slide04": {
+      "rate": 47912,
+      "samples": 19072,
+      "sha256": "c66325ac2c55ff81ac382a549d948efee284fb0a2f3426aa403fa21d9790dfe2",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_walk01": {
+      "rate": 48092,
+      "samples": 26240,
+      "sha256": "76f89d0065a17d2b34bfecec73d0ab2881a0bb700c47412b1eaa8451a3ed9d2e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_walk02": {
+      "rate": 47966,
+      "samples": 27008,
+      "sha256": "314d54143333aa80effe509a4bc116435def787b11a305799f3100c8cb4e8ed4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_fs_walk03": {
+      "rate": 48024,
+      "samples": 23552,
+      "sha256": "15d6c6233b4fda9d69726af0be865332f15ad461db3a7f5c352482e8540d7b2d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_hm_ride": {
+      "rate": 47928,
+      "samples": 41088,
+      "sha256": "799966ab276e0052f51045ed49ad3576a70e50556e94888ba189b9acdfa0ffde",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_shell_rico_alt_01": {
+      "rate": 47929,
+      "samples": 38272,
+      "sha256": "d47258f6626643f831b0be27982b70a8e6c73c0c8e5cead6b24f1f5b564229fd",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_shell_rico_alt_02": {
+      "rate": 48011,
+      "samples": 38784,
+      "sha256": "3619eb928f6981461019e84af75135bba9da1c58c7a733f355fed64ebf93da16",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_wep_imp_l": {
+      "rate": 48034,
+      "samples": 52992,
+      "sha256": "0013e2990471d590aa2a4acbbdbcd08197e0437b6a96514f2a2f8a7100d82f2b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_bog\\wave\\mt_bog_wep_imp_m": {
+      "rate": 48067,
+      "samples": 44800,
+      "sha256": "8d0de24e3c217ecd96211c8dd89f9d0492f802738d41a1bc6a7d446a96adcd28",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_down": {
+      "rate": 48040,
+      "samples": 21504,
+      "sha256": "2a45228ab442a737a5c0901392944db04dd3a31fe3efd5695565c52da444cda1",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_run01": {
+      "rate": 48134,
+      "samples": 17536,
+      "sha256": "7d4664bee20fca799526f2222990925c307bc43e067c8d744f30969fe15c9540",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_run02": {
+      "rate": 48025,
+      "samples": 17408,
+      "sha256": "d1ee337840e365d706d0a8aaef8fc4b6407786437988b4f5402e35c852d02615",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_run03": {
+      "rate": 48063,
+      "samples": 19072,
+      "sha256": "558b4446335fea52c5768998f727c068425fb86d04d90f6c5b8e46bb6d4b575e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_run04": {
+      "rate": 47866,
+      "samples": 18944,
+      "sha256": "3461b1261187ebd3b700e72ca478130c830ae4286d78ec8b2b5e46f2c7472818",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_slide01": {
+      "rate": 48153,
+      "samples": 19456,
+      "sha256": "5e6b317059b57bec449f04dd2fb484c65fa14c2405946baf344f8d57f83e9d0d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_slide02": {
+      "rate": 48131,
+      "samples": 13184,
+      "sha256": "ecd69ceb3073d67eacc39f33ec3f5f7fa6787e1b2a780fcdb81c04bd52c4cea5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_slide03": {
+      "rate": 47861,
+      "samples": 13056,
+      "sha256": "a41ed877ab9e055070342433c91df017d505f44ae19a5fe25f7db68eebce8436",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_walk01": {
+      "rate": 47922,
+      "samples": 31360,
+      "sha256": "a48b783891258165992a9575b2cc89230c697da29c4f410bded5902447029b19",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_walk02": {
+      "rate": 47994,
+      "samples": 24832,
+      "sha256": "cd57c9bbbc4404351f594090d36a1d513eab6920b54abd382ef501ae7fe905de",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_fs_walk03": {
+      "rate": 47917,
+      "samples": 24832,
+      "sha256": "654e1ac5a717d371178166337a50d0f16ea06bfc3e54e7488aa6a4cecdf84927",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_cloth\\wave\\mt_cloth_hm_ride": {
+      "rate": 48011,
+      "samples": 26240,
+      "sha256": "7b59552a8cd0f11168e5676a896026d726176bb495602efb80a4af0d219a14ee",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_down": {
+      "rate": 48018,
+      "samples": 90880,
+      "sha256": "a27f478996956e1e3b2d771a47cd9b69ab0d1d941b77a3104a0f540d70f49fa9",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_run01": {
+      "rate": 47982,
+      "samples": 29952,
+      "sha256": "56fcc3582c6a47f5b0be4c8ace44398df5d8765bb78c2debfea96d247b3177ee",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_run02": {
+      "rate": 48047,
+      "samples": 35840,
+      "sha256": "2ff6e30216282f6f74795e4eedb7328faec0b37ce45723ec6e9229fea3232ccc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_run03": {
+      "rate": 47942,
+      "samples": 34560,
+      "sha256": "26f3ecfb2fc7f64f9e6bad98c04c86c24ad81f589565a9b5a913aa1bb8ca756e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_run04": {
+      "rate": 47949,
+      "samples": 45312,
+      "sha256": "328c8a3c7a65bc8c0aa12eb56336e0ee0318b140a36ba8d656e26e8cb159d62d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_slide01": {
+      "rate": 48046,
+      "samples": 48128,
+      "sha256": "b67af945446b70d6f85bfa5798d58a86077bff1ed9c2d8b1340df1848e2cc77d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_slide02": {
+      "rate": 48061,
+      "samples": 40960,
+      "sha256": "0b6ae2d92fe9b803e67451d054458068e396b6adbdd7f49a686fa851f7a573fe",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_fs_slide03": {
+      "rate": 47974,
+      "samples": 47104,
+      "sha256": "71c8234951cb3d480d8a4ea4a8babf6af51af1df3d7695f4c239d8dd65050515",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_deepwater\\wave\\mt_deepwater_hm_ride": {
+      "rate": 47965,
+      "samples": 72064,
+      "sha256": "371cc781429c45de3d89ecbaa664cb1db4053e2dbbc6bcae18845b4cb7b3c557",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_down": {
+      "rate": 47950,
+      "samples": 44544,
+      "sha256": "06d669edc63cf5e3fe2a9e91a40767baab0cda32a3c54520a0453d10e6397384",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_dashstop01": {
+      "rate": 47914,
+      "samples": 30080,
+      "sha256": "0b98b0fb5d4ab49c948ecd460f60d800696e79c72ce094373bb107b8b501e164",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_run01": {
+      "rate": 47656,
+      "samples": 8320,
+      "sha256": "734851ebd8a1102194375725a4ad8aed90032edb39bb757b07c0bd314a4ddfcc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_run02": {
+      "rate": 47707,
+      "samples": 9600,
+      "sha256": "12da12b1ec8cefb1b684a8b1fbec9f8f15672d6b0b1673971e90543842356881",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_run03": {
+      "rate": 47858,
+      "samples": 5376,
+      "sha256": "3cec879bbbc74aa1a761e71f81a92cab38f6d65c2cb46c0b29391ae73bb933b1",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_run04": {
+      "rate": 48281,
+      "samples": 5504,
+      "sha256": "20de652c4df701c8dd948ede4fccf5d89035af663ecd12b0436d8cff396865f4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_slide01": {
+      "rate": 48062,
+      "samples": 24192,
+      "sha256": "a8aa51d23b369e9449b91027c4772640351f7746d47f55dedf948da95db226e9",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_slide02": {
+      "rate": 48098,
+      "samples": 20224,
+      "sha256": "38208c5fdfbaafc381d0efb8996ba693592f24b09a681a8f1e069e04a5240af3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_slide03": {
+      "rate": 48133,
+      "samples": 22144,
+      "sha256": "0b8e62257b6b612193ff807824ceec280092d8f33db07400f2e7e32b105a8b9e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_slide04": {
+      "rate": 48092,
+      "samples": 21888,
+      "sha256": "7eb02ffebb5b6f713a5f399c6d844c8a8e885d24ba81e9f6623afc5da14ef0a6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_walk01": {
+      "rate": 47931,
+      "samples": 22272,
+      "sha256": "2093a58dc28fd79475b7ff548163f4d313465a1e0b2dc8f3d13b80beff02ced1",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_walk02": {
+      "rate": 47910,
+      "samples": 20224,
+      "sha256": "9c93ad3466e390a3684d5d87c2eb80b8bc1920087a87986dfd052a0fdb2549a2",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_fs_walk03": {
+      "rate": 47965,
+      "samples": 26112,
+      "sha256": "5f92b97cc241b58687377993b70a9e57f0199df9c2beb5659f9a4d2d5c2b406d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grass\\wave\\mt_grass_hm_ride": {
+      "rate": 47964,
+      "samples": 15872,
+      "sha256": "05d1be8f5cd6a3f3f44c884e20caa44c379140189f323e7b170170ea704cfcbe",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_down": {
+      "rate": 47970,
+      "samples": 25216,
+      "sha256": "2e41d22e6531c5481220c121fce4d9ba4d4bd9779ec5a0018946ca24c9d5724d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_run01": {
+      "rate": 48137,
+      "samples": 11904,
+      "sha256": "6a8f745996382e74f819292fab7425aab03a158c4035bbecbea877f4fbb92daa",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_run02": {
+      "rate": 48350,
+      "samples": 8832,
+      "sha256": "004c71ab2be1c49838bf3aa917fee0cfca435f24a4b74192ba22d36aa45326f0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_run03": {
+      "rate": 48093,
+      "samples": 9856,
+      "sha256": "a136f80c6e8e114bf23894c32716c1825161dac21a707b503345ca3c697310b4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_run04": {
+      "rate": 48330,
+      "samples": 7040,
+      "sha256": "c49c4ffeaac0325e01c38739a57ed0824e77304a699585bae589c0f6d5e2826f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_slide01": {
+      "rate": 48073,
+      "samples": 13184,
+      "sha256": "911a017c1bdc0096f15cde29e25ff8de7ea5a97995017a630e5520a6d58349e1",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_slide02": {
+      "rate": 47774,
+      "samples": 12032,
+      "sha256": "55329d5124e2cdcbc92bc19be07755b288e12b200b5f72ab8590d0c698176143",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_slide03": {
+      "rate": 48000,
+      "samples": 11264,
+      "sha256": "a080c52c764bbd4a94601b0f34883b349d7707909bc6131f4b69145276405c7b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_slide04": {
+      "rate": 48000,
+      "samples": 14848,
+      "sha256": "4d301a4acab60ca829e0bc28d3655b258fffe49880c3aa86c4ff7783ec6bec81",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_walk01": {
+      "rate": 47926,
+      "samples": 22528,
+      "sha256": "cf98eb9d4ec446a2ade24a91aa79408f693a43e3291ff73b99e9c8c42f4354df",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_walk02": {
+      "rate": 47848,
+      "samples": 18944,
+      "sha256": "3510afc1fe85ecc824f4a23ace7ff775eabb0fbe2c91ee2278b93a7a8f4645c4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_fs_walk03": {
+      "rate": 47910,
+      "samples": 24576,
+      "sha256": "9f2c057d1684d190bf6bd2dc58e403ab952e7c4c6de5583922c670bc8569f67c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_grave\\wave\\mt_grave_hm_ride": {
+      "rate": 48063,
+      "samples": 26112,
+      "sha256": "e7fa250666e5328efcda77c8051c4548524e2806fedf2633ea8658456f8cbe81",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_down": {
+      "rate": 47892,
+      "samples": 26624,
+      "sha256": "a1ba4de1e5f466127f6b94ff45c272aa5158ddee0ebb1207c92d3a553a4e4df6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_dashstop01": {
+      "rate": 47993,
+      "samples": 21120,
+      "sha256": "43781f55653b8f349a4c5683c1d661907a4d046d51b499e46dae552f493424c3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_dashstop02": {
+      "rate": 47917,
+      "samples": 25472,
+      "sha256": "e502a6e6e83106da7074bf7ddb7ce1aef5455ac9ba75e2ad0e74ecd670909314",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_run01": {
+      "rate": 47944,
+      "samples": 14592,
+      "sha256": "551f02632869eb42c699d8d4729bf9bb428a26ae30af5ca8375bfc36623da129",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_run02": {
+      "rate": 47805,
+      "samples": 11264,
+      "sha256": "c4bc8ff0dfc3923bf0a5bec8b9e8ea982377e8fa4ed53527490bba3c911adcb2",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_run03": {
+      "rate": 48021,
+      "samples": 11648,
+      "sha256": "1651987e2fba3f1b81c6b416ef2335bccf8dc557c5f32ec19d43be72ce31e3d8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_slide01": {
+      "rate": 47931,
+      "samples": 14592,
+      "sha256": "fd7a98bf5f924ab585e0824fe73a4becede1aee460b84a731707f7d68ea27a8a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_slide02": {
+      "rate": 48088,
+      "samples": 14208,
+      "sha256": "5c2d877370cc6f03e2243796c66e814f3fb946f3290503854436c88f414a91f0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_slide03": {
+      "rate": 47888,
+      "samples": 16256,
+      "sha256": "db79b4a7887378848a17b206c3f92148daca75ef757955665aba40e23ad74d94",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_slide04": {
+      "rate": 48113,
+      "samples": 18688,
+      "sha256": "67e274eac81dc5dcd5501923eaab5db4cd5871e8e6e775deb4349e8304edbf92",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_walk01": {
+      "rate": 47871,
+      "samples": 14080,
+      "sha256": "8abcd2a558f954a77696193ae40ba1f840cf9bfd721ba052e9412bb2d4a346cf",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_walk02": {
+      "rate": 47886,
+      "samples": 13056,
+      "sha256": "009c8622e87cc89c805692d02440d9b47d7dfd86914f977c6cdc636ec360f4aa",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_fs_walk03": {
+      "rate": 48166,
+      "samples": 13312,
+      "sha256": "ec1e5129030c8f4c04091725b511f26a61460357b0c6dfd429f8d7d49e0460d4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_iron\\wave\\mt_iron_hm_ride": {
+      "rate": 48012,
+      "samples": 20608,
+      "sha256": "c8a079619cea2dc340be1ced6395d0b0d67245cd2df61d5d9e7306692b76d2bb",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_down": {
+      "rate": 47888,
+      "samples": 24832,
+      "sha256": "2455c69ed17c74bb5151e2ee93ae5330b5cc229ee5735d0a713fb9c9714b87d6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_run01": {
+      "rate": 47981,
+      "samples": 19712,
+      "sha256": "32286aee670bdc7c545361036519d0ac641edb844fb101b441d914bf3a2c1938",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_run02": {
+      "rate": 47948,
+      "samples": 16512,
+      "sha256": "3e41f5311f16256aa59a8779dfd43ccd8f6827cbf0492a7cfb59719993bc318e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_run03": {
+      "rate": 47928,
+      "samples": 11264,
+      "sha256": "0fc5a6b5e5c35e9e3ea952e81e3d7512108af0c470db0e745e263e770c083131",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_run04": {
+      "rate": 47898,
+      "samples": 18304,
+      "sha256": "12feade3e78950b66d28eeab96d81b917822115f9bfff22ae8f52a8c3eeb1b10",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_slide01": {
+      "rate": 47862,
+      "samples": 11136,
+      "sha256": "795f2cd97d4f913055d2aa997811782fe7249dca8df289cf00338157f8130b57",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_slide02": {
+      "rate": 48239,
+      "samples": 10112,
+      "sha256": "14ef438cc86da858d08594f65f07cbe8dc7afe1362f1d98907eb2d116233d35f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_slide03": {
+      "rate": 47734,
+      "samples": 10240,
+      "sha256": "0800888306889eb162ea6f68799eed1bbff2abf38e749c167980971a9e265a3b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_slide04": {
+      "rate": 47826,
+      "samples": 11008,
+      "sha256": "77480c79aa364c95cd9d777c56b56ce411d9b67ce0b6fa0d0ae02bdcd4af7184",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_walk01": {
+      "rate": 48115,
+      "samples": 15488,
+      "sha256": "1a8247ff248ae6c9015886c4a1970c41e5d99ce311001891d671dd7b12ed6d1b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_walk02": {
+      "rate": 47931,
+      "samples": 17408,
+      "sha256": "9a3152d130ed19e073ce02886539fe79d4719d846c19e4e2db9abb384784e978",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_fs_walk03": {
+      "rate": 48020,
+      "samples": 17024,
+      "sha256": "e0a4f64855d2da1765120babff49139c759db3a929110adecc4699a75005a76a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rock\\wave\\mt_rock_hm_ride": {
+      "rate": 48058,
+      "samples": 26496,
+      "sha256": "bb9f183189432f42afc74cc87ee06fc9dcb416575e3750814826a43475d16de7",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_down": {
+      "rate": 48106,
+      "samples": 20352,
+      "sha256": "0e74fcfde888774a572aa7a7b06e078c8e7dc6a0ad4af2c7e228d22db4ade148",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_dashstop01": {
+      "rate": 48419,
+      "samples": 3584,
+      "sha256": "84691f0d4d5f0bd0a77b4bb12c21d4a8648341df70a0e2a856857cc1d85ee29b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_dashstop02": {
+      "rate": 47781,
+      "samples": 10496,
+      "sha256": "4dca990725254f2f8b66507cf315d721fbe8e410c82ade7444de3a9049942ac6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_run01": {
+      "rate": 48290,
+      "samples": 6656,
+      "sha256": "4164088adab55d49bf2e9c6c781869e3d754ad85777dc6134095bb061490c114",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_run02": {
+      "rate": 47850,
+      "samples": 10240,
+      "sha256": "0bb2c8ff756a66bd0d840cfbf6994bafe4bb6d6b8535ea5c109230f964d951bc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_run03": {
+      "rate": 48000,
+      "samples": 11904,
+      "sha256": "eb449d6f84bb0fbd30240eeb40851cd7a1d228e40e90004a5a73aff3867b6727",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_run04": {
+      "rate": 47960,
+      "samples": 9600,
+      "sha256": "8586560ec67be95efde6124864b779cafc58ccde1c881332a259260764180d70",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_slide01": {
+      "rate": 48227,
+      "samples": 6784,
+      "sha256": "9481fe08cd37affffa8d4cc09419c61773d5d8e1cd9e318c55c31b8a9a4803af",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_slide02": {
+      "rate": 48201,
+      "samples": 5760,
+      "sha256": "a6ce750a788f8ba2d2a9a89e0fcbf2bb19848e96651c45edf28efe6217d7fa42",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_slide03": {
+      "rate": 48026,
+      "samples": 7296,
+      "sha256": "2b0477333016ff23cdb1f94d275b5e7bf59f2a3dc01a605443457ce63febd17c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_fs_slide04": {
+      "rate": 47744,
+      "samples": 8576,
+      "sha256": "ec959173004d648c0175ff8aa7978538f9a05c2dd0f1e91a1cf0d96aeb8fdf52",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_rooftile\\wave\\mt_rooftile_hm_ride": {
+      "rate": 48013,
+      "samples": 22656,
+      "sha256": "1682861f2cc27d3e71144109629ea67eedf4940cc13da1bab1f8b7c6b7bbeff0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_down": {
+      "rate": 47912,
+      "samples": 27648,
+      "sha256": "b638b99dfde1345a363bc084f6dc145b311946a10cad3c63781b248e8fb83fad",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_dashstop01": {
+      "rate": 48068,
+      "samples": 21760,
+      "sha256": "38ea69df384896178af49ad501fffc2110513eb997d946aba4c6e984f5a4e576",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_dashstop02": {
+      "rate": 48111,
+      "samples": 13440,
+      "sha256": "7f69fda0ea8705e66de2bc55dd2cb08ae66a60b2ed6b0af76dd7ca4489e50834",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_run01": {
+      "rate": 47773,
+      "samples": 9472,
+      "sha256": "53801a446d33051ccc72a567c82efed642b0720815175b1bbadf13c9d2c17aeb",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_run02": {
+      "rate": 47769,
+      "samples": 10112,
+      "sha256": "b667a5e9897ffd520dfc9200805df940b8bb7dee2ab0b7ca6b4cd6413f343856",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_run03": {
+      "rate": 48185,
+      "samples": 8064,
+      "sha256": "adac3d2821a0bd80112b087e9d605b4424ef4ab1ff536337d0c0a88e958d05ec",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_run04": {
+      "rate": 47908,
+      "samples": 7296,
+      "sha256": "465a148c47e9e97dab305add6e2f68ba1087fde25079915d06b9ea5005dba6ec",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_slide01": {
+      "rate": 47909,
+      "samples": 9984,
+      "sha256": "a83b58f4089bba624a2a771265296c689412a86614d98e2875c4a14157c0bb4a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_slide02": {
+      "rate": 48071,
+      "samples": 10880,
+      "sha256": "181f701d66da18f75d991ccc7d971a433bc4d873248f720f3a89979b3288543f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_slide03": {
+      "rate": 47865,
+      "samples": 10624,
+      "sha256": "1fa29d5de3f798e8b76086a42085f904a9dc6356f5bfbaa9c4ead34f39b3b344",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_slide04": {
+      "rate": 47822,
+      "samples": 10496,
+      "sha256": "ff0e5071ec84b1cb5b100fbdf227d88612d281d2343f41f74c569bcfe15ea2c5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_walk01": {
+      "rate": 47928,
+      "samples": 21888,
+      "sha256": "f546b6f8bf770063a6d32b28c6b14a18f7af9680a977276770a7dc9aaa11f244",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_walk02": {
+      "rate": 48009,
+      "samples": 15744,
+      "sha256": "fdce869dfb5fffac9985768dde5110a583d1b5e8c1bf85e5a1b8cb81cec504d0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_walk03": {
+      "rate": 47996,
+      "samples": 10752,
+      "sha256": "6b329f9d5a0fd62dfdec3d1a2bdeb74f16c8f789187bda57797bfc63b0208b15",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_fs_walk04": {
+      "rate": 48233,
+      "samples": 12416,
+      "sha256": "a58bb1d790fd1f977dbaf148c7e0374f0a1876ab8cef9098d9d828471e24b315",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_soil\\wave\\mt_soil_hm_ride": {
+      "rate": 48108,
+      "samples": 22656,
+      "sha256": "b7fdb38e2588cd76d427bf2c3c20114f58e05ca20f6f8f58b8b6499b82724d97",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_down": {
+      "rate": 48096,
+      "samples": 26112,
+      "sha256": "f8698938d5485c7d80e03b48e28f684bd9aaefbd2d70b7a6dd235c77822a60e0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_dashstop01": {
+      "rate": 48046,
+      "samples": 11520,
+      "sha256": "c47fa21114af2bbf5db65bb4be43e1affe4153edfeb693a04cb2db4cc6e65dc4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_dashstop02": {
+      "rate": 48193,
+      "samples": 14976,
+      "sha256": "b1af41435403a6d1adba6272dc346aa03728c3d4dc950c654e087b114391acbc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_run01": {
+      "rate": 48253,
+      "samples": 10880,
+      "sha256": "b7832996f8be4883c1cc293b6159747f30770833033126be8ba51061c38a0d7b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_run02": {
+      "rate": 47815,
+      "samples": 12928,
+      "sha256": "54cb8d60f9d09bdcc30911da15aab2a1ccbe88feab6e6a6f00f29f1626ee510a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_run03": {
+      "rate": 47896,
+      "samples": 10624,
+      "sha256": "c97531986205615a93bc4e1e8fcd211d90d289d8580501ea4eaf62212ffb4c5a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_run04": {
+      "rate": 47973,
+      "samples": 12672,
+      "sha256": "f88f9614a945054431b55d6294117e9c31b206f27725d260dab1127a4072b984",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_run05": {
+      "rate": 48210,
+      "samples": 12416,
+      "sha256": "d984a4b2edd6d0b8ed9f5ee48963dad0a0af87284e910d9c539ef28b1621cbae",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_slide01": {
+      "rate": 47963,
+      "samples": 10240,
+      "sha256": "59b0d96014928cb05cbf256f645fee425c446e5e47f085609c58b8f3f0171cf8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_slide02": {
+      "rate": 47865,
+      "samples": 11008,
+      "sha256": "9222a6fc50377822fd23efaf2538277b9f0654f83b2a04b5d791ef702a797cba",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_slide03": {
+      "rate": 48207,
+      "samples": 10496,
+      "sha256": "30ffe4768adca0a71a81694bdae1cb353d2fe199568580fcf210bcc3b9e8664c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_slide04": {
+      "rate": 48167,
+      "samples": 10368,
+      "sha256": "cd3ccc9f2d450879f43de73839c4a96a536a97ad20981010805d2379ccf07a20",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_walk01": {
+      "rate": 48026,
+      "samples": 9216,
+      "sha256": "3ffec2c2f7dc8d85581ed744bb100685f7abc658c07b01010c2df368456a157d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_walk02": {
+      "rate": 47912,
+      "samples": 8704,
+      "sha256": "80348a084991c60786630ad438119712d9e925561adfaa77ecacc426758b080b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_walk03": {
+      "rate": 48302,
+      "samples": 6400,
+      "sha256": "8d675b87a6f734e665eb57dcdc42a8adc8a17dcb70c26721e4be704341dff597",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_fs_walk04": {
+      "rate": 48077,
+      "samples": 9984,
+      "sha256": "a018211963214c964d05d5437a8abbc08621428d776a1dcc56268cb3b214f192",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_stone\\wave\\mt_stone_hm_ride": {
+      "rate": 47869,
+      "samples": 16128,
+      "sha256": "df49b17d15354cae2c794b06f61f1b8bb24b5a489bf25eeb57c327c06f481ea6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_down": {
+      "rate": 47916,
+      "samples": 28928,
+      "sha256": "25df37d8c8348647b4f3250f4fa215402bc9badc83402a458ce1c93a737b643c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_dashstop01": {
+      "rate": 48073,
+      "samples": 23040,
+      "sha256": "21e6c837c4997ea538500747d850546cba3e3b232ef041373a19e84858716f01",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_dashstop02": {
+      "rate": 47922,
+      "samples": 29952,
+      "sha256": "84ac006a1e66d366280767b9fe0b0a28e7ca78a5fb41bc0bc3fac971f573ef71",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_run01": {
+      "rate": 47826,
+      "samples": 5504,
+      "sha256": "cd29768d7bf7fe362051196b0c5c2cabe1dd743718490a070b3063b7f00c5c98",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_run02": {
+      "rate": 48215,
+      "samples": 5376,
+      "sha256": "a5b29beec94f103f1a218482be40e73893d8dc6c79d684abc3e8fde4a21f2f8c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_run03": {
+      "rate": 48198,
+      "samples": 4864,
+      "sha256": "4d9e17b787d3e1c3f50a6883cae10cd278bfc839b6533d6dbfe44926abeacf57",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_slide01": {
+      "rate": 47943,
+      "samples": 21888,
+      "sha256": "c5928b579c0fce65508d28d8da99a4a4d90e22bc04c887de45cc3a0d59dbba94",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_slide02": {
+      "rate": 47898,
+      "samples": 18816,
+      "sha256": "039febcb4ad8b7a6621a18b2e06abe0cfdd96cb407243b265676836470489640",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_slide03": {
+      "rate": 48108,
+      "samples": 20096,
+      "sha256": "f5627aad174d39579bfff3f70ffac7fee03cd12b5d01a1efe0967105fb159bb6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_walk01": {
+      "rate": 48220,
+      "samples": 9216,
+      "sha256": "e72645ba68646b0cc54183e7b5a3353abeeb58aa7caf58ffa8742b433731febe",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_walk02": {
+      "rate": 48195,
+      "samples": 11392,
+      "sha256": "f7d053a02cc62ddfb6d07ac67ade671131b9b5f7a39dafced92598992332f027",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_fs_walk03": {
+      "rate": 47853,
+      "samples": 14976,
+      "sha256": "7939c80150c495c924c538fc1e30b0a5d2bc826633251cfd374291d0064dd4fb",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_tree\\wave\\mt_tree_hm_ride": {
+      "rate": 47950,
+      "samples": 27776,
+      "sha256": "4ea249ebf63832dbc319277d59a191954ca271509fa2a1758a1baf8460c334da",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_bubble": {
+      "rate": 47977,
+      "samples": 30720,
+      "sha256": "aaed7a240047d218f9cb62f12e44b9a6de3056197de4e4725c08951dcf596abd",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_down": {
+      "rate": 48037,
+      "samples": 62208,
+      "sha256": "15bddde23b736c62dd741b7202fd08acae05cdc786db2cc128b79bee557a3a34",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_dashstop01": {
+      "rate": 48039,
+      "samples": 35840,
+      "sha256": "65a9c392f4bdc3e59e3ef617b05734b3ba4768b6c9ee863000970804c2f5db34",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_run01": {
+      "rate": 47897,
+      "samples": 14848,
+      "sha256": "57fe8a67e021aa6e0e4620b6585442fdf036e4259a468c35c3c2d8dd7b40ac7d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_run02": {
+      "rate": 48000,
+      "samples": 14336,
+      "sha256": "883362d3d37423e87a4d10b3b29b17c6d868ffa3ab567f9d33ff76b9706e5213",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_run03": {
+      "rate": 47987,
+      "samples": 14464,
+      "sha256": "dfa95db3da0c42b7fe6edbf6a9b472116562cd1be23ca3316bf0bc18c68777c0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_run04": {
+      "rate": 47971,
+      "samples": 11392,
+      "sha256": "3ff795f99c1246ae50b020e51878d501cfbd9b727f733613d69d4b74a3b8330d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_slide01": {
+      "rate": 47939,
+      "samples": 24960,
+      "sha256": "9b79c6ce79a8274bfed64670fc48b6c825279f14357d31900fdf951b3b7f14d5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_slide02": {
+      "rate": 48000,
+      "samples": 18432,
+      "sha256": "94a61d31b65c2731e5a69e18f4a28d41393f23238374e412b45ffd928224e2e0",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_slide03": {
+      "rate": 48000,
+      "samples": 25088,
+      "sha256": "b1847db0fa70a7752ad0a6204cd07f815390696c803f76e27ef3a6f23b68a271",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_slide04": {
+      "rate": 48000,
+      "samples": 24576,
+      "sha256": "58fdcef75def48d37fe12ff92013ef4c981571af56335afd228015501f531d7d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_walk01": {
+      "rate": 47912,
+      "samples": 33920,
+      "sha256": "6b9ee335bfac01dea05d5184a99d1af2e63627ab71ea4ed1e4cf65ef3a1d1b51",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_walk02": {
+      "rate": 48065,
+      "samples": 42368,
+      "sha256": "c9bfd03eff7f85a12e48446fc4a95fe3e2724456ddeaf957d46ae8e899f63ff8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_water\\wave\\mt_water_hm_fs_walk03": {
+      "rate": 48000,
+      "samples": 39680,
+      "sha256": "0b87d0de7c7d6abd3f14eb3c3c03a7fc7c567a19ccba1d24e3e93492503e0cfb",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_down": {
+      "rate": 47928,
+      "samples": 38656,
+      "sha256": "d950f361899af221bd21808c8ca9e1dff02d6f73aacd34e2915babf8570b9807",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_dashstop01": {
+      "rate": 48234,
+      "samples": 11520,
+      "sha256": "36a6491fd1a813fc69e2e552ff5a2194ecf6d4af42049285e698954726391534",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_dashstop02": {
+      "rate": 48074,
+      "samples": 19584,
+      "sha256": "ecfb533ff5f13619dd3d0d25c25f1977019242b661e9683defa5f25e45be3c8b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_run01": {
+      "rate": 48444,
+      "samples": 2944,
+      "sha256": "d5863680b4153b8ede253cad7a492d8b34d7f5c2704c62012718ac9fe697d9d5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_run02": {
+      "rate": 47472,
+      "samples": 3328,
+      "sha256": "f824d1adc82ff719a5b1a9d03b00993e8800df0a0d5f5ba42ea3fa18bf2a8979",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_run03": {
+      "rate": 47744,
+      "samples": 4096,
+      "sha256": "657fa4ee10f0385c8ab9e841e0815f63b52e97966d5e94bd28390ef92769921a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_run04": {
+      "rate": 47450,
+      "samples": 3712,
+      "sha256": "a89353d696f2c5be211c635e04a66f5f63180b64e9c3475984ead35f8ee014c4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_slide01": {
+      "rate": 48023,
+      "samples": 12544,
+      "sha256": "08e0e31c29506ffa8c2fba45f14fed5a03a380d40e8afc5cecb9805da01946ec",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_slide02": {
+      "rate": 47960,
+      "samples": 8448,
+      "sha256": "bbb978f0140bb2a5b9880e1a8eaff3a3201b369b6c24afb8e0d2cba2b0cb39fc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_slide03": {
+      "rate": 48065,
+      "samples": 14848,
+      "sha256": "712825ad45f85e8c1237ebf8288140492b2f793d54ac5444971bb83581f9ae9c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_slide04": {
+      "rate": 47751,
+      "samples": 10752,
+      "sha256": "4f96c6cb1299aab1f51c75d5483a16646789f8ae4efaa63f4149bd8e47b97f4e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_walk01": {
+      "rate": 47882,
+      "samples": 20736,
+      "sha256": "d383c2d4b8964518b00141943985ec906825cbfce5c5d6a2ae6bee966750315e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_walk02": {
+      "rate": 47918,
+      "samples": 16384,
+      "sha256": "7420933332288c28bfc80bef4dbab63bc7822785e425e7583833da8ad61ff0ff",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_fs_walk03": {
+      "rate": 47928,
+      "samples": 17408,
+      "sha256": "acb10c3cdb5c6119331385a24eb9a6ecd32c7a5ee2ed1df01695d74722bf3d1d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\mt\\mt_wood\\wave\\mt_wood_hm_ride": {
+      "rate": 48133,
+      "samples": 13056,
+      "sha256": "631699da8e0f5e010f575c064d7d1184702f2a8440e6b091ca509effb1a81f6e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om502031\\wave\\om502031_break1": {
+      "rate": 47992,
+      "samples": 57216,
+      "sha256": "abe3d0d09f21eb7add3636032154e8fc0f176022dfe3383a5fa6d023d1845791",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om507110\\wave\\om507110_break": {
+      "rate": 48000,
+      "samples": 18176,
+      "sha256": "f0885c0d7303622370d98ad7da06dccae64d06fef141db322dc7fbc2b2810c1a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om510280\\wave\\om510280_close": {
+      "rate": 48016,
+      "samples": 132736,
+      "sha256": "7d791f186e268d4b0748902c8f8e4f7425cdec5289e783770a32664e07edc546",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om510280\\wave\\om510280_open": {
+      "rate": 47956,
+      "samples": 61440,
+      "sha256": "74ccfdca7544b2230bdf7ae45c27327d8a3b7dba676950535ff4f93300afb665",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513000\\wave\\om513000_break": {
+      "rate": 47991,
+      "samples": 71552,
+      "sha256": "2ea8a0e67564703772eb670bd479718391cd2941ec281dc8b3cccb588ae46871",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513000\\wave\\om513000_pickup": {
+      "rate": 47825,
+      "samples": 16384,
+      "sha256": "6699eca83c96c883a99b85bd1744be89a5e13839cdcc150eb15b9d55a8cfecb2",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513000\\wave\\om513000_put": {
+      "rate": 48075,
+      "samples": 19200,
+      "sha256": "de1c716ed026bc464b762598755ee65a4353357327271ee3869043675a33b6c4",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513000\\wave\\om513000_walk": {
+      "rate": 48000,
+      "samples": 24320,
+      "sha256": "70af6f0aeebfa7f49d5867fd24b306294b7a535b617f1aabeff5c30d85a9b37a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513041\\wave\\om513041_break": {
+      "rate": 48047,
+      "samples": 55808,
+      "sha256": "52013f4b20a4510dd392f4643f61b5ffe51d7fc4034407f595fcd3dc163d7532",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513041\\wave\\om513041_pickup": {
+      "rate": 48110,
+      "samples": 22400,
+      "sha256": "848e633de015ed1ec1e9f985645f59c1f348e9d73745cc5eee232c8299a92cd3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513041\\wave\\om513041_put": {
+      "rate": 48079,
+      "samples": 33408,
+      "sha256": "718a6998b489b04704be6401b47a496db06a46f350c4db3978f477f99defdc29",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513041\\wave\\om513041_walk": {
+      "rate": 47972,
+      "samples": 17280,
+      "sha256": "ebe13e7844426c4e71802f27f8a4550e2737425030310b22b712f82219eb5b91",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513043\\wave\\om513043_break": {
+      "rate": 48030,
+      "samples": 78464,
+      "sha256": "5681220ff87e5081897d3a745681e79d582f1ab73857d9c9ea578557e5d1909b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513043\\wave\\om513043_pickup": {
+      "rate": 48005,
+      "samples": 55040,
+      "sha256": "5ac2ec75a76f0ed0f81e945e9c9efdf3cefb24df128ba10cf5f206bb2dd507de",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513043\\wave\\om513043_put": {
+      "rate": 48079,
+      "samples": 33408,
+      "sha256": "718a6998b489b04704be6401b47a496db06a46f350c4db3978f477f99defdc29",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513043\\wave\\om513043_walk": {
+      "rate": 47972,
+      "samples": 17280,
+      "sha256": "ebe13e7844426c4e71802f27f8a4550e2737425030310b22b712f82219eb5b91",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om513070\\wave\\om513070_break": {
+      "rate": 48030,
+      "samples": 78464,
+      "sha256": "5681220ff87e5081897d3a745681e79d582f1ab73857d9c9ea578557e5d1909b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522120\\wave\\om522120_box_close": {
+      "rate": 48000,
+      "samples": 62592,
+      "sha256": "a4abc71b431b3911e324c441d74c49ebc3784c36452a35c49c279abf92328f0a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522120\\wave\\om522120_box_open": {
+      "rate": 48027,
+      "samples": 90240,
+      "sha256": "9797a531a3c310e1e57f9790e77b967fa6080c15db2a9d9720701276fcc56289",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_eff": {
+      "rate": 47980,
+      "samples": 123392,
+      "sha256": "91084acb9756437f3322469909a6d87bb8c4029ce0ef534b8d277f2c4283a94d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_eff_l": {
+      "rate": 48003,
+      "samples": 308224,
+      "sha256": "6dea7ea2075a13d3d6d09c85112f675b8e8928f8ea61336f4586ff8d3991c3d8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_eff_r": {
+      "rate": 48003,
+      "samples": 308224,
+      "sha256": "03f8404bb1aa88d823739d5e9a02e7d0d1831691caeb2830ca0aa9c0719a052c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_effectafter_l": {
+      "rate": 47997,
+      "samples": 169600,
+      "sha256": "a635762b93df4fc14d12e81e0ff953cb1dd19485ab8ccae8951bbad9e5274965",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_effectafter_r": {
+      "rate": 47997,
+      "samples": 169600,
+      "sha256": "a11568d6b8ba4c28265d733801c27182bd9550b9a95f6df54afe65ed0c62236f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_lp": {
+      "rate": 47992,
+      "samples": 186496,
+      "sha256": "643c77ad14705aa9bb55356225d33b02c3089b56b8254df6b34914313cc48ca4",
+      "loops": [
+        [
+          0,
+          0,
+          7680,
+          180095,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om522130\\wave\\om522130_rim_pawndrop": {
+      "rate": 47986,
+      "samples": 150912,
+      "sha256": "00041943f343b1a4628e3792292a12c52304ff7240db7ca3d1efa3011f3fb90d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_bonfire_s\\wave\\om_bonfire_s_lp": {
+      "rate": 48000,
+      "samples": 130176,
+      "sha256": "39f52d97a41536492eae6cae4c558539d36e17762053d78341592e61f4c41c1b",
+      "loops": [
+        [
+          0,
+          0,
+          1024,
+          127999,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\item_money_hit": {
+      "rate": 47913,
+      "samples": 26496,
+      "sha256": "7296ec5a1b4935c9667e16f47670a83e4605b1e05e065873dedeffe2a4d297d5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\item_rock_hit": {
+      "rate": 48033,
+      "samples": 19072,
+      "sha256": "069f71a0558c9d1a703e97fce90ffea8c5b44de267c0534f80ad0f8a642d3f70",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_rock_hit1": {
+      "rate": 48095,
+      "samples": 18176,
+      "sha256": "1ee4a4dfc272d93d780f5d41ee574a7c355243833df11a88f51914a6b040f0dd",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_rock_hit2": {
+      "rate": 48087,
+      "samples": 26496,
+      "sha256": "b4409354d3160ea7d0342e9d0f66c56b287a1aac22b112608069f2b1a80a7f22",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_water_hit1": {
+      "rate": 48000,
+      "samples": 52480,
+      "sha256": "fae933fa6d1154ace3187ea06a52c0cd1401e819f7198a3dfa7e10ff6666218a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_water_hit2": {
+      "rate": 48000,
+      "samples": 23936,
+      "sha256": "eeb29da514ed716993c04e0ed7981d1ab3bcded3eca206bce8e5ae0098123bd8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_wood_hit1": {
+      "rate": 48008,
+      "samples": 25600,
+      "sha256": "2a88b4b21decd23828a2a7cecad50baf6a6e5dd861c0da2d00ddd6c7dfb01efa",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_wood_hit2": {
+      "rate": 47544,
+      "samples": 4480,
+      "sha256": "d812c4f68d7097a1a1f44a931ffd7af90d41b668387edb220d510c85f465a6bf",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\om\\om_hit\\wave\\om_wood_hit3": {
+      "rate": 47876,
+      "samples": 23552,
+      "sha256": "77d2b133c6936049c637724fd984c5e0c847bcf3e38b0bbcda25258798054513",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\base_wood\\wave\\bg_base_woodroom_l_lp": {
+      "rate": 48000,
+      "samples": 83328,
+      "sha256": "61e5b42db39c1aeaadc7c2fc5aff8b4f22f6c18eb2a8e6c236bcd3ee29e32d69",
+      "loops": [
+        [
+          0,
+          0,
+          1024,
+          82943,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\base_wood\\wave\\bg_base_woodroom_r_lp": {
+      "rate": 48000,
+      "samples": 83328,
+      "sha256": "26b27eebd49132f04dc55369701e60de038772f407f10ef79f5a2397d34cca2e",
+      "loops": [
+        [
+          0,
+          0,
+          1024,
+          82943,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bird1\\wave\\bird1a": {
+      "rate": 48002,
+      "samples": 91776,
+      "sha256": "da6cdb6084be6849508bb40d94010f771be925b19ee8261247fb274046bd034a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bird1\\wave\\bird1b": {
+      "rate": 48003,
+      "samples": 176128,
+      "sha256": "0a894835a4d42a807fd18cafd05f23194a3428339efc90a40669d61e41bfc4ec",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bird2\\wave\\bird2a": {
+      "rate": 47994,
+      "samples": 112768,
+      "sha256": "755dd6605b44cf6ea57c6d7fffba6f963d75e995189c69b78c88b3909836e7b7",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bird2\\wave\\bird2b": {
+      "rate": 47999,
+      "samples": 148352,
+      "sha256": "4f5f88377ac2a07788be2f3579a8ce3796ee52cde0f825a579b00ec92dc731e3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bird2\\wave\\bird2c": {
+      "rate": 47951,
+      "samples": 52608,
+      "sha256": "8573ae68f5e7b37bb86e884ef7d8812f120062a3905c7c1c76c0662cec317398",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_far1\\wave\\bug_far1a": {
+      "rate": 47987,
+      "samples": 86272,
+      "sha256": "6f34889a357e36c9cbdd0283f8bff7bd802887c293989236c5c7822bf518e409",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_far2\\wave\\bug_far2a": {
+      "rate": 47977,
+      "samples": 118656,
+      "sha256": "286477bf7acf67a82672d666f6b7b36e61a963988e3181d0b0e257e6e7880a1c",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_far3\\wave\\bug_far3a": {
+      "rate": 48025,
+      "samples": 115456,
+      "sha256": "ac6e5d7b51ed55312e3b368f70fc9b5b487f890f1b07c5dd8d86327fe551c04b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_far3\\wave\\bug_far3b": {
+      "rate": 48009,
+      "samples": 119680,
+      "sha256": "46bf6d14d606dd3c45cfb25fa6c366e8c53ab7ce65c494afb19fd65a05578c59",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_near1\\wave\\bug_near1": {
+      "rate": 47995,
+      "samples": 144128,
+      "sha256": "e098f3734e12074382e760efa81e9939395b6878fecfd008b2f8acb4b174b42f",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_near2\\wave\\bug_near2a": {
+      "rate": 47982,
+      "samples": 162560,
+      "sha256": "c403bced55f7b2ecacaffeae47285f35236d301ff4f40269bb91f24c19704236",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\bug_near2\\wave\\bug_near2b": {
+      "rate": 47990,
+      "samples": 190976,
+      "sha256": "bdd9ec784da932e6df41acfb18f0f4384c83056806530f1f31b26adb912d95c3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\forest\\wave\\forest": {
+      "rate": 48000,
+      "samples": 144000,
+      "sha256": "39b605c400527b546b00b3da5334cd225716709cad044abf166b0159f107c4fb",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\forest\\wave\\wind_leaf1": {
+      "rate": 48000,
+      "samples": 309248,
+      "sha256": "3ec7085c26000f9261dccb082449f2f0aef64639c8ce2e4df353613c60272c06",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\forest\\wave\\wind_leaf2": {
+      "rate": 48000,
+      "samples": 323584,
+      "sha256": "a4ce3778cd0340640ca8fc59e76d7a16b713d53d8adf5277702255e1514fbc9a",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\forest\\wave\\wind_leaf3": {
+      "rate": 48000,
+      "samples": 275968,
+      "sha256": "c9f3244dbd1136729cc4181b1b488aa957b9a6bceea3ce31cf774c19f2aa9b19",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\heavywind\\wave\\heavywind1": {
+      "rate": 48002,
+      "samples": 335744,
+      "sha256": "c8e6ef22720b5179966ac0a9d090767778e51816c2a515d8fd1fe8384b66d2ba",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\heavywind\\wave\\heavywind2": {
+      "rate": 48001,
+      "samples": 231168,
+      "sha256": "dc60de0666c9a78600a4f36388c01ac1fcb8bcf4d51350ae73d465768eb3c3da",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\heavywind\\wave\\heavywind3": {
+      "rate": 48001,
+      "samples": 380544,
+      "sha256": "fd4c391f6b369646eb806d88187a7f117d36f0607f3ff0aa9ac2f40310710019",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_far1\\wave\\nt_bug1": {
+      "rate": 48000,
+      "samples": 136448,
+      "sha256": "029e176b652a4edb19ec06a8542c04a98afa08ad7662b127e383afdab2c71ee8",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_far2\\wave\\nt_bug2a": {
+      "rate": 47982,
+      "samples": 125056,
+      "sha256": "7c8f91c8825a7f9fd40a4e680fcebe179b232c0e2348b0d87db79c96a36a3d35",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_far3\\wave\\nt_bug3a": {
+      "rate": 47988,
+      "samples": 62336,
+      "sha256": "ea9b421809e06c8eb7d70af08bd6decfe55d841ee1d4ea4a296b4faa1d70679e",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_near\\wave\\nt_near_bug1a": {
+      "rate": 48090,
+      "samples": 30080,
+      "sha256": "cce008215dc3735bf1ac4af406cf20698d67fd21e6ebaf40f3a11ee16ab9c9c3",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_near\\wave\\nt_near_bug1b": {
+      "rate": 48038,
+      "samples": 71552,
+      "sha256": "79938f1dbd62f9f05f89b3bc6a65c028dc83fa4907e7964ea115f684695dec9b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_near\\wave\\nt_near_bug1c": {
+      "rate": 48010,
+      "samples": 55552,
+      "sha256": "15d0a816412f9d41ffaa49ddb5d73783b1ef909f12ec5ebf6a38041d21ee8ae6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_bug_near\\wave\\nt_near_bug1d": {
+      "rate": 47973,
+      "samples": 83712,
+      "sha256": "30a328581f63216adeef3cd93184eeeeff3bde61c60e24a0b2abcae515dc4a37",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_forest\\wave\\nt_forest1a": {
+      "rate": 48015,
+      "samples": 152704,
+      "sha256": "ded036bb7825801ce746a7ead70dff97a22037b4c21bcc7199439c1f2a6d7d98",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_forest\\wave\\nt_forest1b": {
+      "rate": 47985,
+      "samples": 152192,
+      "sha256": "a7b7fa17794ff4705e37bb4c0f151132156e5af55ebe8b08dd053f07bfbfddb7",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_forest\\wave\\nt_forest2a": {
+      "rate": 47982,
+      "samples": 128768,
+      "sha256": "13938052e61e044cee30f0afc0ca4a301570082cd2a76669dda94e6be858ff26",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\nt_forest\\wave\\nt_forest2b": {
+      "rate": 48003,
+      "samples": 126464,
+      "sha256": "27ddab57e83341153cf19724e5369cfef805142fbbcb6327139cbea812486454",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\river\\wave\\river_lp": {
+      "rate": 48000,
+      "samples": 91776,
+      "sha256": "11d7f5d7166572f77607eaab49e5acdd2b7d888f184ec3094ea07472edc4ea18",
+      "loops": [
+        [
+          0,
+          0,
+          1024,
+          90111,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\tree\\wave\\tree_lp": {
+      "rate": 48005,
+      "samples": 384128,
+      "sha256": "0104e6cbdce03073d8e769ef4345ba05c9447c6a3098152fd63e918d7809ac06",
+      "loops": [
+        [
+          0,
+          0,
+          2048,
+          383743,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\tree_near\\wave\\leaf1a": {
+      "rate": 48039,
+      "samples": 79744,
+      "sha256": "35ae4a0e2f3e70638fed9cbcc7b4c4bc817360eccdf7d08e048656d631a0bb27",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\tree_near\\wave\\leaf1b": {
+      "rate": 48000,
+      "samples": 158208,
+      "sha256": "1fa65d0468da9a19441cf8a64104a5215a960d7c90eb84742f47517e6fa4f0bc",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\tree_near\\wave\\leaf1c": {
+      "rate": 47979,
+      "samples": 72448,
+      "sha256": "9c12079fc5b5376715e6cf7db3b9fc19a03c486ce963daca1cdfd846783ee6ac",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\tree_near\\wave\\leaf1d": {
+      "rate": 48011,
+      "samples": 153216,
+      "sha256": "366cfa1912b7f860250e965a786662d9038ef9539eb9e7813a8e435fbdd801d2",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\water_fall\\wave\\waterfall_far_lp": {
+      "rate": 47997,
+      "samples": 446848,
+      "sha256": "edd71fccd4f5b4ff078a10a73be57c6f2780344bbe83ddd69ba642ddc18123d5",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          446847,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\water_fall_near\\wave\\waterfall_near_lp": {
+      "rate": 48000,
+      "samples": 210944,
+      "sha256": "dbbef4997baefaff4477b30dcc0d13cd4b355fed217515cec47de8366f3d607c",
+      "loops": [
+        [
+          0,
+          0,
+          1024,
+          209919,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\wolf\\wave\\wolf_howl1": {
+      "rate": 48000,
+      "samples": 330624,
+      "sha256": "98cd9e6c9b4ab772be7643cbde0aefdee71deea6bb7d5ffafa2c5656d05cd300",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\wolf\\wave\\wolf_howl2": {
+      "rate": 47999,
+      "samples": 369792,
+      "sha256": "6988ff33944fea69a27527878e23b02effc986c6b3077bb6e6785b8dc3654c5b",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0100\\share\\wolf\\wave\\wolf_howl3": {
+      "rate": 44093,
+      "samples": 220928,
+      "sha256": "20ca2526973b9b8a1c59c8e4d4956e50442cfe870207e83d556e870448eb715d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom1a": {
+      "rate": 48017,
+      "samples": 77568,
+      "sha256": "a63e8f5e0e8ef0dab953da83dcb32c887299c82bd108bbd0de856609bf8c1836",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom1b": {
+      "rate": 48018,
+      "samples": 99200,
+      "sha256": "9f094441464ab1628c58e3bce443bb2c37cca42faf39b3091b8792ee798ffff6",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom1c": {
+      "rate": 48000,
+      "samples": 129536,
+      "sha256": "63fb5880a05889fdb7f2761c2ede0fbdd81df91d366981c893777b24a298b28d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom2a": {
+      "rate": 47956,
+      "samples": 52864,
+      "sha256": "d5e9258142e4264d77f3370c2cdac6b18d879cab63187577a5febac09dbca824",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom2b": {
+      "rate": 48041,
+      "samples": 69504,
+      "sha256": "b5cd8e369fab6291788457f1814f19178d8c44fcb8a66f2cbf866a16fe13e579",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_bird_inroom2c": {
+      "rate": 48000,
+      "samples": 106240,
+      "sha256": "e29df787ac3eb7642fd698757f05d42d356af743ac19699827e2b016f3408fe7",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_woodcreak1": {
+      "rate": 47924,
+      "samples": 30336,
+      "sha256": "756d3e2a6e81c29411ba93f398001fa1fdb996284a781b297a1af0d028e51df9",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_woodcreak2": {
+      "rate": 48011,
+      "samples": 34560,
+      "sha256": "20fe6ee9a17189244011157f660ab08c67f0480f2c52d494598735260073dc8d",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_woodcreak3": {
+      "rate": 48071,
+      "samples": 41216,
+      "sha256": "eacc2ab9002a24b9e5dc340bd8e0c0787af93301cb3c4b39d326226375815501",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "sound\\se\\st\\st0304\\wave\\bg_st0304_woodcreak4": {
+      "rate": 47974,
+      "samples": 43008,
+      "sha256": "fe4a05bbe50dbf9fdbe7cde322ba9c5387fb15d18bff7e8d0451c9d15bc4c724",
+      "loops": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ]
+    }
+  }
+}

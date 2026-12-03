@@ -9,6 +9,9 @@ namespace UnityMT {
    string Str(int off){Bin.Require(off>=0&&off<bytes.Length-strings,"SDL string offset");int p=strings+off,q=p;while(q<bytes.Length&&bytes[q]!=0)q++;Bin.Require(q<bytes.Length,"SDL unterminated string");return Encoding.UTF8.GetString(bytes,p,q-p);}
    for(int i=0;i<n;i++){int p=24+32*i;uint f=b.U32(p);var t=new Track{Index=i,Flags=f,Kind=(int)(f&255),Count=(int)(f>>16),Parent=b.U32(p+4),Name=Str(b.I(p+8)),Hash=b.U32(p+12),X=b.U32(p+16),Y=b.U32(p+20),KeyOffset=b.I(p+24),ValueOffset=b.I(p+28)};Tracks[i]=t;int k=t.KeyOffset,v=t.ValueOffset;if(k!=0||v!=0)Bin.Require(k>=end&&k<strings&&v>=end&&v<strings,"SDL key/value bounds");if(t.Count!=1||k==0||v==0)continue;Bin.Require(k<=strings-4,"SDL key range");t.KeyWord=b.U32(k);int size=t.Kind==8?12:t.Kind==11?1:t.Kind==6||t.Kind==9||t.Kind==13?4:0;if(size==0)continue;Bin.Require(v<=strings-size,"SDL value range");switch(t.Kind){case 6:t.UInt=b.U32(v);break;case 8:t.Floats=new[]{b.F(v),b.F(v+4),b.F(v+8)};break;case 9:t.Floats=new[]{b.F(v)};break;case 11:t.UInt=b.B(v);break;case 13:int off=b.I(v);Bin.Require(off<bytes.Length-strings-4,"SDL resource offset");t.ResourceType=b.U32(strings+off);t.Resource=Str(off+4);break;}t.Decoded=true;}
   }
+  // Provisional render policy: the corpus audit confirms mode 7 is used by primary
+  // ScrBaseModel architecture. Keep the existing special-model policy for other objects.
+  internal bool PreviewModelActive(Track obj,bool includeSpecial){var draw=Property(obj,"mDrawMode");return includeSpecial||draw==null||draw.UInt!=7||string.Equals(obj.Name,"ScrBaseModel",StringComparison.Ordinal);}
   internal Track Property(Track obj,string name){Track found=null;foreach(var t in Tracks)if(t.Decoded&&t.Parent==(uint)obj.Index&&t.Name==name){Bin.Require(found==null,"Duplicate SDL property "+name);found=t;}return found;}
  }
 }

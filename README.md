@@ -168,29 +168,37 @@ Fixed ambiguous `CompressionLevel` in SceneBrowser by qualifying the System.IO.C
 
 Run the new independent native test with .NET 8: `dotnet run --project Tests~/Core -- --model Tests~/Reference/model_window_expected.json PATH_TO_MOD PATH_TO_MRL`. Python validation ran successfully; C# and Unity execution still require local testing.
 
-## Full-client validation of 0.4.7
+## 0.4.8 — Mysree direct selection and vegetation research
 
-The package was measured against the complete installed Season 3 client, not the supplied
-probe archives: 33,698 of 33,817 archives, 34.81 GB, 199,735 resources, 259.7 s. No parser
-behaviour was changed for this pass and no assertion was relaxed. Results are in
-`ValidationReport.md`, `validation-summary.json` and `validation-failures.json`. The harness
-that produced them is `Validation~/Harness`, which compiles `Editor/Formats/*.cs` unchanged,
-and `Validation~/Tools/run-unity-validation.ps1`, which imports stages into an isolated Unity
-project (`Validation~/Project`) so a normal project is never opened.
+The browser lists **Mysree Forest — Lestania (st0100 / 05)** as a named region entry when the base stage is present. It maps the UI entry to the original `st0100` archive and region 5; the SJA's actual scheduler name is checked before proceeding. The entry is searchable by name, does not change the archive path or create a synthetic stage, and preserves the general Lestania region selector. The selected SJA asset remains shared across region selections, just as before.
 
-Findings that change how the current revision should be used:
+An opt-in fixed tree LOD preview is available in the browser and PLT inspector: All source groups (default/legacy), Near (bit 0), Middle (bit 1), Far (bit 2 with nearer fallback). PS4 debug data identifies `rModel::PRIMITIVE_INFO.lod`, the eight-bit high field of the word at offset 4 in the observed PC primitive records. All ten tree samples have masks within the low four bits; overlapping memberships are consistent with the triangle counts and shared groups. The mask interpretation and mapping of levels to distances still require in-engine comparison. The preview only disables nonmatching children on instantiated PLT objects, checks the expected generated model hierarchy, caches the mask plan per source model, and leaves unknown or custom prefab assets alone. Models without a requested level use the nearest available lower bit; 916 of the 1,096 trees require that fallback at the third level. No source MOD, material remap, or external prefab is modified. No automatic distance switching or render-pass filtering yet.
 
-- Ten named inns import correctly headless, with stable reimport and surviving material remaps.
-- The STI reader's fixed eleven-string prefix rejects 154 stage definitions that declare a
-  render model, including `st0100` (Lestania). The rejection also aborts `LoadStage` before the
-  valid SJA in the same archive is read, so no outdoor stage can currently be imported.
-- Draw mode 7 is applied to whole objects. In `st0620` and `st0623` that object is the primary
-  model `rm002_02_md00`, so 110 of 122 mesh groups are hidden while props and collision remain.
-- 7,893 static models are rejected by one UV half-float signature even though their stride and
-  declaration pass the support gate, including 133 non-effect models used by stage renderers.
-- Texture coverage is short four format entries: `0x13` is a BC1 payload by size and accounts
-  for 4,391 textures.
+Grass audit: 2,400 deterministically sampled anchors (300 per resource) all intersect the detailed original E collision when projected vertically. Nearest hit to the candidate anchor height has median absolute error 0.00397 m, p90 0.01915 m using origin + unsigned byte/255 * extent. The /256 variant has 0.00761 m median error, and the centered signed alternative has 1.1635 m. This is strong independent evidence for the existing diagnostic position formula; collision can differ from rendered terrain, so it is not proof of exact shader behavior. Every GRS tail contains references to a matching embedded BM texture; all eight resolve in the probe. Corner byte values 0/17/34/51 are consistent; byte 4 is quad-constant and spans 0..255; bytes 5/6 are constant 205/255; byte 7 has a shared value on the first two corners and 255 on the last two. Template dimensions, exact corner expansion, and shading remain unknown. Grass is still not rendered or assembled in the stage.
 
-External material remaps and the `flipV: 0`, `scale: 0.01` model defaults were verified on the
-generated assets. No rendered image was inspected, so orientation and lighting remain visually
-unconfirmed.
+Reference reproduction: `python Tests~/Reference/check_vegetation_preview.py /directory/with/probe/zips`, compare output to `vegetation_preview_expected.json`. Unity compilation and execution are still local acceptance gates; the format parsers and material/UV settings are unchanged from 0.4.7 so the Codex binary-audit baseline remains comparable.
+
+## 0.4.9 — Catalogue, grass preview and audio foundations
+
+- Scene Browser automatically loads the local `DDON-translation/DDON-Translation-CSV/ui/00_message/common/stage_list.csv`, or use **Load localisation CSV…**. Numeric SLT join supports 561 entries; 479/508 stage directories matched in the supplied inventory. English/Japanese search; remaining IDs are not guessed. No localisation strings distributed beyond the existing built-in labels.
+- In Mysree Forest, enable **Grass preview (experimental)** and refresh the prefab. GRS importers create tile meshes with exactly one quad per original anchor, source texture, raw packed bytes in UV2/UV3 and local anchor in UV1. Editable width/height, alpha threshold, material remap and preview shader. Source scheduler fade distances and threshold retained in region metadata; shader defaults are 30–50 m and 0.5. Preview is unlit, uses approximate billboard facing, UVs and size, no shadows, no original wind; no mandatory scripts. Do not static-batch billboard geometry, since shader depends on object-local anchor positions. 767 chunks for Mysree; performance not measured. Existing GRS diagnostic points retained as a mesh subasset. Grass preview disabled by default in SJA and browser.
+- **Tools → UnityMT → Extract audio clips from ARC...** extracts RIFF WAVE as `.mtwav`; new ScriptedImporter creates AudioClips and preserves sampler loop records in metadata. Not yet connected to stages, banks, emitters or reverb. No audio auto-play or guessed emitters. All 268 unique supplied waveforms decoded by Python reference; four representative PCM outputs compared byte-for-byte with FFmpeg. Native C# gate remains to be run.
+- See [FormatCoverage.md](Documentation~/FormatCoverage.md) for the completion register. The Codex v0.4.7 baseline remains unchanged; 0.4.9 is a separate release. Existing model/texture parsers untouched; ARC extension dispatch extended only for WAVE.
+
+Local validation:
+
+```powershell
+python Tests~/Reference/check_catalogue_grass.py <probe-directory>
+python Tests~/Reference/check_audio.py <probe-directory>
+dotnet run --project Tests~/Core -- --audio <probe-directory> Tests~/Reference/audio_expected.json
+```
+
+Unity gate: compile, open the browser and rescan with local CSV, verify stage name/search, import Mysree with grass enabled, confirm grass meshes and inspect texture orientation/size, switch grass off and verify no grass subtree. Extract an inn sound ARC and verify imported AudioClip length, sample rate, audition and loop metadata. Verify material remaps survive reimport. No Unity or C# runtime was available during package construction.
+
+## 0.4.10 — corpus audit repair pass 1
+
+- STI: handle the observed st0100 empty navigation slot immediately followed by rStartPos; correct the Python reference expectation (not a navigation resource). Scene Browser parses independent SJA metadata first and can preview a valid SJA when STI fails, with a visible warning. The unsupported STI is not extracted by that preview; original archives and existing extracted files are untouched.
+- SDL: shared preview policy activates mode-7 ScrBaseModel, based on local st0620/st0623 validation. Other mode-7 objects keep the previous opt-in behavior. Not a complete draw-bit interpretation.
+- MOD: report exact bad UV word, byte offset, group/vertex/channel/stride/declaration, without suppressing the error.
+- Preserve 0.4.9 functionality, importer settings and external material remaps. Merge into the local validation checkout rather than replacing it; keep Validation~/, ValidationBatch.cs, and the SceneBrowser validation facade.
+- Native C#/Unity rerun required. No texture format or UV encoding guess in this release.

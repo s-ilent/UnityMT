@@ -2,7 +2,8 @@
 import io
 import sys
 
-PATH = r"M:\Development\Unity\VRC-Worlds-Unity6\Packages\UnityMT\Editor\Tools\SceneBrowser.cs"
+import os
+PATH = os.environ.get("SCENE_BROWSER", r"M:\Development\Unity\VRC-Worlds-Unity6\Packages\UnityMT\Editor\Tools\SceneBrowser.cs")
 
 FACADE = """
   // Batch-mode validation entry point. Drives the same import path as the browser

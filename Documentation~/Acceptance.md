@@ -79,3 +79,11 @@ After the first gate passes, install 0.2 as a replacement, not a second copy. Re
 - Refresh st0330 using Scene Browser. Expect 94 primary model mesh groups plus four active secondary groups (98 active in the scheduler); the two special draw-mode groups stay inactive with default settings. Confirm architecture, collision and previously populated props are present.
 - Confirm a missing active scenery model displays a warning even when another model imports.
 - Reimport st0322 and Mysree region 5; verify no UV option or material remap changes.
+
+## 0.4.8 acceptance
+
+- Keep Codex's 0.4.7 validation checkout untouched. Install 0.4.8 separately or after that baseline run.
+- Search for Mysree Forest; verify a dedicated entry appears, selects `st0100` region 05 and can import directly. Switch region, reselect Mysree, rescan and reopen the browser; it should return to the correct region without constructing a synthetic stage path.
+- Import with Populate trees checked and All source groups. Confirm terrain, 1096 tree anchors and mapped prefabs. Repeat with Near and Middle; inspect the tree shapes for missing parts or overlapping detail levels. Expected source triangle counts are 3,009,098 (all), 2,341,389 (near), 735,792 (middle), 345,072 (far with nearer fallback), assuming all original trees and no user overrides. Counts are source-data estimates, not measured rendered frame triangles.
+- Check the PLT report: the Far preview should fall back on 916 trees. Custom prefab mappings must remain unchanged. Restore All source groups if visual results are incorrect. Existing UV and material remaps must survive.
+- This revision does not implement visible grass or cell props. Use Copy render diagnostic if the named region fails to import; preserve the exact Console message.

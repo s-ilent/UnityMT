@@ -8,23 +8,37 @@ using UnityEngine;
 using UnityEngine.UIElements;
 namespace UnityMT {
  public sealed class SceneBrowser : EditorWindow {
+  const string MysreeEntry="st0100:05";
   const string Destination="Assets/DDON/nativePC/rom/";
   static readonly Dictionary<string,string> Names=new Dictionary<string,string>{
    {"st0100","Lestania"},{"st0322","White Deer Inn — Lynwood"},{"st0330","Black Grape Inn — Tel"},{"st0331","Sea Dragon Inn — Rotes"},{"st0370","Singing Winds Inn — Jingen"},{"st0380","Red Crystal Inn — Kinoza"},{"st0381","Sleeping Wolf Inn — Drawan"},{"st0620","Golden Tankard Inn — Zoma"},{"st0630","Piremoth Traveler's Inn"},{"st0631","Rothgill Traveler's Inn"},{"st0635","Mephite Traveler's Inn"}};
-  [SerializeField] string rom="", search="", selected="", resultPath="";
-  [SerializeField] bool props=true,trees=true,lights=true;
-  [SerializeField] int region=5,collision=1;
+  [SerializeField] string rom="", search="", selected="", selectedEntry="", resultPath="";
+  [SerializeField] bool props=true,trees=true,lights=true,grass=false;
+  [SerializeField] int region=5,collision=1,treeLodPreview=0;
+  StageCatalogue catalogue=new StageCatalogue();
+  [SerializeField] string localizationCsv="";
+  string catalogueStatus="";
   string[] stages=Array.Empty<string>(), filtered=Array.Empty<string>();
-  ListView stageList; Label countLabel; TextField pathField; VisualElement details; HelpBox statusBox; bool refreshing; StageInfo info; StageJoints joints; string stiResource,sjaResource; string status="",renderDiagnostic=""; string[] renderSources=Array.Empty<string>(); bool loaded; PropBundleTools.ImportResult propResult; bool propWarning,renderWarning;
+  ListView stageList; Label countLabel; TextField pathField; VisualElement details; HelpBox statusBox; bool refreshing; StageInfo info; StageJoints joints; string stiResource,sjaResource; string status="",renderDiagnostic="",stiWarning=""; string[] renderSources=Array.Empty<string>(); bool loaded; PropBundleTools.ImportResult propResult; bool propWarning,renderWarning;
   string PrefKey=>"UnityMT.SceneBrowser.Rom."+Application.dataPath;
   [MenuItem("Tools/UnityMT/Scene Browser")]
   public static void Open()=>GetWindow<SceneBrowser>("UnityMT Scenes");
   void OnEnable(){minSize=new Vector2(300,380);if(string.IsNullOrEmpty(rom))rom=EditorPrefs.GetString(PrefKey,"");if(!string.IsNullOrEmpty(rom))Scan();}
-  static string Label(string id)=>Names.TryGetValue(id,out var name)?id+" — "+name:id;
-  void Scan(){renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;stages=Array.Empty<string>();loaded=false;info=null;joints=null;resultPath="";try{var folder=Path.Combine(rom,"stage");if(!Directory.Exists(folder))throw new DirectoryNotFoundException("Select a DDON installation or nativePC/rom directory.");stages=Directory.GetDirectories(folder).Select(Path.GetFileName).Where(id=>id.Length==6&&id.StartsWith("st",StringComparison.OrdinalIgnoreCase)&&id.Skip(2).All(char.IsDigit)&&File.Exists(Path.Combine(folder,id,id+".arc"))).OrderBy(id=>id,StringComparer.Ordinal).ToArray();EditorPrefs.SetString(PrefKey,rom);status=$"{stages.Length} stage archives found. Select a stage.";if(stages.Contains(selected))LoadStage(selected);}catch(Exception ex){status=ex.Message;}}
+  string Label(string id){if(id==MysreeEntry)return "Mysree Forest — Lestania (st0100 / 05)";if(Names.TryGetValue(id,out var name))return id+" — "+name;if(catalogue.Entries.TryGetValue(id,out var entry))return id+" — "+(string.IsNullOrWhiteSpace(entry.English)?entry.Japanese:entry.English);return id;}
+  bool Matches(string id){if(Label(id).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0)return true;return catalogue.Entries.TryGetValue(id,out var e)&&(e.Japanese.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||e.English.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0);}
+  void LoadCatalogue(){catalogue=new StageCatalogue();try{string csv=string.IsNullOrEmpty(localizationCsv)?StageCatalogue.FindLocalCsv(rom):localizationCsv;catalogue=StageCatalogue.Read(csv);catalogueStatus=csv==null?"Choose English localisation CSV to label stages.":$"{stages.Count(id=>catalogue.Entries.ContainsKey(id))} / {stages.Length} localised stages";}catch(Exception ex){catalogueStatus="Localisation unavailable: "+ex.Message;}}
+  void ChooseCatalogue(){string path=EditorUtility.OpenFilePanel("Choose stage_list.csv",rom,"csv");if(string.IsNullOrEmpty(path))return;localizationCsv=path;LoadCatalogue();RefreshList();RefreshDetails();}
+  void LoadEntry(string entry){selectedEntry=entry;if(entry==MysreeEntry){region=5;LoadStage("st0100");if(loaded&&(joints==null||joints.Regions.Length<=5||!joints.Regions[5].Model.Replace('\\','/').EndsWith("/ma005_m00",StringComparison.OrdinalIgnoreCase))){loaded=false;status="Mysree region does not match the expected Season 3 stage definition.";}else if(loaded)status="Mysree Forest: region 05 ready to import.";}else LoadStage(entry);}
+
+  void Scan(){stiWarning="";catalogueStatus="";catalogue=new StageCatalogue();renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;stages=Array.Empty<string>();loaded=false;info=null;joints=null;resultPath="";try{var folder=Path.Combine(rom,"stage");if(!Directory.Exists(folder))throw new DirectoryNotFoundException("Select a DDON installation or nativePC/rom directory.");stages=Directory.GetDirectories(folder).Select(Path.GetFileName).Where(id=>id.Length==6&&id.StartsWith("st",StringComparison.OrdinalIgnoreCase)&&id.Skip(2).All(char.IsDigit)&&File.Exists(Path.Combine(folder,id,id+".arc"))).OrderBy(id=>id,StringComparer.Ordinal).ToArray();LoadCatalogue();EditorPrefs.SetString(PrefKey,rom);status=$"{stages.Length} stage archives found. Select a stage.";if(string.IsNullOrEmpty(selectedEntry))selectedEntry=selected;if((selectedEntry==MysreeEntry&&stages.Contains("st0100"))||stages.Contains(selectedEntry))LoadEntry(selectedEntry);}catch(Exception ex){status=ex.Message;}}
   static string NormalizeRoot(string path){foreach(var p in new[]{Path.Combine(path,"nativePC","rom"),Path.Combine(path,"rom"),path})if(Directory.Exists(Path.Combine(p,"stage"))&&Directory.Exists(Path.Combine(p,"scr")))return Path.GetFullPath(p);throw new DirectoryNotFoundException("Expected DDON installation, nativePC, or rom directory.");}
-  void LoadStage(string id){renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;selected=id;loaded=false;info=null;joints=null;resultPath="";stiResource=sjaResource=null;try{var a=new Arc(File.ReadAllBytes(StageArchive(id)));foreach(var e in a.Entries){ // Type is validated by actual payload, not just filename.
-    if(!string.Equals(Path.GetFileName(e.Path),id,StringComparison.OrdinalIgnoreCase))continue;var data=a.Read(e);switch(Arc.Extension(data,e.Type)){case ".sti":if(info!=null)throw new InvalidDataException("Multiple STI resources");info=new StageInfo(data);stiResource=e.Path;break;case ".sja":if(joints!=null)throw new InvalidDataException("Multiple SJA resources");joints=new StageJoints(data);sjaResource=e.Path;break;}}
+  void LoadStage(string id){renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;selected=id;loaded=false;info=null;joints=null;resultPath="";stiWarning="";stiResource=sjaResource=null;try{
+   var a=new Arc(File.ReadAllBytes(StageArchive(id)));byte[] stiBytes=null;
+   foreach(var e in a.Entries){ // Collect both definitions before parsing STI. Archive order is irrelevant.
+    if(!string.Equals(Path.GetFileName(e.Path),id,StringComparison.OrdinalIgnoreCase))continue;var data=a.Read(e);switch(Arc.Extension(data,e.Type)){
+    case ".sti":if(stiBytes!=null)throw new InvalidDataException("Multiple STI resources");stiBytes=data;stiResource=e.Path;break;
+    case ".sja":if(joints!=null)throw new InvalidDataException("Multiple SJA resources");joints=new StageJoints(data);sjaResource=e.Path;break;}}
+   if(stiBytes!=null){try{info=new StageInfo(stiBytes);}catch(Exception ex) when(joints!=null&&(ex is InvalidDataException||ex is OverflowException)){stiWarning="STI unsupported: "+ex.Message+"; using independently validated SJA. Global STI metadata not assembled.";}}
    if(info==null&&joints==null)throw new InvalidDataException("No supported stage definition in main ARC");if(joints!=null&&(region<0||region>=joints.Regions.Length))region=0;loaded=true;status=joints!=null?$"{joints.Regions.Length} regions; choose one to preview.":"Stage ready to import.";
   }catch(Exception ex){status="Stage metadata unavailable: "+ex.Message;}}
   string StageFolder()=>Path.Combine(rom,"stage",selected);
@@ -40,12 +54,12 @@ namespace UnityMT {
    row.Add(new Button(()=>{string p=EditorUtility.OpenFolderPanel("Select DDON installation",rom,"");if(string.IsNullOrEmpty(p))return;try{rom=NormalizeRoot(p);Scan();}catch(Exception ex){status=ex.Message;}RefreshList();RefreshDetails();}){text="Browse…"});
    row.Add(new Button(()=>{Scan();RefreshList();RefreshDetails();}){text="Rescan"});
    var searchField=new TextField("Search"){value=search};header.Add(searchField);searchField.RegisterValueChangedCallback(e=>{search=e.newValue;RefreshList();if(filtered.Length>0)stageList.ScrollToItem(0);});
-   countLabel=new Label();header.Add(countLabel);root.Add(header);
+   countLabel=new Label();header.Add(countLabel);header.Add(new Button(ChooseCatalogue){text="Load localisation CSV…"});root.Add(header);
    stageList=new ListView{fixedItemHeight=22,selectionType=SelectionType.Single,virtualizationMethod=CollectionVirtualizationMethod.FixedHeight};
    stageList.style.flexGrow=1;stageList.style.flexShrink=1;stageList.style.flexBasis=0;stageList.style.minHeight=0;
    stageList.makeItem=()=>{var l=new Label();l.style.unityTextAlign=TextAnchor.MiddleLeft;l.style.paddingLeft=6;return l;};
-   stageList.bindItem=(element,index)=>{var l=(Label)element;l.text=Label(filtered[index]);l.tooltip=l.text;};
-   stageList.selectionChanged+=items=>{if(refreshing)return;var id=items.OfType<string>().FirstOrDefault();if(id!=null&&(id!=selected||!loaded)){LoadStage(id);RefreshDetails();}};
+   stageList.bindItem=(element,index)=>{var l=(Label)element;l.text=Label(filtered[index]);l.tooltip=catalogue.Entries.TryGetValue(filtered[index],out var e)?l.text+" — "+e.Japanese:l.text;};
+   stageList.selectionChanged+=items=>{if(refreshing)return;var id=items.OfType<string>().FirstOrDefault();if(id!=null&&(id!=selectedEntry||!loaded)){LoadEntry(id);RefreshDetails();}};
    root.Add(stageList);
    // The footer takes only its natural content height; the virtualized list fills the rest.
    var footer=new VisualElement();footer.style.flexGrow=0;footer.style.flexShrink=0;footer.style.paddingLeft=4;footer.style.paddingRight=4;root.Add(footer);
@@ -56,14 +70,16 @@ namespace UnityMT {
   }
   static VisualElement Horizontal(){var r=new VisualElement();r.style.flexDirection=FlexDirection.Row;return r;}
   void RefreshList(){if(stageList==null)return;refreshing=true;try{
-   filtered=stages.Where(s=>Label(s).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||(s=="st0100"&&"Mysree Forest".IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0)).ToArray();
-   pathField.SetValueWithoutNotify(rom);pathField.tooltip=rom;countLabel.text=$"{filtered.Length} / {stages.Length} stages (names where known)";
-   stageList.itemsSource=filtered;stageList.Rebuild();int index=Array.IndexOf(filtered,selected);stageList.SetSelectionWithoutNotify(index<0?Array.Empty<int>():new[]{index});
+   var entries=stages.Contains("st0100")?new[]{MysreeEntry}.Concat(stages):stages.AsEnumerable();
+   filtered=entries.Where(Matches).ToArray();
+   pathField.SetValueWithoutNotify(rom);pathField.tooltip=rom;countLabel.text=$"{filtered.Length} / {stages.Length+(stages.Contains("st0100")?1:0)} entries (stages and named regions)\n{catalogueStatus}";
+   stageList.itemsSource=filtered;stageList.Rebuild();int index=Array.IndexOf(filtered,selectedEntry);stageList.SetSelectionWithoutNotify(index<0?Array.Empty<int>():new[]{index});
    }finally{refreshing=false;}}
   void RefreshDetails(){if(details==null)return;details.Clear();if(loaded){
-   var label=new Label(Label(selected));label.style.unityFontStyleAndWeight=FontStyle.Bold;label.style.whiteSpace=WhiteSpace.Normal;details.Add(label);
-   if(joints!=null){var labels=joints.Regions.Select((r,i)=>$"{i:D2} — {Path.GetFileName(r.Model.Replace('\\','/'))}"+(selected=="st0100"&&i==5?" — Mysree Forest":"")).ToList();var choice=new PopupField<string>("Region",labels,region);choice.RegisterValueChangedCallback(e=>{region=choice.index;resultPath="";renderDiagnostic="";renderSources=Array.Empty<string>();RefreshDetails();});details.Add(choice);AddToggle("Populate trees",trees,v=>trees=v);
-    details.Add(new HelpBox("Outdoor preview: terrain, water, collision and mapped trees. Cell props, distant scenery and grass are not assembled yet. Region selection updates the shared SJA asset.",HelpBoxMessageType.Info));
+   var label=new Label(Label(selectedEntry));label.style.unityFontStyleAndWeight=FontStyle.Bold;label.style.whiteSpace=WhiteSpace.Normal;details.Add(label);
+   if(joints!=null){var labels=joints.Regions.Select((r,i)=>$"{i:D2} — {Path.GetFileName(r.Model.Replace('\\','/'))}"+(selected=="st0100"&&i==5?" — Mysree Forest":"")).ToList();var choice=new PopupField<string>("Region",labels,region);choice.RegisterValueChangedCallback(e=>{region=choice.index;selectedEntry=selected=="st0100"&&region==5?MysreeEntry:selected;RefreshList();resultPath="";renderDiagnostic="";renderSources=Array.Empty<string>();RefreshDetails();});details.Add(choice);AddToggle("Populate trees",trees,v=>trees=v);AddToggle("Grass preview (experimental)",grass,v=>grass=v);
+    var lod=new PopupField<string>("Tree LOD preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
+    details.Add(new HelpBox("Outdoor preview: terrain, water, collision and mapped trees. Cell props and distant scenery are not assembled yet. Grass preview uses approximate billboard geometry. Region selection updates the shared SJA asset.",HelpBoxMessageType.Info));
    }else AddToggle("Resolve static props",props,v=>props=v);
    AddToggle("Include authored lights",lights,v=>lights=v);
    var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
@@ -71,12 +87,12 @@ namespace UnityMT {
    if(!string.IsNullOrEmpty(resultPath)){var resultRow=Horizontal();details.Add(resultRow);AddButton(resultRow,"Select imported prefab",()=>{var a=AssetDatabase.LoadAssetAtPath<GameObject>(resultPath);if(a){Selection.activeObject=a;EditorGUIUtility.PingObject(a);}});AddButton(resultRow,"Add existing prefab",()=>{try{var a=AssetDatabase.LoadAssetAtPath<GameObject>(resultPath);RequireScenery(a);AddToScene(a);}catch(Exception ex){status=ex.Message;RefreshDetails();}});}
    var diagnosticRow=Horizontal();details.Add(diagnosticRow);AddButton(diagnosticRow,"Copy render diagnostic",()=>EditorGUIUtility.systemCopyBuffer=RenderDiagnostic());AddButton(diagnosticRow,"Export render probe…",ExportRenderProbe);
    }
-   statusBox.text=status;statusBox.messageType=propWarning||renderWarning||status.StartsWith("Import incomplete:",StringComparison.Ordinal)?HelpBoxMessageType.Warning:loaded?HelpBoxMessageType.Info:HelpBoxMessageType.None;
+   statusBox.text=status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);statusBox.messageType=propWarning||renderWarning||!string.IsNullOrEmpty(stiWarning)||status.StartsWith("Import incomplete:",StringComparison.Ordinal)?HelpBoxMessageType.Warning:loaded?HelpBoxMessageType.Info:HelpBoxMessageType.None;
   }
   void AddToggle(string label,bool value,Action<bool> change){var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>change(e.newValue));details.Add(t);}
   static void AddButton(VisualElement parent,string label,Action action){var b=new Button(action){text=label};b.style.flexGrow=1;b.style.minWidth=0;parent.Add(b);}
   string ModelResource()=>joints!=null?joints.Regions[region].Model:info.Model;
-  string RenderDiagnostic(){return "Stage: "+selected+"\nMain archive: "+StageArchive(selected)+"\nRender scheduler: "+ModelResource()+"\nRender archive: "+Path.Combine(rom,ImportPaths.SafeRelative(ModelResource())+".arc")+"\n"+renderDiagnostic+"\n"+status;}
+  string RenderDiagnostic(){return "Stage: "+selected+"\nMain archive: "+StageArchive(selected)+"\nRender scheduler: "+ModelResource()+"\nRender archive: "+Path.Combine(rom,ImportPaths.SafeRelative(ModelResource())+".arc")+"\n"+renderDiagnostic+"\n"+status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);}
   void ExportRenderProbe(){try{
    string output=EditorUtility.SaveFilePanel("Export stage render probe",Directory.GetCurrentDirectory(),"ddon-"+selected+"-render-probe","zip");if(string.IsNullOrEmpty(output))return;
    var archives=new HashSet<string>(StringComparer.OrdinalIgnoreCase){StageArchive(selected),Path.Combine(rom,ImportPaths.SafeRelative(ModelResource())+".arc")};
@@ -93,7 +109,7 @@ namespace UnityMT {
    if(root)for(int i=0;i<root.childCount;i++){var child=root.GetChild(i);if(child.name.StartsWith("Render_",StringComparison.Ordinal)&&child.gameObject.activeSelf&&HasActiveMesh(child))return;}
    throw new InvalidDataException("No active architectural scenery under the Render_ subtree. Props and collision alone are not a successful stage import. "+renderDiagnostic);
   }
-  void Run(bool add){try{resultPath="";propResult=null;propWarning=false;renderWarning=false;string path=ImportPreview();var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);RequireScenery(prefab);resultPath=path;Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);if(add)AddToScene(prefab);status="Imported "+path+". No scene was saved."+(propResult==null?"":"\n"+propResult.Summary);if(renderWarning)status+="\nScenery incomplete. See render diagnostic for missing active models.";if(propWarning)status+="\nProp assembly incomplete. See Console for individual layout and model diagnostics.";}catch(Exception ex){status="Import incomplete: "+ex.Message.Split('\n')[0];Debug.LogException(ex);}finally{EditorUtility.ClearProgressBar();}}
+  void Run(bool add){try{resultPath="";propResult=null;propWarning=false;renderWarning=false;string path=ImportPreview();var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);RequireScenery(prefab);resultPath=path;Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);if(add)AddToScene(prefab);status="Imported "+path+". No scene was saved."+(propResult==null?"":"\n"+propResult.Summary);if(renderWarning)status+="\nSome scenery or vegetation dependencies are incomplete. See render diagnostic and Console.";if(propWarning)status+="\nProp assembly incomplete. See Console for individual layout and model diagnostics.";}catch(Exception ex){status="Import incomplete: "+ex.Message.Split('\n')[0];Debug.LogException(ex);}finally{EditorUtility.ClearProgressBar();}}
   static void AddToScene(GameObject prefab){if(!prefab)throw new InvalidOperationException("Preview prefab unavailable");var instance=PrefabUtility.InstantiatePrefab(prefab) as GameObject;if(!instance)throw new InvalidOperationException("Unity could not instantiate the imported prefab");Undo.RegisterCreatedObjectUndo(instance,"Add DDON preview");Selection.activeGameObject=instance;}
   string ImportPreview(){renderDiagnostic="";renderSources=Array.Empty<string>();var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
    void Add(string path,bool required=false){if(File.Exists(path))sources.Add(path);else if(required)throw new FileNotFoundException("Required archive missing",path);}
@@ -103,17 +119,21 @@ namespace UnityMT {
    if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);}
    else {ResourceArchive(info.Model);ResourceArchive(info.Light);ResourceArchive(info.Filter);string folder=Path.Combine(StageFolder(),"lot");if(Directory.Exists(folder))foreach(string p in Directory.GetFiles(folder,selected+"_*.arc"))Add(p);}
    var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);int done=0;
-   foreach(string source in sources.OrderBy(x=>x,StringComparer.Ordinal)){EditorUtility.DisplayProgressBar("UnityMT scene import",Path.GetFileName(source),(float)done++/sources.Count);var a=new Arc(File.ReadAllBytes(source));foreach(var e in a.Entries){if(e.Path.StartsWith("effect/",StringComparison.OrdinalIgnoreCase))continue;var bytes=a.Read(e);string ext=Arc.Extension(bytes,e.Type);if(!allowed.Contains(ext))continue;string key=e.Path+ext;if(resources.TryGetValue(key,out var prior)&&!ArchiveTools.Equal(prior,bytes))throw new InvalidDataException("Conflicting stage resource: "+key);resources[key]=bytes;}}
+   foreach(string source in sources.OrderBy(x=>x,StringComparer.Ordinal)){EditorUtility.DisplayProgressBar("UnityMT scene import",Path.GetFileName(source),(float)done++/sources.Count);var a=new Arc(File.ReadAllBytes(source));foreach(var e in a.Entries){if(e.Path.StartsWith("effect/",StringComparison.OrdinalIgnoreCase))continue;var bytes=a.Read(e);string ext=Arc.Extension(bytes,e.Type);if(!allowed.Contains(ext))continue;
+    // Do not invoke the unsupported STI importer during an otherwise valid outdoor preview.
+    // Original payload remains in the source ARC; no extracted file is removed or overwritten.
+    if(ext==".sti"&&joints!=null&&info==null&&string.Equals(e.Path,stiResource,StringComparison.OrdinalIgnoreCase))continue;
+    string key=e.Path+ext;if(resources.TryGetValue(key,out var prior)&&!ArchiveTools.Equal(prior,bytes))throw new InvalidDataException("Conflicting stage resource: "+key);resources[key]=bytes;}}
    string Key(string resource,string ext)=>ImportPaths.SafeRelative(resource)+ext;
    string renderKey=Key(ModelResource(),".sdl");
    RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(rom,StageFolder(),renderKey,resources,Destination);}catch(Exception ex){renderDiagnostic=ex.Message;throw;}
    renderDiagnostic=renderPlan.Report;renderSources=renderPlan.Sources.ToArray();
    Debug.Log("UnityMT scenery dependency report:\n"+renderDiagnostic);
    ArchiveTools.WriteResources(resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-   try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report;renderWarning=renderPlan.Incomplete;
+   try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
 
-   if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));}else missing.Add(plt);}
-    string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;ImporterSettings.Commit(importer);if(missing.Count>0)Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));return path;
+   if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
+    string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}return path;
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
     // have been imported. The final check must inspect the assembled STI, not architecture alone.

@@ -150,6 +150,7 @@ internal static class StageGraph {
     internal bool Found, Parsed;
     internal int Tracks, Objects;
     internal readonly List<string> Models = new List<string>();
+    internal readonly List<string> Grass = new List<string>();
     internal readonly List<string> SkippedModels = new List<string>();
   }
 
@@ -162,7 +163,7 @@ internal static class StageGraph {
     internal int FilterFound, LightFound, CollisionsRequested, CollisionsFound, CollisionsParsed, NavFound;
     internal int LotsFound, LotsSupported, Placements, PlacementsOk, PlacementsSkeletal, PlacementsNoModel, PlacementsMissing;
     internal int TreePoints, TreeNodeIds, TreeModelsOk;
-    internal int GrassResources;
+    internal int GrassResources, GrassParsed;
     internal readonly List<string> Notes = new List<string>();
 
     internal bool ArchitectureOk => Render != null && Render.Parsed && RenderOk > 0 && RenderOk == RenderModels - RenderSkeletal;
@@ -225,6 +226,7 @@ internal static class StageGraph {
         si.Parsed = true; si.Tracks = s.Tracks.Length;
         foreach (var t in s.Tracks) {
           if (t.Kind == 2) si.Objects++;
+          if (t.Name == "mpGrass" && t.Resource != null && t.ResourceType == 0x2739b57cu) si.Grass.Add(t.Resource.Replace('\\', '/'));
           if (t.Name == "mpModel" && t.Resource != null) {
             if (t.ResourceType == 0x58a15856u) si.Models.Add(t.Resource.Replace('\\', '/'));
             else si.SkippedModels.Add(t.Resource + " (type 0x" + t.ResourceType.ToString("x8") + ")");
@@ -471,6 +473,14 @@ internal static class StageGraph {
         foreach (string m in s.SkippedModels) if (!r.Render.SkippedModels.Contains(m)) r.Render.SkippedModels.Add(m);
       }
       r.GrassResources = engine.Idx.StageStems(id).Count(s => s.IndexOf("/grs/", StringComparison.OrdinalIgnoreCase) >= 0);
+      // 0.4.9 drives grass from the render scheduler's mpGrass tracks, so resolve
+      // them the same way and record whether each payload parses.
+      foreach (string g in (r.Render?.Grass ?? new List<string>()).Distinct(StringComparer.OrdinalIgnoreCase)) {
+        r.GrassResources++;
+        var found = engine.Res.Get(g, ".grs");
+        if (found.Bytes == null) continue;
+        try { new Grass(found.Bytes); r.GrassParsed++; } catch (Exception) { }
+      }
     }
 
     if (r.Render != null) {
@@ -574,7 +584,7 @@ internal static class StageGraph {
         .Append(", \"placementsMissing\": ").Append(r.PlacementsMissing)
         .Append(", \"treePoints\": ").Append(r.TreePoints)
         .Append(", \"treeModelsOk\": ").Append(r.TreeModelsOk)
-        .Append(", \"grassResources\": ").Append(r.GrassResources)
+        .Append(", \"grassResources\": ").Append(r.GrassResources).Append(", \"grassParsed\": ").Append(r.GrassParsed)
         .Append(", \"architectureOk\": ").Append(r.ArchitectureOk ? "true" : "false")
         .Append(", \"propsOk\": ").Append(r.PropsOk ? "true" : "false")
         .Append(", \"notes\": [").Append(string.Join(", ", r.Notes.Select(E))).Append("]}");

@@ -86,12 +86,14 @@ internal sealed class Rec {
 
 internal static class Audit {
   // Kinds the brief asks about. Everything else is counted but not parsed.
-  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP" };
+  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE" };
 
   internal static string Detect(byte[] d) {
     if (d == null || d.Length < 4) return null;
     uint m = (uint)(d[0] | d[1] << 8 | d[2] << 16 | d[3] << 24);
     switch (m) {
+      case 0x46464952: // "RIFF", only a WAVE container for this client
+        return d.Length >= 12 && d[8] == (byte)'W' && d[9] == (byte)'A' && d[10] == (byte)'V' && d[11] == (byte)'E' ? "WAVE" : null;
       case 0x00444f4d: return "MOD";   // "MOD\0"
       case 0x004c524d: return "MRL";
       case 0x00584554: return "TEX";
@@ -144,6 +146,7 @@ internal static class Audit {
         case "PLT": Plt(r, d); break;
         case "GRS": Grs(r, d); break;
         case "OMPP": Ompp(r, d); break;
+        case "WAVE": Wave(r, d); break;
       }
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException || ex is IndexOutOfRangeException || ex is OutOfMemoryException || ex is FormatException || ex is NullReferenceException) {
       Fail(r, "parse", ex.GetType().Name + ": " + ex.Message, HeaderFacts(kind, d));
@@ -352,6 +355,32 @@ internal static class Audit {
     r.Metrics["quads"] = g.VertexCount / 4;
     r.Metrics["cells"] = g.Cells.Length;
     r.Metrics["tailBytes"] = g.Tail.Length;
+  }
+
+  // ---- WAVE --------------------------------------------------------------
+  static void Wave(Rec r, byte[] d) {
+    int format = -1, channels = -1, bits = -1;
+    long end = Math.Min(d.Length, I32(d, 4) + 8);
+    for (int p = 12; p + 8 <= end;) {
+      string kind = Encoding.ASCII.GetString(d, p, 4);
+      int n = (int)I32(d, p + 4), o = p + 8;
+      if (o + n > end) break;
+      if (kind == "fmt ") { format = I16(d, o); channels = I16(d, o + 2); bits = I16(d, o + 14); }
+      p = o + n + (n & 1);
+    }
+    r.Metrics["format"] = format; r.Metrics["channels"] = channels; r.Metrics["bits"] = bits;
+    if (format != 2 || channels != 1 || bits != 4) {
+      Unsupported(r, "codec/channel", $"WAVE format {format} channels {channels} bits {bits}", $"fmt{format}/ch{channels}");
+      return;
+    }
+    var w = new AdpcmWave(d);
+    r.Status = Status.Ok; r.Cls = "msadpcm-mono";
+    r.Metrics["rate"] = w.Rate;
+    r.Metrics["blockAlign"] = w.BlockAlign;
+    r.Metrics["samplesPerBlock"] = w.SamplesPerBlock;
+    r.Metrics["samples"] = w.Samples.Length;
+    r.Metrics["seconds"] = Math.Round(w.Samples.Length / (double)Math.Max(1, w.Rate), 3);
+    r.Metrics["loops"] = w.Loops.Count;
   }
 
   // ---- OMPP --------------------------------------------------------------

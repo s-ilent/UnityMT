@@ -21,6 +21,10 @@
     <Compile Include="Corpus.cs" />
     <Compile Include="Report.cs" />
     <Compile Include="StageGraph.cs" />
-    <Compile Include="../../Editor/Formats/*.cs" />
+    <!-- Point FormatsDir at another package revision to audit it without installing it. -->
+    <Compile Include="$(FormatsDir)/*.cs" />
   </ItemGroup>
+  <PropertyGroup>
+    <FormatsDir Condition="'$(FormatsDir)' == ''">../../Editor/Formats</FormatsDir>
+  </PropertyGroup>
 </Project>

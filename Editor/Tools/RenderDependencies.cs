@@ -36,7 +36,7 @@ namespace UnityMT {
     var d=new Scheduler(blob);var settings=AssetImporter.GetAtPath(destination+renderKey) as SdlImporter;bool special=settings!=null&&settings.includeSpecialDrawModels;
     foreach(var obj in d.Tracks.Where(t=>t.Kind==2)){
      var model=d.Property(obj,"mpModel");if(model?.Resource==null||model.ResourceType!=0x58a15856u)continue;
-     string key=ImportPaths.SafeRelative(model.Resource)+"."+Arc.ModelExtension;var draw=d.Property(obj,"mDrawMode");bool active=draw==null||draw.UInt!=7||special;
+     string key=ImportPaths.SafeRelative(model.Resource)+"."+Arc.ModelExtension;var draw=d.Property(obj,"mDrawMode");bool active=d.PreviewModelActive(obj,special);
      p.Notes.Add($"Track {obj.Index}: {key}; draw mode {(draw==null?"unknown":draw.UInt.ToString())}; {(active?"active":"special/inactive")}");
      if(!p.Models.Contains(key))p.Models.Add(key);if(active&&!p.ActiveModels.Contains(key))p.ActiveModels.Add(key);
     }
