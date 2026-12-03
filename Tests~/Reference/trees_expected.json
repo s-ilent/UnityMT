@@ -1,0 +1,1025 @@
+{
+  "archives": [
+    {
+      "id": "om500050",
+      "hash": "60cf8f8b",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om500050/model/om500050",
+      "collisions": [],
+      "model": {
+        "vertices": 1072,
+        "triangles": 922,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            129,
+            0,
+            0,
+            333
+          ],
+          [
+            20,
+            3,
+            0,
+            2580,
+            30,
+            1,
+            333,
+            54
+          ],
+          [
+            24,
+            67,
+            0,
+            3180,
+            892,
+            2,
+            387,
+            2334
+          ],
+          [
+            20,
+            3,
+            0,
+            24588,
+            21,
+            3,
+            2721,
+            45
+          ]
+        ],
+        "positions_sha256": "8cfd79848d7f0c8532a0bfe06db56f8c2ecb3e177ce12140b38b56ba379d4c8d",
+        "indices_sha256": "5febd4ee9454b3741de4d95715300af237747c17f504d7510966f27b7444b0a0"
+      }
+    },
+    {
+      "id": "om500051",
+      "hash": "17c8bf1d",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om500050/model/om500051",
+      "collisions": [],
+      "model": {
+        "vertices": 837,
+        "triangles": 757,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            616,
+            0,
+            0,
+            1770
+          ],
+          [
+            20,
+            3,
+            0,
+            14784,
+            55,
+            1,
+            1770,
+            99
+          ],
+          [
+            20,
+            3,
+            0,
+            15884,
+            145,
+            2,
+            1869,
+            357
+          ],
+          [
+            20,
+            3,
+            0,
+            18784,
+            21,
+            3,
+            2226,
+            45
+          ]
+        ],
+        "positions_sha256": "11ad585720ab1ed97726bbc4f1c03250df1052da8f30a5071be2ae086f80e88d",
+        "indices_sha256": "464c1a8c0c9f8ee6c04a07fadce80c3b48dd42e4592d281747a76a271f302bfe"
+      }
+    },
+    {
+      "id": "om500052",
+      "hash": "8ec1eea7",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om500050/model/om500052",
+      "collisions": [],
+      "model": {
+        "vertices": 1288,
+        "triangles": 1173,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            1044,
+            0,
+            0,
+            2922
+          ],
+          [
+            20,
+            3,
+            0,
+            25056,
+            75,
+            1,
+            2922,
+            135
+          ],
+          [
+            20,
+            3,
+            0,
+            26556,
+            148,
+            2,
+            3057,
+            417
+          ],
+          [
+            20,
+            3,
+            0,
+            29516,
+            21,
+            3,
+            3474,
+            45
+          ]
+        ],
+        "positions_sha256": "4ac49fce02268b7b9233945eebbcc57c4dab81655314e65202abdbd38c8f75bb",
+        "indices_sha256": "4a99c9c1675b3488c66544dd7f9e04ddd5a83e55ea40a57b5e3e0641ca3b908b"
+      }
+    },
+    {
+      "id": "om500080",
+      "hash": "c7df52d4",
+      "entries": 13,
+      "status": "static",
+      "path": "obj/om/om500080/model/om500080",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500080/collision/om500080_h00",
+          "hash": "4d74907a",
+          "vertices": 38,
+          "triangles": 63,
+          "positions": "bed0469d279f16934c85371bec1bc2e9e01d1d26c45816d35109a72fe92d548e",
+          "indices": "039207dd18aee9a0af37939c6288c02ecea0e7f252f1a59499acffaa0ebf1a22"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500080/collision/om500080_e00",
+          "hash": "45ac0329",
+          "vertices": 30,
+          "triangles": 33,
+          "positions": "c5a77abe9ec4df98000e61f739934bf46df5974114104ce60d6b21cfcc4aa505",
+          "indices": "3aae7dd9b194e5c54f30968e01b6fe820c9bec708692fb2d61a892e5370481c3"
+        }
+      ],
+      "model": {
+        "vertices": 8581,
+        "triangles": 11466,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            3551,
+            0,
+            0,
+            14409
+          ],
+          [
+            24,
+            3,
+            0,
+            85224,
+            984,
+            1,
+            14409,
+            4353
+          ],
+          [
+            20,
+            3,
+            0,
+            108840,
+            2099,
+            2,
+            18762,
+            7650
+          ],
+          [
+            20,
+            3,
+            0,
+            150820,
+            1251,
+            3,
+            26412,
+            5874
+          ],
+          [
+            20,
+            3,
+            0,
+            175840,
+            352,
+            3,
+            32286,
+            1338
+          ],
+          [
+            20,
+            3,
+            0,
+            182880,
+            64,
+            4,
+            33624,
+            144
+          ],
+          [
+            20,
+            3,
+            0,
+            184160,
+            24,
+            4,
+            33768,
+            54
+          ],
+          [
+            20,
+            3,
+            0,
+            184640,
+            256,
+            5,
+            33822,
+            576
+          ]
+        ],
+        "positions_sha256": "55e8d005c4d6cb011d096004e66b438c3ff6fea40a8a171a12b096d49aa8009c",
+        "indices_sha256": "36f55fcb2f245aed3c1d33d9f177fadcd234350ef99d907b83926e959eada946"
+      }
+    },
+    {
+      "id": "om500081",
+      "hash": "b0d86242",
+      "entries": 14,
+      "status": "static",
+      "path": "obj/om/om500080/model/om500081",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500080/collision/om500081_h00",
+          "hash": "7014b9ca",
+          "vertices": 26,
+          "triangles": 38,
+          "positions": "60701ca25d0fc0c645c74de41415a02066de14639c35094ad7b4b2ad73d430f7",
+          "indices": "c82a022422b09df62b7ada95aed920c8e395616c5f4715355d648bcda9dac38b"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500080/collision/om500081_e00",
+          "hash": "78cc2a99",
+          "vertices": 28,
+          "triangles": 35,
+          "positions": "652758d88685c832d131ae068c0d7236ec25ab8fdbbd18c5b40f3ecc403444d9",
+          "indices": "d6ec387da4ebfa60b73b7e5ea27c9ec8dfa180f8ed45e67efc006eabc50f0f7d"
+        }
+      ],
+      "model": {
+        "vertices": 8443,
+        "triangles": 10320,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            4272,
+            0,
+            0,
+            16194
+          ],
+          [
+            24,
+            3,
+            0,
+            102528,
+            197,
+            1,
+            16194,
+            849
+          ],
+          [
+            20,
+            3,
+            0,
+            107256,
+            2403,
+            2,
+            17043,
+            7695
+          ],
+          [
+            20,
+            3,
+            0,
+            155316,
+            106,
+            3,
+            24738,
+            405
+          ],
+          [
+            20,
+            3,
+            0,
+            157436,
+            184,
+            4,
+            25143,
+            414
+          ],
+          [
+            20,
+            3,
+            0,
+            161116,
+            136,
+            4,
+            25557,
+            306
+          ],
+          [
+            20,
+            3,
+            0,
+            163836,
+            8,
+            5,
+            25863,
+            18
+          ],
+          [
+            20,
+            3,
+            0,
+            163996,
+            24,
+            5,
+            25881,
+            54
+          ],
+          [
+            20,
+            3,
+            0,
+            164476,
+            17,
+            6,
+            25935,
+            48
+          ],
+          [
+            20,
+            3,
+            0,
+            164816,
+            1096,
+            7,
+            25983,
+            4977
+          ]
+        ],
+        "positions_sha256": "ce841ddcfc551132a21e725bd11e9b489827dee7bc56a964e08156dc8d7778e7",
+        "indices_sha256": "ab686d580ef05747f75d815abc31bc01325b8c2019e4aa2e5313508903d267ea"
+      }
+    },
+    {
+      "id": "om500110",
+      "hash": "993bb196",
+      "entries": 11,
+      "status": "static",
+      "path": "obj/om/om500110/model/om500110",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500110/collision/om500110_h00",
+          "hash": "a2916f28",
+          "vertices": 30,
+          "triangles": 45,
+          "positions": "06518b3c3da56ea51216c200cd7d4bfe5953e24f3a15930fb501ecd46d2765ff",
+          "indices": "3d3df2627bd9d8d7aaba88c96b7f3e7f8a4f2baf897a676a3e1cb026885ef77d"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500110/collision/om500110_e00",
+          "hash": "aa49fc7b",
+          "vertices": 19,
+          "triangles": 16,
+          "positions": "7dda03a124190d071c34d6df45d570d9678ea1d215b4dc0f36be5164d8e302c8",
+          "indices": "786bd21a60d62ff8fdc265f186a8dccf6607e44b768d4456240a08fde8916a65"
+        }
+      ],
+      "model": {
+        "vertices": 7157,
+        "triangles": 9305,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            4397,
+            0,
+            0,
+            17985
+          ],
+          [
+            20,
+            3,
+            0,
+            105528,
+            1544,
+            1,
+            17985,
+            6219
+          ],
+          [
+            20,
+            3,
+            0,
+            136408,
+            262,
+            1,
+            24204,
+            816
+          ],
+          [
+            20,
+            3,
+            0,
+            141648,
+            344,
+            2,
+            25020,
+            1443
+          ],
+          [
+            20,
+            3,
+            0,
+            148528,
+            24,
+            3,
+            26463,
+            36
+          ],
+          [
+            20,
+            3,
+            0,
+            149008,
+            102,
+            3,
+            26499,
+            228
+          ],
+          [
+            20,
+            3,
+            0,
+            151048,
+            484,
+            4,
+            26727,
+            1188
+          ]
+        ],
+        "positions_sha256": "b37695a97552ae4c469e0df209cc3e6130e78200dddcd1f3183e7167de81dc71",
+        "indices_sha256": "5b2d5111522dfae7f4c251033b5824cb279e475608e0f0376270964131416fca"
+      }
+    },
+    {
+      "id": "om500112",
+      "hash": "7735d0ba",
+      "entries": 11,
+      "status": "static",
+      "path": "obj/om/om500110/model/om500112",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500110/collision/om500112_h00",
+          "hash": "d8513c48",
+          "vertices": 45,
+          "triangles": 72,
+          "positions": "2b91d8298a530da3c50eaf1ce4580cb1e77fa70925d52b3ad9e476bf827006f3",
+          "indices": "d3ef1d0b3d0dc9570c037d359b1ef487dedc625e1f7ae6b09e202c0695201e40"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500110/collision/om500112_e00",
+          "hash": "d089af1b",
+          "vertices": 19,
+          "triangles": 16,
+          "positions": "7663c3904bed824e1eb0a37557f5cff6cedc80582f14771c6465aaa316de8fe9",
+          "indices": "786bd21a60d62ff8fdc265f186a8dccf6607e44b768d4456240a08fde8916a65"
+        }
+      ],
+      "model": {
+        "vertices": 6124,
+        "triangles": 7935,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            3271,
+            0,
+            0,
+            13596
+          ],
+          [
+            20,
+            3,
+            0,
+            78504,
+            1096,
+            1,
+            13596,
+            4095
+          ],
+          [
+            20,
+            3,
+            0,
+            100424,
+            659,
+            1,
+            17691,
+            2493
+          ],
+          [
+            20,
+            3,
+            0,
+            113604,
+            471,
+            2,
+            20184,
+            2187
+          ],
+          [
+            20,
+            3,
+            0,
+            123024,
+            32,
+            3,
+            22371,
+            48
+          ],
+          [
+            20,
+            3,
+            0,
+            123664,
+            91,
+            3,
+            22419,
+            210
+          ],
+          [
+            20,
+            3,
+            0,
+            125484,
+            504,
+            4,
+            22629,
+            1176
+          ]
+        ],
+        "positions_sha256": "5f0c188f0f323c07c048f83af4496db84981fa6e3619dd7af0b9a6f5a763feac",
+        "indices_sha256": "73ed27e9340ae635240b483c7cf11046050beac0a20e942c72624555cdd84867"
+      }
+    },
+    {
+      "id": "om500240",
+      "hash": "f822ca64",
+      "entries": 12,
+      "status": "static",
+      "path": "obj/om/om500240/model/om500240",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500240/collision/om500240_h00",
+          "hash": "6fd5d30b",
+          "vertices": 182,
+          "triangles": 352,
+          "positions": "1eacf36a171948748ef6bedcc1529a8891ebc56e5059e74f7faa6658a008013e",
+          "indices": "7f97e1ada5fe1e0232935299c5e1fee6c78fd52aa19484ef78528a7d07636052"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500240/collision/om500240_e00",
+          "hash": "670d4058",
+          "vertices": 259,
+          "triangles": 487,
+          "positions": "ec75af0bd9238ef4511e8f3a061096162510dd4c2e298e8d2aa359b22c929964",
+          "indices": "b4d31dfdc709a8dd866e225eb9cae06703695ea3d6fb9170d91a0815ee8f8be2"
+        }
+      ],
+      "model": {
+        "vertices": 11421,
+        "triangles": 12749,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            524,
+            0,
+            0,
+            1053
+          ],
+          [
+            24,
+            67,
+            0,
+            10480,
+            3994,
+            1,
+            1053,
+            14130
+          ],
+          [
+            20,
+            3,
+            0,
+            106336,
+            1944,
+            2,
+            15183,
+            9201
+          ],
+          [
+            20,
+            3,
+            0,
+            145216,
+            1916,
+            2,
+            24384,
+            5901
+          ],
+          [
+            20,
+            3,
+            0,
+            183536,
+            662,
+            2,
+            30285,
+            1827
+          ],
+          [
+            20,
+            3,
+            0,
+            196776,
+            1492,
+            3,
+            32112,
+            3633
+          ],
+          [
+            20,
+            3,
+            0,
+            226616,
+            670,
+            3,
+            35745,
+            1932
+          ],
+          [
+            20,
+            3,
+            0,
+            240016,
+            121,
+            4,
+            37677,
+            432
+          ],
+          [
+            20,
+            3,
+            0,
+            242436,
+            78,
+            4,
+            38109,
+            90
+          ],
+          [
+            20,
+            3,
+            0,
+            243996,
+            20,
+            5,
+            38199,
+            48
+          ]
+        ],
+        "positions_sha256": "3ac70a14ca3bb350aab81e5b4e13b9ce899ed5d757c4307d93f198eb9be3abc5",
+        "indices_sha256": "64462fc71913b7d2887143ce1b22cb41d19ba5b6b415607503b76a672cf0b31c"
+      }
+    },
+    {
+      "id": "om500241",
+      "hash": "8f25faf2",
+      "entries": 12,
+      "status": "static",
+      "path": "obj/om/om500240/model/om500241",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500240/collision/om500241_h00",
+          "hash": "52b5fabb",
+          "vertices": 104,
+          "triangles": 183,
+          "positions": "705596600a0de829d5bb44b11308ea6ee5ce9b17e5e3409a10e3c28f8a500168",
+          "indices": "15cf10d0d3be77fce2a0bfcf6c3020432e05192a373376b0ba9421af669b38a5"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500240/collision/om500241_e00",
+          "hash": "5a6d69e8",
+          "vertices": 105,
+          "triangles": 179,
+          "positions": "325864f9a016326e52ccd583f2c81f3bb8797f912462d3897aa93695ba9588ad",
+          "indices": "31963aa5559994e4aefbaaf3b0cf9930ece9380877798da0c33a26edec8d021b"
+        }
+      ],
+      "model": {
+        "vertices": 13424,
+        "triangles": 14641,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            497,
+            0,
+            0,
+            972
+          ],
+          [
+            24,
+            67,
+            0,
+            9940,
+            4697,
+            1,
+            972,
+            15474
+          ],
+          [
+            20,
+            3,
+            0,
+            122668,
+            2288,
+            2,
+            16446,
+            11169
+          ],
+          [
+            20,
+            3,
+            0,
+            168428,
+            2814,
+            2,
+            27615,
+            8961
+          ],
+          [
+            20,
+            3,
+            0,
+            224708,
+            2013,
+            3,
+            36576,
+            4296
+          ],
+          [
+            20,
+            3,
+            0,
+            264968,
+            813,
+            3,
+            40872,
+            2085
+          ],
+          [
+            20,
+            3,
+            0,
+            281228,
+            200,
+            4,
+            42957,
+            720
+          ],
+          [
+            20,
+            3,
+            0,
+            285228,
+            61,
+            4,
+            43677,
+            150
+          ],
+          [
+            20,
+            3,
+            0,
+            286448,
+            41,
+            5,
+            43827,
+            96
+          ]
+        ],
+        "positions_sha256": "1ccb07fc841daf0ec17a2aa7bc0e8f25e14bffbef4a8e22229cacb24a241f00b",
+        "indices_sha256": "d5c0d2d8819d1baa854d2cef1c83ab18ac386dc7b3f4dc6c8a07f046c990e92e"
+      }
+    },
+    {
+      "id": "om500242",
+      "hash": "162cab48",
+      "entries": 12,
+      "status": "static",
+      "path": "obj/om/om500240/model/om500242",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om500240/collision/om500242_h00",
+          "hash": "1515806b",
+          "vertices": 149,
+          "triangles": 272,
+          "positions": "f2ce1646ce825f6a921b976805e7222594f682e4273c0689e6d9992c6e38fdc8",
+          "indices": "d91d387a8187005b5c93fb2947bff917ae307cc71f808dfb8f81ec819594eae0"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om500240/collision/om500242_e00",
+          "hash": "1dcd1338",
+          "vertices": 123,
+          "triangles": 221,
+          "positions": "1f6ee1b612d91a770f2efd6e3c5c154c0659e499971f294b8f9d9ac699b8f48c",
+          "indices": "4a597334d5aa0fe2b8d648f94311799a9f0f57c9b5c6686b1078aaedf64cc166"
+        }
+      ],
+      "model": {
+        "vertices": 10187,
+        "triangles": 12103,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            388,
+            0,
+            0,
+            972
+          ],
+          [
+            24,
+            67,
+            0,
+            7760,
+            2959,
+            1,
+            972,
+            11163
+          ],
+          [
+            20,
+            3,
+            0,
+            78776,
+            921,
+            2,
+            12135,
+            2133
+          ],
+          [
+            20,
+            3,
+            0,
+            97196,
+            2731,
+            2,
+            14268,
+            7740
+          ],
+          [
+            20,
+            3,
+            0,
+            151816,
+            439,
+            2,
+            22008,
+            1182
+          ],
+          [
+            20,
+            3,
+            0,
+            160596,
+            200,
+            3,
+            23190,
+            720
+          ],
+          [
+            20,
+            3,
+            0,
+            164596,
+            61,
+            3,
+            23910,
+            150
+          ],
+          [
+            20,
+            3,
+            0,
+            165816,
+            2458,
+            4,
+            24060,
+            12177
+          ],
+          [
+            20,
+            3,
+            0,
+            214976,
+            30,
+            5,
+            36237,
+            72
+          ]
+        ],
+        "positions_sha256": "1e79bf77045388c4827ede3ff4c80d85a40f88e98714877d219157aa548863bc",
+        "indices_sha256": "3dbce3fa9d22e8ad117a1e44f107bec80bc6226a3d79a0511ba5d2882570e78c"
+      }
+    }
+  ],
+  "counts": {
+    "53574d00": 10,
+    "54455800": 58,
+    "4f4d5050": 10,
+    "4d524c00": 10,
+    "4d4f4400": 10,
+    "534243ff": 14
+  }
+}

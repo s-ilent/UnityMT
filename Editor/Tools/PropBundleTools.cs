@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+namespace UnityMT {
+ internal static class PropBundleTools {
+  private const string Menu="Assets/UnityMT/Import prop bundle for stage...";
+  [MenuItem(Menu,true)] private static bool CanImport()=>AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(Selection.activeObject)) is StiImporter;
+  [MenuItem(Menu)] private static void Import(){string stagePath=AssetDatabase.GetAssetPath(Selection.activeObject);if(!(AssetImporter.GetAtPath(stagePath) is StiImporter))return;string zip=EditorUtility.OpenFilePanel("Select DDON object ARC bundle (ZIP)","","zip");if(string.IsNullOrEmpty(zip))return;try{ImportBundle(stagePath,zip);}catch(Exception ex){Debug.LogException(ex);}}
+  private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
+  private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
+  internal sealed class ImportResult {
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered;
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached.";
+  }
+  internal static Dictionary<string,Layout> FindLayouts(string stagePath){
+   var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
+   string directory=Path.GetDirectoryName(stagePath),stem=Path.GetFileNameWithoutExtension(stagePath);
+   foreach(string file in Directory.GetFiles(directory,"*.lot").OrderBy(x=>x,StringComparer.Ordinal)){
+    if(!Path.GetFileName(file).StartsWith(stem+"_",StringComparison.OrdinalIgnoreCase))continue;
+    string path=file.Replace('\\','/');var layout=new Layout(File.ReadAllBytes(path));
+    if(layout.Supported&&layout.Placements.Length>0)found.Add(path,layout);
+   }
+   return found;
+  }
+  static bool HasRenderMesh(GameObject go)=>go&&go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>());
+  internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives){
+   string root=ImportPaths.Root(stagePath);
+   var layouts=FindLayouts(stagePath);var wanted=new HashSet<string>(layouts.Values.SelectMany(l=>l.Placements).Select(p=>p.ObjectId),StringComparer.Ordinal);
+   var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Length)};
+   if(layouts.Count==0){Debug.LogWarning("UnityMT: no supported sibling LOT layouts to populate at "+stagePath);return result;}
+   var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var seen=new HashSet<string>();var skipped=new List<string>();
+   void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
+   foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
+    if(obj.ModelHash==0){skipped.Add(id+": no primary model");continue;}
+    var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model");continue;}var model=candidates[0];
+    if(new Bin(model.Bytes).U16(6)!=0){skipped.Add(id+": skeletal model not supported");continue;}
+    var mrl=entries.Where(e=>e.Magic=="MRL"&&e.Entry.Path==model.Entry.Path).ToArray();if(mrl.Length!=1){skipped.Add(id+": missing/ambiguous MRL");continue;}
+    try{var decoded=new Model(model.Bytes);var mats=new MaterialData(mrl[0].Bytes);if(!decoded.Names.All(name=>mats.Records.Any(r=>r.Hash==Bin.NameHash(name))))throw new InvalidDataException("Unresolved material hashes");}
+    catch(InvalidDataException ex){skipped.Add(id+": "+ex.Message);continue;}
+    var paths=new string[2];var hashes=new[]{obj.CollisionHHash,obj.CollisionEHash};for(int i=0;i<2;i++){if(hashes[i]==0)continue;var matches=entries.Where(e=>e.Bytes.Length>=4&&e.Bytes[0]==83&&e.Bytes[1]==66&&e.Bytes[2]==67&&e.Bytes[3]==255&&Bin.NameHash(e.Entry.Path.Replace('/','\\'))==hashes[i]).ToArray();if(matches.Length!=1){skipped.Add(id+": unresolved collision slot "+i);continue;}try{new Collision(matches[0].Bytes);Add(matches[0]);paths[i]=root+ImportPaths.SafeRelative(matches[0].Entry.Path)+".sbc";}catch(InvalidDataException ex){skipped.Add(id+": collision rejected: "+ex.Message);}}collisionPaths.Add(id,paths);
+    Add(model);Add(mrl[0]);foreach(var tex in entries.Where(e=>e.Magic=="TEX"))Add(tex);modelPaths.Add(id,root+ImportPaths.SafeRelative(model.Entry.Path)+"."+Arc.ModelExtension);
+   }
+   // All shared-path conflicts are checked before writing. No generated asset is written during import callbacks.
+   ArchiveTools.WriteResources(resources,root);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+   // Explicit synchronous imports for the generated dependency chain. Refresh alone is not
+   // an acceptance gate for existing failed/stale importer artifacts.
+   var sync=ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate;
+   foreach(string path in modelPaths.Values.Distinct(StringComparer.OrdinalIgnoreCase)){
+    if(HasRenderMesh(AssetDatabase.LoadAssetAtPath<GameObject>(path)))continue;
+    string mrl=Path.ChangeExtension(path,".mrl");if(File.Exists(mrl))AssetDatabase.ImportAsset(mrl,sync);
+    AssetDatabase.ImportAsset(path,sync);
+   }
+   var stage=AssetImporter.GetAtPath(stagePath) as StiImporter;if(!stage)throw new InvalidDataException("STI importer unavailable: "+stagePath);
+   var attached=new HashSet<string>(stage.layoutResources??Array.Empty<string>(),StringComparer.Ordinal);
+   foreach(var pair in layouts){
+    var lot=AssetImporter.GetAtPath(pair.Key) as LotImporter;if(!lot)throw new InvalidDataException("LOT importer not available: "+pair.Key);
+    var mappings=new List<LotImporter.PropMapping>(lot.props??Array.Empty<LotImporter.PropMapping>());
+    foreach(string id in pair.Value.Placements.Select(x=>x.ObjectId).Distinct()){
+     if(!modelPaths.TryGetValue(id,out string path))continue;
+     var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+     var mapping=mappings.FirstOrDefault(m=>m!=null&&m.objectId==id&&m.prefab)??mappings.FirstOrDefault(m=>m!=null&&m.objectId==id);
+     if(mapping==null){mapping=new LotImporter.PropMapping{objectId=id};mappings.Add(mapping);}
+     // Repair missing serialized references but never replace a nonempty user override.
+     if(!mapping.prefab){mapping.sourceModelPath=path;if(HasRenderMesh(prefab))mapping.prefab=prefab;else skipped.Add(id+": Unity model import failed at "+path);}
+     if(mapping.prefab==prefab&&prefab){mapping.sourceModelPath=path;if(collisionPaths.TryGetValue(id,out var paths)){
+      if(!mapping.collisionH&&!string.IsNullOrEmpty(paths[0]))mapping.collisionH=AssetDatabase.LoadAssetAtPath<GameObject>(paths[0]);
+      if(!mapping.collisionE&&!string.IsNullOrEmpty(paths[1]))mapping.collisionE=AssetDatabase.LoadAssetAtPath<GameObject>(paths[1]);}}
+    }
+    lot.props=mappings.ToArray();ImporterSettings.Commit(lot);
+    var savedLot=AssetImporter.GetAtPath(pair.Key) as LotImporter;
+    if(!savedLot)throw new InvalidDataException("LOT importer missing after settings commit: "+pair.Key);
+    // Count settings from the importer reloaded after the synchronous import, not the in-memory plan.
+    var savedMappings=savedLot.props??Array.Empty<LotImporter.PropMapping>();
+    var imported=AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key);
+    int rendered=imported?Enumerable.Range(0,imported.transform.childCount).Count(i=>HasRenderMesh(imported.transform.GetChild(i).gameObject)):0;
+    if(rendered==0){AssetDatabase.ImportAsset(pair.Key,sync);imported=AssetDatabase.LoadAssetAtPath<GameObject>(pair.Key);rendered=imported?Enumerable.Range(0,imported.transform.childCount).Count(i=>HasRenderMesh(imported.transform.GetChild(i).gameObject)):0;}
+    result.Mapped+=pair.Value.Placements.Count(p=>savedMappings.Any(m=>m!=null&&m.objectId==p.ObjectId&&(m.prefab||(!string.IsNullOrEmpty(m.sourceModelPath)&&HasRenderMesh(AssetDatabase.LoadAssetAtPath<GameObject>(m.sourceModelPath))))));
+    result.LayoutRendered+=rendered;
+    string detail=$"UnityMT: {Path.GetFileName(pair.Key)}: {rendered}/{pair.Value.Placements.Length} rendered anchors; {savedMappings.Length} saved mappings.";
+    if(rendered==0&&pair.Value.Placements.Any(p=>modelPaths.ContainsKey(p.ObjectId)))Debug.LogWarning(detail);else Debug.Log(detail);
+    attached.Add(pair.Key.Substring(root.Length,pair.Key.Length-root.Length-4));
+   }
+   stage=AssetImporter.GetAtPath(stagePath) as StiImporter;if(!stage)throw new InvalidDataException("STI importer disappeared: "+stagePath);
+   var expectedLayouts=attached.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+   stage.layoutResources=expectedLayouts;ImporterSettings.Commit(stage);
+   var savedStage=AssetImporter.GetAtPath(stagePath) as StiImporter;
+   if(!savedStage||!expectedLayouts.SequenceEqual(savedStage.layoutResources??Array.Empty<string>()))
+    throw new InvalidDataException("STI layout settings did not persist: "+stagePath+"; expected "+expectedLayouts.Length+" references, got "+(savedStage?(savedStage.layoutResources??Array.Empty<string>()).Length:0));
+   // Count actual instantiated render meshes under the stage's layout roots, not mapping records.
+   var assembled=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
+   if(assembled)foreach(var pair in layouts){var child=assembled.transform.Find("Layout_"+Path.GetFileNameWithoutExtension(pair.Key));if(!child){skipped.Add("Missing assembled layout: "+pair.Key);continue;}result.Attached++;for(int i=0;i<child.childCount;i++)if(HasRenderMesh(child.GetChild(i).gameObject))result.Rendered++;}
+   if(result.Attached!=result.Layouts||result.Rendered<result.Mapped){
+    skipped.Add("LOT prefab render anchors before STI assembly: "+result.LayoutRendered+"/"+result.Expected);
+    skipped.Add("Saved STI layout references ("+(savedStage.layoutResources??Array.Empty<string>()).Length+"): "+string.Join(", ",savedStage.layoutResources??Array.Empty<string>()));
+    if(assembled){var children=Enumerable.Range(0,assembled.transform.childCount).Select(i=>assembled.transform.GetChild(i).name);skipped.Add("Actual STI root children: "+string.Join(", ",children));}
+    else skipped.Add("STI main GameObject unavailable after import: "+stagePath);
+    var report=AssetDatabase.LoadAllAssetsAtPath(stagePath).OfType<TextAsset>().FirstOrDefault(t=>t.name=="Stage references");
+    if(report)skipped.Add("STI import report:\n"+report.text);else skipped.Add("STI import report unavailable: "+stagePath);
+   }
+   foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");
+   string summary="UnityMT: "+result.Summary+" "+modelPaths.Count+" validated primary models. Existing explicit mappings preserved. Static preview only.\n"+string.Join("\n",skipped.Distinct());
+   if(result.Rendered<result.Mapped||result.Rendered==0||result.Attached!=result.Layouts)Debug.LogWarning(summary);else Debug.Log(summary);
+   return result;
+  }
+ }
+}

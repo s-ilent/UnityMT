@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+namespace UnityMT {
+ // Explicit browser dependency gate. Keep file writes and imports outside ScriptedImporters.
+ internal static class RenderDependencies {
+  internal sealed class Plan {
+   internal readonly List<string> Models=new List<string>(), ActiveModels=new List<string>(), Materials=new List<string>(), Notes=new List<string>();
+   internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   internal bool Incomplete;
+   internal string Report=>string.Join("\n",Notes);
+  }
+  internal static Plan Prepare(string rom,string stageFolder,string renderKey,Dictionary<string,byte[]> resources,string destination){
+   var p=new Plan();p.Notes.Add("Scheduler: "+renderKey);
+   byte[] Get(string key){if(resources.TryGetValue(key,out var b))return b;string path=destination+key;return File.Exists(path)?File.ReadAllBytes(path):null;}
+   // Only search archives if an explicit model or material dependency is missing. Read encrypted
+   // directory tables, not the complete scenery archives, until a matching path is found.
+   Dictionary<string,List<string>> index=null;
+   void BuildIndex(){if(index!=null)return;index=new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);
+    var folders=new[]{Path.Combine(rom,"scr"),stageFolder};
+    foreach(string folder in folders){if(!Directory.Exists(folder))continue;foreach(string archive in Directory.EnumerateFiles(folder,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal)){
+     try{foreach(var e in Arc.ReadIndex(archive)){if(!index.TryGetValue(e.Path,out var list))index[e.Path]=list=new List<string>();if(!list.Contains(archive))list.Add(archive);}}
+     catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException){p.Notes.Add("Skipped unreadable ARC index: "+archive+" ("+ex.Message+")");}
+    }}
+   }
+   byte[] Find(string key){var data=Get(key);if(data!=null)return data;BuildIndex();string stem=key.Substring(0,key.Length-Path.GetExtension(key).Length);if(!index.TryGetValue(stem,out var files))return null;
+    byte[] found=null;foreach(string file in files){var arc=new Arc(File.ReadAllBytes(file));foreach(var e in arc.Entries.Where(e=>string.Equals(e.Path,stem,StringComparison.OrdinalIgnoreCase))){var bytes=arc.Read(e);if(!string.Equals(e.Path+Arc.Extension(bytes,e.Type),key,StringComparison.OrdinalIgnoreCase))continue;
+     if(found!=null&&!ArchiveTools.Equal(found,bytes))throw new InvalidDataException("Conflicting archive candidates for "+key);found=bytes;p.Sources.Add(file);p.Notes.Add("Resolved "+key+" from "+file);}}
+    if(found!=null)resources[key]=found;return found;
+   }
+   try{
+    var blob=Find(renderKey);if(blob==null)throw new InvalidDataException("Render scheduler missing: "+renderKey);
+    var d=new Scheduler(blob);var settings=AssetImporter.GetAtPath(destination+renderKey) as SdlImporter;bool special=settings!=null&&settings.includeSpecialDrawModels;
+    foreach(var obj in d.Tracks.Where(t=>t.Kind==2)){
+     var model=d.Property(obj,"mpModel");if(model?.Resource==null||model.ResourceType!=0x58a15856u)continue;
+     string key=ImportPaths.SafeRelative(model.Resource)+"."+Arc.ModelExtension;var draw=d.Property(obj,"mDrawMode");bool active=draw==null||draw.UInt!=7||special;
+     p.Notes.Add($"Track {obj.Index}: {key}; draw mode {(draw==null?"unknown":draw.UInt.ToString())}; {(active?"active":"special/inactive")}");
+     if(!p.Models.Contains(key))p.Models.Add(key);if(active&&!p.ActiveModels.Contains(key))p.ActiveModels.Add(key);
+    }
+    if(p.Models.Count==0){foreach(var t in d.Tracks.Where(t=>t.Name=="mpModel"||t.ResourceType==0x58a15856u))p.Notes.Add($"Unresolved model track {t.Index}: {t.Name}; kind {t.Kind}; keys {t.Count}; path {t.Resource}");throw new InvalidDataException("Render scheduler has no supported static model bindings");}
+    if(p.ActiveModels.Count==0)throw new InvalidDataException("All scenery model bindings are disabled special draw modes");
+    foreach(string key in p.Models){var b=Find(key);if(b==null){p.Notes.Add("Missing model payload: "+key);continue;}
+     try{var m=new Model(b);p.Notes.Add($"MOD validated: {key}; {m.Groups.Length} groups, {m.Positions.Length/3} vertices");}
+     catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){var h=new Bin(b);string header=b.Length>=12?$"version={h.U16(4)}, bones={h.U16(6)}, groups={h.U16(8)}":"short header";p.Notes.Add("MOD rejected: "+key+" ("+header+"): "+ex.Message);continue;}
+     string mrl=Path.ChangeExtension(key,".mrl");var mb=Find(mrl);if(mb==null){p.Notes.Add("Missing MRL (model can use fallback): "+mrl);continue;}
+     try{new MaterialData(mb);if(!p.Materials.Contains(mrl))p.Materials.Add(mrl);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){p.Notes.Add("MRL rejected: "+mrl+": "+ex.Message);}
+    }
+    return p;
+   }catch(Exception ex){throw new InvalidDataException(ex.Message+"\n"+p.Report,ex);}
+  }
+  static bool HasMeshes(GameObject go)=>go&&go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.sharedMesh.vertexCount>0&&f.GetComponent<MeshRenderer>());
+  internal static void Import(string renderKey,Plan plan,string destination){
+   var sync=ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport;
+   foreach(string key in plan.Materials){string path=destination+key;if(!AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path))AssetDatabase.ImportAsset(path,sync);}
+   foreach(string key in plan.Models){string path=destination+key;if(File.Exists(path)&&!HasMeshes(AssetDatabase.LoadAssetAtPath<GameObject>(path)))AssetDatabase.ImportAsset(path,sync);plan.Notes.Add((HasMeshes(AssetDatabase.LoadAssetAtPath<GameObject>(path))?"Unity model ready: ":"Unity model unavailable: ")+key);}
+   // Force scheduler reassembly after model artifacts exist, even when the SDL was already extracted.
+   AssetDatabase.ImportAsset(destination+renderKey,sync);var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(destination+renderKey);
+   int active=prefab?prefab.GetComponentsInChildren<MeshRenderer>(false).Count(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0):0;
+   plan.Notes.Add("Active render mesh groups in scheduler prefab: "+active);if(active==0)throw new InvalidDataException("Render scheduler produced no active scenery meshes. See render diagnostic for exact model failures.");
+   plan.Incomplete=plan.ActiveModels.Any(k=>!HasMeshes(AssetDatabase.LoadAssetAtPath<GameObject>(destination+k)));
+   if(plan.Incomplete)Debug.LogWarning("UnityMT: some active scenery models failed to import.\n"+plan.Report);
+   else Debug.Log("UnityMT scenery import:\n"+plan.Report);
+  }
+ }
+}

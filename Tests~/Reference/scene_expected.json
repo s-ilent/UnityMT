@@ -1,0 +1,8394 @@
+[
+  {
+    "path": "scr/st0100/etc/st0100",
+    "archive": "st0100.arc",
+    "kind": "sti",
+    "model": "scr\\fd\\sdl\\fd000_m00",
+    "filter": "",
+    "collisions": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "rStartPos",
+    "light": ""
+  },
+  {
+    "path": "scr/st0101/etc/st0101",
+    "archive": "st0101.arc",
+    "kind": "sti",
+    "model": "scr\\fd\\sdl\\fd000_m00",
+    "filter": "scr\\fd\\sdl\\fd000_f00",
+    "collisions": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "",
+    "light": ""
+  },
+  {
+    "path": "scr/rm/rm000/sdl/rm000_f00",
+    "archive": "st0322.arc",
+    "kind": "sdl",
+    "tracks": [
+      {
+        "index": 0,
+        "name": "Root",
+        "kind": 1,
+        "flags": "0x1",
+        "parent_or_object_count": 0,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 1,
+        "name": "HemiSphereLightExt",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x39452261",
+        "unknown": [
+          4,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 2,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1624,
+        "value_offset": 1632,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 3,
+        "name": "mAttr",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1636,
+        "value_offset": 1648,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 2
+      },
+      {
+        "index": 4,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1652,
+        "value_offset": 1664,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 5,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1668,
+        "value_offset": 1680,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.11999999731779099,
+          0.15600000321865082,
+          0.18000000715255737
+        ]
+      },
+      {
+        "index": 6,
+        "name": "mRevColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1696,
+        "value_offset": 1712,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.027499999850988388,
+          0.054499998688697815,
+          0.07249999791383743
+        ]
+      },
+      {
+        "index": 7,
+        "name": "mDir",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1728,
+        "value_offset": 1744,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          9.999999747378752e-05,
+          1.0,
+          -0.0
+        ]
+      },
+      {
+        "index": 8,
+        "name": "InfiniteLight",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x5982031d",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 9,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 8,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1760,
+        "value_offset": 1776,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 48
+      },
+      {
+        "index": 10,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 8,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1780,
+        "value_offset": 1792,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.699999988079071,
+          0.699999988079071,
+          0.699999988079071
+        ]
+      },
+      {
+        "index": 11,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 8,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1808,
+        "value_offset": 1824,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 12,
+        "name": "mDir",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 8,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1828,
+        "value_offset": 1840,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.7070959806442261,
+          0.7071070075035095,
+          0.003949999809265137
+        ]
+      },
+      {
+        "index": 13,
+        "name": "mAttr",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 8,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1856,
+        "value_offset": 1872,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 10
+      },
+      {
+        "index": 14,
+        "name": "BloomFilter",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 3,
+        "hash": "0x54e6a16b",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 15,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1876,
+        "value_offset": 1888,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 16,
+        "name": "mPass",
+        "kind": 6,
+        "flags": "0x10506",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1892,
+        "value_offset": 1904,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 5
+      },
+      {
+        "index": 17,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1908,
+        "value_offset": 1920,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1000
+      },
+      {
+        "index": 18,
+        "name": "mScreenLayer",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1924,
+        "value_offset": 1936,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 19,
+        "name": "mBloomDispersion",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1940,
+        "value_offset": 1952,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 8.0
+      },
+      {
+        "index": 20,
+        "name": "mBloomThrethold",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1956,
+        "value_offset": 1968,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.9750000238418579
+      },
+      {
+        "index": 21,
+        "name": "mBloomColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 1972,
+        "value_offset": 1984,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "index": 22,
+        "name": "mConeFilter",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2000,
+        "value_offset": 2016,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 23,
+        "name": "mStencilID",
+        "kind": 6,
+        "flags": "0x10a06",
+        "parent_or_object_count": 14,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2020,
+        "value_offset": 2032,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 4294967295
+      },
+      {
+        "index": 24,
+        "name": "DOFFilter",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 3,
+        "hash": "0x11a7e0d4",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 25,
+        "name": "mPass",
+        "kind": 6,
+        "flags": "0x10506",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2036,
+        "value_offset": 2048,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 5
+      },
+      {
+        "index": 26,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2052,
+        "value_offset": 2064,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 16
+      },
+      {
+        "index": 27,
+        "name": "mType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2068,
+        "value_offset": 2080,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 28,
+        "name": "mBlurType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2084,
+        "value_offset": 2096,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 2
+      },
+      {
+        "index": 29,
+        "name": "mBlurSize",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2100,
+        "value_offset": 2112,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 30,
+        "name": "mBlurCount",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2116,
+        "value_offset": 2128,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 31,
+        "name": "mNearBlurLimit",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2132,
+        "value_offset": 2144,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.2199999988079071
+      },
+      {
+        "index": 32,
+        "name": "mFarBlurLimit",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2148,
+        "value_offset": 2160,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.38499999046325684
+      },
+      {
+        "index": 33,
+        "name": "mFocal",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2164,
+        "value_offset": 2176,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1000.0
+      },
+      {
+        "index": 34,
+        "name": "mNear",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2180,
+        "value_offset": 2192,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 50.0
+      },
+      {
+        "index": 35,
+        "name": "mFar",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2196,
+        "value_offset": 2208,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 200000.0
+      },
+      {
+        "index": 36,
+        "name": "mAperture",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2212,
+        "value_offset": 2224,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 37,
+        "name": "mFocalLength",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2228,
+        "value_offset": 2240,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.800000011920929
+      },
+      {
+        "index": 38,
+        "name": "mLowCoCScale",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 24,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2244,
+        "value_offset": 2256,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 39,
+        "name": "ColorFogExt",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 3,
+        "hash": "0x3da32165",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 40,
+        "name": "mRenderType",
+        "kind": 6,
+        "flags": "0x10a06",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2260,
+        "value_offset": 2272,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 41,
+        "name": "mDistanceType",
+        "kind": 6,
+        "flags": "0x10a06",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2276,
+        "value_offset": 2288,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 42,
+        "name": "mDensity",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2292,
+        "value_offset": 2304,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.800000011920929
+      },
+      {
+        "index": 43,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2308,
+        "value_offset": 2320,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1000.0
+      },
+      {
+        "index": 44,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2324,
+        "value_offset": 2336,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 10000.0
+      },
+      {
+        "index": 45,
+        "name": "mFogColorType",
+        "kind": 6,
+        "flags": "0x10a06",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2340,
+        "value_offset": 2352,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 46,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 39,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2356,
+        "value_offset": 2368,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.17736800014972687,
+          0.1754010021686554,
+          0.11402200162410736
+        ]
+      },
+      {
+        "index": 47,
+        "name": "ColorCorrectFilter",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 3,
+        "hash": "0x1265a094",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 48,
+        "name": "ToneCurveRGB",
+        "kind": 16,
+        "flags": "0x13910",
+        "parent_or_object_count": 47,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2384,
+        "value_offset": 2400,
+        "key_count": 1,
+        "key_word": 50331648
+      },
+      {
+        "index": 49,
+        "name": "mGamma",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 47,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 2464,
+        "value_offset": 2480,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          1.0,
+          1.024999976158142,
+          1.024999976158142
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/rm/rm000/sdl/rm000_l00",
+    "archive": "st0322.arc",
+    "kind": "sdl",
+    "tracks": [
+      {
+        "index": 0,
+        "name": "Root",
+        "kind": 1,
+        "flags": "0x1",
+        "parent_or_object_count": 0,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 1,
+        "name": "Shadow",
+        "kind": 3,
+        "flags": "0x3",
+        "parent_or_object_count": 0,
+        "hash": "0x7c0bcc8f",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 2,
+        "name": "mManagementEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9016,
+        "value_offset": 9024,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 3,
+        "name": "SpotShadowMapSize",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9028,
+        "value_offset": 9040,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 256
+      },
+      {
+        "index": 4,
+        "name": "SpotShadowMapType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9044,
+        "value_offset": 9056,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 5,
+        "name": "PointShadowMapSize",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9060,
+        "value_offset": 9072,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 64
+      },
+      {
+        "index": 6,
+        "name": "PointShadowMapType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9076,
+        "value_offset": 9088,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 7,
+        "name": "mQueryEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9092,
+        "value_offset": 9104,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 8,
+        "name": "mQueryDispEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9108,
+        "value_offset": 9120,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 9,
+        "name": "mQueryFrameLatencyTolerance",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9124,
+        "value_offset": 9136,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 3
+      },
+      {
+        "index": 10,
+        "name": "mQueryVisibleThresholdPixelNumber",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9140,
+        "value_offset": 9152,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 11,
+        "name": "mFadeDistance",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9156,
+        "value_offset": 9168,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 5000.0
+      },
+      {
+        "index": 12,
+        "name": "mVisibleDistance",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9172,
+        "value_offset": 9184,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 8000.0
+      },
+      {
+        "index": 13,
+        "name": "mResourceNum",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9188,
+        "value_offset": 9200,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 2
+      },
+      {
+        "index": 14,
+        "name": "mAttenuationDelta",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9204,
+        "value_offset": 9216,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.05000000074505806
+      },
+      {
+        "index": 15,
+        "name": "mBlendWeightPriority",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9220,
+        "value_offset": 9232,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 16,
+        "name": "mThresholdPriorityDelta",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9236,
+        "value_offset": 9248,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.10000000149011612
+      },
+      {
+        "index": 17,
+        "name": "DayNightPointLight1",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x6047e73c",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 18,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9252,
+        "value_offset": 9264,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 19,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9268,
+        "value_offset": 9280,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 20,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9284,
+        "value_offset": 9296,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          9.14716911315918,
+          10.0,
+          9.983057022094727
+        ]
+      },
+      {
+        "index": 21,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9312,
+        "value_offset": 9328,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          17.757781982421875,
+          1308.842529296875,
+          711.2638549804688
+        ]
+      },
+      {
+        "index": 22,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9344,
+        "value_offset": 9360,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 100.0
+      },
+      {
+        "index": 23,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9364,
+        "value_offset": 9376,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 700.0
+      },
+      {
+        "index": 24,
+        "name": "mEnableBlink",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9380,
+        "value_offset": 9392,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 25,
+        "name": "mLightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9396,
+        "value_offset": 9408,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.5999999046325684,
+          5.039999961853027,
+          6.0
+        ]
+      },
+      {
+        "index": 26,
+        "name": "LightShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9424,
+        "value_offset": 9440,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 27,
+        "name": "LightShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9444,
+        "value_offset": 9456,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 28,
+        "name": "mEnableTimeCtrl",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9460,
+        "value_offset": 9472,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 29,
+        "name": "On Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9476,
+        "value_offset": 9488,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 18
+      },
+      {
+        "index": 30,
+        "name": "On Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9492,
+        "value_offset": 9504,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 31,
+        "name": "On Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9508,
+        "value_offset": 9520,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 32,
+        "name": "Off Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9524,
+        "value_offset": 9536,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 22
+      },
+      {
+        "index": 33,
+        "name": "Off Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9540,
+        "value_offset": 9552,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 34,
+        "name": "Off Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9556,
+        "value_offset": 9568,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 35,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9572,
+        "value_offset": 9584,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 36,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9588,
+        "value_offset": 9600,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 37,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9604,
+        "value_offset": 9616,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 38,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9620,
+        "value_offset": 9632,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 39,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9636,
+        "value_offset": 9648,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 40,
+        "name": "mEnableNightColor",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9652,
+        "value_offset": 9664,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 41,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 17,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9668,
+        "value_offset": 9680,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.19104400277137756,
+          0.321397989988327,
+          0.6831279993057251
+        ]
+      },
+      {
+        "index": 42,
+        "name": "DayNightPointLight2",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x6047e73c",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 43,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9696,
+        "value_offset": 9712,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 44,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9716,
+        "value_offset": 9728,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 45,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9732,
+        "value_offset": 9744,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          9.14716911315918,
+          10.0,
+          9.983057022094727
+        ]
+      },
+      {
+        "index": 46,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9760,
+        "value_offset": 9776,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          -12.16693115234375,
+          1367.543212890625,
+          -1858.3880615234375
+        ]
+      },
+      {
+        "index": 47,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9792,
+        "value_offset": 9808,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 100.0
+      },
+      {
+        "index": 48,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9812,
+        "value_offset": 9824,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 600.0
+      },
+      {
+        "index": 49,
+        "name": "mEnableBlink",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9828,
+        "value_offset": 9840,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 50,
+        "name": "mLightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9844,
+        "value_offset": 9856,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.5999999046325684,
+          5.039999961853027,
+          6.0
+        ]
+      },
+      {
+        "index": 51,
+        "name": "LightShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9872,
+        "value_offset": 9888,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 52,
+        "name": "LightShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9892,
+        "value_offset": 9904,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 53,
+        "name": "mEnableTimeCtrl",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9908,
+        "value_offset": 9920,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 54,
+        "name": "On Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9924,
+        "value_offset": 9936,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 18
+      },
+      {
+        "index": 55,
+        "name": "On Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9940,
+        "value_offset": 9952,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 56,
+        "name": "On Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9956,
+        "value_offset": 9968,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 57,
+        "name": "Off Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9972,
+        "value_offset": 9984,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 22
+      },
+      {
+        "index": 58,
+        "name": "Off Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 9988,
+        "value_offset": 10000,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 59,
+        "name": "Off Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10004,
+        "value_offset": 10016,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 60,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10020,
+        "value_offset": 10032,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 61,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10036,
+        "value_offset": 10048,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 62,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10052,
+        "value_offset": 10064,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 63,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10068,
+        "value_offset": 10080,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 64,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10084,
+        "value_offset": 10096,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 65,
+        "name": "mEnableNightColor",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10100,
+        "value_offset": 10112,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 66,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 42,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10116,
+        "value_offset": 10128,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.19104400277137756,
+          0.321397989988327,
+          0.6831279993057251
+        ]
+      },
+      {
+        "index": 67,
+        "name": "DayNightPointLight3",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x6047e73c",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 68,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10144,
+        "value_offset": 10160,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 69,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10164,
+        "value_offset": 10176,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 70,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10180,
+        "value_offset": 10192,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          4.1162261962890625,
+          4.5,
+          4.492374897003174
+        ]
+      },
+      {
+        "index": 71,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10208,
+        "value_offset": 10224,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          697.75634765625,
+          259.94317626953125,
+          159.51251220703125
+        ]
+      },
+      {
+        "index": 72,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10240,
+        "value_offset": 10256,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 80.0
+      },
+      {
+        "index": 73,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10260,
+        "value_offset": 10272,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 450.0
+      },
+      {
+        "index": 74,
+        "name": "mEnableBlink",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10276,
+        "value_offset": 10288,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 75,
+        "name": "mLightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10292,
+        "value_offset": 10304,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          4.000000953674316,
+          4.599999904632568,
+          5.0
+        ]
+      },
+      {
+        "index": 76,
+        "name": "LightShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10320,
+        "value_offset": 10336,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 77,
+        "name": "LightShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10340,
+        "value_offset": 10352,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 78,
+        "name": "mEnableTimeCtrl",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10356,
+        "value_offset": 10368,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 79,
+        "name": "On Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10372,
+        "value_offset": 10384,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 18
+      },
+      {
+        "index": 80,
+        "name": "On Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10388,
+        "value_offset": 10400,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 81,
+        "name": "On Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10404,
+        "value_offset": 10416,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 82,
+        "name": "Off Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10420,
+        "value_offset": 10432,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 22
+      },
+      {
+        "index": 83,
+        "name": "Off Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10436,
+        "value_offset": 10448,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 84,
+        "name": "Off Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10452,
+        "value_offset": 10464,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 85,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10468,
+        "value_offset": 10480,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 86,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10484,
+        "value_offset": 10496,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 87,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10500,
+        "value_offset": 10512,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 88,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10516,
+        "value_offset": 10528,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 89,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10532,
+        "value_offset": 10544,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 90,
+        "name": "mEnableNightColor",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10548,
+        "value_offset": 10560,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 91,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 67,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10564,
+        "value_offset": 10576,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.19104400277137756,
+          0.321397989988327,
+          0.6831279993057251
+        ]
+      },
+      {
+        "index": 92,
+        "name": "DayNightPointLight4",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x6047e73c",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 93,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10592,
+        "value_offset": 10608,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 94,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10612,
+        "value_offset": 10624,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 95,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10628,
+        "value_offset": 10640,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          4.1162261962890625,
+          4.5,
+          4.492374897003174
+        ]
+      },
+      {
+        "index": 96,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10656,
+        "value_offset": 10672,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          -684.5545043945312,
+          221.08824157714844,
+          153.46530151367188
+        ]
+      },
+      {
+        "index": 97,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10688,
+        "value_offset": 10704,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 100.0
+      },
+      {
+        "index": 98,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10708,
+        "value_offset": 10720,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 400.0
+      },
+      {
+        "index": 99,
+        "name": "mEnableBlink",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10724,
+        "value_offset": 10736,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 100,
+        "name": "mLightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10740,
+        "value_offset": 10752,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          4.0,
+          4.599999904632568,
+          5.0
+        ]
+      },
+      {
+        "index": 101,
+        "name": "LightShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10768,
+        "value_offset": 10784,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 102,
+        "name": "LightShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10788,
+        "value_offset": 10800,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 103,
+        "name": "mEnableTimeCtrl",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10804,
+        "value_offset": 10816,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 104,
+        "name": "On Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10820,
+        "value_offset": 10832,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 18
+      },
+      {
+        "index": 105,
+        "name": "On Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10836,
+        "value_offset": 10848,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 106,
+        "name": "On Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10852,
+        "value_offset": 10864,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 107,
+        "name": "Off Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10868,
+        "value_offset": 10880,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 22
+      },
+      {
+        "index": 108,
+        "name": "Off Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10884,
+        "value_offset": 10896,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 109,
+        "name": "Off Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10900,
+        "value_offset": 10912,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 110,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10916,
+        "value_offset": 10928,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 111,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10932,
+        "value_offset": 10944,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 112,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10948,
+        "value_offset": 10960,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 113,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10964,
+        "value_offset": 10976,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 114,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10980,
+        "value_offset": 10992,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 115,
+        "name": "mEnableNightColor",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 10996,
+        "value_offset": 11008,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 116,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 92,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11012,
+        "value_offset": 11024,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.19104400277137756,
+          0.321397989988327,
+          0.6831279993057251
+        ]
+      },
+      {
+        "index": 117,
+        "name": "DayNightPointLight5",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x6047e73c",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 118,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11040,
+        "value_offset": 11056,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 119,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11060,
+        "value_offset": 11072,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 120,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11076,
+        "value_offset": 11088,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.545897960662842,
+          3.876497983932495,
+          3.8699300289154053
+        ]
+      },
+      {
+        "index": 121,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11104,
+        "value_offset": 11120,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          697.75634765625,
+          186.4446258544922,
+          -1046.865234375
+        ]
+      },
+      {
+        "index": 122,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11136,
+        "value_offset": 11152,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 100.0
+      },
+      {
+        "index": 123,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11156,
+        "value_offset": 11168,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 400.0
+      },
+      {
+        "index": 124,
+        "name": "mEnableBlink",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11172,
+        "value_offset": 11184,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 125,
+        "name": "mLightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11188,
+        "value_offset": 11200,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          4.000000953674316,
+          4.599999904632568,
+          5.0
+        ]
+      },
+      {
+        "index": 126,
+        "name": "LightShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11216,
+        "value_offset": 11232,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 127,
+        "name": "LightShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11236,
+        "value_offset": 11248,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 128,
+        "name": "mEnableTimeCtrl",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11252,
+        "value_offset": 11264,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 129,
+        "name": "On Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11268,
+        "value_offset": 11280,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 18
+      },
+      {
+        "index": 130,
+        "name": "On Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11284,
+        "value_offset": 11296,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 131,
+        "name": "On Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11300,
+        "value_offset": 11312,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 132,
+        "name": "Off Hour",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11316,
+        "value_offset": 11328,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 22
+      },
+      {
+        "index": 133,
+        "name": "Off Minute",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11332,
+        "value_offset": 11344,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 134,
+        "name": "Off Change msec",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11348,
+        "value_offset": 11360,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 30
+      },
+      {
+        "index": 135,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11364,
+        "value_offset": 11376,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 136,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11380,
+        "value_offset": 11392,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 137,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11396,
+        "value_offset": 11408,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 138,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11412,
+        "value_offset": 11424,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 139,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11428,
+        "value_offset": 11440,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 140,
+        "name": "mEnableNightColor",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11444,
+        "value_offset": 11456,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 141,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 117,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11460,
+        "value_offset": 11472,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.19104400277137756,
+          0.321397989988327,
+          0.6831279993057251
+        ]
+      },
+      {
+        "index": 142,
+        "name": "PointLightExt",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 4,
+        "hash": "0x2411727e",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 143,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11488,
+        "value_offset": 11504,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 17
+      },
+      {
+        "index": 144,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11508,
+        "value_offset": 11520,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 145,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11524,
+        "value_offset": 11536,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          7.0,
+          4.129512786865234,
+          1.9006630182266235
+        ]
+      },
+      {
+        "index": 146,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11552,
+        "value_offset": 11568,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 147,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11572,
+        "value_offset": 11584,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          46.36656188964844,
+          337.4261169433594,
+          627.067138671875
+        ]
+      },
+      {
+        "index": 148,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11600,
+        "value_offset": 11616,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 149,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11620,
+        "value_offset": 11632,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 380.0
+      },
+      {
+        "index": 150,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 142,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11636,
+        "value_offset": 11648,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 151,
+        "name": "PointLightExt",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 4,
+        "hash": "0x2411727e",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 152,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11652,
+        "value_offset": 11664,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 17
+      },
+      {
+        "index": 153,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11668,
+        "value_offset": 11680,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 154,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11684,
+        "value_offset": 11696,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          8.0,
+          5.196615219116211,
+          3.0198678970336914
+        ]
+      },
+      {
+        "index": 155,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11712,
+        "value_offset": 11728,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 156,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11732,
+        "value_offset": 11744,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          46.36656188964844,
+          322.4033508300781,
+          -68.25140380859375
+        ]
+      },
+      {
+        "index": 157,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11760,
+        "value_offset": 11776,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 100.0
+      },
+      {
+        "index": 158,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11780,
+        "value_offset": 11792,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 500.0
+      },
+      {
+        "index": 159,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 151,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11796,
+        "value_offset": 11808,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 160,
+        "name": "PointLightExt",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 4,
+        "hash": "0x2411727e",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 161,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11812,
+        "value_offset": 11824,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 17
+      },
+      {
+        "index": 162,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11828,
+        "value_offset": 11840,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 163,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11844,
+        "value_offset": 11856,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          9.999999046325684,
+          6.495769023895264,
+          3.7748360633850098
+        ]
+      },
+      {
+        "index": 164,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11872,
+        "value_offset": 11888,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 165,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11892,
+        "value_offset": 11904,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          251.37649536132812,
+          198.77223205566406,
+          -770.6494750976562
+        ]
+      },
+      {
+        "index": 166,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11920,
+        "value_offset": 11936,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 80.0
+      },
+      {
+        "index": 167,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11940,
+        "value_offset": 11952,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 350.0
+      },
+      {
+        "index": 168,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 160,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11956,
+        "value_offset": 11968,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 169,
+        "name": "brinkPointLightExt5",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 170,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11972,
+        "value_offset": 11984,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 171,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 11988,
+        "value_offset": 12000,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 172,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12016,
+        "value_offset": 12032,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 173,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12036,
+        "value_offset": 12048,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 174,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12052,
+        "value_offset": 12064,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          650.1996459960938,
+          766.8892822265625,
+          -886.9384765625
+        ]
+      },
+      {
+        "index": 175,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12080,
+        "value_offset": 12096,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 80.0
+      },
+      {
+        "index": 176,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12100,
+        "value_offset": 12112,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 350.0
+      },
+      {
+        "index": 177,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12116,
+        "value_offset": 12128,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 178,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12132,
+        "value_offset": 12144,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          5.0,
+          3.098767042160034,
+          1.6225169897079468
+        ]
+      },
+      {
+        "index": 179,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12160,
+        "value_offset": 12176,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 180,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12180,
+        "value_offset": 12192,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 181,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12196,
+        "value_offset": 12208,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 182,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12212,
+        "value_offset": 12224,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 183,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12228,
+        "value_offset": 12240,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 184,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 169,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12244,
+        "value_offset": 12256,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 185,
+        "name": "brinkPointLightExt4",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 186,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12260,
+        "value_offset": 12272,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 187,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12276,
+        "value_offset": 12288,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 188,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12304,
+        "value_offset": 12320,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 189,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12324,
+        "value_offset": 12336,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 190,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12340,
+        "value_offset": 12352,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          524.6064453125,
+          859.9296875,
+          -1541.913330078125
+        ]
+      },
+      {
+        "index": 191,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12368,
+        "value_offset": 12384,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 50.0
+      },
+      {
+        "index": 192,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12388,
+        "value_offset": 12400,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 600.0
+      },
+      {
+        "index": 193,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12404,
+        "value_offset": 12416,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 194,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12420,
+        "value_offset": 12432,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          8.0,
+          5.694838047027588,
+          3.231787919998169
+        ]
+      },
+      {
+        "index": 195,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12448,
+        "value_offset": 12464,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 196,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12468,
+        "value_offset": 12480,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 197,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12484,
+        "value_offset": 12496,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 198,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12500,
+        "value_offset": 12512,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 199,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12516,
+        "value_offset": 12528,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 200,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 185,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12532,
+        "value_offset": 12544,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 201,
+        "name": "brinkPointLightExt3",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 202,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12548,
+        "value_offset": 12560,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 203,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12564,
+        "value_offset": 12576,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 204,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12592,
+        "value_offset": 12608,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 205,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12612,
+        "value_offset": 12624,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 206,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12628,
+        "value_offset": 12640,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          622.2843017578125,
+          752.2798461914062,
+          -41.32147216796875
+        ]
+      },
+      {
+        "index": 207,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12656,
+        "value_offset": 12672,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 80.0
+      },
+      {
+        "index": 208,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12676,
+        "value_offset": 12688,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 350.0
+      },
+      {
+        "index": 209,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12692,
+        "value_offset": 12704,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 210,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12708,
+        "value_offset": 12720,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          8.0,
+          4.779088020324707,
+          2.2781460285186768
+        ]
+      },
+      {
+        "index": 211,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12736,
+        "value_offset": 12752,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 212,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12756,
+        "value_offset": 12768,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 213,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12772,
+        "value_offset": 12784,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 214,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12788,
+        "value_offset": 12800,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 215,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12804,
+        "value_offset": 12816,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 216,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 201,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12820,
+        "value_offset": 12832,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 217,
+        "name": "brinkPointLightExt2",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 218,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12836,
+        "value_offset": 12848,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 219,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12852,
+        "value_offset": 12864,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 220,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12880,
+        "value_offset": 12896,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 221,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12900,
+        "value_offset": 12912,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 222,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12916,
+        "value_offset": 12928,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          -631.578125,
+          793.96142578125,
+          -882.9722900390625
+        ]
+      },
+      {
+        "index": 223,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12944,
+        "value_offset": 12960,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 30.0
+      },
+      {
+        "index": 224,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12964,
+        "value_offset": 12976,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 450.0
+      },
+      {
+        "index": 225,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12980,
+        "value_offset": 12992,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 226,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 12996,
+        "value_offset": 13008,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          8.0,
+          4.719441890716553,
+          2.1721858978271484
+        ]
+      },
+      {
+        "index": 227,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13024,
+        "value_offset": 13040,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 228,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13044,
+        "value_offset": 13056,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 229,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13060,
+        "value_offset": 13072,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 230,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13076,
+        "value_offset": 13088,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 231,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13092,
+        "value_offset": 13104,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 232,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 217,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13108,
+        "value_offset": 13120,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 233,
+        "name": "brinkPointLightExt1",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 234,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13124,
+        "value_offset": 13136,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 235,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13140,
+        "value_offset": 13152,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 236,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13168,
+        "value_offset": 13184,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 237,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13188,
+        "value_offset": 13200,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 238,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13204,
+        "value_offset": 13216,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          -616.1390991210938,
+          278.0567626953125,
+          437.75701904296875
+        ]
+      },
+      {
+        "index": 239,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13232,
+        "value_offset": 13248,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 50.0
+      },
+      {
+        "index": 240,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13252,
+        "value_offset": 13264,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 320.0
+      },
+      {
+        "index": 241,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13268,
+        "value_offset": 13280,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 242,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13284,
+        "value_offset": 13296,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          10.0,
+          5.750188827514648,
+          2.450330972671509
+        ]
+      },
+      {
+        "index": 243,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13312,
+        "value_offset": 13328,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 244,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13332,
+        "value_offset": 13344,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 245,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13348,
+        "value_offset": 13360,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 246,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13364,
+        "value_offset": 13376,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 247,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13380,
+        "value_offset": 13392,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 248,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 233,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13396,
+        "value_offset": 13408,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 249,
+        "name": "brinkPointLightExt_fire1",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 23,
+        "hash": "0x1b77ffbd",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 250,
+        "name": "mGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13412,
+        "value_offset": 13424,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 49
+      },
+      {
+        "index": 251,
+        "name": "mColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13428,
+        "value_offset": 13440,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          3.0,
+          1.7788569927215576,
+          0.48042699694633484
+        ]
+      },
+      {
+        "index": 252,
+        "name": "ShadowGroup0",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13456,
+        "value_offset": 13472,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 253,
+        "name": "ShadowGroup1",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13476,
+        "value_offset": 13488,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 254,
+        "name": "mPos",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13492,
+        "value_offset": 13504,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          -561.4989624023438,
+          168.2406005859375,
+          -1251.642578125
+        ]
+      },
+      {
+        "index": 255,
+        "name": "mStart",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13520,
+        "value_offset": 13536,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 75.0
+      },
+      {
+        "index": 256,
+        "name": "mEnd",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13540,
+        "value_offset": 13552,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 550.0
+      },
+      {
+        "index": 257,
+        "name": "mBlinkEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13556,
+        "value_offset": 13568,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 258,
+        "name": "LightColor",
+        "kind": 8,
+        "flags": "0x11408",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13572,
+        "value_offset": 13584,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          10.0,
+          3.9735100269317627,
+          1.3907289505004883
+        ]
+      },
+      {
+        "index": 259,
+        "name": "mBlinkIntensityMax",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13600,
+        "value_offset": 13616,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 260,
+        "name": "mBlinkIntensityMin",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13620,
+        "value_offset": 13632,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 261,
+        "name": "mBlinkSpeed",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13636,
+        "value_offset": 13648,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 35.0
+      },
+      {
+        "index": 262,
+        "name": "mBlinkAmpRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13652,
+        "value_offset": 13664,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 263,
+        "name": "mBlinkSpeedRandom",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13668,
+        "value_offset": 13680,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.699999988079071
+      },
+      {
+        "index": 264,
+        "name": "mPriority",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 249,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13684,
+        "value_offset": 13696,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 127
+      },
+      {
+        "index": 265,
+        "name": "PointShadowExt_fire1",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 3,
+        "hash": "0x6a42f65",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 266,
+        "name": "mShadowGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13700,
+        "value_offset": 13712,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 267,
+        "name": "mShadowMapType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13716,
+        "value_offset": 13728,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 268,
+        "name": "mMapSize",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13732,
+        "value_offset": 13744,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 128
+      },
+      {
+        "index": 269,
+        "name": "mShadowViewDistance",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13748,
+        "value_offset": 13760,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1000.0
+      },
+      {
+        "index": 270,
+        "name": "mShadowSlopeDepthBias",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13764,
+        "value_offset": 13776,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.0
+      },
+      {
+        "index": 271,
+        "name": "mAlphaThreshold",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13780,
+        "value_offset": 13792,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 0.125
+      },
+      {
+        "index": 272,
+        "name": "mMappedToLight",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13796,
+        "value_offset": 13808,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 273,
+        "name": "mManagedType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13812,
+        "value_offset": 13824,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 2
+      },
+      {
+        "index": 274,
+        "name": "mVSMBlurType",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13828,
+        "value_offset": 13840,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 0
+      },
+      {
+        "index": 275,
+        "name": "mDispersion",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13844,
+        "value_offset": 13856,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 1.0
+      },
+      {
+        "index": 276,
+        "name": "mVarianceEpsilon",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13860,
+        "value_offset": 13872,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 9.999999747378752e-05
+      },
+      {
+        "index": 277,
+        "name": "mPmaxPower",
+        "kind": 9,
+        "flags": "0x10c09",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13876,
+        "value_offset": 13888,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": 4.0
+      },
+      {
+        "index": 278,
+        "name": "mTargetLightEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13892,
+        "value_offset": 13904,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 279,
+        "name": "mpTargetLight",
+        "kind": 12,
+        "flags": "0x1020c",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13908,
+        "value_offset": 13920,
+        "key_count": 1,
+        "key_word": 0
+      },
+      {
+        "index": 280,
+        "name": "ShadowMapCacheEnable",
+        "kind": 11,
+        "flags": "0x1030b",
+        "parent_or_object_count": 265,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 13924,
+        "value_offset": 13936,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322",
+    "archive": "st0322.arc",
+    "kind": "sti",
+    "model": "scr\\rm\\rm000\\sdl\\rm000_m00",
+    "filter": "scr\\rm\\rm000\\sdl\\rm000_f00",
+    "collisions": [
+      "scr\\rm\\rm000\\collision\\rm000_00_h00",
+      "scr\\rm\\rm000\\collision\\rm000_00_e00",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "scr\\rm\\rm000\\etc\\rm000_00_nav",
+    "light": "scr\\rm\\rm000\\sdl\\rm000_l00"
+  },
+  {
+    "path": "scr/rm/rm000/collision/rm000_00_h00",
+    "archive": "st0322_sbc.arc",
+    "kind": "sbc",
+    "vertices": 1133,
+    "triangles": 1518,
+    "parts": 25,
+    "positions": "9b25522898f9a4dcea3f9ec109473604faf322c4ed1ed13af2d85c661fc20b2f",
+    "indices": "ff57f4cb20ce6cc374849846b7d2329c8ba0b533448a46a1c1af394372b794fa",
+    "materials": "3d352ff4d2de6253090b7daf2c4ac4acd3658f68b1fa956343ad0af15b30e818",
+    "attributes": "10312234a68721bb2cc46f226a4a4409d14f3508c1ea67a7771ab6c98a917a90"
+  },
+  {
+    "path": "scr/rm/rm000/collision/rm000_00_e00",
+    "archive": "st0322_sbc.arc",
+    "kind": "sbc",
+    "vertices": 12823,
+    "triangles": 19544,
+    "parts": 55,
+    "positions": "707bda56de166e4031e11ddc0664d17e180a83c919632ccdee8fc5b4b60e3aae",
+    "indices": "58a90934bab674fe68afd9b37cfd4cb95c640eb8d891d46780e674ca1b5df539",
+    "materials": "fe827854dba5a9b873695b106dd3d09e0a4c29759b0a51932eb6bef51b2ef96b",
+    "attributes": "4339189724a218967bb119025fc2c3f014a9dfd5964f8f70ba5b8003652d4262"
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_p00",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 17,
+    "placements": [
+      {
+        "id": "om513082",
+        "type": 40,
+        "index": 0,
+        "position": [
+          -326.9785461425781,
+          27.896102905273438,
+          123.62112426757812
+        ],
+        "rotation": [
+          -0.0,
+          1.495661973953247,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513071",
+        "type": 40,
+        "index": 1,
+        "position": [
+          681.61083984375,
+          66.22305297851562,
+          502.1016845703125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om512020",
+        "type": 40,
+        "index": 2,
+        "position": [
+          -641.7591552734375,
+          87.60403442382812,
+          -1527.771728515625
+        ],
+        "rotation": [
+          -0.0,
+          -0.9285439848899841,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om512020",
+        "type": 40,
+        "index": 3,
+        "position": [
+          -605.140625,
+          87.60403442382812,
+          -1555.1641845703125
+        ],
+        "rotation": [
+          -0.0,
+          -1.0689539909362793,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om512020",
+        "type": 40,
+        "index": 4,
+        "position": [
+          -609.2285766601562,
+          123.84945678710938,
+          -1540.5010986328125
+        ],
+        "rotation": [
+          -0.0,
+          0.3971230089664459,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 5,
+        "position": [
+          712.951171875,
+          27.1734619140625,
+          -634.3726196289062
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 6,
+        "position": [
+          712.951171875,
+          27.38592529296875,
+          -551.20361328125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513041",
+        "type": 40,
+        "index": 7,
+        "position": [
+          -862.21533203125,
+          550.13671875,
+          -214.3770751953125
+        ],
+        "rotation": [
+          -0.0,
+          -0.1540060043334961,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 8,
+        "position": [
+          -879.3146362304688,
+          556.402587890625,
+          -575.2468872070312
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 9,
+        "position": [
+          -879.3146362304688,
+          556.402587890625,
+          -477.61053466796875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om512020",
+        "type": 40,
+        "index": 10,
+        "position": [
+          381.94683837890625,
+          92.04048156738281,
+          -1304.3953857421875
+        ],
+        "rotation": [
+          -0.0,
+          -1.1375689506530762,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 11,
+        "position": [
+          871.1204223632812,
+          591.7332763671875,
+          -1026.63818359375
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 12,
+        "position": [
+          777.2449340820312,
+          591.7361450195312,
+          -1039.581298828125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om512020",
+        "type": 40,
+        "index": 13,
+        "position": [
+          876.0765991210938,
+          591.7295532226562,
+          -948.7781982421875
+        ],
+        "rotation": [
+          -0.0,
+          -0.0176829993724823,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513043",
+        "type": 40,
+        "index": 14,
+        "position": [
+          438.6035461425781,
+          550.0667724609375,
+          260.5572509765625
+        ],
+        "rotation": [
+          -0.0,
+          -0.41574200987815857,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 15,
+        "position": [
+          869.2770385742188,
+          550.0668334960938,
+          277.6141357421875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om513100",
+        "type": 40,
+        "index": 16,
+        "position": [
+          780.2590942382812,
+          550.0668334960938,
+          277.6141357421875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_n02",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": false,
+    "count": 1,
+    "placements": []
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_s02",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 31,
+    "placements": [
+      {
+        "id": "om502111",
+        "type": 40,
+        "index": 0,
+        "position": [
+          431.3701171875,
+          27.90361785888672,
+          -102.10382080078125
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502120",
+        "type": 40,
+        "index": 1,
+        "position": [
+          540.5955200195312,
+          27.90362548828125,
+          -112.0551528930664
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502720",
+        "type": 40,
+        "index": 2,
+        "position": [
+          -632.61083984375,
+          27.89605712890625,
+          -804.3562622070312
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502181",
+        "type": 40,
+        "index": 3,
+        "position": [
+          -451.37255859375,
+          27.896087646484375,
+          -1037.3792724609375
+        ],
+        "rotation": [
+          -0.0,
+          1.5766819715499878,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502652",
+        "type": 40,
+        "index": 4,
+        "position": [
+          751.1519775390625,
+          608.04736328125,
+          -1458.690185546875
+        ],
+        "rotation": [
+          0.0,
+          -1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 5,
+        "position": [
+          372.5445556640625,
+          592.962646484375,
+          -1426.345703125
+        ],
+        "rotation": [
+          -0.0,
+          3.0919458866119385,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502242",
+        "type": 40,
+        "index": 6,
+        "position": [
+          522.1580200195312,
+          597.2280883789062,
+          -1635.505615234375
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502701",
+        "type": 40,
+        "index": 7,
+        "position": [
+          -425.09637451171875,
+          85.47381591796875,
+          -1543.3184814453125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502692",
+        "type": 40,
+        "index": 8,
+        "position": [
+          244.6140899658203,
+          130.1502685546875,
+          -806.54638671875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502120",
+        "type": 40,
+        "index": 9,
+        "position": [
+          301.0718688964844,
+          30.10561752319336,
+          -112.224365234375
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502732",
+        "type": 40,
+        "index": 10,
+        "position": [
+          647.7469482421875,
+          841.1478881835938,
+          297.92242431640625
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502758",
+        "type": 40,
+        "index": 11,
+        "position": [
+          70.50531005859375,
+          172.05490112304688,
+          -810.2600708007812
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502732",
+        "type": 40,
+        "index": 12,
+        "position": [
+          784.171875,
+          363.2207946777344,
+          -557.913330078125
+        ],
+        "rotation": [
+          0.0,
+          -3.1415929794311523,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502731",
+        "type": 40,
+        "index": 13,
+        "position": [
+          -336.13824462890625,
+          928.94384765625,
+          -1053.2308349609375
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 14,
+        "position": [
+          385.98651123046875,
+          21.706634521484375,
+          -1080.7528076171875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502110",
+        "type": 40,
+        "index": 15,
+        "position": [
+          433.007080078125,
+          22.040477752685547,
+          -1308.764892578125
+        ],
+        "rotation": [
+          -0.0,
+          0.07522699981927872,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 16,
+        "position": [
+          656.9658203125,
+          551.2808837890625,
+          -113.39239501953125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502652",
+        "type": 40,
+        "index": 17,
+        "position": [
+          332.8010559082031,
+          613.0054931640625,
+          -1469.686279296875
+        ],
+        "rotation": [
+          0.0,
+          -1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502111",
+        "type": 40,
+        "index": 18,
+        "position": [
+          56.287200927734375,
+          27.8961181640625,
+          -438.3319091796875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502720",
+        "type": 40,
+        "index": 19,
+        "position": [
+          -422.6492004394531,
+          27.89605712890625,
+          -804.3562622070312
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502720",
+        "type": 40,
+        "index": 20,
+        "position": [
+          -740.3419799804688,
+          27.896102905273438,
+          -962.43115234375
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 21,
+        "position": [
+          734.698974609375,
+          592.962646484375,
+          -1408.3511962890625
+        ],
+        "rotation": [
+          -0.0,
+          3.0919458866119385,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502120",
+        "type": 40,
+        "index": 22,
+        "position": [
+          -73.23005676269531,
+          32.26214599609375,
+          -419.7215576171875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502120",
+        "type": 40,
+        "index": 23,
+        "position": [
+          193.78350830078125,
+          32.24359130859375,
+          -414.1473388671875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502758",
+        "type": 40,
+        "index": 24,
+        "position": [
+          668.9164428710938,
+          168.35342407226562,
+          -809.8275146484375
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502759",
+        "type": 40,
+        "index": 25,
+        "position": [
+          -348.6469421386719,
+          293.7109069824219,
+          -51.34919738769531
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502324",
+        "type": 40,
+        "index": 26,
+        "position": [
+          -330.03759765625,
+          122.4898681640625,
+          106.10440063476562
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502323",
+        "type": 40,
+        "index": 27,
+        "position": [
+          -235.38385009765625,
+          27.896087646484375,
+          108.51412963867188
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502300",
+        "type": 40,
+        "index": 28,
+        "position": [
+          -316.280029296875,
+          134.19680786132812,
+          160.5350799560547
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502751",
+        "type": 40,
+        "index": 29,
+        "position": [
+          231.85321044921875,
+          66.22305297851562,
+          536.2604370117188
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502751",
+        "type": 40,
+        "index": 30,
+        "position": [
+          -247.955078125,
+          66.22305297851562,
+          536.2604370117188
+        ],
+        "rotation": [
+          -0.0,
+          -1.1278330087661743,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_n01",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": false,
+    "count": 2,
+    "placements": []
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_n00",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": false,
+    "count": 3,
+    "placements": []
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_s03",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 17,
+    "placements": [
+      {
+        "id": "om507364",
+        "type": 40,
+        "index": 0,
+        "position": [
+          -365.64404296875,
+          532.8251342773438,
+          -1454.4813232421875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507362",
+        "type": 40,
+        "index": 1,
+        "position": [
+          -535.1214599609375,
+          544.5619506835938,
+          -1093.3192138671875
+        ],
+        "rotation": [
+          -0.0,
+          -0.34696200489997864,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507385",
+        "type": 40,
+        "index": 2,
+        "position": [
+          -575.2374267578125,
+          36.62213134765625,
+          -1244.356201171875
+        ],
+        "rotation": [
+          -0.0,
+          1.5341620445251465,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507110",
+        "type": 40,
+        "index": 3,
+        "position": [
+          543.66845703125,
+          127.000732421875,
+          -805.4345703125
+        ],
+        "rotation": [
+          -0.0,
+          -0.6744089722633362,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507272",
+        "type": 40,
+        "index": 4,
+        "position": [
+          -332.4187316894531,
+          89.1959228515625,
+          -1527.4013671875
+        ],
+        "rotation": [
+          -0.0,
+          0.42840200662612915,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507300",
+        "type": 40,
+        "index": 5,
+        "position": [
+          496.5337829589844,
+          92.60629272460938,
+          -1301.8489990234375
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507270",
+        "type": 40,
+        "index": 6,
+        "position": [
+          415.3306884765625,
+          97.90361785888672,
+          -11.29449462890625
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507183",
+        "type": 40,
+        "index": 7,
+        "position": [
+          541.6871948242188,
+          66.22305297851562,
+          519.4560546875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507362",
+        "type": 40,
+        "index": 8,
+        "position": [
+          -372.504150390625,
+          527.3406982421875,
+          -1417.080322265625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507363",
+        "type": 40,
+        "index": 9,
+        "position": [
+          -581.1173706054688,
+          558.640380859375,
+          -1087.6710205078125
+        ],
+        "rotation": [
+          -0.0,
+          0.8348180055618286,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507271",
+        "type": 40,
+        "index": 10,
+        "position": [
+          -445.4334716796875,
+          97.40966796875,
+          -1083.5357666015625
+        ],
+        "rotation": [
+          -0.0,
+          -1.1885249614715576,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507270",
+        "type": 40,
+        "index": 11,
+        "position": [
+          -451.211181640625,
+          97.38619995117188,
+          -981.7525634765625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507183",
+        "type": 40,
+        "index": 12,
+        "position": [
+          -859.0244140625,
+          550.125244140625,
+          223.35960388183594
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507183",
+        "type": 40,
+        "index": 13,
+        "position": [
+          -868.9817504882812,
+          550.2110595703125,
+          64.9722900390625
+        ],
+        "rotation": [
+          -0.0,
+          -0.030275000259280205,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507271",
+        "type": 40,
+        "index": 14,
+        "position": [
+          -748.6356201171875,
+          127.89608764648438,
+          -1006.5195922851562
+        ],
+        "rotation": [
+          -0.0,
+          1.6490869522094727,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507383",
+        "type": 40,
+        "index": 15,
+        "position": [
+          -671.24755859375,
+          40.89610290527344,
+          -1338.138671875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om507382",
+        "type": 40,
+        "index": 16,
+        "position": [
+          -689.7598876953125,
+          30.896102905273438,
+          -1207.2613525390625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_p21",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 1,
+    "placements": [
+      {
+        "id": "om511150",
+        "type": 6,
+        "index": 0,
+        "position": [
+          -2.063692092895508,
+          66.22305297851562,
+          876.4029541015625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_p20",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 1,
+    "placements": [
+      {
+        "id": "om510280",
+        "type": 40,
+        "index": 0,
+        "position": [
+          -21.511627197265625,
+          27.896102905273438,
+          -967.4216918945312
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_s12",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 19,
+    "placements": [
+      {
+        "id": "om502696",
+        "type": 40,
+        "index": 0,
+        "position": [
+          444.7667236328125,
+          98.69302368164062,
+          -111.95993041992188
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 1,
+        "position": [
+          416.9501647949219,
+          28.0,
+          -131.81051635742188
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502112",
+        "type": 40,
+        "index": 2,
+        "position": [
+          20.594757080078125,
+          27.8961181640625,
+          -420.8757629394531
+        ],
+        "rotation": [
+          -0.0,
+          1.4788700342178345,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502303",
+        "type": 40,
+        "index": 3,
+        "position": [
+          -624.4190673828125,
+          188.2922821044922,
+          -1415.1776123046875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502310",
+        "type": 40,
+        "index": 4,
+        "position": [
+          -446.0602111816406,
+          311.7145080566406,
+          -1549.41845703125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502311",
+        "type": 40,
+        "index": 5,
+        "position": [
+          -532.810302734375,
+          311.7145080566406,
+          -1549.41845703125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502313",
+        "type": 40,
+        "index": 6,
+        "position": [
+          -498.42919921875,
+          311.7145080566406,
+          -1549.41845703125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502332",
+        "type": 40,
+        "index": 7,
+        "position": [
+          -365.17669677734375,
+          127.89605712890625,
+          -805.32080078125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502301",
+        "type": 40,
+        "index": 8,
+        "position": [
+          -371.62591552734375,
+          141.89605712890625,
+          -818.5889282226562
+        ],
+        "rotation": [
+          0.0872659981250763,
+          0.5061450004577637,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502291",
+        "type": 40,
+        "index": 9,
+        "position": [
+          -472.8089599609375,
+          127.89604187011719,
+          -803.3399658203125
+        ],
+        "rotation": [
+          -0.0,
+          1.4502029418945312,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502290",
+        "type": 40,
+        "index": 10,
+        "position": [
+          -553.4454345703125,
+          127.89605712890625,
+          -798.72119140625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502696",
+        "type": 40,
+        "index": 11,
+        "position": [
+          61.964019775390625,
+          97.8961181640625,
+          -451.8749694824219
+        ],
+        "rotation": [
+          -0.0,
+          -1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502691",
+        "type": 40,
+        "index": 12,
+        "position": [
+          55.58555221557617,
+          97.8961181640625,
+          -335.0395812988281
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502312",
+        "type": 40,
+        "index": 13,
+        "position": [
+          482.6832275390625,
+          630.8090209960938,
+          -1629.072021484375
+        ],
+        "rotation": [
+          0.02587899938225746,
+          -3.141592025756836,
+          -3.1380040645599365
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502313",
+        "type": 40,
+        "index": 14,
+        "position": [
+          551.793701171875,
+          654.474609375,
+          -1635.1287841796875
+        ],
+        "rotation": [
+          0.3419969975948334,
+          3.1415929794311523,
+          3.1415929794311523
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502312",
+        "type": 40,
+        "index": 15,
+        "position": [
+          510.376953125,
+          281.3651123046875,
+          -806.361328125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502313",
+        "type": 40,
+        "index": 16,
+        "position": [
+          134.11944580078125,
+          432.00506591796875,
+          -813.4951171875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502314",
+        "type": 40,
+        "index": 17,
+        "position": [
+          99.14752197265625,
+          432.00506591796875,
+          -821.4951171875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om502313",
+        "type": 40,
+        "index": 18,
+        "position": [
+          581.1194458007812,
+          432.00506591796875,
+          -813.4951171875
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_s04",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 8,
+    "placements": [
+      {
+        "id": "om508151",
+        "type": 40,
+        "index": 0,
+        "position": [
+          -660.4742431640625,
+          34.51763916015625,
+          -1248.937744140625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508016",
+        "type": 40,
+        "index": 1,
+        "position": [
+          -5.026586055755615,
+          676.7517700195312,
+          -187.41757202148438
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508110",
+        "type": 40,
+        "index": 2,
+        "position": [
+          384.974853515625,
+          839.9367065429688,
+          -51.5103759765625
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508110",
+        "type": 40,
+        "index": 3,
+        "position": [
+          -605.5342407226562,
+          805.7439575195312,
+          -1058.146240234375
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508110",
+        "type": 40,
+        "index": 4,
+        "position": [
+          385.6168518066406,
+          814.1364135742188,
+          -1700.64453125
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508033",
+        "type": 40,
+        "index": 5,
+        "position": [
+          175.66226196289062,
+          178.9715576171875,
+          -790.5436401367188
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508110",
+        "type": 40,
+        "index": 6,
+        "position": [
+          -789.2242431640625,
+          284.015869140625,
+          434.23638916015625
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om508110",
+        "type": 40,
+        "index": 7,
+        "position": [
+          192.46688842773438,
+          318.7698059082031,
+          621.6484375
+        ],
+        "rotation": [
+          0.0,
+          -1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/st0322/etc/st0322_00m00n_p200",
+    "archive": "st0322_00m00n.arc",
+    "kind": "lot",
+    "supported": true,
+    "count": 6,
+    "placements": [
+      {
+        "id": "om522121",
+        "type": 40,
+        "index": 0,
+        "position": [
+          -861.462890625,
+          557.7798461914062,
+          -884.9279174804688
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om522140",
+        "type": 8,
+        "index": 1,
+        "position": [
+          -334.5625915527344,
+          27.903610229492188,
+          -312.11395263671875
+        ],
+        "rotation": [
+          0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om522520",
+        "type": 40,
+        "index": 2,
+        "position": [
+          -320.445556640625,
+          27.90362548828125,
+          -639.7615356445312
+        ],
+        "rotation": [
+          -0.0,
+          1.5610400438308716,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om522130",
+        "type": 40,
+        "index": 3,
+        "position": [
+          663.54443359375,
+          577.4674682617188,
+          -28.05255126953125
+        ],
+        "rotation": [
+          0.0,
+          3.141592025756836,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om522590",
+        "type": 40,
+        "index": 4,
+        "position": [
+          207.68133544921875,
+          33.698638916015625,
+          -452.4300537109375
+        ],
+        "rotation": [
+          -0.0,
+          -1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "id": "om522590",
+        "type": 40,
+        "index": 5,
+        "position": [
+          284.7752380371094,
+          37.744903564453125,
+          -60.615177154541016
+        ],
+        "rotation": [
+          -0.0,
+          1.570796012878418,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  },
+  {
+    "path": "scr/fd/model/dv/dv000_00_md00",
+    "archive": "fd000_m00.arc",
+    "kind": "distant",
+    "vertices": 18315,
+    "triangles": 26181,
+    "groups": [
+      [
+        24,
+        3,
+        0,
+        0,
+        533,
+        0,
+        0,
+        2886
+      ],
+      [
+        24,
+        3,
+        533,
+        0,
+        533,
+        0,
+        2886,
+        2886
+      ],
+      [
+        24,
+        3,
+        1066,
+        0,
+        533,
+        0,
+        5772,
+        2886
+      ],
+      [
+        24,
+        3,
+        1599,
+        0,
+        533,
+        0,
+        8658,
+        2886
+      ],
+      [
+        24,
+        3,
+        2132,
+        0,
+        533,
+        0,
+        11544,
+        2886
+      ],
+      [
+        24,
+        3,
+        2665,
+        0,
+        533,
+        0,
+        14430,
+        2886
+      ],
+      [
+        24,
+        3,
+        3198,
+        0,
+        533,
+        0,
+        17316,
+        2886
+      ],
+      [
+        24,
+        3,
+        3731,
+        0,
+        533,
+        0,
+        20202,
+        2886
+      ],
+      [
+        24,
+        3,
+        4264,
+        0,
+        533,
+        0,
+        23088,
+        2886
+      ],
+      [
+        24,
+        3,
+        4797,
+        0,
+        533,
+        0,
+        25974,
+        2886
+      ],
+      [
+        24,
+        3,
+        5330,
+        0,
+        533,
+        0,
+        28860,
+        2886
+      ],
+      [
+        24,
+        3,
+        5863,
+        0,
+        533,
+        0,
+        31746,
+        2886
+      ],
+      [
+        24,
+        3,
+        6396,
+        0,
+        59,
+        1,
+        34632,
+        63
+      ],
+      [
+        24,
+        3,
+        6455,
+        0,
+        684,
+        1,
+        34695,
+        1971
+      ],
+      [
+        28,
+        3,
+        0,
+        171336,
+        64,
+        1,
+        36666,
+        84
+      ],
+      [
+        28,
+        3,
+        64,
+        171336,
+        53,
+        1,
+        36750,
+        66
+      ],
+      [
+        24,
+        67,
+        0,
+        174612,
+        8507,
+        2,
+        36816,
+        32739
+      ],
+      [
+        20,
+        3,
+        0,
+        378780,
+        974,
+        3,
+        69555,
+        3675
+      ],
+      [
+        20,
+        3,
+        974,
+        378780,
+        308,
+        4,
+        73230,
+        1023
+      ],
+      [
+        20,
+        3,
+        1282,
+        378780,
+        1162,
+        5,
+        74253,
+        4104
+      ],
+      [
+        20,
+        3,
+        2444,
+        378780,
+        24,
+        6,
+        78357,
+        60
+      ],
+      [
+        28,
+        3,
+        0,
+        428140,
+        44,
+        7,
+        78417,
+        66
+      ],
+      [
+        28,
+        3,
+        44,
+        428140,
+        40,
+        7,
+        78483,
+        60
+      ]
+    ],
+    "positions_sha256": "21d3e8d0b982b092479ad3e51ffffd50163410661825b8f0b0ff22a8387404a8",
+    "indices_sha256": "d87639a61f447000676f7667cfb869d29561bf7bca411df23c24d6f901e63e85"
+  },
+  {
+    "path": "scr/rm/rm000/sdl/rm000_m00",
+    "archive": "rm000_m00.arc",
+    "kind": "sdl",
+    "tracks": [
+      {
+        "index": 0,
+        "name": "Root",
+        "kind": 1,
+        "flags": "0x1",
+        "parent_or_object_count": 0,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 1,
+        "name": "rm000_00_md00",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 4,
+        "hash": "0x1ed52eb1",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 2,
+        "name": "mpModel",
+        "kind": 13,
+        "flags": "0x1800d",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 344,
+        "value_offset": 352,
+        "key_count": 1,
+        "key_word": 0,
+        "value": {
+          "type_hash": "0x58a15856",
+          "path": "scr\\rm\\rm000\\model\\rm000_00_md00"
+        }
+      },
+      {
+        "index": 3,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 356,
+        "value_offset": 368,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 8207
+      },
+      {
+        "index": 4,
+        "name": "mLightGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 1,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 372,
+        "value_offset": 384,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 5,
+        "name": "rm000_00_md01",
+        "kind": 2,
+        "flags": "0x2",
+        "parent_or_object_count": 4,
+        "hash": "0x131980d4",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 0,
+        "value_offset": 0,
+        "key_count": 0
+      },
+      {
+        "index": 6,
+        "name": "mpModel",
+        "kind": 13,
+        "flags": "0x1800d",
+        "parent_or_object_count": 5,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 388,
+        "value_offset": 400,
+        "key_count": 1,
+        "key_word": 0,
+        "value": {
+          "type_hash": "0x58a15856",
+          "path": "scr\\rm\\rm000\\model\\rm000_00_md01"
+        }
+      },
+      {
+        "index": 7,
+        "name": "mDrawMode",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 5,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 404,
+        "value_offset": 416,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 7
+      },
+      {
+        "index": 8,
+        "name": "mLightGroup",
+        "kind": 6,
+        "flags": "0x10606",
+        "parent_or_object_count": 5,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 420,
+        "value_offset": 432,
+        "key_count": 1,
+        "key_word": 0,
+        "value": 1
+      },
+      {
+        "index": 9,
+        "name": "mNightColor",
+        "kind": 8,
+        "flags": "0x11508",
+        "parent_or_object_count": 5,
+        "hash": "0x0",
+        "unknown": [
+          0,
+          0
+        ],
+        "key_offset": 436,
+        "value_offset": 448,
+        "key_count": 1,
+        "key_word": 50331648,
+        "value": [
+          0.03500000014901161,
+          0.06300000101327896,
+          0.10499999672174454
+        ]
+      }
+    ]
+  }
+]

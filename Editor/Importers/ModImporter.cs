@@ -1,0 +1,25 @@
+using System;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEditor.AssetImporters;
+namespace UnityMT {
+ [ScriptedImporter(9,Arc.ModelExtension,-100)]
+ public sealed class ModImporter : ScriptedImporter {
+  public float scale=0.01f;
+  public bool mirrorZ=false,reverseWinding=false,flipV=false;
+  public bool recalculateNormals=true,recalculateTangents=true;
+  public bool useSourceNormals=true, useSourceTangents=false, preservePackedChannels=true;
+  public override void OnImportAsset(AssetImportContext ctx){var d=new Model(File.ReadAllBytes(ctx.assetPath));if(!(scale>0)||float.IsInfinity(scale))throw new InvalidDataException("Scale must be finite and positive");string name=Path.GetFileNameWithoutExtension(ctx.assetPath);var lib=ImportPaths.Resolve<MaterialLibrary>(ctx,Path.ChangeExtension(ctx.assetPath,".mrl"));var root=new GameObject(name);var materials=new Material[d.Names.Length];for(int i=0;i<materials.Length;i++){materials[i]=lib?lib.Find(Bin.NameHash(d.Names[i])):null;if(!materials[i]){ctx.LogImportWarning("Unresolved material: "+d.Names[i]);var shader=Shader.Find("Standard");if(!shader)throw new InvalidDataException("Missing Standard shader");materials[i]=new Material(shader){name=d.Names[i]};ctx.AddObjectToAsset("fallback_"+i,materials[i]);}}
+   // Keep each source group independently inspectable; compact into its declared vertex range.
+   for(int i=0;i<d.Groups.Length;i++){var g=d.Groups[i];string id="mesh_"+i.ToString("D4");var mesh=new Mesh{name=id,indexFormat=g.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};var v=new Vector3[g.Count];var uv=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=g.First+j;v[j]=new Vector3(d.Positions[3*k],d.Positions[3*k+1],d.Positions[3*k+2]*(mirrorZ?-1:1))*scale;uv[j]=new Vector2(d.UV[2*k],flipV?1-d.UV[2*k+1]:d.UV[2*k+1]);}var indices=new int[g.IndexCount];for(int j=0;j<indices.Length;j++)indices[j]=d.Indices[g.Start+j]-g.First;if(mirrorZ^reverseWinding)for(int j=0;j<indices.Length;j+=3){int x=indices[j+1];indices[j+1]=indices[j+2];indices[j+2]=x;}
+    mesh.vertices=v;mesh.uv=uv;if(g.Stride==32){var second=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=(g.First+j)*2;second[j]=new Vector2(d.SecondaryUV[k],flipV?1-d.SecondaryUV[k+1]:d.SecondaryUV[k+1]);}mesh.uv2=second;}mesh.SetTriangles(indices,0,true);if(recalculateNormals||useSourceNormals)mesh.RecalculateNormals();
+    if(useSourceNormals&&(g.Declaration==3||g.Declaration==0x43)){var normals=mesh.normals;for(int j=0;j<g.Count;j++){int k=g.First+j;var source=new Vector3(d.Normals[k*3],d.Normals[k*3+1],d.Normals[k*3+2]*(mirrorZ?-1:1));if(source.sqrMagnitude>0.8f&&source.sqrMagnitude<1.2f)normals[j]=source.normalized*(reverseWinding?-1:1);}mesh.normals=normals;}
+    if((recalculateNormals||useSourceNormals)&&(recalculateTangents||useSourceTangents))mesh.RecalculateTangents();
+    if(useSourceTangents&&g.Stride==24&&g.Declaration==0x43&&mesh.normals.Length==g.Count){var tangents=mesh.tangents;var normals=mesh.normals;for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;float X(int offset)=>(d.Packed1[k+offset]*255f-127f)/127f;var t=new Vector3(X(0),X(1),X(2)*(mirrorZ?-1:1));float w=X(3);if(t.sqrMagnitude<0.8f||t.sqrMagnitude>1.2f||Mathf.Abs(w)<0.9f)continue;var n=normals[j];if(Mathf.Abs(Vector3.Dot(n,t))>0.15f)continue;t=(t-n*Vector3.Dot(n,t)).normalized;float sign=-Mathf.Sign(w)*(mirrorZ?-1:1)*(flipV?-1:1)*(reverseWinding?-1:1);tangents[j]=new Vector4(t.x,t.y,t.z,sign);}mesh.tangents=tangents;}
+    if(preservePackedChannels){var p0=new System.Collections.Generic.List<Vector4>(g.Count);var p1=new System.Collections.Generic.List<Vector4>(g.Count);var p2=new System.Collections.Generic.List<Vector4>(g.Count);for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;var a=d.Packed0;p0.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));if(g.Stride>=24){a=d.Packed1;p1.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}if(g.Stride>=28){a=d.Packed2;p2.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}}mesh.SetUVs(2,p0);if(p1.Count>0)mesh.SetUVs(3,p1);if(p2.Count>0)mesh.SetUVs(4,p2);}
+    ctx.AddObjectToAsset(id,mesh);var child=new GameObject(id+"_"+d.Names[g.Material]);child.transform.SetParent(root.transform,false);child.AddComponent<MeshFilter>().sharedMesh=mesh;child.AddComponent<MeshRenderer>().sharedMaterial=materials[g.Material];}
+   ctx.AddObjectToAsset("model",root);ctx.SetMainObject(root);ctx.LogImportWarning("Static MOD: packed normals supported for observed declarations; source tangents experimental for 0x43 only. Packed bytes retained in TEXCOORD2/3/4; secondary source UV in TEXCOORD1; other semantics and LOD flags unresolved.");
+  }
+ }
+}

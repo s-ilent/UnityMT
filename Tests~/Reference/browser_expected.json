@@ -1,0 +1,34 @@
+{
+  "inn": {
+    "archives": [
+      "rm000_m00.arc",
+      "st0322.arc",
+      "st0322_00m00n.arc",
+      "st0322_nonfreq.arc",
+      "st0322_sbc.arc"
+    ],
+    "resources": 62,
+    "render_models": 2,
+    "collision_refs": 2
+  },
+  "mysree": {
+    "archives": [
+      "ma005_m00.arc",
+      "st0100.arc",
+      "st0100_05.arc",
+      "st0100_05_nonfreq.arc",
+      "st0100_05_sbc.arc",
+      "st0100_nonfreq.arc"
+    ],
+    "resources": 124,
+    "render_models": 7,
+    "collision_refs": 6
+  },
+  "trees": {
+    "archives": 10,
+    "instances": 1096,
+    "vertices": 68534,
+    "triangles": 81371,
+    "expanded_triangles": 3009098
+  }
+}

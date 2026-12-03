@@ -1,0 +1,2359 @@
+{
+  "archives": [
+    {
+      "id": "om502110",
+      "hash": "47867fec",
+      "entries": 7,
+      "status": "static",
+      "path": "obj/om/om502110/model/om502110",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om502110/collision/om502110_h00",
+          "hash": "3dac5ed7",
+          "vertices": 20,
+          "triangles": 22,
+          "positions": "e9d3f3745a0eb54dd80e08a795af26ccfabfa5cdd147a6ddfd347483db7d0f0a",
+          "indices": "cffc7d0966878e963186c85214f4b5ae0c377f2e351d752245bb27ebf60b0d43"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om502110/collision/om502110_e00",
+          "hash": "3574cd84",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "4323f6f5237a128b5ae48866d153b97635f49d49df3c222ae20b12b7833d29b2",
+          "indices": "7bd5b5632d37d6d476ca19cd268877ea844126b81b5fac218a8f2c6a77803cba"
+        }
+      ],
+      "model": {
+        "vertices": 641,
+        "triangles": 438,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            641,
+            0,
+            0,
+            1314
+          ]
+        ],
+        "positions_sha256": "8b1e97be293dcfa68bc04543276b0cba4220678b7c4694ed99797678169983a4",
+        "indices_sha256": "e0b0ff6f183129a9537b6db848e3929aad03149de5efa535e92f6c8bf1901ecf"
+      }
+    },
+    {
+      "id": "om502111",
+      "hash": "30814f7a",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om502110/model/om502111",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om502110/collision/om502111_h00",
+          "hash": "00cc7767",
+          "vertices": 20,
+          "triangles": 22,
+          "positions": "e9d3f3745a0eb54dd80e08a795af26ccfabfa5cdd147a6ddfd347483db7d0f0a",
+          "indices": "cffc7d0966878e963186c85214f4b5ae0c377f2e351d752245bb27ebf60b0d43"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om502110/collision/om502111_e00",
+          "hash": "0814e434",
+          "vertices": 28,
+          "triangles": 44,
+          "positions": "4fef97695522703b41a19566271c27bac4543324278e30af9ff68f388ddaf562",
+          "indices": "8e02d26a9e3730970b56293178b2ed0c266e4a571138c34b34aa169b0074f982"
+        }
+      ],
+      "model": {
+        "vertices": 719,
+        "triangles": 551,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            641,
+            0,
+            0,
+            1314
+          ],
+          [
+            24,
+            3,
+            0,
+            15384,
+            78,
+            1,
+            1314,
+            339
+          ]
+        ],
+        "positions_sha256": "f2414ba3d5a581f36a957eb3b11ae4ee5ece6366e50a0bd6bc97ca1e1a77fe94",
+        "indices_sha256": "8df59552bab524a70cee52076c556b1635ba6d7581fcff1c77f1519e2959d033"
+      }
+    },
+    {
+      "id": "om502112",
+      "hash": "a9881ec0",
+      "entries": 6,
+      "status": "static",
+      "path": "obj/om/om502110/model/om502112",
+      "collisions": [
+        {
+          "slot": "e",
+          "path": "obj/om/om502110/collision/om502112_e00",
+          "hash": "4fb49ee4",
+          "vertices": 14,
+          "triangles": 13,
+          "positions": "4c5a61b820b3d7bb93f15fbcd8247c0c222ed11f9a93aee0a2c3042614cb8bc6",
+          "indices": "d103f3669ae45e94865c52a36a5401be103547e19bbf4c1c39a8ad2f5cb3c1f2"
+        }
+      ],
+      "model": {
+        "vertices": 104,
+        "triangles": 146,
+        "groups": [
+          [
+            24,
+            3,
+            0,
+            0,
+            104,
+            0,
+            0,
+            438
+          ]
+        ],
+        "positions_sha256": "b3ed9c6d7d3f6de6be310ad832e41b87c992d170e6d1a0271c57b07040708c37",
+        "indices_sha256": "de19dd43921cb092bc5606fe95fe52cc2721721feece5f890d76357f865cca57"
+      }
+    },
+    {
+      "id": "om502120",
+      "hash": "3f3177ab",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502120/model/om502120",
+      "collisions": [],
+      "model": {
+        "vertices": 272,
+        "triangles": 180,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            272,
+            0,
+            0,
+            540
+          ]
+        ],
+        "positions_sha256": "f79afc68388aee8c4be02db74a77cd104363f240a4c7898eb14543c10f83129c",
+        "indices_sha256": "5b5b5bb6971b7d949aa4cfe35858c63529bb8dc940c4fc5077717d45547564fe"
+      }
+    },
+    {
+      "id": "om502181",
+      "hash": "80f570ee",
+      "entries": 7,
+      "status": "static",
+      "path": "obj/om/om502180/model/om502181",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om502180/collision/om502181_h00",
+          "hash": "ae432516",
+          "vertices": 20,
+          "triangles": 22,
+          "positions": "5a3f4db5e493a43fa144d098d7f7dc3d6e34bcc67f3092ff8be3f46679cb5053",
+          "indices": "cffc7d0966878e963186c85214f4b5ae0c377f2e351d752245bb27ebf60b0d43"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om502180/collision/om502181_e00",
+          "hash": "a69bb645",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "d8663fcc8eaa53665fd4574fbd09f8c12e5c6e26b3763494aab2d28a9ef1eb61",
+          "indices": "1ac9e341957e7eb67e6263947cb4b5505e90e09a1b5413330996e0a9c2132253"
+        }
+      ],
+      "model": {
+        "vertices": 439,
+        "triangles": 320,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            439,
+            0,
+            0,
+            960
+          ]
+        ],
+        "positions_sha256": "1486e846d6bee2c2ca4a97256433e6523988b4b6947eb9707e52472d1fd72cc0",
+        "indices_sha256": "f804bc38e22a7534e2cf380e28383f5116c4de5aa5299512ba4235412f633dfa"
+      }
+    },
+    {
+      "id": "om502242",
+      "hash": "c8916532",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502240/model/om502242",
+      "collisions": [],
+      "model": {
+        "vertices": 605,
+        "triangles": 704,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            605,
+            0,
+            0,
+            2112
+          ]
+        ],
+        "positions_sha256": "fc834ecc65c37ac3cba2d6e31252371993ac951244d8e5101368d96b54148649",
+        "indices_sha256": "ae70417037588a5197780803f9eddadb32a45813a83c1155e17578270c00c3fa"
+      }
+    },
+    {
+      "id": "om502290",
+      "hash": "818fd941",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502290/model/om502290",
+      "collisions": [],
+      "model": {
+        "vertices": 633,
+        "triangles": 505,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            633,
+            0,
+            0,
+            1515
+          ]
+        ],
+        "positions_sha256": "0936e9e3d4a1dfeb66f43155457e952241150abb6e84a0757474bc043a9b2b96",
+        "indices_sha256": "35997a26f20bd666d356bf33dcee6de688f95d5cb7afbc53f951ba30a4ef57dc"
+      }
+    },
+    {
+      "id": "om502291",
+      "hash": "f688e9d7",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502290/model/om502291",
+      "collisions": [],
+      "model": {
+        "vertices": 599,
+        "triangles": 446,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            599,
+            0,
+            0,
+            1338
+          ]
+        ],
+        "positions_sha256": "911300ba899dc560c1e52bcbb4cde1546f1dd112827a80fc609ec791c9c69987",
+        "indices_sha256": "911026aff0d2d3def6752af1a0ba9c55a50b6adf693d8136947b4fa2981f5e07"
+      }
+    },
+    {
+      "id": "om502300",
+      "hash": "df6b3a03",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502300/model/om502300",
+      "collisions": [],
+      "model": {
+        "vertices": 120,
+        "triangles": 118,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            120,
+            0,
+            0,
+            354
+          ]
+        ],
+        "positions_sha256": "642f53bd22e326b490b3623e9507166955678765fb058c9c2873222e63d0cd0b",
+        "indices_sha256": "97ad741202f2fa7ce12e9934b9329453d6becf95b21ee87ea4f479fde164449c"
+      }
+    },
+    {
+      "id": "om502301",
+      "hash": "a86c0a95",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502300/model/om502301",
+      "collisions": [],
+      "model": {
+        "vertices": 142,
+        "triangles": 172,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            119,
+            0,
+            0,
+            456
+          ],
+          [
+            24,
+            67,
+            0,
+            2856,
+            23,
+            1,
+            456,
+            60
+          ]
+        ],
+        "positions_sha256": "70037c906a7941af979dd6890328c65811dbc0a8b4139acfb82bbd0246ac67e5",
+        "indices_sha256": "e09c67f7162026a27db9ee4f597147e669343e51a75a1ff5f47f8f03a314424e"
+      }
+    },
+    {
+      "id": "om502303",
+      "hash": "46626bb9",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502300/model/om502303",
+      "collisions": [],
+      "model": {
+        "vertices": 315,
+        "triangles": 332,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            315,
+            0,
+            0,
+            996
+          ]
+        ],
+        "positions_sha256": "90f68f36a6e898ff265d97efc00720e047e4a7f8f5fc5268a22a81f86abfee2a",
+        "indices_sha256": "bd26b4e24f767fb9794a442f633d91f686d63eff22b85551e4a52e8c218ea1b0"
+      }
+    },
+    {
+      "id": "om502310",
+      "hash": "41d6c001",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502310/model/om502310",
+      "collisions": [],
+      "model": {
+        "vertices": 181,
+        "triangles": 153,
+        "groups": [
+          [
+            24,
+            3,
+            0,
+            0,
+            120,
+            0,
+            0,
+            363
+          ],
+          [
+            24,
+            67,
+            0,
+            2880,
+            61,
+            1,
+            363,
+            96
+          ]
+        ],
+        "positions_sha256": "f95ef25b3dc85134fc4b8d5a217eabb116c79256cb6bf4df519efe6ef4b1491e",
+        "indices_sha256": "a7977e39d305223c92f6f5f55cd1d9a9dafda8df40e0a25fb94ccc128eb86785"
+      }
+    },
+    {
+      "id": "om502311",
+      "hash": "36d1f097",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502310/model/om502311",
+      "collisions": [],
+      "model": {
+        "vertices": 69,
+        "triangles": 40,
+        "groups": [
+          [
+            24,
+            3,
+            0,
+            0,
+            25,
+            0,
+            0,
+            54
+          ],
+          [
+            24,
+            67,
+            0,
+            600,
+            44,
+            1,
+            54,
+            66
+          ]
+        ],
+        "positions_sha256": "3353c7687f721c09478ea72acce1b43337e22800d4b0fa77657e69f5599e3caa",
+        "indices_sha256": "41e9dad01ce6f4d57f887e9c1024a17da89fc981863d0e0991dc97ba400854be"
+      }
+    },
+    {
+      "id": "om502312",
+      "hash": "afd8a12d",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502310/model/om502312",
+      "collisions": [],
+      "model": {
+        "vertices": 85,
+        "triangles": 62,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            45,
+            0,
+            0,
+            120
+          ],
+          [
+            24,
+            67,
+            0,
+            1080,
+            40,
+            1,
+            120,
+            66
+          ]
+        ],
+        "positions_sha256": "2959096b6dcba30af7510bcee79d44ada83175629dad751ac3c0901123b29f7b",
+        "indices_sha256": "dbf02daf99e3b61448fa7a0bafd5b2fb566b24e10c8a3370c60b0dbfb1cbb7c2"
+      }
+    },
+    {
+      "id": "om502313",
+      "hash": "d8df91bb",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502310/model/om502313",
+      "collisions": [],
+      "model": {
+        "vertices": 70,
+        "triangles": 36,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            26,
+            0,
+            0,
+            42
+          ],
+          [
+            24,
+            67,
+            0,
+            624,
+            44,
+            1,
+            42,
+            66
+          ]
+        ],
+        "positions_sha256": "42b1402db354db38a670f537173f31d52e7e7438163cb62290f058415d14d957",
+        "indices_sha256": "8fbf4b495c4ff192d9186025d2b11ec9a482767f5abb53f7046047d041171eef"
+      }
+    },
+    {
+      "id": "om502314",
+      "hash": "46bb0418",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502310/model/om502314",
+      "collisions": [],
+      "model": {
+        "vertices": 88,
+        "triangles": 60,
+        "groups": [
+          [
+            24,
+            3,
+            0,
+            0,
+            44,
+            0,
+            0,
+            114
+          ],
+          [
+            24,
+            67,
+            0,
+            1056,
+            44,
+            1,
+            114,
+            66
+          ]
+        ],
+        "positions_sha256": "7c5feb619eae6b65f0e8dfbe0b82f2dbebc0dff4019ed0c977133289577a02fb",
+        "indices_sha256": "25a8060bb7ab11c451baa96f0f8272ebc3c869015f3f140a598a3ed0f4025d3b"
+      }
+    },
+    {
+      "id": "om502323",
+      "hash": "a06899fc",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502320/model/om502323",
+      "collisions": [],
+      "model": {
+        "vertices": 338,
+        "triangles": 402,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            338,
+            0,
+            0,
+            1206
+          ]
+        ],
+        "positions_sha256": "81f1b5f7fd1317dc8e773d12746d6267b6b8344489c9e20b8ca780fb5d0c169e",
+        "indices_sha256": "668792f23b249ecfba326e2c86af3cd60a29e4e9926714b304ae7989b567a356"
+      }
+    },
+    {
+      "id": "om502324",
+      "hash": "3e0c0c5f",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502320/model/om502324",
+      "collisions": [],
+      "model": {
+        "vertices": 360,
+        "triangles": 413,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            360,
+            0,
+            0,
+            1239
+          ]
+        ],
+        "positions_sha256": "a282700093284a2db9fff1ddac0eb183460a4e30162256a96974fc410dfb5b63",
+        "indices_sha256": "9580a2b449da6d0fac61464271f4774ed070144bbfe63a7744dbdbd48c98b9cf"
+      }
+    },
+    {
+      "id": "om502332",
+      "hash": "49d25368",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om502330/model/om502332",
+      "collisions": [],
+      "model": {
+        "vertices": 168,
+        "triangles": 168,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            168,
+            0,
+            0,
+            504
+          ]
+        ],
+        "positions_sha256": "694fa8d2adf6200d145698323aaea85988afe3c9f45880572b4937d4ad990b04",
+        "indices_sha256": "4c61a1451066bbdc96282888178066d9e1c546c423881d9662a1366c8621b07b"
+      }
+    },
+    {
+      "id": "om502652",
+      "hash": "5a8de0ea",
+      "entries": 6,
+      "status": "static",
+      "path": "obj/om/om502650/model/om502652",
+      "collisions": [
+        {
+          "slot": "e",
+          "path": "obj/om/om502650/collision/om502652_e00",
+          "hash": "32fcd3a1",
+          "vertices": 38,
+          "triangles": 72,
+          "positions": "499d4c5d63a1a5f63a2097d6b7c716a35ee9a6d727e8346c041dd6aa235b93e7",
+          "indices": "0e79496aaea734eb8891f2bf23c09ec097db5bcdc685c0d0efb2b964d2b43d2e"
+        }
+      ],
+      "model": {
+        "vertices": 116,
+        "triangles": 137,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            116,
+            0,
+            0,
+            411
+          ]
+        ],
+        "positions_sha256": "ec88746321d890cd58d4cfbe1d89b2e1d227d330be79c43bf9dec665fac0326b",
+        "indices_sha256": "804e18d14464c0b024204ac41de75ffd35ac65929325e2c5f60748229e084f38"
+      }
+    },
+    {
+      "id": "om502691",
+      "hash": "fa29960d",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502690/model/om502691",
+      "collisions": [],
+      "model": {
+        "vertices": 405,
+        "triangles": 428,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            367,
+            0,
+            0,
+            1140
+          ],
+          [
+            20,
+            3,
+            0,
+            7340,
+            38,
+            0,
+            1140,
+            144
+          ]
+        ],
+        "positions_sha256": "b88cb3f698c15112524155787aedb981c92d7ee173fb4bced437268906a12b26",
+        "indices_sha256": "bef3347f0e48b51293edc1bdd9c129f03d0c65b3df1637af008e352ec6ea22ae"
+      }
+    },
+    {
+      "id": "om502692",
+      "hash": "6320c7b7",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502690/model/om502692",
+      "collisions": [],
+      "model": {
+        "vertices": 940,
+        "triangles": 1092,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            940,
+            0,
+            0,
+            3276
+          ]
+        ],
+        "positions_sha256": "5a85bb518636cc9b94d2787359ec2531f1eefc8dc52813bb4618de19f00362cc",
+        "indices_sha256": "dde2e1a2ad06808fa8262d32438be9ebda4b29b08eb2e447c5e4fd7a40b0a516"
+      }
+    },
+    {
+      "id": "om502696",
+      "hash": "644d03ae",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502690/model/om502696",
+      "collisions": [],
+      "model": {
+        "vertices": 803,
+        "triangles": 822,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            4,
+            0,
+            0,
+            6
+          ],
+          [
+            20,
+            3,
+            0,
+            80,
+            536,
+            0,
+            6,
+            1806
+          ],
+          [
+            20,
+            3,
+            0,
+            10800,
+            41,
+            0,
+            1812,
+            147
+          ],
+          [
+            20,
+            3,
+            0,
+            11620,
+            97,
+            0,
+            1959,
+            147
+          ],
+          [
+            20,
+            3,
+            0,
+            13560,
+            125,
+            0,
+            2106,
+            360
+          ]
+        ],
+        "positions_sha256": "3a3dbeb877efa0170533583cf68b6b95f21d0eac85d0c3c8aac42b27ca0c2137",
+        "indices_sha256": "ad4a15a4dfb383dd1ad9e9835585dfb5e9dbac5c35a5d60cfbad45a5a9dd6294"
+      }
+    },
+    {
+      "id": "om502701",
+      "hash": "a4cd754f",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502700/model/om502701",
+      "collisions": [],
+      "model": {
+        "vertices": 900,
+        "triangles": 1020,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            900,
+            0,
+            0,
+            3060
+          ]
+        ],
+        "positions_sha256": "1e5b0c1b7acd00d37ee34c87fd9319bc70771e243b4616ed72795b46a9796beb",
+        "indices_sha256": "64077b2d158f9f98d5ff465bbee459cb1d560ea817bec1326b46c50b0d785170"
+      }
+    },
+    {
+      "id": "om502720",
+      "hash": "35c0b79c",
+      "entries": 6,
+      "status": "static",
+      "path": "obj/om/om502720/model/om502720",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om502720/collision/om502720_h00",
+          "hash": "d2db72a1",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "919058560086420ddead92fdfab8857f07d9f29ea5e61e74c411e9c9d981816f",
+          "indices": "e89788e96cf2388a66b404e28f0661b9d6766b3d6f0b0693480af971db279ca1"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om502720/collision/om502720_e00",
+          "hash": "da03e1f2",
+          "vertices": 73,
+          "triangles": 84,
+          "positions": "92af9452d014480ed3977d2137a775f13ffd9b257eb47b6d928feea308b40f61",
+          "indices": "77b5b276a632e6e20d7c7010cf0abbdd849c699be8a4ebacbc57d410fd3e29c9"
+        }
+      ],
+      "model": {
+        "vertices": 1003,
+        "triangles": 506,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            1003,
+            0,
+            0,
+            1518
+          ]
+        ],
+        "positions_sha256": "2ff9cb8ef979d9e4746c3e372d7a1ab756c11d5104c2e7a107975d45aaf1c460",
+        "indices_sha256": "59b2bd69ddf3042916219d300505cf79e9efc8f6dcf2710ee3b25ae2fa9d3722"
+      }
+    },
+    {
+      "id": "om502731",
+      "hash": "dc7a7d08",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502730/model/om502731",
+      "collisions": [],
+      "model": {
+        "vertices": 112,
+        "triangles": 102,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            112,
+            0,
+            0,
+            306
+          ]
+        ],
+        "positions_sha256": "c300557842b6e4ff0d934f471c152c08b231e029c6e66fe278ffbb1709e37475",
+        "indices_sha256": "58ea0769f607e65a19f47e515871946055f4cb17ff3e7abf475695d23a1e6c21"
+      }
+    },
+    {
+      "id": "om502732",
+      "hash": "45732cb2",
+      "entries": 4,
+      "status": "static",
+      "path": "obj/om/om502730/model/om502732",
+      "collisions": [],
+      "model": {
+        "vertices": 112,
+        "triangles": 102,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            112,
+            0,
+            0,
+            306
+          ]
+        ],
+        "positions_sha256": "e51913626cee77c5c160089928816c758c79ff58942a2ebed2ca7f9e840e760d",
+        "indices_sha256": "710f1d282fc6efc0830e69fc151848e11f21c11e0efef79079229445ccb4bde5"
+      }
+    },
+    {
+      "id": "om502751",
+      "hash": "2d146d86",
+      "entries": 8,
+      "status": "static",
+      "path": "obj/om/om502750/model/om502751",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om502750/collision/om502750_h00",
+          "hash": "018ebeb1",
+          "vertices": 14,
+          "triangles": 24,
+          "positions": "6dce586a61e6351c3328eadfbec0678792edd9ff580aedfa79e12a58b72c888c",
+          "indices": "4bb82a888a684d0975dfce6b6d28d633a040c737d97f7a0cfb5c3d1c5c6e05c9"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om502750/collision/om502750_e00",
+          "hash": "09562de2",
+          "vertices": 14,
+          "triangles": 24,
+          "positions": "6dce586a61e6351c3328eadfbec0678792edd9ff580aedfa79e12a58b72c888c",
+          "indices": "4bb82a888a684d0975dfce6b6d28d633a040c737d97f7a0cfb5c3d1c5c6e05c9"
+        }
+      ],
+      "model": {
+        "vertices": 972,
+        "triangles": 897,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            24,
+            0,
+            0,
+            36
+          ],
+          [
+            20,
+            3,
+            0,
+            480,
+            227,
+            1,
+            36,
+            612
+          ],
+          [
+            20,
+            3,
+            0,
+            5020,
+            140,
+            2,
+            648,
+            378
+          ],
+          [
+            20,
+            3,
+            0,
+            7820,
+            81,
+            2,
+            1026,
+            243
+          ],
+          [
+            20,
+            3,
+            0,
+            9440,
+            180,
+            2,
+            1269,
+            522
+          ],
+          [
+            20,
+            3,
+            0,
+            13040,
+            320,
+            2,
+            1791,
+            900
+          ]
+        ],
+        "positions_sha256": "f2398399b4fe8b4d77ba40dd71f1b553438e082ef71c9ca882c621476908d55a",
+        "indices_sha256": "22ede49fa0532c7410dfcc90676a962421ef2e3c2b55f7d302833e6e31687a6a"
+      }
+    },
+    {
+      "id": "om502758",
+      "hash": "54c8d522",
+      "entries": 6,
+      "status": "static",
+      "path": "obj/om/om502750/model/om502758",
+      "collisions": [],
+      "model": {
+        "vertices": 732,
+        "triangles": 611,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            183,
+            0,
+            0,
+            393
+          ],
+          [
+            20,
+            3,
+            0,
+            3660,
+            11,
+            1,
+            393,
+            27
+          ],
+          [
+            20,
+            3,
+            0,
+            3880,
+            141,
+            2,
+            420,
+            369
+          ],
+          [
+            20,
+            3,
+            0,
+            6700,
+            44,
+            2,
+            789,
+            117
+          ],
+          [
+            20,
+            3,
+            0,
+            7580,
+            168,
+            2,
+            906,
+            441
+          ],
+          [
+            20,
+            3,
+            0,
+            10940,
+            185,
+            2,
+            1347,
+            486
+          ]
+        ],
+        "positions_sha256": "4fad01e6ade6fc2b86708b25b837d082f63717cb1bda9bdaf5c597c8d41dbda9",
+        "indices_sha256": "2776206ef7fc9d4948d1ba091d5653428b9a73d2f304178fe103c24dc68731e0"
+      }
+    },
+    {
+      "id": "om502759",
+      "hash": "23cfe5b4",
+      "entries": 6,
+      "status": "static",
+      "path": "obj/om/om502750/model/om502759",
+      "collisions": [],
+      "model": {
+        "vertices": 732,
+        "triangles": 611,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            183,
+            0,
+            0,
+            393
+          ],
+          [
+            20,
+            3,
+            0,
+            3660,
+            11,
+            1,
+            393,
+            27
+          ],
+          [
+            20,
+            3,
+            0,
+            3880,
+            185,
+            2,
+            420,
+            486
+          ],
+          [
+            20,
+            3,
+            0,
+            7580,
+            353,
+            2,
+            906,
+            927
+          ]
+        ],
+        "positions_sha256": "882bab7521f56711897957e5595c426d4de4beac2fd83c363b0c148774014340",
+        "indices_sha256": "a0e331bf8daca8453811480626a0cab71e72c3111fac56726fdb0929ab5718c4"
+      }
+    },
+    {
+      "id": "om507110",
+      "hash": "4ed20264",
+      "entries": 19,
+      "status": "static",
+      "path": "obj/om/om507110/model/om507110",
+      "collisions": [],
+      "model": {
+        "vertices": 297,
+        "triangles": 356,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            297,
+            0,
+            0,
+            1068
+          ]
+        ],
+        "positions_sha256": "ca1126525353ccc560f49a8ecd6a2b1e74077c25d829e706a447d49e3e525e46",
+        "indices_sha256": "91f4a42f34ef5b55980abe7ffc115e8039d134f7c32c1acdeef27196d575ab9c"
+      }
+    },
+    {
+      "id": "om507183",
+      "hash": "67af6c4a",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om507180/model/om507183",
+      "collisions": [],
+      "model": {
+        "vertices": 1674,
+        "triangles": 930,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            1674,
+            0,
+            0,
+            2790
+          ]
+        ],
+        "positions_sha256": "f201c3c68293272d8e5061dbf4cb8b9e692bb862cbbb67cbf8603acbd5957926",
+        "indices_sha256": "4c0561c54d770b4f3e6fc6f4bbd39b6b1f25f1f0b50d9db7082a919db2bd164d"
+      }
+    },
+    {
+      "id": "om507270",
+      "hash": "577c71d1",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om507270/model/om507270",
+      "collisions": [],
+      "model": {
+        "vertices": 475,
+        "triangles": 524,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            84,
+            0,
+            0,
+            180
+          ],
+          [
+            24,
+            67,
+            0,
+            2016,
+            327,
+            1,
+            180,
+            1224
+          ],
+          [
+            24,
+            3,
+            0,
+            9864,
+            64,
+            2,
+            1404,
+            168
+          ]
+        ],
+        "positions_sha256": "c8217bf9b7a112bdd73823db2c539a08a44f79279d7608eb72355b776911e928",
+        "indices_sha256": "77e4b8ef9deb2dd81fa0330dcb4b2252fad53b7c51805ef07428acb9f906198e"
+      }
+    },
+    {
+      "id": "om507271",
+      "hash": "207b4147",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om507270/model/om507271",
+      "collisions": [],
+      "model": {
+        "vertices": 598,
+        "triangles": 588,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            82,
+            0,
+            0,
+            180
+          ],
+          [
+            24,
+            67,
+            0,
+            1968,
+            452,
+            1,
+            180,
+            1416
+          ],
+          [
+            24,
+            3,
+            0,
+            12816,
+            64,
+            2,
+            1596,
+            168
+          ]
+        ],
+        "positions_sha256": "ca91d2eb3fe659af22d4d5fe5680af6ea7a1e20197f3795f1309bd53acdb576f",
+        "indices_sha256": "4e8a52f35bce61c9d22f232d1d2fe5424fff26abde63567efb54633bec9e0205"
+      }
+    },
+    {
+      "id": "om507272",
+      "hash": "b97210fd",
+      "entries": 9,
+      "status": "static",
+      "path": "obj/om/om507270/model/om507272",
+      "collisions": [],
+      "model": {
+        "vertices": 534,
+        "triangles": 466,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            82,
+            0,
+            0,
+            180
+          ],
+          [
+            24,
+            67,
+            0,
+            1968,
+            48,
+            1,
+            180,
+            72
+          ],
+          [
+            24,
+            67,
+            0,
+            3120,
+            404,
+            2,
+            252,
+            1146
+          ]
+        ],
+        "positions_sha256": "7c9cab9e5a113ff8cade3460f25e31e3454907e2008df6306a5edad8af529a74",
+        "indices_sha256": "4c61da0793a9763323398254b92276c593f2b28dff93df6cbb969fb6a8d04f6f"
+      }
+    },
+    {
+      "id": "om507300",
+      "hash": "d63f478b",
+      "entries": 7,
+      "status": "static",
+      "path": "obj/om/om507300/model/om507300",
+      "collisions": [],
+      "model": {
+        "vertices": 653,
+        "triangles": 432,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            288,
+            0,
+            0,
+            516
+          ],
+          [
+            24,
+            67,
+            0,
+            6912,
+            365,
+            1,
+            516,
+            780
+          ]
+        ],
+        "positions_sha256": "2465c6d61ed1f21625d8185a92b78ff50fe9217f165f4c8c1888cf03701e4465",
+        "indices_sha256": "7a6aa84a391bdfcd201153d68f0957a703f946049c932b6a5c2ae2723c900ca5"
+      }
+    },
+    {
+      "id": "om507362",
+      "hash": "c95f3629",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om507360/model/om507362",
+      "collisions": [],
+      "model": {
+        "vertices": 249,
+        "triangles": 234,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            249,
+            0,
+            0,
+            702
+          ]
+        ],
+        "positions_sha256": "615d1ffd4656e682ef2a1033e419e981fdce1b2cf05b31c1b161a92e74664b58",
+        "indices_sha256": "09065d7e31a758d0bcb3bb1f5c6fb417d9aa554d72f659b2f71a8c3c6e58849e"
+      }
+    },
+    {
+      "id": "om507363",
+      "hash": "be5806bf",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om507360/model/om507363",
+      "collisions": [],
+      "model": {
+        "vertices": 251,
+        "triangles": 234,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            251,
+            0,
+            0,
+            702
+          ]
+        ],
+        "positions_sha256": "6be280be18e0bb5691afb7650dd4871f5fe5c4063fb67b1e0e88a8a743b28f51",
+        "indices_sha256": "eca0dd58fa9092ca30ccb4d17c3bc480d481f79181792b73fb780be324df6abe"
+      }
+    },
+    {
+      "id": "om507364",
+      "hash": "203c931c",
+      "entries": 5,
+      "status": "static",
+      "path": "obj/om/om507360/model/om507364",
+      "collisions": [],
+      "model": {
+        "vertices": 719,
+        "triangles": 700,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            719,
+            0,
+            0,
+            2100
+          ]
+        ],
+        "positions_sha256": "706f1d47c2f3b739fdae1ea35133eb023eaa4fc18341915e32a2a4f2de2644f0",
+        "indices_sha256": "de557dcdbe3c74621449ec84e9578bdc0560459f7f0a6913ad96aa24a55f8bd1"
+      }
+    },
+    {
+      "id": "om507382",
+      "hash": "16f8e331",
+      "entries": 20,
+      "status": "static",
+      "path": "obj/om/om507380/model/om507382",
+      "collisions": [],
+      "model": {
+        "vertices": 778,
+        "triangles": 562,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            180,
+            0,
+            0,
+            516
+          ],
+          [
+            24,
+            67,
+            0,
+            4320,
+            160,
+            0,
+            516,
+            648
+          ],
+          [
+            24,
+            67,
+            0,
+            8160,
+            414,
+            1,
+            1164,
+            486
+          ],
+          [
+            24,
+            3,
+            0,
+            18096,
+            24,
+            2,
+            1650,
+            36
+          ]
+        ],
+        "positions_sha256": "087240c55cce6dc617fd349ce45f6d3081d4eee8f15f0049cb75d434a0067de8",
+        "indices_sha256": "17d1dab194e21b0c314d90cbc8c052529ac2c05c37479ba9fad0022c2eafe180"
+      }
+    },
+    {
+      "id": "om507383",
+      "hash": "61ffd3a7",
+      "entries": 19,
+      "status": "static",
+      "path": "obj/om/om507380/model/om507383",
+      "collisions": [],
+      "model": {
+        "vertices": 818,
+        "triangles": 632,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            338,
+            0,
+            0,
+            1206
+          ],
+          [
+            24,
+            3,
+            0,
+            8112,
+            42,
+            0,
+            1206,
+            168
+          ],
+          [
+            24,
+            67,
+            0,
+            9120,
+            414,
+            1,
+            1374,
+            486
+          ],
+          [
+            24,
+            3,
+            0,
+            19056,
+            24,
+            2,
+            1860,
+            36
+          ]
+        ],
+        "positions_sha256": "82f62c536cb6d6e786d8f4726b73a8f66c41248c7dcee8f00b7476e82df3f7f8",
+        "indices_sha256": "31739e87f6e50b46e94744cd5719edbe329b3e2f5a477d052a4a3bca91aba4ba"
+      }
+    },
+    {
+      "id": "om507385",
+      "hash": "889c7692",
+      "entries": 20,
+      "status": "static",
+      "path": "obj/om/om507380/model/om507385",
+      "collisions": [],
+      "model": {
+        "vertices": 1700,
+        "triangles": 1328,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            414,
+            0,
+            0,
+            486
+          ],
+          [
+            24,
+            67,
+            0,
+            9936,
+            1286,
+            1,
+            486,
+            3498
+          ]
+        ],
+        "positions_sha256": "5772938117765df2feec73488c1a0595441824d55eafcca302f09749170d0e39",
+        "indices_sha256": "1ffb89e9f1312cd8cc08d77b9a32c5beac5609accad178c01f9adf966255dc05"
+      }
+    },
+    {
+      "id": "om508016",
+      "hash": "52ddfd1f",
+      "entries": 8,
+      "status": "static",
+      "path": "obj/om/om508010/model/om508016",
+      "collisions": [],
+      "model": {
+        "vertices": 2290,
+        "triangles": 1244,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            120,
+            0,
+            0,
+            186
+          ],
+          [
+            24,
+            3,
+            0,
+            2400,
+            2146,
+            0,
+            186,
+            3510
+          ],
+          [
+            24,
+            3,
+            0,
+            53904,
+            24,
+            1,
+            3696,
+            36
+          ]
+        ],
+        "positions_sha256": "2c8695995c57956f0e5cadd5c7be54ee941fbe44f3e0b5d0bbb1bfa9c3cae7b8",
+        "indices_sha256": "bbe8ae4b4e4ddaf295594d4fb3bbb22173b65110fe9025138e4ac617518ea9aa"
+      }
+    },
+    {
+      "id": "om508033",
+      "hash": "c4bdfbd5",
+      "entries": 12,
+      "status": "static",
+      "path": "obj/om/om508030/model/om508033",
+      "collisions": [],
+      "model": {
+        "vertices": 638,
+        "triangles": 470,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            115,
+            0,
+            0,
+            360
+          ],
+          [
+            24,
+            67,
+            0,
+            2300,
+            523,
+            1,
+            360,
+            1050
+          ]
+        ],
+        "positions_sha256": "851c60e41f3e5d7363e14bd09e19c0230e00cc466cc0f38aae0ca55a71a6a307",
+        "indices_sha256": "caa7777980a0f8d1875a0d21f91ffa0792ed6860cfd76e817044d69f65569171"
+      }
+    },
+    {
+      "id": "om508110",
+      "hash": "552e84fc",
+      "entries": 11,
+      "status": "static",
+      "path": "obj/om/om508110/model/om508110",
+      "collisions": [],
+      "model": {
+        "vertices": 521,
+        "triangles": 404,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            521,
+            0,
+            0,
+            1212
+          ]
+        ],
+        "positions_sha256": "ba79d87f40897e1b87521db0e2452e1ee6ccae135bd9141311aea3db043ab9d6",
+        "indices_sha256": "a47c01718b58ee19fcb58188a4c6b02982cb714abd1044ef9802aa50fdecbc03"
+      }
+    },
+    {
+      "id": "om508151",
+      "hash": "354d56a1",
+      "entries": 13,
+      "status": "static",
+      "path": "obj/om/om508150/model/om508151",
+      "collisions": [],
+      "model": {
+        "vertices": 286,
+        "triangles": 190,
+        "groups": [
+          [
+            20,
+            3,
+            0,
+            0,
+            286,
+            0,
+            0,
+            570
+          ]
+        ],
+        "positions_sha256": "41771927ce2edddaee80e6ae90405635141946191b365f1fc2cdc8123b1a50c4",
+        "indices_sha256": "b6aa7881e9f60086b1e0f1ab2387227e1f6b9098c55c1890cbaa20c916eb366b"
+      }
+    },
+    {
+      "id": "om510280",
+      "hash": "9988ffcf",
+      "entries": 25,
+      "status": "skeletal",
+      "path": "obj/om/om510280/model/om510280",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om510280/collision/om510280_h00",
+          "hash": "d96f2362",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "e68d784bef37fce97e34e7937d13f24544e3fa79e15b2b032bf3e832f2bad049",
+          "indices": "0f2ee7a05317b53b8098f16031f68da397073b38978757ba4387e74ad6aa0238"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om510280/collision/om510280_e00",
+          "hash": "d1b7b031",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "e68d784bef37fce97e34e7937d13f24544e3fa79e15b2b032bf3e832f2bad049",
+          "indices": "0f2ee7a05317b53b8098f16031f68da397073b38978757ba4387e74ad6aa0238"
+        }
+      ]
+    },
+    {
+      "id": "om511150",
+      "hash": "00000000",
+      "entries": 2,
+      "status": "no-model",
+      "collisions": []
+    },
+    {
+      "id": "om512020",
+      "hash": "89a6b98b",
+      "entries": 8,
+      "status": "static",
+      "path": "obj/om/om512020/model/om512020",
+      "collisions": [],
+      "model": {
+        "vertices": 627,
+        "triangles": 552,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            627,
+            0,
+            0,
+            1656
+          ]
+        ],
+        "positions_sha256": "29d2f93d74f6313b7375edcdc61956759eac295350c5ded44333dfcf94d6b510",
+        "indices_sha256": "0d1b9bbd042934aadd7b5c61bd9a63dae15cddec1d8946ac1b990959c5985b8e"
+      }
+    },
+    {
+      "id": "om513041",
+      "hash": "60917eae",
+      "entries": 26,
+      "status": "static",
+      "path": "obj/om/om513040/model/om513041",
+      "collisions": [
+        {
+          "slot": "e",
+          "path": "obj/om/om513040/collision/om513041_e00",
+          "hash": "f36df0d0",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "0c8898580f94abd593023978726d1016780eaf3b5fa052667d26656203bed0c9",
+          "indices": "d9146d22b17989803201f80507d88871b265f4f49e96a6e657c6c815b7f2b36d"
+        }
+      ],
+      "model": {
+        "vertices": 946,
+        "triangles": 584,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            946,
+            0,
+            0,
+            1752
+          ]
+        ],
+        "positions_sha256": "033c6c1ca78716c3bb4a84bb32dd08e8e096696829da60c27783c2ae6c8c0471",
+        "indices_sha256": "ef3e5bca2fc333b58433eb765ccf10557493ae477338a9dc3babd249512870e6"
+      }
+    },
+    {
+      "id": "om513043",
+      "hash": "8e9f1f82",
+      "entries": 26,
+      "status": "static",
+      "path": "obj/om/om513040/model/om513043",
+      "collisions": [
+        {
+          "slot": "e",
+          "path": "obj/om/om513040/collision/om513043_e00",
+          "hash": "89ada3b0",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "f383c3d6de4d1c71ac5ca5d84cde6505c61a90564d0a8857e1243e02bd40c46b",
+          "indices": "d9146d22b17989803201f80507d88871b265f4f49e96a6e657c6c815b7f2b36d"
+        }
+      ],
+      "model": {
+        "vertices": 739,
+        "triangles": 448,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            739,
+            0,
+            0,
+            1344
+          ]
+        ],
+        "positions_sha256": "810bb65cbf2473b529bd58d48b0505b77e28facacff571a6f873472993a710a3",
+        "indices_sha256": "c1eb15d892c3661927cdad65bd14a3995c7810948423724e63c2749088c6bb90"
+      }
+    },
+    {
+      "id": "om513071",
+      "hash": "182676e9",
+      "entries": 34,
+      "status": "static",
+      "path": "obj/om/om513070/model/om513071",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om513070/collision/om513071_h00",
+          "hash": "48cca77e",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "408d4e2895485b5b331b0232d5b03d6a21c9007f782cce6d5eab4c87cd34d529",
+          "indices": "1ac9e341957e7eb67e6263947cb4b5505e90e09a1b5413330996e0a9c2132253"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om513070/collision/om513071_e00",
+          "hash": "4014342d",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "66c301dc00d51f3c9aeccffbf6d96c11a6c2f8ede3cd245c22884ab4bd0b166f",
+          "indices": "fec52812abca9c40db7cba07ee30ee1a9db65a95e9513d391f00a123e5796fab"
+        }
+      ],
+      "model": {
+        "vertices": 2894,
+        "triangles": 2036,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            82,
+            0,
+            0,
+            273
+          ],
+          [
+            24,
+            67,
+            0,
+            1968,
+            2086,
+            1,
+            273,
+            4428
+          ],
+          [
+            24,
+            67,
+            0,
+            52032,
+            24,
+            1,
+            4701,
+            36
+          ],
+          [
+            20,
+            3,
+            0,
+            52608,
+            649,
+            2,
+            4737,
+            1242
+          ],
+          [
+            20,
+            3,
+            0,
+            65588,
+            53,
+            3,
+            5979,
+            129
+          ]
+        ],
+        "positions_sha256": "dc1a1f0a151467a35cbda01fa0f9d65255492289c12a9305e63d19e769ea595b",
+        "indices_sha256": "6c1acedefd532d3a04f996b2f06027e8002e1c86fdc1ccff2beeacce7c845bde"
+      }
+    },
+    {
+      "id": "om513082",
+      "hash": "c0350849",
+      "entries": 32,
+      "status": "static",
+      "path": "obj/om/om513080/model/om513082",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om513080/collision/om513082_h00",
+          "hash": "1c610064",
+          "vertices": 12,
+          "triangles": 20,
+          "positions": "c612d7fc038101a0406fc269e264a4c84f452cd72b6a86eca8a3497f98dd90dc",
+          "indices": "4f4dd3bea85810ff5cd48a6e0cd50647bf948053c336980dd8225b3b3e9e2f5b"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om513080/collision/om513082_e00",
+          "hash": "14b99337",
+          "vertices": 16,
+          "triangles": 24,
+          "positions": "a575aa39573ca33a16b5a91c759713e31b3178072797b9fbbb5a16148fe06fbd",
+          "indices": "316d38b77871368a665dbbdc534e234bbba3e1f606f8b241e3c77dce6b22c9da"
+        }
+      ],
+      "model": {
+        "vertices": 1341,
+        "triangles": 972,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            1341,
+            0,
+            0,
+            2916
+          ]
+        ],
+        "positions_sha256": "9b720a026da31808a1a8b12a8c718043b53a111266aed7a8083a4a3a7105494f",
+        "indices_sha256": "4b1375b0227f8d368b65a20d349213a03942da31edfacf3e5eb9ef0e3be52f8b"
+      }
+    },
+    {
+      "id": "om513100",
+      "hash": "ee627025",
+      "entries": 28,
+      "status": "static",
+      "path": "obj/om/om513100/model/om513100",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om513100/collision/om513100_h00",
+          "hash": "e793effd",
+          "vertices": 16,
+          "triangles": 28,
+          "positions": "6818d56522a6f9987485a06f673e7b2fb1a41daf4b1a9d9376d14927882338ee",
+          "indices": "2ea2898a2ea1adc219fb3a88c9193c74a43504e484b9909ad57c4c12a288172e"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om513100/collision/om513100_e00",
+          "hash": "ef4b7cae",
+          "vertices": 24,
+          "triangles": 44,
+          "positions": "008ebd02b2087e2fd8fa099de7690eddc9827de224a19b3c9a33b697493c7748",
+          "indices": "34171d96939f526efb174e14b716d197d9124ef544645e2741dd6da9cc7a3de3"
+        }
+      ],
+      "model": {
+        "vertices": 1261,
+        "triangles": 1532,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            300,
+            0,
+            0,
+            1152
+          ],
+          [
+            24,
+            67,
+            0,
+            7200,
+            961,
+            1,
+            1152,
+            3444
+          ]
+        ],
+        "positions_sha256": "914ea3d7c80c46f19d927cc89d258e464fbf08d5b2475a0c6b7ebe035200ec98",
+        "indices_sha256": "bfb095a93917a92ba70dff593eeed2d74f0542a6283a594c42bf426e75ca798b"
+      }
+    },
+    {
+      "id": "om522121",
+      "hash": "f83862d1",
+      "entries": 19,
+      "status": "skeletal",
+      "path": "obj/om/om522120/model/om522121",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om522120/collision/om522120_h00",
+          "hash": "a3484896",
+          "vertices": 12,
+          "triangles": 22,
+          "positions": "f39eff36770c146e3249033cb380de140e73abac6833eee055fa8c0c4ab42f94",
+          "indices": "fa729cbd405b3ac8ed4cb0ec2965b3cc614e870bb1ad1df2e9723199652b762f"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om522120/collision/om522120_e00",
+          "hash": "ab90dbc5",
+          "vertices": 8,
+          "triangles": 12,
+          "positions": "6f0e55da0e67cafb23e5642a4dd2e84b273d5d73c2eaade7e2e2bfe893773890",
+          "indices": "4af3865692ffa91ba553b7dba944044c98e11af797435cfb6098d0861f80db33"
+        }
+      ]
+    },
+    {
+      "id": "om522130",
+      "hash": "1182a845",
+      "entries": 26,
+      "status": "static",
+      "path": "obj/om/om522130/model/om522130",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om522130/collision/om522130_h00",
+          "hash": "cd9f0b3d",
+          "vertices": 17,
+          "triangles": 24,
+          "positions": "ce765335bdf6c58b35fee279baeb909b508c68b3b0fe23a940cd03e85fee88ff",
+          "indices": "2c15b6f4060ad9edfb848dbc2eafd787521bcaab768ea20e3b4544360553309a"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om522130/collision/om522130_e00",
+          "hash": "c547986e",
+          "vertices": 74,
+          "triangles": 122,
+          "positions": "fcaf1998ff7ae2d46dcabeea4a43053482343534c2da9ef9d38c624d97981560",
+          "indices": "6cd8a86af007c07ead76595235c3176251174fbde7f83cd85b1f5ae8d78bde8f"
+        }
+      ],
+      "model": {
+        "vertices": 807,
+        "triangles": 755,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            329,
+            0,
+            0,
+            702
+          ],
+          [
+            24,
+            67,
+            0,
+            7896,
+            349,
+            1,
+            702,
+            1194
+          ],
+          [
+            20,
+            3,
+            0,
+            16272,
+            36,
+            2,
+            1896,
+            102
+          ],
+          [
+            20,
+            3,
+            0,
+            16992,
+            46,
+            2,
+            1998,
+            132
+          ],
+          [
+            20,
+            3,
+            0,
+            17912,
+            47,
+            2,
+            2130,
+            135
+          ]
+        ],
+        "positions_sha256": "b3d801eab9acbc696d1534492b432d41b4f91439ff4ccf488c3d8c5dab3bd14f",
+        "indices_sha256": "dee9148e518a1929d3a3c7608fec9b8384a53b7ccdc3d57d7b8d3a0d93700e76"
+      }
+    },
+    {
+      "id": "om522140",
+      "hash": "7e5142c9",
+      "entries": 12,
+      "status": "static",
+      "path": "obj/om/om522140/model/om522140",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om522140/collision/om522140_h00",
+          "hash": "1ecac72d",
+          "vertices": 10,
+          "triangles": 14,
+          "positions": "8a3601ccb5b5a73b78ac35addce5779fa726252fd81f8cf67c26d76ded50e074",
+          "indices": "c6cfee4e7fe274518333bc39bf7e40e36e502f924fe6e6a6314835bff69721b7"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om522140/collision/om522140_e00",
+          "hash": "1612547e",
+          "vertices": 104,
+          "triangles": 152,
+          "positions": "551faa7c1d9a0102b522284c8d4e4d56fb33db835fb6e5b2b3ff49dcd7819448",
+          "indices": "5d9c51921a1efeb89319464fa17dc008c0905e34940268828130dd7144ec65e3"
+        }
+      ],
+      "model": {
+        "vertices": 1000,
+        "triangles": 672,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            524,
+            0,
+            0,
+            1092
+          ],
+          [
+            24,
+            3,
+            0,
+            12576,
+            276,
+            1,
+            1092,
+            546
+          ],
+          [
+            24,
+            67,
+            0,
+            19200,
+            200,
+            2,
+            1638,
+            378
+          ]
+        ],
+        "positions_sha256": "a12b93d13a9c6b27550d190b20d05804b51c87d4c7e3d7fc00a166303ce993ec",
+        "indices_sha256": "b96ff77e91d7f66da426ca9ab392f336083448ba757d40821ef549f50e8ec155"
+      }
+    },
+    {
+      "id": "om522520",
+      "hash": "839e2d9d",
+      "entries": 8,
+      "status": "static",
+      "path": "obj/om/om522520/model/om522520",
+      "collisions": [
+        {
+          "slot": "h",
+          "path": "obj/om/om522520/collision/om522520_h00",
+          "hash": "7d93fa5b",
+          "vertices": 12,
+          "triangles": 20,
+          "positions": "d7bbad0ca483d94dbb5bf736dafb6dd898a75e410d236fe81ce7103def66790d",
+          "indices": "5fda7bc0d222f220e3fd09e49e1feb0a30c20e0c7a7736110bbdc6a8c3de676f"
+        },
+        {
+          "slot": "e",
+          "path": "obj/om/om522520/collision/om522520_e00",
+          "hash": "754b6908",
+          "vertices": 36,
+          "triangles": 68,
+          "positions": "28ba1d2a119540dd4938af98863a3b89d2c5f7dd5afbdc3c00c07c67e0167a9b",
+          "indices": "147a32b5483340bc10471c648b055054ae83881e8537d59ecfb54071be283c90"
+        }
+      ],
+      "model": {
+        "vertices": 857,
+        "triangles": 1717,
+        "groups": [
+          [
+            24,
+            67,
+            0,
+            0,
+            170,
+            0,
+            0,
+            276
+          ],
+          [
+            24,
+            67,
+            0,
+            4080,
+            80,
+            0,
+            276,
+            120
+          ],
+          [
+            24,
+            67,
+            0,
+            6000,
+            96,
+            0,
+            396,
+            144
+          ],
+          [
+            24,
+            3,
+            0,
+            8304,
+            24,
+            0,
+            540,
+            36
+          ],
+          [
+            24,
+            67,
+            0,
+            8880,
+            112,
+            0,
+            576,
+            216
+          ],
+          [
+            24,
+            67,
+            0,
+            11568,
+            263,
+            0,
+            792,
+            4143
+          ],
+          [
+            24,
+            67,
+            0,
+            17880,
+            112,
+            0,
+            4935,
+            216
+          ]
+        ],
+        "positions_sha256": "633d8433faa81a0a553fde62f2cd6fed92713992f8256a89f6e7318496a15dc3",
+        "indices_sha256": "3753e7eea2c0b4d25f25ff25e111335b9dbcb6ecad9e9b5d787d56aa020aaa3a"
+      }
+    },
+    {
+      "id": "om522590",
+      "hash": "00000000",
+      "entries": 2,
+      "status": "no-model",
+      "collisions": []
+    }
+  ],
+  "counts": {
+    "534243ff": 30,
+    "4f4d5050": 59,
+    "54455800": 165,
+    "4d524c00": 74,
+    "4d4f4400": 74,
+    "45414e00": 45,
+    "45464c00": 15,
+    "65707600": 15,
+    "52494646": 49,
+    "53424b52": 16,
+    "53525152": 14,
+    "434f4c00": 13,
+    "4c4d5400": 2,
+    "58465300": 2,
+    "10000000": 3,
+    "52424400": 8
+  }
+}
