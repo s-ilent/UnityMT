@@ -92,11 +92,19 @@ def main() -> int:
         why = reasons.get(entry["file"], {}).get("why", "")
         lines.append(f"| `{entry['file']}` | {entry['bytes']} | {entry['kind']} | `{entry['path']}` | {why} |")
 
-    for kind in ("STI", "MOD", "TEX"):
-        note = FAMILY_NOTES.get(kind)
-        if note:
-            lines.append("")
-            lines.append(note)
+    # Notes are generated from the selection so they cannot describe a superseded
+    # release. Each row carries the parser verdict that put it in the bundle.
+    by_kind = collections.defaultdict(list)
+    for entry in selection["entries"]:
+        by_kind[entry["kind"]].append(entry)
+    lines.append("")
+    lines.append("## Why these resources")
+    lines.append("")
+    for kind, entries in sorted(by_kind.items()):
+        lines.append(f"**{kind}** — {len(entries)} sample(s) covering {sum(e['count'] for e in entries)} failures")
+        for entry in entries:
+            lines.append(f"- `{entry['file']}`: {entry['why']} (family size {entry['count']})")
+        lines.append("")
 
     zero = collections.Counter(entry["message"] for entry in unread)
     lines += [

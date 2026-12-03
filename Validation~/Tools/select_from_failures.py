@@ -25,7 +25,8 @@ def main() -> int:
 
     items, meta = [], []
     for kind, families in sorted(by_kind.items()):
-        families.sort(key=lambda f: f["representative"]["size"])
+        # Cover the largest families first; size only breaks ties.
+        families.sort(key=lambda f: (-f["count"], f["representative"]["size"]))
         for family in families[:per_kind]:
             rep = family["representative"]
             name = rep["path"].split("/")[-1]
