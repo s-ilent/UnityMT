@@ -192,7 +192,7 @@ bind the UI Elements extension. The package therefore failed to compile in Unity
 whole editor assembly was unavailable.
 
 Fix: `Editor/Tools/TreeViewCompat.cs` resolves the method at run time and
-`SourceDataInspector` calls it. Committed separately as `b726292`, with a headless import as
+`SourceDataInspector` calls it. Committed separately as `df7ff32`, with a headless import as
 verification. No inspector behaviour changed. 0.4.14 reverted that file, so
 `Validation~/Tools/integrate_package.py` now re-applies both this patch and the batch facade
 whenever a new upstream zip is integrated.

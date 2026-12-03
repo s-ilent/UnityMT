@@ -7,7 +7,7 @@ under the `-0.4.7` suffix. This document reports the new results separately.
 | | |
 |---|---|
 | Package | `com.silent.unitymt` 0.4.12 |
-| Integrated at | `ccb8d22` (0.4.12 unpacked over the working package, batch facade re-applied) |
+| Integrated at | `ec3b63b` (0.4.12 unpacked over the working package, batch facade re-applied) |
 | Baseline for comparison | 0.4.7 at `21a6e98` (`ValidationReport-0.4.7.md`) |
 | Client | `M:\Windows Games\Dragon's Dogma Online`, Season 3 PC |
 | Unity | 6000.0.67f1, isolated project `Validation~/Project` |

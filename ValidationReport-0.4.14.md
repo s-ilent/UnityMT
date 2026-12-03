@@ -6,7 +6,7 @@ Season 3 PC client, with the 0.4.7 baseline and the 0.4.12 mid-point preserved f
 | | |
 |---|---|
 | Package | `com.silent.unitymt` 0.4.14 |
-| Integrated at | `e849cb7` (0.4.14 unpacked, batch facade and Unity 6 TreeView compatibility re-applied) |
+| Integrated at | `ab5acb9` (0.4.14 unpacked, batch facade and Unity 6 TreeView compatibility re-applied) |
 | Baselines | `ValidationReport-0.4.7.md`, `ValidationReport-0.4.12.md` |
 | Client | `M:\Windows Games\Dragon's Dogma Online`, Season 3 PC |
 | Unity | 6000.0.67f1, isolated project `Validation~/Project` |
@@ -189,7 +189,7 @@ bind the UI Elements extension. The package therefore failed to compile in Unity
 whole editor assembly was unavailable.
 
 Fix: `Editor/Tools/TreeViewCompat.cs` resolves the method at run time and
-`SourceDataInspector` calls it. Committed separately as `b726292`, with a headless import as
+`SourceDataInspector` calls it. Committed separately as `df7ff32`, with a headless import as
 verification. No inspector behaviour changed. 0.4.14 reverted that file, so
 `Validation~/Tools/integrate_package.py` now re-applies both this patch and the batch facade
 whenever a new upstream zip is integrated.
