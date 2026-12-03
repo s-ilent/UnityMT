@@ -287,6 +287,30 @@ What the checks establish:
 - External material remap survived two forced reimports and the library resolved the external
   asset. The test created its own material, then restored the importer and deleted it.
 
+Prop anchor parity. Unity population was compared against the source-level resolution of the
+same stage, so importer loss and resolution loss stay distinguishable.
+
+| Stage | Source resolved | Unity populated | Match |
+|---|---|---|---|
+| st0322 | 95/100 | 95/100 | yes |
+| st0330 | 86/96 | 86/96 | yes |
+| st0331 | 51/59 | 51/59 | yes |
+| st0370 | 32/35 | 32/35 | yes |
+| st0380 | 111/121 | 111/121 | yes |
+| st0381 | 3/8 | 3/8 | yes |
+| st0620 | 13/17 | 13/17 | yes |
+| st0630 | 19/26 | 19/26 | yes |
+| st0631 | 80/83 | 80/83 | yes |
+| st0635 | 23/30 | 23/30 | yes |
+| st3400 | 47/47 | 47/47 | yes |
+| st4261 | 478/484 | 474/484 | **no, 4 short** |
+
+Twelve of thirteen stages match exactly, so the Unity prop path loses nothing that source
+resolution produced. `st4261` is 4 placements short with no importer error logged. Its
+diagnostics list three skeletal objects and two objects without a primary model, which is
+5 ids and does not by itself explain the gap. This is the one prop discrepancy in the run and
+it is worth a targeted re-run with per-layout diagnostics.
+
 The draw-mode finding. Each inn deactivates exactly one small subtree, 1 or 2 mesh groups, named
 `rm000_XX_md01_5` or `ScrBaseModelDayNight_5`. This is the intended special draw-mode rule. In
 `st0620` and `st0623` the disabled subtree is `ScrBaseModel_1` and holds 110 mesh groups. Their
