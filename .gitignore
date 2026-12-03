@@ -54,3 +54,8 @@ Validation~/Results-*/
 # and contain resource inventories, so they stay out of the repository.
 Validation~/Results*/
 Validation~/Research-*/
+
+# JSON reports stay as deliverables on disk but are not tracked: they enumerate
+# game resource paths. Only the Markdown report and the harness sources are tracked.
+/validation-summary*.json
+/validation-failures*.json
