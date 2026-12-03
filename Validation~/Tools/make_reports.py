@@ -62,6 +62,27 @@ def main() -> int:
         return 2
 
     families = []
+    # Family identity must not depend on a path embedded in the message: one structural
+    # cause is one family, with the smallest representative kept per family.
+    import re as _re
+    merged = {}
+    for family in failures["families"]:
+        message = family["message"]
+        normalised = _re.sub(r"scr[\\/][^ ]*", "<resource>", message)
+        # MOD diagnostics embed the first offending vertex and its raw word; keep the
+        # stable part (channel, declaration, stride) so a family is a format shape.
+        normalised = _re.sub(r"group \d+, vertex \d+, declaration (0x[0-9A-Fa-f]{2}), stride (\d+), file offset 0x[0-9A-Fa-f]+, raw 0x[0-9A-Fa-f]{4}",
+                             r"declaration \1, stride \2, sentinel word", normalised)
+        key = (family["kind"], family["class"], normalised)
+        if key in merged:
+            kept = merged[key]
+            kept["count"] += family["count"]
+            rep, other = family["smallestRepresentative"], kept["smallestRepresentative"]
+            if 0 < rep["size"] < other["size"]:
+                kept["smallestRepresentative"] = rep
+        else:
+            merged[key] = dict(family)
+    failures = {"families": list(merged.values())}
     pkg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "package.json")
     pkg = load(pkg_path) or {}
     for family in failures["families"]:
