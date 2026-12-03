@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool reimport=true;public string remapTest;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool reimport=true;public string remapTest;
   }
 
   public static void Run(){
@@ -34,6 +34,7 @@ namespace UnityMT {
      case "--props":cfg.props=argv[++j]!="0";break;
      case "--trees":cfg.trees=argv[++j]!="0";break;
      case "--lights":cfg.lights=argv[++j]!="0";break;
+     case "--grass":cfg.grass=argv[++j]!="0";break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
@@ -52,7 +53,7 @@ namespace UnityMT {
      .Append(",\n  \"stages\": [\n");
    foreach(string stage in stages){
     var sw=System.Diagnostics.Stopwatch.StartNew();string path=null,message=null;bool outdoor=false;string error=null;
-    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,out message,out outdoor);}
+    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,out message,out outdoor);}
     catch(Exception ex){error=ex.GetType().Name+": "+ex.Message;Debug.LogException(ex);}
     string entry;
     if(error==null){
@@ -128,7 +129,7 @@ namespace UnityMT {
   internal sealed class Inspection {
    internal string Path,Root;
    internal int Transforms,ChildCount;
-   internal RenderStats Render=new RenderStats(),Props=new RenderStats(),Trees=new RenderStats(),CollisionMeshes=new RenderStats();
+   internal RenderStats Render=new RenderStats(),Props=new RenderStats(),Trees=new RenderStats(),Grass=new RenderStats(),CollisionMeshes=new RenderStats();
    internal readonly List<LayoutStats> Layouts=new List<LayoutStats>();
    internal readonly List<string> InactiveRenderObjects=new List<string>();
    internal int MeshColliders,EnabledMeshColliders,CollisionSlots;
@@ -144,6 +145,7 @@ namespace UnityMT {
     sb.Append(", \"render\": ").Append(RenderJson(Render));
     sb.Append(", \"props\": ").Append(RenderJson(Props));
     sb.Append(", \"trees\": ").Append(RenderJson(Trees));
+    sb.Append(", \"grass\": ").Append(RenderJson(Grass));
     sb.Append(", \"layouts\": [").Append(string.Join(", ",Layouts.Select(l=>"{\"name\": "+J(l.Name)+", \"anchors\": "+l.Anchors+", \"anchorsWithMesh\": "+l.AnchorsWithMesh+", \"propInstances\": "+l.PropInstances+", \"meshRenderers\": "+l.MeshRenderers+"}"))).Append(']');
     sb.Append(", \"collision\": {\"meshColliders\": ").Append(MeshColliders).Append(", \"enabled\": ").Append(EnabledMeshColliders).Append(", \"slots\": ").Append(CollisionSlots).Append(", \"meshes\": ").Append(RenderJson(CollisionMeshes)).Append('}');
     sb.Append(", \"lights\": {\"count\": ").Append(LightCount).Append(", \"enabled\": ").Append(LightsEnabled).Append('}');
@@ -190,6 +192,7 @@ namespace UnityMT {
      }
      else if(child.name.StartsWith("Collision_")){result.CollisionSlots++;var stats=new RenderStats();stats.Add(child);result.CollisionMeshes.Meshes+=stats.Meshes;result.CollisionMeshes.Vertices+=stats.Vertices;result.CollisionMeshes.Renderers+=stats.Renderers;result.CollisionMeshes.PopulatedRenderers+=stats.PopulatedRenderers;}
      else if(child.name.StartsWith("Trees_")){result.Trees.Add(child);}
+     else if(child.name.StartsWith("Grass_")){result.Grass.Add(child);}
     }
     if(!result.RenderSubtreePresent)result.Render.Add(scope);
    }

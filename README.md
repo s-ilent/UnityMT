@@ -1,4 +1,4 @@
-# UnityMT 0.4.7 — DDON stage importer (preview)
+# UnityMT 0.4.11 — DDON stage importer (preview)
 
 First native C# implementation tranche for Unity 2022.3 LTS, Built-in Render Pipeline, and PC DDON. No game assets, runtime components, Python or third-party DLLs are required by the Unity package. The Python reference tools under Tests~ are optional development tools only.
 
@@ -202,3 +202,7 @@ Unity gate: compile, open the browser and rescan with local CSV, verify stage na
 - MOD: report exact bad UV word, byte offset, group/vertex/channel/stride/declaration, without suppressing the error.
 - Preserve 0.4.9 functionality, importer settings and external material remaps. Merge into the local validation checkout rather than replacing it; keep Validation~/, ValidationBatch.cs, and the SceneBrowser validation facade.
 - Native C#/Unity rerun required. No texture format or UV encoding guess in this release.
+
+## 0.4.11 — Sound dependency assets
+
+Use Tools > UnityMT > Extract audio clips and banks from ARC... to import `.mtwav`, `.mtsbk` and `.mtsrq` from local sound archives. Banks link clips; request assets link banks and preserve original records. Existing `.res_*` files are untouched; re-extract sound archives to obtain the new typed extensions. No emitters or playback behaviours are inferred. Missing dependencies are reported; the original files and user materials remain unchanged. See Documentation~/SoundResources.md for limits and regression instructions.

@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.10
+# UnityMT format coverage — 0.4.11
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -26,8 +26,8 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 | ZON | Spatial zones pending | Shape/transforms, trigger semantics; audio generation and occlusion |
 | SCC / SAL / SCPX | Stage connections, adjacency, custom parts; pending | Stage linking, modular assembly, variant selection |
 | RIFF WAVE | Mono MS ADPCM decoder + AudioClip importer; loop metadata | Native parity and playback gate; stereo/other codecs, exact loop trimming, streaming |
-| SBKR | Sound banks pending | Cue-to-wave binding, random variations and gain/pitch |
-| SRQR | Sound requests pending | Playback and trigger rules |
+| SBKR | v4 program/element/bus records; clip-linked asset | Cue-to-wave binding, random variations and gain/pitch |
+| SRQR | v3 132-byte request records and bank links; raw playback fields | Playback and trigger rules |
 | STQR | Streaming requests pending | BGM/stream relationships and looping |
 | SAR | Regional sound configuration pending | Authored emitters, areas, source IDs and attenuation |
 | REVR | Reverb pending | Preset parameters, Unity reverb zones |

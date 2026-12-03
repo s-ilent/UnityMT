@@ -29,3 +29,14 @@ Validation~/Pkg-0.4.9/
 Validation~/Pkg-0.4.10/
 Validation~/Results-0.4.10/
 Validation~/Research-0.4.10/*.zip
+
+# Every validation run directory keeps only small evidence files.
+Validation~/Results*/
+!Validation~/Results*/facts.txt
+!Validation~/Results*/stages.json
+!Validation~/Results*/stage-unity.json
+!Validation~/Results*/summary-*.json
+!Validation~/Results*/failures-*.json
+Validation~/Pkg-*/
+Validation~/Harness/bin*/
+Validation~/Harness/obj*/

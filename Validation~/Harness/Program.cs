@@ -20,6 +20,8 @@ internal static class Program {
         case "stages": return Commands.Stages(opt);
         case "list": return Commands.List(opt);
         case "survey": return Commands.Survey(opt);
+        case "pack": return Commands.Pack(opt);
+        case "modsurvey": return Commands.ModSurvey(opt);
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
@@ -212,6 +214,123 @@ internal static class Commands {
       }
     }
     Console.WriteLine($"survey written: {outPath} ({emitted.Count} resources)");
+    return 0;
+  }
+
+  // ---- pack --------------------------------------------------------------
+  // Writes a selected set of resources to a directory with a manifest. Selection
+  // is produced by the analysis scripts from the audit JSONL, so a research bundle
+  // is reproducible rather than hand-picked.
+  internal sealed class PackItem {
+    public string archive { get; set; }
+    public string path { get; set; }
+    public string type { get; set; }
+    public string asFile { get; set; }
+  }
+
+  internal static int Pack(Dictionary<string, List<string>> opt) {
+    string listPath = Opts.Get(opt, "list", null);
+    string outDir = Opts.Get(opt, "out", "bundle");
+    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    if (listPath == null) { Console.Error.WriteLine("--list <selection.json> is required"); return 2; }
+    var items = System.Text.Json.JsonSerializer.Deserialize<List<PackItem>>(File.ReadAllText(listPath));
+    Directory.CreateDirectory(outDir);
+    string currentArchive = null;
+    Arc arc = null;
+    var manifest = new List<string>();
+    int written = 0, missing = 0;
+    foreach (var item in items) {
+      if (!string.Equals(currentArchive, item.archive, StringComparison.Ordinal)) {
+        currentArchive = item.archive;
+        string full = Path.Combine(root, item.archive);
+        arc = File.Exists(full) ? new Arc(File.ReadAllBytes(full)) : null;
+      }
+      if (arc == null) { Console.Error.WriteLine("archive missing: " + item.archive); missing++; continue; }
+      uint wantType = item.type == null ? 0 : Convert.ToUInt32(item.type.Replace("0x", ""), 16);
+      bool found = false;
+      foreach (var e in arc.Entries) {
+        if (!string.Equals(e.Path, item.path, StringComparison.OrdinalIgnoreCase)) continue;
+        if (wantType != 0 && e.Type != wantType) continue;
+        byte[] payload;
+        try { payload = arc.Read(e); } catch (Exception ex) { Console.Error.WriteLine($"read failed {item.path}: {ex.Message}"); break; }
+        string target = Path.Combine(outDir, item.asFile.Replace('\\', '/'));
+        Directory.CreateDirectory(Path.GetDirectoryName(target));
+        File.WriteAllBytes(target, payload);
+        string sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)).ToLowerInvariant();
+        var verdict = Audit.Evaluate("(pack)", e, payload);
+        manifest.Add("{\"file\":" + J(item.asFile) + ",\"bytes\":" + payload.Length +
+          ",\"sha256\":" + J(sha) + ",\"archive\":" + J(item.archive) + ",\"path\":" + J(e.Path) +
+          ",\"type\":" + J("0x" + e.Type.ToString("x8")) + ",\"kind\":" + J(verdict?.Kind) +
+          ",\"status\":" + J(verdict == null ? "unrecognised" : verdict.Status == Status.Ok ? "ok" : verdict.Status == Status.Unsupported ? "unsupported" : "fail") +
+          ",\"detail\":" + J(verdict?.Message) + "}");
+        written++; found = true;
+        break;
+      }
+      if (!found) { Console.Error.WriteLine("not found: " + item.path + " in " + item.archive); missing++; }
+    }
+    File.WriteAllText(Path.Combine(outDir, "PACK-MANIFEST.json"), "[\n  " + string.Join(",\n  ", manifest) + "\n]\n");
+    Console.WriteLine($"packed {written} resources, {missing} missing, into {outDir}");
+    return missing == 0 ? 0 : 1;
+  }
+
+  static string J(string s) => s == null ? "null" : System.Text.Json.JsonSerializer.Serialize(s);
+
+  // ---- modsurvey ---------------------------------------------------------
+  // Header facts for MOD resources listed in an audit JSONL, including rejected
+  // ones, so failure families can be split by declaration and stride.
+  internal static int ModSurvey(Dictionary<string, List<string>> opt) {
+    string jsonl = Opts.Get(opt, "from", null);
+    string outPath = Opts.Get(opt, "outfile", null);
+    string statusFilter = Opts.Get(opt, "status", "fail");
+    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    if (jsonl == null) { Console.Error.WriteLine("--from <audit.jsonl> is required"); return 2; }
+    var targets = new List<(string archive, string path)>();
+    foreach (string line in File.ReadLines(jsonl)) {
+      if (line.IndexOf("\"kind\":\"MOD\"", StringComparison.Ordinal) < 0) continue;
+      if (statusFilter != "any" && line.IndexOf("\"status\":\"" + statusFilter + "\"", StringComparison.Ordinal) < 0) continue;
+      using var doc = System.Text.Json.JsonDocument.Parse(line);
+      targets.Add((doc.RootElement.GetProperty("archive").GetString(), doc.RootElement.GetProperty("path").GetString()));
+    }
+    var rows = new List<string>();
+    string currentArchive = null;
+    Arc arc = null;
+    foreach (var (archive, path) in targets) {
+      if (!string.Equals(currentArchive, archive, StringComparison.Ordinal)) {
+        currentArchive = archive;
+        string full = Path.Combine(root, archive);
+        arc = File.Exists(full) ? new Arc(File.ReadAllBytes(full)) : null;
+      }
+      if (arc == null) continue;
+      foreach (var e in arc.Entries) {
+        if (!string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase)) continue;
+        byte[] d;
+        try { d = arc.Read(e); } catch (Exception) { break; }
+        if (Audit.Detect(d) != "MOD") continue;
+        if (d.Length < 64) break;
+        var b = new Bin(d);
+        int version = b.U16(4), bones = b.U16(6), groups = b.U16(8);
+        int nv = b.I(12), ni = b.I(16), nt = b.I(20), vs = b.I(24), mo = b.I(48), vo = b.I(52), io = b.I(56);
+        var strides = new List<string>();
+        var decls = new List<string>();
+        if (mo + 48L * groups <= d.Length) {
+          for (int i = 0; i < groups; i++) {
+            int o = mo + 48 * i;
+            if (o + 48 > d.Length) break;
+            string s = b.B(o + 10).ToString(), dc = "0x" + b.B(o + 11).ToString("x2");
+            if (!strides.Contains(s)) strides.Add(s);
+            if (!decls.Contains(dc)) decls.Add(dc);
+          }
+        }
+        rows.Add("{\"archive\":" + J(archive) + ",\"path\":" + J(path) + ",\"size\":" + d.Length +
+          ",\"version\":" + version + ",\"bones\":" + bones + ",\"groups\":" + groups +
+          ",\"vertices\":" + nv + ",\"indices\":" + ni + ",\"vertexSize\":" + vs +
+          ",\"strides\":" + J(string.Join("+", strides)) + ",\"declarations\":" + J(string.Join("+", decls)) + "}");
+        break;
+      }
+    }
+    string text = string.Join("\n", rows) + "\n";
+    if (outPath != null) File.WriteAllText(outPath, text); else Console.Write(text);
+    Console.Error.WriteLine($"{rows.Count} MOD resources surveyed");
     return 0;
   }
 
