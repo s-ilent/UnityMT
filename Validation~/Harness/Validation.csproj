@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Standalone validation harness. Compiles the SAME parser sources the Unity
+       package ships (../../Editor/Formats/*.cs); no copy, no reimplementation.
+       Kept under Validation~/ so Unity ignores it (trailing tilde). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>UnityMT.Validation</AssemblyName>
+    <RootNamespace>UnityMT.Validation</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Only .NET 6/9/10 runtimes exist on this machine; the package targets net8.0. -->
+    <RollForward>LatestMajor</RollForward>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Audit.cs" />
+    <Compile Include="Corpus.cs" />
+    <Compile Include="Report.cs" />
+    <Compile Include="StageGraph.cs" />
+    <Compile Include="../../Editor/Formats/*.cs" />
+  </ItemGroup>
+</Project>

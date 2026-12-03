@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "com.silent.unitymt": {
+      "version": "file:../../../",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    }
+  }
+}

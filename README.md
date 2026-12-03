@@ -167,3 +167,30 @@ Black Grape Inn (`st0330`) primary MOD uses two 16-bit index windows. Group fiel
 Fixed ambiguous `CompressionLevel` in SceneBrowser by qualifying the System.IO.Compression enum. Missing active scenery models now visibly mark a partial import even if another model is available. MOD importer revision bumped; existing importer options and remaps retained.
 
 Run the new independent native test with .NET 8: `dotnet run --project Tests~/Core -- --model Tests~/Reference/model_window_expected.json PATH_TO_MOD PATH_TO_MRL`. Python validation ran successfully; C# and Unity execution still require local testing.
+
+## Full-client validation of 0.4.7
+
+The package was measured against the complete installed Season 3 client, not the supplied
+probe archives: 33,698 of 33,817 archives, 34.81 GB, 199,735 resources, 259.7 s. No parser
+behaviour was changed for this pass and no assertion was relaxed. Results are in
+`ValidationReport.md`, `validation-summary.json` and `validation-failures.json`. The harness
+that produced them is `Validation~/Harness`, which compiles `Editor/Formats/*.cs` unchanged,
+and `Validation~/Tools/run-unity-validation.ps1`, which imports stages into an isolated Unity
+project (`Validation~/Project`) so a normal project is never opened.
+
+Findings that change how the current revision should be used:
+
+- Ten named inns import correctly headless, with stable reimport and surviving material remaps.
+- The STI reader's fixed eleven-string prefix rejects 154 stage definitions that declare a
+  render model, including `st0100` (Lestania). The rejection also aborts `LoadStage` before the
+  valid SJA in the same archive is read, so no outdoor stage can currently be imported.
+- Draw mode 7 is applied to whole objects. In `st0620` and `st0623` that object is the primary
+  model `rm002_02_md00`, so 110 of 122 mesh groups are hidden while props and collision remain.
+- 7,893 static models are rejected by one UV half-float signature even though their stride and
+  declaration pass the support gate, including 133 non-effect models used by stage renderers.
+- Texture coverage is short four format entries: `0x13` is a BC1 payload by size and accounts
+  for 4,391 textures.
+
+External material remaps and the `flipV: 0`, `scale: 0.01` model defaults were verified on the
+generated assets. No rendered image was inspected, so orientation and lighting remain visually
+unconfirmed.

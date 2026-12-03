@@ -129,5 +129,21 @@ namespace UnityMT {
     }
     if(missing.Count>0)Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));return path;}
   }
+  // Batch-mode validation entry point. Drives the same import path as the browser
+  // without creating or showing a window, so a headless run exercises shipped code.
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,out string message,out bool outdoor){
+   var window=CreateInstance<SceneBrowser>();
+   try{
+    window.rom=NormalizeRoot(installRoot);
+    window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;
+    window.LoadStage(stageId);
+    if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
+    outdoor=window.joints!=null;
+    string result=window.ImportPreview();
+    message=window.status+(string.IsNullOrEmpty(window.renderDiagnostic)?"":"\n"+window.renderDiagnostic);
+    return result;
+   }finally{DestroyImmediate(window);}
+  }
  }
 }

@@ -1,2 +1,25 @@
 *.zip
 
+# Validation run outputs. Regenerable from the harness; only the small evidence
+# files (facts.txt, stages.json, stage-unity.json, summaries) are tracked.
+Validation~/Results/*.jsonl
+Validation~/Results/*.log
+
+# Isolated Unity validation project: ProjectVersion.txt and Packages/manifest.json
+# are tracked, everything Unity generates is not.
+Validation~/Project/Library/
+Validation~/Project/Temp/
+Validation~/Project/Logs/
+Validation~/Project/UserSettings/
+Validation~/Project/Obj/
+Validation~/Project/Assets/
+Validation~/Project/ProjectSettings/*
+!Validation~/Project/ProjectSettings/ProjectVersion.txt
+
+# Build outputs
+Validation~/Harness/bin/
+Validation~/Harness/obj/
+Validation~/EditorCompileCheck/bin/
+Validation~/EditorCompileCheck/obj/
+Tests~/Core/bin/
+Tests~/Core/obj/
