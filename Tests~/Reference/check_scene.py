@@ -8,13 +8,12 @@ from check_props import check_model, check_material
 def digest(a,dt):return hashlib.sha256(np.asarray(a,dtype=dt).tobytes()).hexdigest()
 def stage(b):
     assert b[:8]==b'sti\0\x09\x01\0\0'
-    fields=b[8:].split(b'\0'); model,ft,filter,*rest=fields
-    cols=rest[:6]; nt,nav=rest[6:8]
-    assert ft in (b'',b'rScheduler') and nt in (b'',b'rNavigationMesh')
-    if nt==b'':
-        assert nav in (b'',b'rStartPos'), (nt,nav)
-        nav=b''
-    else: assert nav.startswith(b'scr\\'),nav
+    fields=iter(b[8:].split(b'\0')); model=next(fields);ft=next(fields)
+    assert ft in (b'',b'rScheduler');filter=next(fields) if ft else b''
+    cols=[next(fields) for _ in range(6)];nt=next(fields)
+    assert nt in (b'',b'rNavigationMesh');nav=next(fields) if nt else b''
+    ot=next(fields);assert ot in (b'',b'rOccluderEx');occ=next(fields) if ot else b''
+    assert next(fields)==b'rStartPos'
     lights=re.findall(rb'rScheduler\0(scr\\[^\0]+?\\sdl\\[^\0]+?_l00)\0',b)
     assert len(lights)<=1
     return dict(model=model.decode(),filter=filter.decode(),collisions=[x.decode() for x in cols],navigation=nav.decode(),light=lights[0].decode() if lights else '')

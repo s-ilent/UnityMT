@@ -16,7 +16,7 @@ def check_model(b):
         o=mo+i*48; vc=s.unpack_from('<H',b,o+2)[0]; mat=s.unpack_from('<I',b,o+4)[0]>>12&4095; stride,decl=b[o+10:o+12]; first,base=s.unpack_from('<II',b,o+12); start,ic=s.unpack_from('<II',b,o+24)
         assert (stride in (20,24) and decl in (3,67) or stride in (28,32) and decl in (3,67)) and start==covered and mat<nm and ic%3==0 and vc>0
         window=s.unpack_from("<I",b,o+32)[0]; off=base+(first+window)*stride; ranges.append((off,off+vc*stride)); assert ranges[-1][1]<=vs
-        pos=np.ndarray((vc,3),'<f4',b,vo+off,(stride,4)).copy(); uv=np.ndarray((vc,2),'<f2',b,vo+off+min(stride,24)-4,(stride,2)).astype('<f4'); idx=np.frombuffer(b,'<u2',ic,io+start*2).astype('<i4')-first
+        pos=np.ndarray((vc,3),'<f4',b,vo+off,(stride,4)).copy(); uv=np.ndarray((vc,2),'<f2',b,vo+off+{0xa7d7d036:16,0x207d6037:16,0xd8297028:20,0xa14e003c:20,0x49b4f029:20,0x926fd02e:20,0x9399c033:20}[s.unpack_from('<I',b,o+20)[0]],(stride,2)).astype('<f4'); idx=np.frombuffer(b,'<u2',ic,io+start*2).astype('<i4')-first
         assert np.isfinite(pos).all() and np.isfinite(uv).all() and idx.min()>=0 and idx.max()<vc
         positions.append(pos);uvs.append(uv);indices.append(idx+vertex_count);group_info.append([stride,decl,first,base,vc,mat,start,ic]); covered+=ic;vertex_count+=vc
     assert covered==ni and vertex_count==nv and sorted(ranges)[0][0]==0 and sorted(ranges)[-1][1]==vs and all(a[1]==c[0] for a,c in zip(sorted(ranges),sorted(ranges)[1:]))

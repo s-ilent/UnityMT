@@ -86,7 +86,7 @@ internal sealed class Rec {
 
 internal static class Audit {
   // Kinds the brief asks about. Everything else is counted but not parsed.
-  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE" };
+  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR" };
 
   internal static string Detect(byte[] d) {
     if (d == null || d.Length < 4) return null;
@@ -105,6 +105,9 @@ internal static class Audit {
       case 0x00746c70: return "PLT";
       case 0x00535247: return "GRS";
       case 0x50504d4f: return "OMPP";  // "OMPP"
+      case 0x00534658: return "XFS";   // "XFS\0"
+      case 0x006e6f7a: return "ZON";   // "zon\0"
+      case 0x00726173: return "SAR";   // "sar\0"
       default: return null;
     }
   }
@@ -147,6 +150,9 @@ internal static class Audit {
         case "GRS": Grs(r, d); break;
         case "OMPP": Ompp(r, d); break;
         case "WAVE": Wave(r, d); break;
+        case "XFS": Xfs(r, d); break;
+        case "ZON": Zone(r, d); break;
+        case "SAR": SoundAreaCheck(r, d); break;
       }
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException || ex is IndexOutOfRangeException || ex is OutOfMemoryException || ex is FormatException || ex is NullReferenceException) {
       Fail(r, "parse", ex.GetType().Name + ": " + ex.Message, HeaderFacts(kind, d));
@@ -168,6 +174,9 @@ internal static class Audit {
       case "PLT": return $"v{I32(d, 4)}";
       case "GRS": return $"v{I16(d, 4):x4}";
       case "OMPP": return $"v{I32(d, 4)} len{d.Length}";
+      case "XFS": return $"v{I16(d, 4)} flags{I16(d, 6)}";
+      case "ZON": return $"len{d.Length}";
+      case "SAR": return $"v{I32(d, 4)}";
       default: return "";
     }
   }
@@ -381,6 +390,63 @@ internal static class Audit {
     r.Metrics["samples"] = w.Samples.Length;
     r.Metrics["seconds"] = Math.Round(w.Samples.Length / (double)Math.Max(1, w.Rate), 3);
     r.Metrics["loops"] = w.Loops.Count;
+  }
+
+  // ---- XFS / ZON / SAR ---------------------------------------------------
+  // 0.4.13 adds source-tree decoding for these containers. Classification keeps the
+  // same rule: a schema envelope the reader does not advertise is unsupported, a
+  // partially decoded object stream the reader claims to support is a failure.
+  static void Xfs(Rec r, byte[] d) {
+    XfsSchema schema;
+    try { schema = new XfsSchema(d, 0); }
+    catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException) {
+      Unsupported(r, "schema-envelope", "XFS schema: " + ex.Message, HeaderFacts("XFS", d));
+      return;
+    }
+    var tree = new SourceTree(d, "xfs");
+    var values = new XfsValues(tree, schema);
+    values.ReadRoot(0, d.Length);
+    r.Metrics["types"] = schema.Types.Count;
+    r.Metrics["objects"] = values.Objects;
+    r.Metrics["markers"] = values.Markers;
+    r.Metrics["nodes"] = tree.Nodes.Count;
+    r.Metrics["partial"] = values.Partial;
+    if (values.Partial > 0) {
+      // ReadRoot records the decode error on the opaque node it emitted; report that
+      // text so a partial stream is attributable instead of one anonymous family.
+      string cause = "";
+      for (int i = tree.Nodes.Count - 1; i >= 0; i--) { if (tree.Nodes[i].status == "Opaque") { cause = tree.Nodes[i].value ?? ""; break; } }
+      Fail(r, "partial", "XFS partial: " + cause, HeaderFacts("XFS", d));
+      return;
+    }
+    r.Status = Status.Ok; r.Cls = "xfs" + BitConverter.ToUInt16(d, 4);
+  }
+
+  static void Zone(Rec r, byte[] d) {
+    ZoneEnvelope zone;
+    try { zone = new ZoneEnvelope(d); }
+    catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException || ex is DecoderFallbackException || ex is System.Text.DecoderFallbackException) {
+      Unsupported(r, "envelope", "ZON: " + ex.Message, HeaderFacts("ZON", d));
+      return;
+    }
+    r.Status = Status.Ok; r.Cls = "zon";
+    r.Metrics["category"] = zone.Category;
+    r.Metrics["layouts"] = zone.LayoutCount;
+    r.Metrics["hasSchema"] = zone.Schema != null;
+    r.Metrics["references"] = zone.References.Count;
+  }
+
+  static void SoundAreaCheck(Rec r, byte[] d) {
+    SoundArea area;
+    try { area = new SoundArea(d); }
+    catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException) {
+      Unsupported(r, "version", "SAR: " + ex.Message, HeaderFacts("SAR", d));
+      return;
+    }
+    r.Status = Status.Ok; r.Cls = "sar" + I32(d, 4);
+    r.Metrics["stage"] = area.Stage;
+    r.Metrics["area"] = area.Area;
+    r.Metrics["references"] = area.References.Count;
   }
 
   // ---- OMPP --------------------------------------------------------------

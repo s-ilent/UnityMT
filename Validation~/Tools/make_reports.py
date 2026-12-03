@@ -26,6 +26,9 @@ VERDICT = {
     ("SJA", "parse"): "parser-defect",
     ("ARCHIVE", "index"): "environment",
     ("WAVE", "codec/channel"): "unsupported-variant",
+    ("XFS", "partial"): "unsupported-variant",
+    ("XFS", "schema-envelope"): "unsupported-variant",
+    ("SAR", "version"): "unsupported-variant",
 }
 
 FAMILY_NOTE = {

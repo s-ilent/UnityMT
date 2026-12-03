@@ -214,3 +214,12 @@ Adds schema and reference inspection for XFS, ZON, SAR, REVR and STQR. See [DD33
 ## v0.4.13 — Data-driven source Inspector
 
 Expand XFS/ZON/SDL/LOT assets and select **Source data** to inspect the original hierarchy, values, projection status and exact source bytes. See [SourceRepresentation.md](Documentation~/SourceRepresentation.md). XFS first-stream framing validated independently on 43 resources, with native C# and Unity execution outstanding. No new audio playback or scene rendering behavior.
+
+## 0.4.14 — Corpus audit repair pass 2
+
+- Explicit MOD vertex-layout hashes fix the invalid-half family without clamping. New layout hashes require classification; current seven validated layouts cover the supplied sample groups.
+- STI optional filter/navigation/occluder records parsed separately, with rStartPos boundary validation.
+- New TEX format and cubemap preview support; PC colour/channel conventions and cube orientation still need visual confirmation.
+- Source data subassets on MOD/STI/TEX. Unknown payloads preserved.
+- Python reference regression: `python Tests~/Reference/check_research0412.py <unitymt-research-0.4.12.zip>`; compare with `Tests~/Reference/research0412_expected.json`. Native gate: `dotnet run --project Tests~/Core -- --research0412 <unitymt-research-0.4.12.zip> Tests~/Reference/research0412_expected.json`. Existing browser and prop reference fixtures reproduced unchanged. No C# or Unity runtime available here.
+- Integrate as changes on top of the local validation checkout, retaining Validation~/ and the SceneBrowser facade. Do not redistribute original game data.

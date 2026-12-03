@@ -8,9 +8,9 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 |---|---|---|
 | ARC | PC ARCC v7; directory and checksum validation | Corpus-wide variants; dependency inventory and duplicate policy |
 | SLT / GMD | 561 numeric stage joins; local translated CSV | Direct SLT/GMD reader; unknown/debug stages, area/spot context, variants |
-| MOD | v210 static subset; index windows, selected packed vertex declarations | All static variants; full vertex semantics; skeletal meshes, LOD/pass masks |
+| MOD | v210 static subset; index windows, seven layout hashes, selected packed vertex declarations | All static variants; full vertex semantics; skeletal meshes, LOD/pass masks |
 | MRL | v34 observed material bindings, raw commands, external remaps | Shader family maps, parameter semantics, all texture slots, stable override tests |
-| TEX | 2D BC1/BC3 mip chains; DXT5nm | Cubemap faces/orientation, remaining formats, arrays and flags |
+| TEX | 2D BC1/BC3 mip chains; DXT5nm; 0x13, 0x28, 0x2b, 0x0e previews; BC1 cubemaps | Cubemap orientation/colour space and metadata; confirm 0x28 and 0x2b PC mappings; remaining formats/arrays/flags |
 | STI | Partial stage reference prefix | Complete dependency graph, transforms, effects/audio/weather, version coverage |
 | SJA | v19 grid and region records; region preview | Complete regional assets, transitions, distant terrain, spatial LOTs, independent prefab configurations |
 | SDL | v22 tracks, single keys, static models and lights | Typed object graph, all supported property encodings, animation curves, hierarchy, particles, audio and light controllers |
@@ -70,3 +70,12 @@ Note that stage counts from the earlier 508-stage directory inventory and this 1
 ### DD36 source inspection
 
 XFS first value stream framing now independently validated on 43 samples (1,716 object frames, 127 markers). XFS, ZON, SDL and LOT expose an editor-only source tree with explicit opaque ranges; other formats remain to be migrated. See [SourceRepresentation.md](SourceRepresentation.md). This is structural coverage, not complete semantic or runtime coverage.
+
+## 0.4.14 follow-up to Codex corpus audit
+
+The 26-resource 0.4.12 research bundle contains eight MOD/MRL pairs, four STI and six TEX samples. Independent Python checks: all 18 targeted parser fixtures pass (33 MOD groups, 3,996 vertices, 5,669 triangles, 62 texture face/mip payloads). The full corpus and C#/Unity gates remain pending. All 119 unread archives were zero-byte placeholders according to Codex.
+
+- MOD: select UV offset using the 32-bit mesh layout hash at descriptor +0x14, not the declaration byte. In particular 0x207d6037 (stride 24) stores UV at +16; 0xd8297028 (stride 24) stores UV at +20. No invalid-half clamping. Unknown hashes now fail explicitly rather than projecting speculative vertices. Packed channel semantics remain incomplete; UV1 on 32-byte effect layout remains provisional.
+- STI: parse optional filter, six collisions, optional navigation, optional occluder, then verify rStartPos. Four supplied variants pass; complete stage structure still pending.
+- TEX: 0x13 BC1, 0x0e RFloat (512 finite values from 0 to 1 in the LUT), provisional BGRA32/BC3 mappings for 0x28/0x2b based on related MT Framework format tables (https://github.com/RandomTBush/RTB-QuickBMS-Scripts/blob/master/Textures/CapcomMTFrameworkSwitch_TEX.bms). Six-face 0x14 cubemaps have 108 metadata bytes after the header and face-major mip offsets. Preview uses source face order and Unity's default cubemap colour space; orientation and colour must be tested locally. No compressed payload transcoding.
+- MOD, STI and TEX expose Source data subassets. Unsupported files preserve an opaque source node; supported model groups, stage prefix and texture faces/mips are inspectable.

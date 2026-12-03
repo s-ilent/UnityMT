@@ -23,6 +23,9 @@ def main() -> int:
     tex_by_format = collections.defaultdict(list)
     cubemaps = collections.defaultdict(list)
     unreadable = []
+    xfs_partial = []
+    xfs_schema = []
+    sar_fail = []
     sti_by_message = collections.defaultdict(list)
 
     with open(audit_path, encoding="utf-8") as handle:
@@ -50,6 +53,12 @@ def main() -> int:
                     cubemaps[rec["metrics"].get("format")].append(rec)
             elif kind == "ARCHIVE":
                 unreadable.append(rec)
+            elif kind == "XFS" and rec["status"] == "fail":
+                xfs_partial.append(rec)
+            elif kind == "XFS" and rec["status"] == "unsupported":
+                xfs_schema.append(rec)
+            elif kind == "SAR" and rec["status"] != "ok":
+                sar_fail.append(rec)
 
     mods = {}
     with open(modsurvey_path, encoding="utf-8") as handle:
@@ -179,6 +188,26 @@ def main() -> int:
                 break
         if taken >= 2:
             break
+
+    # 0.4.13 containers. One sample per new family, smallest first.
+    # XFS partial decoding has several causes; one small sample per cause, capped.
+    import re as _re
+    causes = {}
+    for rec in sorted(xfs_partial, key=lambda r: r["size"]):
+        cause = _re.sub(r"0x[0-9A-Fa-f]+", "<hex>", rec.get("message") or "")
+        if cause in causes:
+            continue
+        causes[cause] = rec
+        if len(causes) >= 3:
+            break
+    for cause, rec in causes.items():
+        add(rec, f"xfs/partial/{rec['path'].split('/')[-1]}.xfs", cause[:90])
+    for records, folder, why in ((xfs_schema, "xfs/schema", "XFS schema envelope rejected"),
+                                 (sar_fail, "sar/version", "SAR rejected")):
+        usable = smallest(records, MAX_TEX_BYTES)
+        if usable:
+            rec = usable[0]
+            add(rec, f"{folder}/{rec['path'].split('/')[-1]}.{rec['kind'].lower()}", why)
 
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(items, handle, indent=2)

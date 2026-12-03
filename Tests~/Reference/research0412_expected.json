@@ -1,0 +1,610 @@
+[
+  {
+    "path": "mod-effect/m_cm01_05_00.mtmod",
+    "sha256": "7a07fc8b42b064ee5273d256a1b1a3810e03a48fb770b356194a31de0264a9bc",
+    "kind": "MOD",
+    "vertices": 144,
+    "triangles": 192,
+    "groups": [
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 36
+      },
+      {
+        "hash": "a14e003c",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 36
+      },
+      {
+        "hash": "a14e003c",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 36
+      },
+      {
+        "hash": "a14e003c",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 36
+      }
+    ],
+    "uv_sha256": "9985dec3d19ae3e3e872268e53025b4890832b014208909ab5a2700594c96599",
+    "old_rejected_groups": 1
+  },
+  {
+    "path": "mod-effect/m_cm07_04_00.mtmod",
+    "sha256": "011517711c505ad86595bed018b2fc93dab53cc8f77b304fb3f8c7260275f960",
+    "kind": "MOD",
+    "vertices": 4,
+    "triangles": 2,
+    "groups": [
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 4
+      }
+    ],
+    "uv_sha256": "b8fc5bdd8797cc5adc1f6bbfb148cb733803ff70bc9c23184551cbde5bf93c39",
+    "old_rejected_groups": 1
+  },
+  {
+    "path": "mod-effect/m_st3602_00.mtmod",
+    "sha256": "f6de3c4f832f33273bd5b341843a5c258485f2a97e7f616eeb52bc27b33591cf",
+    "kind": "MOD",
+    "vertices": 220,
+    "triangles": 208,
+    "groups": [
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 106
+      },
+      {
+        "hash": "9399c033",
+        "stride": 32,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 114
+      }
+    ],
+    "uv_sha256": "856fe195b881421361f055a877af89323e4bcba4f1620d582cbc4508a7428169",
+    "old_rejected_groups": 1
+  },
+  {
+    "path": "mod-non-effect/ja004_00_md00.mtmod",
+    "sha256": "b2d109560e9b0dfb30e43a60e80c3352f17f76f833d75fb9155ad98d89b373be",
+    "kind": "MOD",
+    "vertices": 474,
+    "triangles": 514,
+    "groups": [
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 100
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 4
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 86
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 12
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 142
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 88
+      },
+      {
+        "hash": "926fd02e",
+        "stride": 32,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 42
+      }
+    ],
+    "uv_sha256": "85df1aa1837385ded5dde6f27a58dacb94e9ec5c97245a71ab03a0e31f040844",
+    "old_rejected_groups": 5
+  },
+  {
+    "path": "mod-non-effect/ma001_00_w00.mtmod",
+    "sha256": "269e989fe9a4511f0f848862a0b3ac586bfc52963dfae6a831dd42360896d8b1",
+    "kind": "MOD",
+    "vertices": 878,
+    "triangles": 1446,
+    "groups": [
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 130
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 608
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 70
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 70
+      }
+    ],
+    "uv_sha256": "83b4a92c800a99f9c4f07e84c49440f4d7c9670676e487c395ee98ea91bc6b4c",
+    "old_rejected_groups": 2
+  },
+  {
+    "path": "mod-non-effect/pd004_08_w00.mtmod",
+    "sha256": "d360b44c27db9cbf77caee6f4b56450070ee173f15946fea7692f8be2ca54368",
+    "kind": "MOD",
+    "vertices": 1740,
+    "triangles": 2483,
+    "groups": [
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 15
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 4
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 63
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 10
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 3,
+        "uv_offset": 20,
+        "vertices": 4
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 327
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 140
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 769
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 227
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 128
+      },
+      {
+        "hash": "49b4f029",
+        "stride": 28,
+        "declaration": 67,
+        "uv_offset": 20,
+        "vertices": 53
+      }
+    ],
+    "uv_sha256": "5096e3112b3a2023a70c26d2183515be4651bd18023016f3ad80454c59486889",
+    "old_rejected_groups": 1
+  },
+  {
+    "path": "mod-non-effect/rm133_sky00_md00.mtmod",
+    "sha256": "3b0378a94c48898e0105d9116cb7b78e5d32b9dfbac43657f9e46a697e093cb5",
+    "kind": "MOD",
+    "vertices": 487,
+    "triangles": 744,
+    "groups": [
+      {
+        "hash": "a7d7d036",
+        "stride": 20,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 174
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 216
+      },
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 97
+      }
+    ],
+    "uv_sha256": "5d35c097d7e0383019efb3279fc448746958dbae146566ff4891e4a21c0c1a83",
+    "old_rejected_groups": 2
+  },
+  {
+    "path": "mod-non-effect/st450_md01.mtmod",
+    "sha256": "845a4a183889c301f4342e19025371591324215095ae495a9fabc8f85e9b4818",
+    "kind": "MOD",
+    "vertices": 49,
+    "triangles": 80,
+    "groups": [
+      {
+        "hash": "207d6037",
+        "stride": 24,
+        "declaration": 3,
+        "uv_offset": 16,
+        "vertices": 49
+      }
+    ],
+    "uv_sha256": "52cb4951472ff16aac217c3bfb28948fb8924a4a698d7fc9473c1645ea043092",
+    "old_rejected_groups": 1
+  },
+  {
+    "path": "sti/st4697/st4697.sti",
+    "sha256": "0684957795a552ebb77203af2603d06fb3f7ab556cdafef387cb9239d9cc2ec4",
+    "kind": "STI",
+    "model": "scr\\fd\\sdl\\fd000_m00",
+    "filter": "",
+    "collisions": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "",
+    "light": "",
+    "occluder": ""
+  },
+  {
+    "path": "sti/st4711/st4711.sti",
+    "sha256": "585875ac8186cbd1c5cdebdde544291385550f9cd4732d8977263aa8270e3247",
+    "kind": "STI",
+    "model": "",
+    "filter": "",
+    "collisions": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "scr\\sfd\\sfd002\\etc\\sfd002_01_nav",
+    "light": "",
+    "occluder": ""
+  },
+  {
+    "path": "sti/st4723/st4723.sti",
+    "sha256": "cb610c70f23ded4b883a504ace1420be0720bfaadd7e9228761ecd534fb82156",
+    "kind": "STI",
+    "model": "scr\\lb\\lb011\\sdl\\lb011_m01",
+    "filter": "",
+    "collisions": [
+      "scr\\lb\\lb011\\collision\\lb011_01_h00",
+      "scr\\lb\\lb011\\collision\\lb011_01_e00",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "scr\\lb\\lb011\\etc\\lb011_01_nav",
+    "light": "",
+    "occluder": "scr\\lb\\lb011\\etc\\st4723"
+  },
+  {
+    "path": "sti/st4821/st4821.sti",
+    "sha256": "5774999b1d979e6efbce3caca8da64453b1ecb1c188400343a0637de28018816",
+    "kind": "STI",
+    "model": "",
+    "filter": "",
+    "collisions": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "navigation": "",
+    "light": "",
+    "occluder": "scr\\pd\\pd011\\etc\\pd011_00"
+  },
+  {
+    "path": "tex/cubemap-14-16x16/m_cm04_01_00_CM.tex",
+    "sha256": "0ac0e007b4ab0cd14c9adc6370283e97e7060b7ffbe2410e7f195170a020f30c",
+    "kind": "TEX",
+    "width": 16,
+    "height": 16,
+    "mips": 4,
+    "faces": 6,
+    "format": 20,
+    "offsets": [
+      220,
+      348,
+      380,
+      388,
+      396,
+      524,
+      556,
+      564,
+      572,
+      700,
+      732,
+      740,
+      748,
+      876,
+      908,
+      916,
+      924,
+      1052,
+      1084,
+      1092,
+      1100,
+      1228,
+      1260,
+      1268
+    ],
+    "sizes": [
+      128,
+      32,
+      8,
+      8,
+      128,
+      32,
+      8,
+      8,
+      128,
+      32,
+      8,
+      8,
+      128,
+      32,
+      8,
+      8,
+      128,
+      32,
+      8,
+      8,
+      128,
+      32,
+      8,
+      8
+    ],
+    "payload_sha256": "70ba2388f16e71930b600bb12f217d88595f480bcf70b87ea9f5ebb02d4b4c88"
+  },
+  {
+    "path": "tex/cubemap-14-32x32/DDBaseCube4_CM.tex",
+    "sha256": "17f88df4ee958dc232f61009f51ec6afac7a9d00a5da95c587bdd2364a215270",
+    "kind": "TEX",
+    "width": 32,
+    "height": 32,
+    "mips": 5,
+    "faces": 6,
+    "format": 20,
+    "offsets": [
+      244,
+      756,
+      884,
+      916,
+      924,
+      932,
+      1444,
+      1572,
+      1604,
+      1612,
+      1620,
+      2132,
+      2260,
+      2292,
+      2300,
+      2308,
+      2820,
+      2948,
+      2980,
+      2988,
+      2996,
+      3508,
+      3636,
+      3668,
+      3676,
+      3684,
+      4196,
+      4324,
+      4356,
+      4364
+    ],
+    "sizes": [
+      512,
+      128,
+      32,
+      8,
+      8,
+      512,
+      128,
+      32,
+      8,
+      8,
+      512,
+      128,
+      32,
+      8,
+      8,
+      512,
+      128,
+      32,
+      8,
+      8,
+      512,
+      128,
+      32,
+      8,
+      8,
+      512,
+      128,
+      32,
+      8,
+      8
+    ],
+    "payload_sha256": "c0f787098547ae8ff453415f2a4d2ab21adc3e79bb970e43e8c672d8c245806f"
+  },
+  {
+    "path": "tex/format-0e/slime_VTF.tex",
+    "sha256": "09dd086b4c561feea6bc9a48d8bdbd499bca514f6889ed69d670192e245b5dca",
+    "kind": "TEX",
+    "width": 128,
+    "height": 4,
+    "mips": 1,
+    "faces": 1,
+    "format": 14,
+    "offsets": [
+      20
+    ],
+    "sizes": [
+      2048
+    ],
+    "payload_sha256": "2c6129aa3da3f430152fea3dfae02011415f8aee3d6a8dfdfa346d314d24883a",
+    "float_count": 512,
+    "float_min": 0.0,
+    "float_max": 1.0
+  },
+  {
+    "path": "tex/format-13/dummy_CMM.tex",
+    "sha256": "16d36a98fb52fb30be96fffb4a4e360fc109e7af89deb5e872e99a57ab94b7c7",
+    "kind": "TEX",
+    "width": 8,
+    "height": 8,
+    "mips": 3,
+    "faces": 1,
+    "format": 19,
+    "offsets": [
+      28,
+      60,
+      68
+    ],
+    "sizes": [
+      32,
+      8,
+      8
+    ],
+    "payload_sha256": "4ae5ce3aabc6e65d0530988450363a48d5f4bdd43dc00d2b4b96bac6792c032a"
+  },
+  {
+    "path": "tex/format-28/NullWhite.tex",
+    "sha256": "aff0fdca85546ea2d7854b1601a2c3c30c7bbf8d76d7feb5dc2ca239f21b3370",
+    "kind": "TEX",
+    "width": 8,
+    "height": 8,
+    "mips": 3,
+    "faces": 1,
+    "format": 40,
+    "offsets": [
+      28,
+      284,
+      348
+    ],
+    "sizes": [
+      256,
+      64,
+      16
+    ],
+    "payload_sha256": "77071fc978963dce5058c795643c95c195d0d2506c5f02ff38c09e4c8d6ec517"
+  },
+  {
+    "path": "tex/format-2b/ddo_font_number05_00_ID_HQ.tex",
+    "sha256": "a2e1d8358b9b8a15da6be51e5ae561ae87f2fbe0cbb5f6ed024cce639ec2b60c",
+    "kind": "TEX",
+    "width": 64,
+    "height": 64,
+    "mips": 1,
+    "faces": 1,
+    "format": 43,
+    "offsets": [
+      20
+    ],
+    "sizes": [
+      4096
+    ],
+    "payload_sha256": "b5e7280b790d6cb55d6fae62f9b11491cb8bf785c4c079493d415ead58a1e72a"
+  }
+]
