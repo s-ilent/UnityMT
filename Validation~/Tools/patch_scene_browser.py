@@ -8,12 +8,12 @@ PATH = os.environ.get("SCENE_BROWSER", r"M:\Development\Unity\VRC-Worlds-Unity6\
 FACADE = """
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
-  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,out string message,out bool outdoor){
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,out string message,out bool outdoor){
    var window=CreateInstance<SceneBrowser>();
    try{
     window.rom=NormalizeRoot(installRoot);
     window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
-    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;
     window.LoadStage(stageId);
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;

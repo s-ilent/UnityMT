@@ -135,7 +135,8 @@ internal static class Commands {
         int n = Interlocked.Increment(ref done);
         if (n % 500 == 0) {
           Console.Error.WriteLine($"[{sw.Elapsed:mm\\:ss}] {n}/{files.Count} archives  {Interlocked.Read(ref bytes) / 1048576} MB read  {agg.Total()} resources");
-          w.Flush();
+          // StreamWriter is not thread-safe: flushing outside the writer lock tears records.
+          lock (writeLock) w.Flush();
         }
       });
       w.Flush();

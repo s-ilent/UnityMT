@@ -206,3 +206,7 @@ Unity gate: compile, open the browser and rescan with local CSV, verify stage na
 ## 0.4.11 — Sound dependency assets
 
 Use Tools > UnityMT > Extract audio clips and banks from ARC... to import `.mtwav`, `.mtsbk` and `.mtsrq` from local sound archives. Banks link clips; request assets link banks and preserve original records. Existing `.res_*` files are untouched; re-extract sound archives to obtain the new typed extensions. No emitters or playback behaviours are inferred. Missing dependencies are reported; the original files and user materials remain unchanged. See Documentation~/SoundResources.md for limits and regression instructions.
+
+### 0.4.12 — Spatial sound / XFS schema preview
+
+Adds schema and reference inspection for XFS, ZON, SAR, REVR and STQR. See [DD33 spatial sound research](Documentation~/SpatialSound.md) for validation and limitations. No automatic playback or zone geometry yet.

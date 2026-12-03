@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.11
+# UnityMT format coverage — 0.4.12
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -21,16 +21,16 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 | PLT | Tree anchors and fixed LOD mask preview | Original tree transform conventions, automatic LODGroup/culling, foliage wind |
 | GRS | v0fd0 packed anchors/cells; opt-in billboard preview | Original template positions, UV/size/yaw semantics, shader attributes, culling, lighting and wind |
 | SWM | Tree-associated; role unresolved | Identify from engine loader and validate fields |
-| XFS | Pending general object serialization | Type registry, references, schema/version handling; reuse for audio, weather, doors and other objects |
+| XFS | v15 schema envelopes, 33 standalone and 10 embedded; sound reference index | Type registry, references, schema/version handling; reuse for audio, weather, doors and other objects |
 | GPL | Gimmick placement pending | Record structure and stage placement/conditions |
-| ZON | Spatial zones pending | Shape/transforms, trigger semantics; audio generation and occlusion |
+| ZON | Envelope/category and layout count; embedded XFS schema and sound reference index | Shape/transforms, trigger semantics; audio generation and occlusion |
 | SCC / SAL / SCPX | Stage connections, adjacency, custom parts; pending | Stage linking, modular assembly, variant selection |
 | RIFF WAVE | Mono MS ADPCM decoder + AudioClip importer; loop metadata | Native parity and playback gate; stereo/other codecs, exact loop trimming, streaming |
 | SBKR | v4 program/element/bus records; clip-linked asset | Cue-to-wave binding, random variations and gain/pitch |
 | SRQR | v3 132-byte request records and bank links; raw playback fields | Playback and trigger rules |
-| STQR | Streaming requests pending | BGM/stream relationships and looping |
-| SAR | Regional sound configuration pending | Authored emitters, areas, source IDs and attenuation |
-| REVR | Reverb pending | Preset parameters, Unity reverb zones |
+| STQR | v2 stream/request tables and wave path references; no playback | BGM/stream relationships and looping |
+| SAR | v17 header and typed reference index; no playback | Authored emitters, areas, source IDs and attenuation |
+| REVR | v1 75 preset records, source parameters and output levels | Preset parameters, Unity reverb zones |
 | EPV / EFL / EAN / EFS | Effects and animation pending | Effect references, emitter types, curves, textures, particle systems and timing |
 | LMT | Animation pending | Clips, track types, skeletal and rigid transforms |
 | COL / RBD | Additional collision / rigid body pending | Confirm types, collision and physics settings |
