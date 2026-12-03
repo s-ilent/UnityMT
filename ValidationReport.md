@@ -203,6 +203,11 @@ tail` (30) or `Invalid SJA cell region` (2). The reader requires a 117-byte tail
 region record layout, and resource sizes range from 4,535 to 22,583 bytes, so the tail is
 version dependent.
 
+The four that parse carry the outdoor data. `st0100` resolves 24 regions, 59 of 59 collision
+references parse, 15,854 tree anchors resolve to 361 distinct tree models, and each region
+declares a render scheduler. The outdoor data path is therefore largely sound at source level.
+What blocks it is the definition load described in §3.7, not the SJA payload.
+
 ### 3.9 PLT, GRS, OMPP
 
 102 plant files, 379 grass files and 2,639 object parameter records all parse. GRS coverage is
@@ -344,6 +349,9 @@ The harness compiles `Editor/Formats/*.cs` directly. It does not copy or reimple
   properties, 484 placements across 16 layouts, not by an assumed category.
 - Town and settlement validation is not possible in 0.4.7, because every stage that would
   provide one is SJA-backed and blocked by P1.
+- Tree population was validated at source level only. `st0100` resolves 15,854 anchors and 361
+  tree models, and all 102 PLT files parse, but the Unity-side population lives behind the
+  blocked SJA import so it could not be exercised end to end.
 - The 3-stage `Render scheduler unreadable` case was measured from the audio-free source path.
   The scheduler files may exist in archives the resolver does not search.
 - Lot rotation order, prop collision masks, LOD selection and special draw semantics remain
