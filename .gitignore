@@ -48,3 +48,9 @@ Validation~/Results-*/
 !Validation~/Results-*/facts.txt
 !Validation~/Results-*/stages.json
 !Validation~/Results-*/stage-unity.json
+
+# Never track game-derived data dumps. Reports at the package root are the
+# deliverables; per-run audit outputs and bundle selections are regenerable
+# and contain resource inventories, so they stay out of the repository.
+Validation~/Results*/
+Validation~/Research-*/

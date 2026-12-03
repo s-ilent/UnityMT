@@ -239,13 +239,21 @@ internal static class Audit {
     int w = (int)(dim >> 6 & 8191), h = (int)(dim >> 19), mips = (int)(dim & 63);
     r.Metrics["faces"] = faces; r.Metrics["format"] = "0x" + fmt.ToString("x2");
     r.Metrics["width"] = w; r.Metrics["height"] = h; r.Metrics["mips"] = mips;
-    if (faces > 1) { Unsupported(r, "cubemap/array", "TEX faces " + faces, HeaderFacts("TEX", d)); return; }
-    if (fmt != 0x14 && fmt != 0x18 && fmt != 0x19 && fmt != 0x1f) {
+    // The supported set is the package's, not this harness's: 0.4.14 accepts 0x13 as a
+    // BC1 payload, 0x28/0x0e as uncompressed RGBA8, 0x2b as a 16-byte block format, and
+    // 0x14 cubemaps with six faces. A stale gate here would hide real coverage.
+    bool cubemap = faces == 6;
+    bool known = fmt == 0x13 || fmt == 0x14 || fmt == 0x18 || fmt == 0x19 || fmt == 0x1f || fmt == 0x28 || fmt == 0x2b || fmt == 0x0e;
+    if (faces != 1 && !(cubemap && fmt == 0x14 && w == h)) {
+      Unsupported(r, "cubemap/array", "TEX faces " + faces + " format 0x" + fmt.ToString("x2"), HeaderFacts("TEX", d)); return;
+    }
+    if (!known) {
       Unsupported(r, "compression", "TEX format 0x" + fmt.ToString("x2"), HeaderFacts("TEX", d)); return;
     }
     var t = new TextureData(d);
-    r.Status = Status.Ok; r.Cls = t.BC1 ? "bc1" : (t.Format == 0x18 ? "bc2" : "bc3");
+    r.Status = Status.Ok; r.Cls = t.Uncompressed ? "rgba8" : (t.BC1 ? "bc1" : (t.Format == 0x18 ? "bc2" : "bc3"));
     r.Metrics["payloadBytes"] = t.Payload.Length;
+    r.Metrics["faces"] = t.Faces;
     string stem = Path.GetFileNameWithoutExtension(e(r).Replace('\\', '/')); 
     r.Metrics["sname"] = NameClass(stem);
   }
