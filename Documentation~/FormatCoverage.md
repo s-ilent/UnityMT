@@ -66,3 +66,7 @@ Reported by the local validation agent; raw JSON reports and harness are not inc
 | Unity | Ten named inns, reimport and remap survival; props matched source resolution in 12/13 stages | Preserve harness, rerun against current revision. Outdoor, visual, grass/audio gates remain outstanding. |
 
 Note that stage counts from the earlier 508-stage directory inventory and this 1,113-definition audit have different scopes and must not be treated as equivalent denominators. Recompute catalogue coverage against the current local client inventory.
+
+### DD36 source inspection
+
+XFS first value stream framing now independently validated on 43 samples (1,716 object frames, 127 markers). XFS, ZON, SDL and LOT expose an editor-only source tree with explicit opaque ranges; other formats remain to be migrated. See [SourceRepresentation.md](SourceRepresentation.md). This is structural coverage, not complete semantic or runtime coverage.

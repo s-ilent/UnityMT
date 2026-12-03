@@ -210,3 +210,7 @@ Use Tools > UnityMT > Extract audio clips and banks from ARC... to import `.mtwa
 ### 0.4.12 — Spatial sound / XFS schema preview
 
 Adds schema and reference inspection for XFS, ZON, SAR, REVR and STQR. See [DD33 spatial sound research](Documentation~/SpatialSound.md) for validation and limitations. No automatic playback or zone geometry yet.
+
+## v0.4.13 — Data-driven source Inspector
+
+Expand XFS/ZON/SDL/LOT assets and select **Source data** to inspect the original hierarchy, values, projection status and exact source bytes. See [SourceRepresentation.md](Documentation~/SourceRepresentation.md). XFS first-stream framing validated independently on 43 resources, with native C# and Unity execution outstanding. No new audio playback or scene rendering behavior.

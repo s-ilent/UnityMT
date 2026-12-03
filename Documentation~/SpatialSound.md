@@ -19,3 +19,9 @@ dotnet run --project Tests~/Core -- --spatial-sound <fixture-directory> Tests~/R
 ```
 
 The Python metadata regression passes on 50 distinct resources. C# parity and Unity import require local testing. Next gate: decode XFS value stream and ZON layout/shape transforms, then map individual cue IDs to bank programs before creating any AudioSources.
+
+## DD36 — XFS value stream (v0.4.13)
+
+All 43 first XFS streams (33 standalone + 10 embedded) traverse to their declared frame counts in the independent reference decoder: 1,716 unique-per-stream object IDs, 127 four-byte markers. Tag low word `(2 * schemaIndex + 1)`, high word object ID; 32-bit length includes its own four bytes. Fields are serialized in descriptor order, each with uint32 element count. Observed nested types 1/2, resource type 128 (marker 0 or 2 + class/path), NUL-terminated type 14 strings, fixed-width primitive and packed fields. The special tags 0 and 0xfffe are retained verbatim; semantic distinction unresolved. Non-UTF-8 strings are opaque, not silently converted. Fixed-width packed fields retain their original bytes. A framed stream is not necessarily semantically decoded. Zone bytes outside the first XFS envelope remain opaque. No shape or audio playback synthesis.
+
+`Tests~/Reference/check_xfs_values.py` emits object frame and marker ranges; `--spatial-sound` now compares these ranges using `xfs_values_expected.json`. Unity and C# validation pending.

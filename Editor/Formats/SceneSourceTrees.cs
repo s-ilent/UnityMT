@@ -1,0 +1,16 @@
+using System;
+using System.Collections.Generic;
+namespace UnityMT {
+ internal static class SchedulerSourceTree {
+  internal static SourceTree Build(byte[] bytes,Scheduler d,out int[] map){var b=new Bin(bytes);var tree=new SourceTree(bytes,"Source data");tree.Add(0,"Header","header",0,24);int strings=b.I(20),end=24+32*d.Tracks.Length;int tracks=tree.Add(0,"Tracks","table",24,end-24,"Decoded",d.Tracks.Length+" tracks");map=new int[d.Tracks.Length];for(int i=0;i<map.Length;i++)map[i]=-1;
+   // Attach only known object/property relationships. Unrecognized parent/count fields remain visible.
+   foreach(var t in d.Tracks)if(t.Kind==2)map[t.Index]=Add(tree,tracks,t,strings);
+   foreach(var t in d.Tracks)if(t.Kind!=2){int parent=t.Parent<(uint)map.Length&&d.Tracks[(int)t.Parent].Kind==2?map[(int)t.Parent]:tracks;map[t.Index]=Add(tree,parent,t,strings);}
+   if(strings>end)tree.Add(0,"Key/value storage","opaque",end,strings-end,"Opaque","Whole storage region; individual decoded offsets are exposed on tracks");if(strings<bytes.Length)tree.Add(0,"String storage","opaque",strings,bytes.Length-strings,"Opaque");return tree;
+  }
+  static int Add(SourceTree tree,int parent,Scheduler.Track t,int strings){string value=$"Track {t.Index}; kind {t.Kind}; parent/count {t.Parent}; flags {SourceTree.Hex(t.Flags)}; hash {SourceTree.Hex(t.Hash)}; X/Y {SourceTree.Hex(t.X)}/{SourceTree.Hex(t.Y)}; {t.Count} key(s); key offset {t.KeyOffset}; value offset {t.ValueOffset}";int n=tree.Add(parent,t.Index+": "+t.Name,t.Kind==2?"object track":"track",24+32*t.Index,32,t.Decoded?"Decoded":t.Kind==2?"Container":"Opaque",value);var node=tree.Nodes[n];node.typeCode=t.Kind;node.projection=t.Kind==2?"Not projected":"Property / track (no standalone GameObject)";if(t.KeyOffset!=0&&t.ValueOffset!=0){if(t.Count==1&&t.KeyOffset<=strings-4)tree.Add(n,"Key word","key",t.KeyOffset,4,"Opaque",SourceTree.Hex(new Bin(tree.Bytes).U32(t.KeyOffset)));if(t.Decoded){int size=t.Kind==8?12:t.Kind==11?1:4;int k=tree.Add(n,"Value","value",t.ValueOffset,size,"Decoded",t.Resource!=null?SourceTree.Hex(t.ResourceType)+": "+t.Resource:t.Floats!=null?SourceTree.Floats(t.Floats):t.UInt.ToString());tree.Nodes[k].floats=t.Floats;tree.Nodes[k].integer=t.UInt;tree.Nodes[k].resourcePath=t.Resource;}else{tree.Add(n,"Key stream start","offset",t.KeyOffset,0,"Opaque","Length unresolved");tree.Add(n,"Value stream start","offset",t.ValueOffset,0,"Opaque","Length unresolved");}}return n;}
+ }
+ internal static class LayoutSourceTree {
+  internal static SourceTree Build(byte[] bytes,Layout data){var tree=new SourceTree(bytes,"Source data");tree.Add(0,"Header","header",0,100,"Decoded","Declared placements: "+data.DeclaredCount);if(!data.Supported){tree.Add(0,"Unresolved placement records","opaque",100,bytes.Length-100,"Opaque","Unsupported record layout; boundaries not established");return tree;}int p=100;foreach(var item in data.Placements){int size=item.Type==40?100:item.Type==8?104:193;var n=tree.Add(0,item.Index+": "+item.ObjectId,"placement",p,size,"Partial","Position (cm): "+SourceTree.Floats(item.Position)+"; rotation (rad): "+SourceTree.Floats(item.Rotation)+"; scale: "+SourceTree.Floats(item.Scale));tree.Nodes[n].typeCode=item.Type;p+=size;}return tree;}
+ }
+}
