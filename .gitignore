@@ -23,3 +23,9 @@ Validation~/EditorCompileCheck/bin/
 Validation~/EditorCompileCheck/obj/
 Tests~/Core/bin/
 Tests~/Core/obj/
+
+# Staged upstream package dumps used only for diffing
+Validation~/Pkg-0.4.9/
+Validation~/Pkg-0.4.10/
+Validation~/Results-0.4.10/
+Validation~/Research-0.4.10/*.zip
