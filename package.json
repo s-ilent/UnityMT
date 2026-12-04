@@ -1,6 +1,6 @@
 {
   "name": "com.silent.unitymt",
-  "version": "0.4.44",
+  "version": "0.4.45",
   "displayName": "UnityMT",
   "description": "Experimental MT Framework asset importers for Dragon's Dogma Online PC.",
   "unity": "2022.3",

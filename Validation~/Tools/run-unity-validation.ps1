@@ -20,6 +20,8 @@ param(
   [switch]$Flat,
   [switch]$IncludeSpecial,
   [string]$RigidAsset = '',
+  [switch]$ProjectionAudit,
+  [string]$Isolate = '',
   [int]$TimeoutMinutes = 60
 )
 
@@ -52,6 +54,8 @@ $config = [ordered]@{
   flat      = [bool]$Flat
   includeSpecial = [bool]$IncludeSpecial
   rigidAsset = $RigidAsset
+  projectionAudit = [bool]$ProjectionAudit
+  isolate   = $Isolate
   reimport  = $true
   remapTest = $RemapTest
 }

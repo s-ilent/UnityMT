@@ -468,32 +468,33 @@ namespace UnityMT {
   }
 
   // Move each rigid root bone in turn and verify that only its own vertices follow.
-  // This distinguishes a genuine multi-root skin from a single merged skin.
+  // Aggregates across every SkinnedMeshRenderer because a rigid forest may split one
+  // object into several submeshes, one per root.
   static string IndependentRoots(GameObject instance){
-   var renderer=instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
-   if(!renderer||!renderer.sharedMesh)return "null";
-   var bones=renderer.bones.Where(b=>b).ToArray();
-   var inSet=new HashSet<Transform>(bones);
-   var roots=bones.Where(b=>!inSet.Contains(b.parent)).ToList();
-   var rest=new Mesh();renderer.BakeMesh(rest);var baseline=rest.vertices;
+   var renderers=instance.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r&&r.sharedMesh).ToArray();
+   if(renderers.Length==0)return "null";
+   var allBones=new HashSet<Transform>();
+   foreach(var r in renderers)foreach(var b in r.bones)if(b)allBones.Add(b);
+   var roots=allBones.Where(b=>!allBones.Contains(b.parent)).ToList();
    var sb=new System.Text.StringBuilder();
-   sb.Append("{\"roots\":").Append(roots.Count).Append(",\"vertices\":").Append(baseline.Length).Append(",\"moves\":[");
-   var sets=new List<HashSet<int>>();
+   sb.Append("{\"renderers\":").Append(renderers.Length).Append(",\"roots\":").Append(roots.Count).Append(",\"moves\":[");
+   var sets=new List<HashSet<long>>();var totals=new List<int>();
+   var restVerts=new Vector3[renderers.Length][];
+   for(int ri=0;ri<renderers.Length;ri++){var rest=new Mesh();renderers[ri].BakeMesh(rest);totals.Add(rest.vertexCount);restVerts[ri]=rest.vertices;UnityEngine.Object.DestroyImmediate(rest);}
    for(int r=0;r<roots.Count;r++){
     var bone=roots[r];var original=bone.localPosition;bone.localPosition=original+new Vector3(0f,1f,0f);
-    var baked=new Mesh();renderer.BakeMesh(baked);var moved=baked.vertices;
-    var set=new HashSet<int>();float maxD=0f;
-    for(int i=0;i<Mathf.Min(baseline.Length,moved.Length);i++){float d=(moved[i]-baseline[i]).magnitude;if(d>0.001f)set.Add(i);if(d>maxD)maxD=d;}
-    bone.localPosition=original;
-    sets.Add(set);
+    var set=new HashSet<long>();float maxD=0f;int moved=0;
+    for(int ri=0;ri<renderers.Length;ri++){
+     var rr=renderers[ri];var after=new Mesh();rr.BakeMesh(after);var movedPos=after.vertices;var baseline=restVerts[ri];
+     for(int i=0;i<Mathf.Min(baseline.Length,movedPos.Length);i++){float d=(movedPos[i]-baseline[i]).magnitude;if(d>0.001f){set.Add(((long)ri<<32)|(uint)i);moved++;}if(d>maxD)maxD=d;}
+     UnityEngine.Object.DestroyImmediate(after);
+    }
+    bone.localPosition=original;sets.Add(set);
     if(r>0)sb.Append(',');
-    sb.Append("{\"bone\":").Append(J(bone.name)).Append(",\"movedVertices\":").Append(set.Count).Append(",\"maxDisplacement\":").Append(maxD.ToString("F3",CultureInfo.InvariantCulture)).Append('}');
-    UnityEngine.Object.DestroyImmediate(baked);
+    sb.Append("{\"bone\":").Append(J(bone.name)).Append(",\"movedVertices\":").Append(moved).Append(",\"maxDisplacement\":").Append(maxD.ToString("F3",CultureInfo.InvariantCulture)).Append('}');
    }
-   bool disjoint=true;
-   for(int a=0;a<sets.Count;a++)for(int b=a+1;b<sets.Count;b++)if(sets[a].Overlaps(sets[b]))disjoint=false;
-   sb.Append("],\"disjoint\":").Append(disjoint?"true":"false").Append('}');
-   UnityEngine.Object.DestroyImmediate(rest);
+   bool disjoint=true;for(int a=0;a<sets.Count;a++)for(int b=a+1;b<sets.Count;b++)if(sets[a].Overlaps(sets[b]))disjoint=false;
+   sb.Append("],\"totalVertices\":").Append(totals.Sum()).Append(",\"disjoint\":").Append(disjoint?"true":"false").Append('}');
    return sb.ToString();
   }
 

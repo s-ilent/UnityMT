@@ -39,23 +39,56 @@ namespace UnityMT {
    }
    t.Nodes[payload].status="Partial";
   }
-  // Rotation-channel record framing only: component packing and quaternion reconstruction are unresolved.
-  internal static void PackedRotationKeys(SourceTree t,int payload,int descriptor,int frames,int size,int data){
+  // PS4 nMotion unpack arithmetic, corroborated against PC v67 reference components.
+  // Values are source XYZW before normalization, not Unity-space rotations.
+  internal static bool TryRotationValue(Bin b,int enc,int p,float[] range,out float[] value){
+   value=null;int stride=enc==6?8:enc==14?6:enc==15?5:(enc==7||enc==11||enc==12)?4:0;
+   if(stride==0||p<0||p>b.Data.Length-stride)return false;
+   ulong raw=0;for(int i=0;i<stride;i++)raw|=(ulong)b.B(p+i)<<(8*i);
+   int Bits(int shift,int width)=>(int)((raw>>shift)&((1UL<<width)-1));
+   var v=new float[4];
+   if(enc==6){for(int i=0;i<4;i++){int q=Bits(42-14*i,14);v[i]=(q>=8192?q-16384:q)/4096f;}}
+   else {
+    if(range==null||range.Length!=8)return false;
+    for(int i=0;i<8;i++)if(!Finite(range[i])||(i<4&&range[i]<0))return false;
+    if(enc==11||enc==12){int axis=enc-11;Array.Copy(range,4,v,0,4);v[axis]+=range[axis]*(Bits(0,14)-8)/16368f;v[3]+=range[3]*(Bits(14,14)-8)/16368f;}
+    else {
+     int[] q;int divisor;
+     if(enc==7){q=new[]{Bits(21,7),Bits(14,7),Bits(7,7),Bits(0,7)};divisor=112;}
+     else if(enc==14){q=new[]{Bits(0,11),Bits(11,5)*64+Bits(16,6),Bits(22,10)*2+Bits(32,1),Bits(33,11)};divisor=2032;}
+     else {q=new[]{Bits(0,8)*2+Bits(8,1),Bits(9,7)*4+Bits(16,2),Bits(18,6)*8+Bits(24,3),Bits(27,5)*16+Bits(32,4)};divisor=496;}
+     for(int i=0;i<4;i++)v[i]=range[i+4]+range[i]*(q[i]-8)/divisor;
+    }
+   }
+   double norm=0;foreach(float x in v){if(!Finite(x))return false;norm+=(double)x*x;}
+   // A deliberately conservative candidate gate, not a claim about the game's rejection behavior.
+   if(Math.Abs(Math.Sqrt(norm)-1)>0.01)return false;
+   value=v;return true;
+  }
+  // Keep timing nodes even when candidate quaternion interpretation fails.
+  internal static void PackedRotationKeys(SourceTree t,int payload,int descriptor,int frames,int size,int data,int aux){
    var b=new Bin(t.Bytes);int enc=b.B(descriptor);if(b.B(descriptor+1)!=0)return;
    int stride=enc==6?8:enc==14?6:enc==15?5:(enc==7||enc==11||enc==12)?4:0;
    if(stride==0)return;
    int bits=enc==6?8:4;
    if(size<=0||size%stride!=0||data<0||data>t.Bytes.Length-size||frames<=0){Reject(t,payload,"Invalid packed rotation record span");return;}
-   int count=size/stride;if(count>999998-t.Nodes.Count){Reject(t,payload,"Packed rotation expansion exceeds node budget");return;}
+   int count=size/stride;if(count>999997-t.Nodes.Count){Reject(t,payload,"Packed rotation expansion exceeds node budget");return;}
    long total=0;
    for(int i=0;i<count;i++){int delta=b.B(data+(i+1)*stride-1)>>(8-bits);if((i==count-1)!=(delta==0)){Reject(t,payload,"Unexpected packed rotation frame delta at key "+i);return;}total+=delta;}
    if(total!=frames-1L){Reject(t,payload,"Packed rotation frame delta sum mismatch");return;}
-   int table=t.Add(payload,"Packed rotation records","packed rotation key table",data,size,"Partial",$"{count} records; frame deltas end at {total}; component bits opaque");
+   float[] range=null;
+   if(enc!=6&&aux>0&&aux<=t.Bytes.Length-32){range=new float[8];for(int i=0;i<8;i++)range[i]=RawFloat(b,aux+4*i);}
+   bool decoded=enc==6?aux==0:range!=null;
+   for(int i=0;decoded&&i<count;i++)decoded=TryRotationValue(b,enc,data+i*stride,range,out _);
+   int table=t.Add(payload,"Packed rotation records","packed rotation key table",data,size,"Partial",$"{count} records; frame deltas end at {total}; "+(decoded?"source quaternion candidates (unnormalized)":"component bits opaque; quaternion candidate gate failed"));
+   if(decoded&&range!=null){int a=t.Add(table,"Quaternion quantization parameters","quantization candidate",aux,32,"Partial","Source scale XYZW then bias XYZW: "+SourceTree.Floats(range));t.Nodes[a].floats=range;}
    int frame=0;
-   for(int i=0;i<count;i++){int p=data+i*stride,delta=b.B(p+stride-1)>>(8-bits);int n=t.Add(table,"Key "+i+" — frame "+frame,"packed rotation key",p,stride,"Partial",$"Frame delta {delta}; remaining bits opaque");t.Nodes[n].integer=frame;frame+=delta;}
+   for(int i=0;i<count;i++){int p=data+i*stride,delta=b.B(p+stride-1)>>(8-bits);int n=t.Add(table,"Key "+i+" — frame "+frame,"packed rotation key",p,stride,"Partial",$"Frame delta {delta}; remaining bits opaque");t.Nodes[n].integer=frame;
+    if(decoded&&TryRotationValue(b,enc,p,range,out var v)){t.Nodes[n].floats=v;t.Nodes[n].value=$"Frame delta {delta}; source XYZW before normalization: "+SourceTree.Floats(v);}
+    frame+=delta;}
    t.Nodes[payload].status="Partial";
   }
-  static void Reject(SourceTree t,int payload,string reason){t.Nodes[payload].value="Original compressed bytes; vector interpretation not applied: "+reason;}
+  static void Reject(SourceTree t,int payload,string reason){t.Nodes[payload].value="Original compressed bytes; candidate interpretation not applied: "+reason;}
   internal static void EffectCommon(SourceTree t,int parent,int p){
    var b=new Bin(t.Bytes);int group=t.Add(parent,"Common slot-0 fields","effect common fields",p,192,"Partial","Observed fixed-size record; original parameter meanings unresolved");
    // Retain every word, including integer sentinels, without interpreting them as NaNs.
