@@ -94,10 +94,10 @@ namespace UnityMT {
   void AddToggle(string label,bool value,Action<bool> change){var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>change(e.newValue));details.Add(t);}
   static void AddButton(VisualElement parent,string label,Action action){var b=new Button(action){text=label};b.style.flexGrow=1;b.style.minWidth=0;parent.Add(b);}
   string ModelResource()=>joints!=null?joints.Regions[region].Model:info.Model;
-  string RenderDiagnostic(){return "Stage: "+selected+"\nMain archive: "+StageArchive(selected)+"\nRender scheduler: "+ModelResource()+"\nRender archive: "+Path.Combine(rom,ImportPaths.SafeRelative(ModelResource())+".arc")+"\n"+renderDiagnostic+"\n"+status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);}
+  string RenderDiagnostic(){string model=ModelResource();return "Stage: "+selected+"\nMain archive: "+StageArchive(selected)+"\nRender scheduler: "+ModelResource()+"\nRender archive: "+(string.IsNullOrEmpty(model)?"(none declared)":Path.Combine(rom,ImportPaths.SafeRelative(model)+".arc"))+"\n"+renderDiagnostic+"\n"+status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);}
   void ExportRenderProbe(){try{
    string output=EditorUtility.SaveFilePanel("Export stage render probe",Directory.GetCurrentDirectory(),"ddon-"+selected+"-render-probe","zip");if(string.IsNullOrEmpty(output))return;
-   var archives=new HashSet<string>(StringComparer.OrdinalIgnoreCase){StageArchive(selected),Path.Combine(rom,ImportPaths.SafeRelative(ModelResource())+".arc")};
+   var archives=new HashSet<string>(StringComparer.OrdinalIgnoreCase){StageArchive(selected)};string model=ModelResource();if(!string.IsNullOrEmpty(model))archives.Add(Path.Combine(rom,ImportPaths.SafeRelative(model)+".arc"));
    archives.Add(Path.Combine(StageFolder(),selected+"_nonfreq.arc"));
    foreach(string source in renderSources)archives.Add(source);
    using(var stream=File.Create(output))using(var zip=new ZipArchive(stream,ZipArchiveMode.Create)){
@@ -124,7 +124,7 @@ namespace UnityMT {
    return seeds;
   }
   void CollectSourceOnly(){try{var graph=StageSourceGraph.Collect(rom,SourceGraphSeeds(),new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase),joints==null?null:joints.Regions[region]);ArchiveTools.WriteResources(graph.Resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);renderDiagnostic=graph.Report;renderSources=graph.Archives.ToArray();status=graph.Summary+" No scene was saved.";EditorGUIUtility.systemCopyBuffer=graph.Report;Debug.Log("UnityMT "+graph.Report);}catch(Exception e){status="Source collection incomplete: "+e.Message;Debug.LogWarning(status);}finally{EditorUtility.ClearProgressBar();RefreshDetails();}}
-  string ImportPreview(){renderDiagnostic="";renderSources=Array.Empty<string>();var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
+  string ImportPreview(){renderDiagnostic="";renderSources=Array.Empty<string>();if(string.IsNullOrEmpty(ModelResource()))throw new InvalidDataException("Selected stage or region declares no render scheduler; choose a populated region or collect source data only.");var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
    void Add(string path,bool required=false){if(File.Exists(path)&&(required||new FileInfo(path).Length>0))sources.Add(path);else if(required)throw new FileNotFoundException("Required archive missing",path);}
    void StageFiles(string prefix){foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));}
    void ResourceArchive(string resource,bool required=false){if(string.IsNullOrEmpty(resource))return;string p=Path.Combine(rom,ImportPaths.SafeRelative(resource)+".arc");Add(p,required);}

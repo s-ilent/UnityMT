@@ -39,6 +39,22 @@ namespace UnityMT {
    }
    t.Nodes[payload].status="Partial";
   }
+  // Rotation-channel record framing only: component packing and quaternion reconstruction are unresolved.
+  internal static void PackedRotationKeys(SourceTree t,int payload,int descriptor,int frames,int size,int data){
+   var b=new Bin(t.Bytes);int enc=b.B(descriptor);if(b.B(descriptor+1)!=0)return;
+   int stride=enc==6?8:enc==14?6:enc==15?5:(enc==7||enc==11||enc==12)?4:0;
+   if(stride==0)return;
+   int bits=enc==6?8:4;
+   if(size<=0||size%stride!=0||data<0||data>t.Bytes.Length-size||frames<=0){Reject(t,payload,"Invalid packed rotation record span");return;}
+   int count=size/stride;if(count>999998-t.Nodes.Count){Reject(t,payload,"Packed rotation expansion exceeds node budget");return;}
+   long total=0;
+   for(int i=0;i<count;i++){int delta=b.B(data+(i+1)*stride-1)>>(8-bits);if((i==count-1)!=(delta==0)){Reject(t,payload,"Unexpected packed rotation frame delta at key "+i);return;}total+=delta;}
+   if(total!=frames-1L){Reject(t,payload,"Packed rotation frame delta sum mismatch");return;}
+   int table=t.Add(payload,"Packed rotation records","packed rotation key table",data,size,"Partial",$"{count} records; frame deltas end at {total}; component bits opaque");
+   int frame=0;
+   for(int i=0;i<count;i++){int p=data+i*stride,delta=b.B(p+stride-1)>>(8-bits);int n=t.Add(table,"Key "+i+" — frame "+frame,"packed rotation key",p,stride,"Partial",$"Frame delta {delta}; remaining bits opaque");t.Nodes[n].integer=frame;frame+=delta;}
+   t.Nodes[payload].status="Partial";
+  }
   static void Reject(SourceTree t,int payload,string reason){t.Nodes[payload].value="Original compressed bytes; vector interpretation not applied: "+reason;}
   internal static void EffectCommon(SourceTree t,int parent,int p){
    var b=new Bin(t.Bytes);int group=t.Add(parent,"Common slot-0 fields","effect common fields",p,192,"Partial","Observed fixed-size record; original parameter meanings unresolved");

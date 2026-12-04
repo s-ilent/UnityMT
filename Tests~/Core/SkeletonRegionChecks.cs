@@ -8,6 +8,18 @@ using UnityMT;
 static class SkeletonRegionChecks {
  static void Eq(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
  static byte[] Read(ZipArchiveEntry e){using var ms=new MemoryStream();using(var input=e.Open())input.CopyTo(ms);return ms.ToArray();}
+ internal static int CheckRigidForest(string bundle){
+  using var zip=ZipFile.OpenRead(bundle);var bytes=Read(zip.GetEntry("mod/om513051_skeletal.mtmod"));var d=new RigidModel(bytes);
+  Eq(d.Parents.Length==2&&d.Parents.All(p=>p==255)&&d.Ids.SequenceEqual(new[]{1,2}),"Original two-root skeleton");
+  Eq(d.Groups.Length==6&&d.Groups.Sum(g=>g.Count)==1731&&d.MatrixResidual<=1e-5,"Rigid forest geometry and shared decompression");
+  var tree=ModelSourceTree.Build(bytes,"rigid forest fixture");Eq(tree.Nodes.Count(n=>n.kind=="rigid model")==1,"Rigid forest inspection");
+  var b=new Bin(bytes);int bo=b.I(36),matrix=bo+24*d.Parents.Length;
+  void Reject(byte[] mutated,string reason){bool rejected=false;try{new RigidModel(mutated);}catch(InvalidDataException){rejected=true;}Eq(rejected,reason);}
+  var cycle=(byte[])bytes.Clone();cycle[bo+1]=1;cycle[bo+25]=0;Reject(cycle,"Rootless cycle must reject");
+  var invalid=(byte[])bytes.Clone();invalid[bo+1]=2;Reject(invalid,"Out-of-range parent must reject");
+  var mismatch=(byte[])bytes.Clone();Buffer.BlockCopy(BitConverter.GetBytes((float)(d.Local[1][12]+100)),0,mismatch,matrix+64+48,4);Reject(mismatch,"Inconsistent second root decompression must reject");
+  Console.WriteLine("PASS rigid forest and three negative cases");return 0;
+ }
  internal static int CheckSjaVariants(string root){
   using(var zip=ZipFile.OpenRead(Path.Combine(root,"unitymt-research-0.4.14.zip")))foreach(var fixture in new[]{(name:"st0103",regions:1,invalid:12,tail:117),(name:"st4703",regions:44,invalid:0,tail:255)}){
    var bytes=Read(zip.GetEntry("sja/"+fixture.name+".sja"));var d=new StageJoints(bytes);Eq(d.DeclaredRegionCount==fixture.regions&&d.Regions.Length==fixture.regions+1&&d.TailOffset==bytes.Length,"SJA additional record");Eq(d.Regions[fixture.regions].End-d.Regions[fixture.regions].Start==fixture.tail,"SJA additional record extent");Eq(d.Grid.Count(v=>v==fixture.regions)==fixture.invalid,"SJA additional region grid references");var tree=StageJointTree.Build(bytes,d);Eq(tree.Nodes.Count(n=>n.kind=="region")==fixture.regions+1&&d.Diagnostics.Count==0,"SJA complete source tree");

@@ -15,13 +15,17 @@ with zipfile.ZipFile(root/'unitymt-research-0.4.14.zip') as z:
         if p.endswith('.mod'):
             b=z.read(p)
             if s.unpack_from('<H',b,6)[0]: models[p]=b
+base_count=len(models)
+if len(sys.argv)>2:
+    with zipfile.ZipFile(sys.argv[2]) as z:
+        models["om513051"] = z.read("mod/om513051_skeletal.mtmod")
 counts=np.zeros(4,dtype=int); max_matrix=0; max_bounds=0
 for p,b in sorted(models.items()):
     n,g,nm=s.unpack_from('<3H',b,6); nv,ni,nt,vs=s.unpack_from('<4I',b,12); bo,go,no,mo,vo,io,end=s.unpack_from('<7I',b,36)
     assert s.unpack_from('<H',b,4)[0]==210 and 0<n<256 and go==bo+152*n+256 and 132<=bo<=go<=no<=mo<=vo<=io<=end<=len(b)
     assert mo>=no+128*nm and vo>=mo+48*g and io-vo==vs and ni==nt*3 and (end-io==2*ni or ni%2 and end-io==2*ni+2 and b[end-2:end]==b'\0\0')
     d=np.frombuffer(b,'<f4',n*32,bo+24*n).astype(float).reshape(2,n,4,4); assert np.isfinite(d).all() and np.all(d[:,:,:,3]==[0,0,0,1]); assert np.max(np.abs(d[0,:,:3,:3]@d[0,:,:3,:3].transpose(0,2,1)-np.eye(3)))<1e-5 and np.max(np.abs(np.linalg.det(d[0,:,:3,:3])-1))<1e-5
-    parents=[b[bo+24*i+1] for i in range(n)]; ids=[b[bo+24*i] for i in range(n)]; lookup=b[go-256:go]; assert len(set(ids))==n and all(lookup[x]==i for i,x in enumerate(ids)) and all(v==255 or v<n and ids[v]==i for i,v in enumerate(lookup)); assert parents.count(255)==1
+    parents=[b[bo+24*i+1] for i in range(n)]; ids=[b[bo+24*i] for i in range(n)]; lookup=b[go-256:go]; assert len(set(ids))==n and all(lookup[x]==i for i,x in enumerate(ids)) and all(v==255 or v<n and ids[v]==i for i,v in enumerate(lookup)); assert parents.count(255)>=1
     world={}
     def get(i,seen=frozenset()):
         assert i not in seen and 0<=i<n
@@ -41,5 +45,5 @@ for p,b in sorted(models.items()):
     ranges.sort(); assert ranges[0][0]==0 and ranges[-1][1]==vs and all(a[1]==c[0] for a,c in zip(ranges,ranges[1:])) and index_cursor==ni and len(vertices)==nv and textured>0
     a=np.array(vertices); bounds=np.array([s.unpack_from('<3f',b,80),s.unpack_from('<3f',b,96)]); err=np.abs(np.array([a.min(0),a.max(0)])-bounds).max(); assert err<=scale/32767+tol
     max_matrix=max(max_matrix,residual); max_bounds=max(max_bounds,err/(scale/32767)); counts+=[n,g,textured,other]; print(p, 'matrix residual',format(residual,'.9g'),'bounds error / quantum',format(err/(scale/32767),'.6f'))
-assert len(models)==8 and counts[0]==65 and counts[1]==119
+assert base_count==8 and len(models)==8+(len(sys.argv)>2) and counts[0]==65+2*(len(sys.argv)>2) and counts[1]==119+6*(len(sys.argv)>2)
 print('PASS',len(models),'models; bones/groups/textured/other:',*counts,'max matrix residual',max_matrix,'max bounds error / quantum',max_bounds)
