@@ -149,11 +149,17 @@ internal static class PlacementAudit {
     if (!oi.HasModel) {
       // No model hash is a property of the object, not a lookup failure. Classify by
       // what the archive actually contains, and by site-table membership.
-      if (ev.HasEffectPaths) { r.Reason = "environmental-effect"; r.Evidence = "ModelHash=0; effect payload paths present"; }
-      else if (ev.HasAudioPaths) { r.Reason = "audio-only"; r.Evidence = "ModelHash=0; sound payload paths present"; }
-      else if (ev.HasMotionPaths) { r.Reason = "animated-object"; r.Evidence = "ModelHash=0; motion payload paths present"; }
-      else if (r.InSiteTable) { r.Reason = "model-less-gameplay"; r.Evidence = "ModelHash=0; object id appears in rom/site tables"; }
-      else { r.Reason = "model-less-unknown"; r.Evidence = "ModelHash=0; no site-table reference and no model entry"; }
+      string contents = ev.Mods + " model, " + ev.Sbcs + " collision, " + ev.Textures + " texture entries";
+      if (ev.HasEffectPaths) { r.Reason = "environmental-effect"; r.Evidence = "ModelHash=0; effect payload paths present; " + contents; }
+      else if (ev.HasAudioPaths) { r.Reason = "audio-only"; r.Evidence = "ModelHash=0; sound payload paths present; " + contents; }
+      else if (ev.HasMotionPaths) { r.Reason = "animated-object"; r.Evidence = "ModelHash=0; motion payload paths present; " + contents; }
+      else if (ev.Mods + ev.Sbcs + ev.Textures == 0) {
+        // Defined object with no visual, collision, texture or audio payload of its own.
+        // Not a lookup failure: the archive holds nothing but the parameter record.
+        r.Reason = "model-less-object";
+        r.Evidence = "ModelHash=0; archive holds only the OMPP record";
+      }
+      else { r.Reason = "model-less-object"; r.Evidence = "ModelHash=0; archive holds " + contents; }
       return;
     }
     if (!oi.ModelFound) {
@@ -163,7 +169,7 @@ internal static class PlacementAudit {
       return;
     }
     r.ModelStem = oi.ModelStem;
-    if (oi.Skeletal) { r.Reason = "skeletal-model"; r.Evidence = oi.Error ?? "bones>0"; r.Mod = "skinned"; return; }
+    if (oi.Skeletal) { r.Reason = "skeletal-model"; r.Evidence = (oi.Error ?? "bones>0") + (ev.HasMotionPaths ? "; motion payload present" : "; no motion payload"); r.Mod = "skinned"; return; }
     if (!oi.ModelOk) {
       r.Mod = "fail";
       r.Reason = (oi.Error ?? "").IndexOf("layout hash", StringComparison.OrdinalIgnoreCase) >= 0

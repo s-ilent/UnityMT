@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -36,6 +36,9 @@ namespace UnityMT {
      case "--lights":cfg.lights=argv[++j]!="0";break;
      case "--grass":cfg.grass=argv[++j]!="0";break;
      case "--outdoor-props":cfg.outdoorProps=argv[++j]!="0";break;
+     case "--double-sided":cfg.doubleSided=argv[++j]!="0";break;
+     case "--flat":cfg.flat=argv[++j]!="0";break;
+     case "--include-special":cfg.includeSpecial=argv[++j]!="0";break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
@@ -67,6 +70,12 @@ namespace UnityMT {
      exit=1;
     }
     entries.Add(entry);Debug.Log("UnityMT validation: "+stage+" -> "+(error??path));
+   }
+   if (cfg.render) {
+    foreach (string stage in stages) {
+     try { RenderStage(cfg, stage, outDir); }
+     catch (Exception ex) { Debug.LogException(ex); exit = 1; }
+    }
    }
    report.Append(string.Join(",\n",entries));
    string remapTarget=cfg.remapTest;
@@ -255,6 +264,102 @@ namespace UnityMT {
     try{if(AssetDatabase.LoadAssetAtPath<Material>(copyPath))AssetDatabase.DeleteAsset(copyPath);}catch(Exception){}
    }
    return sb.ToString();
+  }
+
+  // Deterministic capture: fixed camera framing from prefab bounds, fixed sun and
+  // ambient, fog off. Two views per stage so comparisons are reproducible.
+  static void RenderStage(Config cfg,string stage,string outDir){
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out var message,out _);
+   string specialSdl=null;
+   if(cfg.includeSpecial){
+    // Diagnostic: reimport this stage's render scheduler with special draw models enabled,
+    // render, then restore the importer setting so project state is unchanged.
+    try{
+     if(path.EndsWith(".sti",StringComparison.OrdinalIgnoreCase)){
+      var info=new StageInfo(File.ReadAllBytes(path));
+      if(!string.IsNullOrEmpty(info.Model)){
+       string root=ImportPaths.Root(path);
+       string candidate=root+ImportPaths.SafeRelative(info.Model)+".sdl";
+       var imp=AssetImporter.GetAtPath(candidate) as SdlImporter;
+       if(imp){imp.includeSpecialDrawModels=true;ImporterSettings.Commit(imp);specialSdl=candidate;
+        AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
+      }
+     }
+    }catch(Exception ex){Debug.LogWarning("special draw diagnostic failed: "+ex.Message);}
+   }
+   var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
+   var scene=UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+   var instance=UnityEngine.Object.Instantiate(prefab);
+   instance.hideFlags=HideFlags.None;
+   var renderers=instance.GetComponentsInChildren<Renderer>(true).Where(r=>r.enabled).ToArray();
+   if(renderers.Length==0)throw new InvalidDataException("no enabled renderers in "+stage);
+   if(cfg.flat){
+    // Diagnostic only: untextured opaque material. Makes triangle visibility independent
+    // of texture binding, alpha and shader mode.
+    var flatShader=Shader.Find("Standard");
+    if(flatShader){
+     var flatMat=new Material(flatShader){color=Color.white};
+     flatMat.SetFloat("_Mode",0f);flatMat.SetFloat("_Cull",0f);
+     flatMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.One);
+     flatMat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.Zero);
+     flatMat.SetInt("_ZWrite",1);flatMat.renderQueue=-1;
+     foreach(var r in renderers){var copies=new Material[r.sharedMaterials.Length];for(int i=0;i<copies.Length;i++)copies[i]=flatMat;r.sharedMaterials=copies;}
+    }
+   }
+   if(cfg.doubleSided){
+    // Diagnostic only: clone materials in the temporary scene and disable culling so
+    // inverted winding shows as visible geometry. Nothing is saved to the project.
+    foreach(var r in renderers){
+     var mats=r.sharedMaterials;var copies=new Material[mats.Length];
+     for(int i=0;i<mats.Length;i++){copies[i]=mats[i]?new Material(mats[i]):null;if(copies[i])copies[i].SetFloat("_Cull",0);}
+     r.sharedMaterials=copies;
+    }
+   }
+   var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
+   var sun=new GameObject("ValidationSun");var light=sun.AddComponent<Light>();
+   light.type=LightType.Directional;light.intensity=1.1f;light.color=new Color(1f,0.97f,0.92f);
+   sun.transform.rotation=Quaternion.Euler(50f,35f,0f);
+   RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+   RenderSettings.ambientLight=new Color(0.32f,0.34f,0.38f);
+   RenderSettings.fog=false;RenderSettings.skybox=null;
+   var camGo=new GameObject("ValidationCamera");var cam=camGo.AddComponent<Camera>();
+   cam.fieldOfView=50f;cam.nearClipPlane=0.05f;cam.farClipPlane=Mathf.Max(500f,bounds.size.magnitude*8f);
+   var rt=new RenderTexture(cfg.renderWidth,cfg.renderHeight,24,RenderTextureFormat.ARGB32);
+   cam.targetTexture=rt;
+   string safe=stage+"-region"+cfg.region+(cfg.outdoorProps?"-props":"")+(cfg.doubleSided?"-twosided":"")+(cfg.flat?"-flat":"");
+   var meta=new System.Text.StringBuilder();
+   meta.Append("{\"stage\":").Append(J(stage)).Append(",\"prefab\":").Append(J(path)).Append(",\"width\":").Append(cfg.renderWidth).Append(",\"height\":").Append(cfg.renderHeight);
+   meta.Append(",\"boundsCenter\":").Append(J(bounds.center.ToString("F3"))).Append(",\"boundsSize\":").Append(J(bounds.size.ToString("F3")));
+   meta.Append(",\"views\":[");
+   for(int v=0;v<3;v++){
+    float azimuth=v==0?45f:v==1?225f:0f;float elevation=v==0?28f:v==1?18f:2f;
+    float radius=v==2?0f:bounds.extents.magnitude*2.6f;
+    var dir=Quaternion.Euler(elevation,azimuth,0f)*Vector3.forward;
+    if(v==2){
+     // Interior view: stand inside the bounds and look at the far wall.
+     cam.transform.position=bounds.center+Vector3.up*bounds.extents.y*0.1f;
+     cam.transform.LookAt(bounds.center+new Vector3(bounds.extents.x*0.9f,bounds.extents.y*0.1f,bounds.extents.z*0.9f));
+    }else{
+     cam.transform.position=bounds.center-dir*radius;
+     cam.transform.LookAt(bounds.center);
+    }
+    cam.Render();
+    RenderTexture.active=rt;
+    var tex=new Texture2D(cfg.renderWidth,cfg.renderHeight,TextureFormat.RGB24,false);
+    tex.ReadPixels(new Rect(0,0,cfg.renderWidth,cfg.renderHeight),0,0);tex.Apply();
+    string file=Path.Combine(outDir,safe+"-view"+v+".png");
+    File.WriteAllBytes(file,tex.EncodeToPNG());
+    UnityEngine.Object.DestroyImmediate(tex);
+    meta.Append(v>0?",":"").Append("{\"file\":").Append(J(Path.GetFileName(file))).Append(",\"azimuth\":").Append(azimuth.ToString("F1")).Append(",\"elevation\":").Append(elevation.ToString("F1")).Append(",\"radius\":").Append(radius.ToString("F3")).Append(",\"position\":").Append(J(cam.transform.position.ToString("F3"))).Append("}");
+   }
+   meta.Append("]}");
+   File.WriteAllText(Path.Combine(outDir,safe+"-render.json"),meta.ToString());
+   RenderTexture.active=null;cam.targetTexture=null;UnityEngine.Object.DestroyImmediate(rt);
+   UnityEngine.Object.DestroyImmediate(camGo);UnityEngine.Object.DestroyImmediate(sun);UnityEngine.Object.DestroyImmediate(instance);
+   if(specialSdl!=null){var restore=AssetImporter.GetAtPath(specialSdl) as SdlImporter;if(restore){restore.includeSpecialDrawModels=false;ImporterSettings.Commit(restore);}AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
+   UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(scene);
+   Debug.Log("UnityMT render: "+safe+" -> "+outDir);
   }
 
   static string J(string s){

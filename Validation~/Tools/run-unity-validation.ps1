@@ -15,6 +15,10 @@ param(
   [string]$RemapTest = 'auto',
   [switch]$Grass,
   [switch]$OutdoorProps,
+  [switch]$Render,
+  [switch]$DoubleSided,
+  [switch]$Flat,
+  [switch]$IncludeSpecial,
   [int]$TimeoutMinutes = 60
 )
 
@@ -42,14 +46,20 @@ $config = [ordered]@{
   lights    = $true
   grass     = [bool]$Grass
   outdoorProps = [bool]$OutdoorProps
+  render    = [bool]$Render
+  doubleSided = [bool]$DoubleSided
+  flat      = [bool]$Flat
+  includeSpecial = [bool]$IncludeSpecial
   reimport  = $true
   remapTest = $RemapTest
 }
 $configPath = Join-Path $results 'validation-config.json'
 $config | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 $configPath
 
+$graphics = if ($Render) { @() } else { @('-nographics') }
 $arguments = @(
-  '-batchmode', '-nographics', '-quit',
+  '-batchmode', '-quit',
+  $graphics
   '-projectPath', $project,
   '-executeMethod', 'UnityMT.ValidationBatch.Run',
   '-logFile', $log,

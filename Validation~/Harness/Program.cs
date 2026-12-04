@@ -266,7 +266,9 @@ internal static class Commands {
         byte[] payload;
         try { payload = arc.Read(e); } catch (Exception ex) { Console.Error.WriteLine($"read failed {item.path}: {ex.Message}"); break; }
         // Match on the decoded payload kind so shared stems (MOD/MRL) stay unambiguous.
-        if (!string.IsNullOrEmpty(item.kind) && Audit.Detect(payload) != item.kind) continue;
+        // Kinds the audit does not classify (EFL, GPL) are matched by their explicit type.
+        string detected = Audit.Detect(payload);
+        if (!string.IsNullOrEmpty(item.kind) && detected != null && detected != item.kind) continue;
         string target = Path.Combine(outDir, item.asFile.Replace('\\', '/'));
         Directory.CreateDirectory(Path.GetDirectoryName(target));
         File.WriteAllBytes(target, payload);

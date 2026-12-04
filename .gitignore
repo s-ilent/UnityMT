@@ -32,11 +32,6 @@ Validation~/Research-0.4.10/*.zip
 
 # Every validation run directory keeps only small evidence files.
 Validation~/Results*/
-!Validation~/Results*/facts.txt
-!Validation~/Results*/stages.json
-!Validation~/Results*/stage-unity.json
-!Validation~/Results*/summary-*.json
-!Validation~/Results*/failures-*.json
 Validation~/Pkg-*/
 Validation~/Harness/bin*/
 Validation~/Harness/obj*/
@@ -62,3 +57,11 @@ Validation~/Research-*/
 
 # Local repository backup bundles (rewrite safety net)
 *.bundle
+
+# No generated validation output, screenshots, binary samples or selection dumps.
+Validation~/Renders-*/
+Validation~/sja-samples/
+Validation~/omp-samples/
+Validation~/gpl-samples/
+Validation~/*.json
+Tests~/Reference/__pycache__/
