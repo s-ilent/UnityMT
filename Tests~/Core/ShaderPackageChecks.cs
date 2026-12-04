@@ -10,6 +10,12 @@ static class ShaderPackageChecks {
   Check(local!=null&&local.name=="$Globals"&&local.members.Length==36&&local.constantWordCount==88,"Globals descriptor");
   Check(material!=null&&material.members.Length==7&&material.members.Single(m=>m.name=="fTransparency").wordOffset==3,"Material transparency descriptor");
   Check(local.members.Sum(m=>m.wordCount)==82&&material.members.Sum(m=>m.wordCount)==32,"Member shapes");
+  var buffers=g.records.Where(r=>r.typeCode==0).ToArray();Check(buffers.Length==202&&buffers.All(r=>r.members.Length>0)&&buffers.Sum(r=>r.members.Length)==838,"All constant-buffer schemas");
+  Check(buffers.Sum(r=>r.constantWordCount)==6948&&buffers.Sum(r=>r.members.Count(m=>m.shapeCandidate))==816&&buffers.Sum(r=>r.members.Sum(m=>m.wordCount))==5175,"Buffer coverage");
+  var jointBuffer=buffers.Single(r=>r.name=="CBJointMatrixEx");Check(jointBuffer.members.Single().wordCount==1020,"Joint matrix array shape");
+  var light=buffers.Single(r=>r.name=="CBDynamicLighting");Check(light.members.Length==8&&light.members.All(m=>!m.shapeCandidate&&m.wordCount==0&&m.boundedWordCount==48),"Opaque aggregate windows");
+  var badBuffer=(byte[])bytes.Clone();Array.Clear(badBuffer,light.offset+36,4);var retained=ShaderPackageSourceGraph.Build(badBuffer);Check(retained.records.Length==2904&&retained.Resolve(light.handleWord,0).members.Length==0&&retained.Resolve(material.handleWord,0).members.Length==7,"Malformed buffer isolated");
+
   Check(g.Resolve(unchecked((int)0x912725a5),2)!=null&&g.Resolve(0x6c80120e,1)==null&&g.Resolve(0x6c81120e,0)==null,"Exact handle and kind");
   Check(g.records.Count(r=>r.inputElements.Length>0)==118&&g.records.Sum(r=>r.inputElements.Length)==791,"Input layouts and attributes");
   var layout=g.Resolve(unchecked((int)0xa8fab018),137);Check(layout!=null&&layout.name=="IASkinTB1wt"&&layout.inputStride==20&&layout.inputElements.Single(e=>e.name=="Joint").byteOffsetCandidate==6,"Rigid layout");
@@ -27,6 +33,7 @@ static class ShaderPackageChecks {
   var c=new MaterialSourceCommand{kind=1,slot=366,thirdWord=unchecked((int)0x7b2c216e),constantSpanIndex=0};var span=new MaterialSourceSpan{offset=100,length=352,words=new int[88]};var r=new MaterialSourceRecord{commands=new[]{c},candidateConstants=new[]{span}};var mrl=new MaterialSourceGraph{records=new[]{r}};
   mrl.BindShaderPackage(g,"test");Check(c.pcShaderObjectName=="$Globals"&&span.pcMembers.Length==36&&span.pcMembers.Single(m=>m.name=="fAlbedoColor").offset==104,"Material binding");
   span.length=348;mrl.BindShaderPackage(g,"test");Check(span.pcMembers.Length==0,"Size mismatch");
+  c.slot=light.slot;c.thirdWord=light.handleWord;span.words=new int[light.constantWordCount];span.length=4*light.constantWordCount;mrl.BindShaderPackage(g,"test");Check(span.pcMembers.Length==8&&span.pcMembers.All(m=>m.words.Length==48&&m.finiteFloats==null),"Opaque MRL aggregate retention");
   var t=g.Tree(bytes);Check(t.Nodes.Count(n=>n.kind=="shader record")==2904,"Source tree");
   var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ShaderPackageSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.Resolve(0x6c80120e,0).members.Length==7&&copy.Resolve(layout.handleWord,137).inputElements.Length==10,"Round trip");
   foreach(int p in new[]{4,12,16,24,24+4*2904,24+4*2904+12}){var bad=(byte[])bytes.Clone();Array.Clear(bad,p,4);Check(ShaderPackageSourceGraph.Build(bad).records.Length==0,"Invalid record table at "+p);}

@@ -107,3 +107,7 @@ Kind-0 MaterialSourceCommand records now expose `functionSelectionSlot`, `functi
 ### DD115: descriptor-driven MOD attribute access
 
 With an assigned MFX source graph, each matched MOD mesh group retains `pcAttributeViews`: named, strided, bounded references into the persistent MOD bytes. `ReadWords` exposes exact stored components, and `ReadFiniteValues` optionally interprets corroborated float32 positions and half UVs without deleting nonfinite raw values. UV aliases share bytes; split joint/weight attributes retain separate windows and no inferred normalization. Unknown formats and alternate streams remain accessible through raw descriptors. Existing static/rigid converters are unchanged. This avoids duplicating millions of vertices into Unity serialized node arrays.
+
+### DD116: generic MFX constant-buffer schema ingestion
+
+Every framed type-0 record now retains its original named member descriptors, default-word array boundary, candidate shape word count and separately bounded word extent. Unknown aggregate shapes retain a raw word window; no guessed nested struct layout. MRL binding consumes these schemas only when exact handle, kind, nonconflicting reference and span size agree. Non-float types are kept as words. The original MFX snapshot is the canonical byte store. Existing model/material/scene conversion is unchanged.
