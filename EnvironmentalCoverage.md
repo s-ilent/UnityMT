@@ -7,7 +7,7 @@ environmental impact. Gameplay reconstruction is out of scope.
 | | |
 |---|---|
 | Package under audit | `com.silent.unitymt` 0.4.35, integrated at `a70e15f` |
-| Local fix included | MOD layout `0x5E7F202C`, commit `c2fdb7b` |
+| Local fix included | MOD layout `0x5E7F202C`, commit `ed385ef` |
 | Baseline for history | 0.4.7 at `21a6e98` |
 | Client | `M:\Windows Games\Dragon's Dogma Online`, Season 3 PC |
 | Unity | 6000.0.67f1, isolated project `Validation~/Project` |
@@ -226,7 +226,7 @@ pwsh -File Validation~/Tools/run-unity-validation.ps1 -Stages st0100,st0322,st03
 ## 8. Limits
 
 - 0.4.36 is not integrated because the patch is absent. Every number here is 0.4.35 plus
-  `c2fdb7b`.
+  `ed385ef`.
 - Renders are diagnostic lighting, not the game's. They test geometry, placement and texture
   binding, not final look.
 - GPL is identified as an undecoded dependency with a first-pass shape only: `gpl` v70, u32 array,
