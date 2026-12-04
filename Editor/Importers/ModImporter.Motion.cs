@@ -21,8 +21,10 @@ namespace UnityMT {
    RigidMotion motion;
    try{
     Bin.Require(experimentalMotionFrameRate>=1&&experimentalMotionFrameRate<=240,"Preview frame rate must be 1–240");
-    string path=ImportPaths.Resource(ctx.assetPath,resource,".mtlmt");ctx.DependsOnSourceAsset(path);
-    motion=new RigidMotion(File.ReadAllBytes(path),model);
+    string path=ImportPaths.Resource(ctx.assetPath,resource,".mtlmt");
+    var source=ImportPaths.Resolve<SourceDataAsset>(ctx,path);
+    Bin.Require(source!=null&&source.sourceFormat=="LMT"&&source.motionGraph!=null,"LMT source graph unavailable; import or reimport its source asset");
+    motion=new RigidMotion(source.nodes,source.motionGraph,model);
    }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){ctx.LogImportWarning("Experimental LMT clip export skipped: "+ex.Message);return;}
    AnimationClip selected=null;
    foreach(var m in motion.Motions){

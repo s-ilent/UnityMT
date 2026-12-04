@@ -9,6 +9,8 @@ namespace UnityMT {
   public int parent,offset,length;
   public string name,kind,status,value,projection;
   public int typeCode=-1,objectId=-1;
+  // One-based index into the same source graph; zero means no resolved link.
+  public int targetNode;
   public long integer;
   public float[] floats;
   public string resourceClass,resourcePath;
@@ -16,6 +18,12 @@ namespace UnityMT {
  internal sealed class SourceTree {
   internal readonly List<SourceNode> Nodes=new List<SourceNode>();
   internal readonly byte[] Bytes;
+  internal WeatherSourceGraph WeatherGraph;
+  internal AudioSourceGraph AudioGraph;
+  internal VegetationSourceGraph VegetationGraph;
+  internal StageDefinitionSourceGraph StageDefinitionGraph;
+  internal CollisionSourceGraph CollisionGraph;
+  internal TextureSourceGraph TextureGraph;
   internal SourceTree(byte[] bytes,string name){Bytes=bytes;Add(-1,name,"file",0,bytes.Length,"Container");}
   internal int Add(int parent,string name,string kind,int offset,int length,string status="Decoded",string value=null){
    Bin.Require(parent>=-1&&parent<Nodes.Count&&offset>=0&&length>=0&&offset<=Bytes.Length-length,"Source node range");

@@ -1,0 +1,20 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using UnityMT;
+static class StageDefinitionSourceGraphChecks {
+ static void Check(bool v,string name){if(!v)throw new InvalidDataException(name);}
+ static void W(byte[] b,int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
+ internal static int Run(){
+  var sti=Encoding.ASCII.GetBytes("sti\0\x09\x01\0\0scr\\model\0"+new string('\0',9)+"rStartPos\0scr\\tail\0");
+  var g=StageDefinitionSourceGraph.Build(sti);Check(g.signature=="sti"&&g.fields.Length==11&&g.pathCandidates.Length==2&&!g.complete,"STI prefix and token retention");g.Tree(sti);
+  // Two 117-byte empty regions, one declared. Preserve invalid grid and neighbour values.
+  var sja=new byte[32+2+4+234];Encoding.ASCII.GetBytes("sja").CopyTo(sja,0);W(sja,4,19);W(sja,8,0x7fc01234);W(sja,16,0x3f800000);W(sja,20,0x3f800000);W(sja,24,2);W(sja,28,1);sja[32]=128;sja[33]=1;W(sja,34,1);
+  for(int r=0;r<2;r++){int p=38+117*r;for(int i=0;i<16;i++)sja[p+11+i]=255;W(sja,p+27,0xdeadbeef);}
+  g=StageDefinitionSourceGraph.Build(sja);Check(g.complete&&g.regions.Length==2&&g.regions[1].additional&&g.GridCell(sja,0)==-128&&g.coordinateWords[0]==0x7fc01234&&g.regions[0].unknownWord==0xdeadbeef,"SJA source independent of projection validation");g.Tree(sja);
+  var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<StageDefinitionSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.GridCell(sja,1)==1&&copy.regions[1].fields.Length==12&&copy.regions[1].neighbours.Length==16,"Stage graph serialization");
+  Array.Resize(ref sja,sja.Length-1);g=StageDefinitionSourceGraph.Build(sja);Check(!g.complete&&g.regions.Length==2&&g.regions[0].complete&&!g.regions[1].complete,"SJA truncated final region preserves prefix");g.Tree(sja);
+  Console.WriteLine("PASS stage definition source graph, invalid cells, partial framing and serialization");return 0;
+ }
+}

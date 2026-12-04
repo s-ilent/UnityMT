@@ -17,6 +17,8 @@ namespace UnityMT {
     t.Add(0,"Vertex storage","opaque",vo,io-vo,"Opaque");t.Add(0,"Index storage","opaque",io,end-io,"Opaque");
    }catch(Exception e) when(e is InvalidDataException||e is OverflowException){t.Add(0,"Unresolved structure","opaque",0,bytes.Length,"Opaque",e.Message);}
    try{if(b.U16(6)>0)new RigidModel(bytes).Inspect(t);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){/* Existing opaque source nodes remain. */}
+   // Independent flat records remain visible even if hierarchy validation rejected the nested tree.
+   if(!t.Nodes.Exists(n=>n.kind=="bone")){try{int count=b.U16(6),start=b.I(36),end=b.I(40);if(count>0&&start>=132&&end==start+152L*count+256){b.Range(start,end-start);int root=t.Add(0,"Framed skeleton records","skeleton",start,end-start,"Partial","Hierarchy not validated");for(int i=0;i<count;i++){int p=start+24*i;int n=t.Add(root,"Bone record "+i,"bone",p,24,"Partial",$"ID {b.B(p)}; parent slot {b.B(p+1)}");t.Nodes[n].objectId=b.B(p);for(int bank=0;bank<2;bank++)t.Add(n,"Matrix bank "+bank,"matrix",start+24*count+64*(bank*count+i),64,"Partial");}t.Add(root,"Bone ID lookup","table",end-256,256,"Partial");}}catch(Exception e) when(e is InvalidDataException||e is OverflowException){/* Raw snapshot remains. */}}
    t.Add(0,"Projection diagnostic","diagnostic",0,0,"Partial",reason);return t;
   }
   static void Skeleton(SourceTree t,Bin b,int count,int start,int end){b.Range(start,152L*count+256);Bin.Require(start>=132&&end==start+152L*count+256,"Unknown skeleton storage layout");int matrices=start+24*count,map=matrices+128*count;var ids=new HashSet<int>();int roots=0;

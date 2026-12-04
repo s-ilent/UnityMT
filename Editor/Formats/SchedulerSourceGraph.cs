@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace UnityMT {
+ [Serializable] public sealed class SchedulerSourceKey {
+  public int keyOffset,keyWord,valueOffset,valueLength;
+  public int[] valueWords;
+  public float[] finiteValues;
+  public string resourcePath;
+  public int resourceTypeWord,resourceRecordOffset=-1;
+ }
+ [Serializable] public sealed class SchedulerSourceTrack {
+  public int index,offset,kind,count,parentWord,nameOffsetWord,flagsWord,hashWord,xWord,yWord,keyOffsetWord,valueOffsetWord;
+  public int keyLength,valueLength,parentTrack=-1,nameOffset=-1,nameLength;
+  public string name,status;
+  public SchedulerSourceKey[] keys=Array.Empty<SchedulerSourceKey>();
+ }
+ [Serializable] public sealed class SchedulerSourceGraph {
+  public int version,declaredTracks,stringOffsetWord;
+  public int[] headerWords=Array.Empty<int>();
+  public SchedulerSourceTrack[] tracks=Array.Empty<SchedulerSourceTrack>();
+  public string status;
+  public bool framed;
+  // Source ingestion deliberately does not use Scheduler's strict single-key projection parser.
+  internal static SchedulerSourceGraph Build(byte[] bytes){
+   var g=new SchedulerSourceGraph{status="Unresolved SDL envelope"};var b=new Bin(bytes);
+   if(bytes.Length<24||b.U32(0)!=0x004c4453)return g;
+   g.version=b.U16(4);g.declaredTracks=b.U16(6);g.stringOffsetWord=unchecked((int)b.U32(20));
+   g.headerWords=new int[6];for(int i=0;i<6;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
+   if(g.version!=22)return g;
+   int end=24+32*g.declaredTracks,strings=g.stringOffsetWord;
+   if(end>strings||strings>bytes.Length)return g;
+   g.framed=true;g.status="Framed descriptors; stream boundaries and key semantics are candidates";
+   var offsets=new SortedSet<int>{strings};g.tracks=new SchedulerSourceTrack[g.declaredTracks];
+   var names=new Dictionary<int,(string text,int length)>();var utf8=new UTF8Encoding(false,true);
+   (string text,int length) ReadString(int p){
+    if(p<strings||p>=bytes.Length)return (null,0);
+    if(names.TryGetValue(p,out var cached))return cached;
+    // Bound repeated string scans; long or invalid strings remain in the snapshot.
+    int q=p;while(q<bytes.Length&&q-p<4096&&bytes[q]!=0)q++;
+    string text=null;int length=0;
+    if(q<bytes.Length&&bytes[q]==0){length=q-p+1;try{text=utf8.GetString(bytes,p,length-1);}catch(DecoderFallbackException){}}
+    return names[p]=(text,length);
+   }
+   for(int i=0;i<g.tracks.Length;i++){
+    int p=24+32*i;int W(int j)=>unchecked((int)b.U32(p+4*j));uint f=b.U32(p);
+    var t=new SchedulerSourceTrack{index=i,offset=p,kind=(int)(f&255),count=(int)(f>>16),flagsWord=W(0),parentWord=W(1),nameOffsetWord=W(2),hashWord=W(3),xWord=W(4),yWord=W(5),keyOffsetWord=W(6),valueOffsetWord=W(7),status="Descriptor retained"};g.tracks[i]=t;
+    if(t.nameOffsetWord>=0&&t.nameOffsetWord<bytes.Length-strings){t.nameOffset=strings+t.nameOffsetWord;var s=ReadString(t.nameOffset);t.name=s.text;t.nameLength=s.length;}
+    if(t.keyOffsetWord>=end&&t.keyOffsetWord<strings)offsets.Add(t.keyOffsetWord);
+    if(t.valueOffsetWord>=end&&t.valueOffsetWord<strings)offsets.Add(t.valueOffsetWord);
+   }
+   var spans=new Dictionary<int,int>();int previous=-1;foreach(int o in offsets){if(previous>=0)spans.Add(previous,o-previous);previous=o;}
+   int budget=100000;
+   foreach(var t in g.tracks){
+    if(t.kind!=2&&t.parentWord>=0&&t.parentWord<g.tracks.Length&&g.tracks[t.parentWord].kind==2)t.parentTrack=t.parentWord;
+    spans.TryGetValue(t.keyOffsetWord,out t.keyLength);spans.TryGetValue(t.valueOffsetWord,out t.valueLength);
+    int width=t.kind==8?12:t.kind==11?1:t.kind==6||t.kind==9||t.kind==13?4:0;
+    // Match existing timeline evidence. Single-key static values may have padding;
+    // multi-key candidates require an exact fit. Never assume key words are times.
+    if(t.count==1&&((t.kind==12||t.kind==15)&&t.valueLength==4||t.kind==16&&t.valueLength==64))width=t.valueLength;
+    bool fit=t.count==1?t.keyLength>=4&&t.valueLength>=width:t.count>1&&t.keyLength==4*t.count&&t.valueLength==width*t.count;
+    if(width==0||!fit||t.count>4096||t.count>budget||t.keyOffsetWord==t.valueOffsetWord){t.status="Descriptor and bounded spans retained; values unresolved";continue;}
+    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status="Fixed-width value candidates";
+    for(int i=0;i<t.count;i++){
+     int k=t.keyOffsetWord+4*i,v=t.valueOffsetWord+width*i;
+     var key=new SchedulerSourceKey{keyOffset=k,keyWord=unchecked((int)b.U32(k)),valueOffset=v,valueLength=width,valueWords=new int[width==1?1:width/4]};t.keys[i]=key;
+     for(int j=0;j<key.valueWords.Length;j++)key.valueWords[j]=width==1?b.B(v):unchecked((int)b.U32(v+4*j));
+     if(t.kind==8||t.kind==9||t.kind==16){var floats=Array.ConvertAll(key.valueWords,BitConverter.Int32BitsToSingle);if(Array.TrueForAll(floats,x=>!float.IsNaN(x)&&!float.IsInfinity(x)))key.finiteValues=floats;}
+     if(t.kind==13){int off=key.valueWords[0];if(off>=0&&off<bytes.Length-strings-4){int p=strings+off;key.resourceRecordOffset=p;key.resourceTypeWord=unchecked((int)b.U32(p));key.resourcePath=ReadString(p+4).text;}}
+    }
+   }
+   return g;
+  }
+ }
+ // Used when strict projection parsing fails. Flat descriptor nodes retain source IDs
+ // and links without assuming a valid hierarchy or requiring finite values.
+ internal static class SchedulerGraphTree {
+  internal static SourceTree Build(byte[] bytes,SchedulerSourceGraph g){
+   var tree=new SourceTree(bytes,"Scheduler source");
+   if(!g.framed){tree.Add(0,"Unresolved SDL envelope","opaque",0,bytes.Length,"Opaque",g.status);return tree;}
+   tree.Add(0,"Header","header",0,24,"Partial");int table=tree.Add(0,"Tracks","table",24,32*g.tracks.Length,"Framed");
+   var map=new int[g.tracks.Length];
+   foreach(var t in g.tracks){int n=tree.Add(table,t.index+": "+(t.name??"[unresolved name]"),t.kind==2?"object track":"track",t.offset,32,"Partial",$"Kind {t.kind}; parent/count {unchecked((uint)t.parentWord)}; {t.count} keys; {t.status}");map[t.index]=n;tree.Nodes[n].typeCode=t.kind;tree.Nodes[n].objectId=t.index;}
+   foreach(var t in g.tracks){int n=map[t.index];if(t.parentTrack>=0)tree.Nodes[n].targetNode=map[t.parentTrack]+1;
+    if(t.nameLength>0)tree.Add(n,"Name bytes","string",t.nameOffset,t.nameLength,t.name==null?"Opaque":"Decoded",t.name);
+    // Keep fallback node expansion bounded, independent of snapshot/graph retention.
+    if(t.keyLength>0)tree.Add(n,"Key stream","scheduler key span",t.keyOffsetWord,t.keyLength,"Opaque");
+    if(t.valueLength>0)tree.Add(n,"Value stream","scheduler value span",t.valueOffsetWord,t.valueLength,"Partial");
+    foreach(var k in t.keys){int a=tree.Add(n,"Key word","scheduler key word",k.keyOffset,4,"Partial",SourceTree.Hex(unchecked((uint)k.keyWord)));tree.Nodes[a].integer=unchecked((uint)k.keyWord);
+     int v=tree.Add(n,"Value candidate","scheduler value candidate",k.valueOffset,k.valueLength,"Partial",k.finiteValues!=null?SourceTree.Floats(k.finiteValues):string.Join(", ",Array.ConvertAll(k.valueWords,w=>SourceTree.Hex(unchecked((uint)w)))));tree.Nodes[v].floats=k.finiteValues;tree.Nodes[v].integer=unchecked((uint)k.valueWords[0]);tree.Nodes[v].resourcePath=k.resourcePath;if(k.resourceRecordOffset>=0)tree.Nodes[v].resourceClass=SourceTree.Hex(unchecked((uint)k.resourceTypeWord));}
+   }
+   int end=24+32*g.tracks.Length;if(end<g.stringOffsetWord)tree.Add(0,"Key/value storage","opaque",end,g.stringOffsetWord-end,"Opaque");if(g.stringOffsetWord<bytes.Length)tree.Add(0,"String storage","opaque",g.stringOffsetWord,bytes.Length-g.stringOffsetWord,"Opaque");return tree;
+  }
+ }
+}

@@ -33,6 +33,6 @@ namespace UnityMT {
    }return n;}
  }
  internal static class LayoutSourceTree {
-  internal static SourceTree Build(byte[] bytes,Layout data){var tree=new SourceTree(bytes,"Source data");tree.Add(0,"Header","header",0,100,"Decoded","Declared placements: "+data.DeclaredCount);foreach(var item in data.SourceRecords){var n=tree.Add(0,item.Index+": "+item.Name,"layout record",item.Offset,item.Size,"Partial","Candidate transform: "+SourceTree.Floats(item.Transform));tree.Nodes[n].typeCode=item.Type;if(!data.Supported)tree.Nodes[n].projection="Not projected: incomplete or unsupported layout";int name=tree.Add(n,"Identifier","string",item.Offset+item.NameOffset,item.Type==3?22:9,"Decoded",item.Name);int t=tree.Add(n,"Transform candidate","float components",item.Offset+item.TransformOffset,36,"Partial",SourceTree.Floats(item.Transform));tree.Nodes[t].floats=item.Transform;}if(data.SourceEnd<bytes.Length)tree.Add(0,"Unresolved placement records","opaque",data.SourceEnd,bytes.Length-data.SourceEnd,"Opaque","Unknown record boundary or failed structural check");return tree;}
+  internal static SourceTree Build(byte[] bytes,Layout data)=>PlacementGraphTree.Build(bytes,PlacementSourceGraph.Build(bytes),data.Supported);
  }
 }

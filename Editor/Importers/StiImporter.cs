@@ -3,13 +3,13 @@ using System.Text;
 using UnityEngine;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(7,"sti",0)]
+ [ScriptedImporter(8,"sti",0)]
  public sealed class StiImporter : ScriptedImporter {
   public enum CollisionPreview { None, FirstReference, SecondReference }
   public CollisionPreview collision=CollisionPreview.FirstReference;
   public bool includeLights=true;
   public string[] layoutResources=System.Array.Empty<string>();
-  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);StageInfo d;try{d=new StageInfo(bytes);}catch(InvalidDataException e){SourceDataAsset.Unsupported(ctx,bytes,"STI",e);return;}var tree=new SourceTree(bytes,"Source data");tree.Add(0,"Stage prefix","header and references",0,d.PrefixEnd,"Decoded",$"Model: {d.Model}; Filter: {d.Filter}; Navigation: {d.Navigation}; Occluder: {d.Occluder}");tree.Add(0,"Remaining stage data","opaque",d.PrefixEnd,bytes.Length-d.PrefixEnd,"Opaque");SourceDataAsset.Attach(ctx,tree,"STI");var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));var report=new StringBuilder("Partial STI v0x109 reference inventory\n");
+  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);var graph=StageDefinitionSourceGraph.Build(bytes);var source=SourceDataAsset.Attach(ctx,graph.Tree(bytes),"STI");StageInfo d;try{d=new StageInfo(bytes);}catch(System.Exception e) when(e is InvalidDataException||e is System.OverflowException){ctx.SetMainObject(source);ctx.LogImportWarning("STI source only: "+e.Message);return;}var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));var report=new StringBuilder("Partial STI v0x109 reference inventory\n");
    GameObject Add(string path,string ext,string name,bool active){if(string.IsNullOrEmpty(path))return null;var prefab=ImportPaths.Resolve<GameObject>(ctx,ImportPaths.Resource(ctx.assetPath,path,ext));if(!prefab)return null;var go=UnityEngine.Object.Instantiate(prefab,root.transform,false);go.name=name+"_"+Path.GetFileNameWithoutExtension(path.Replace('\\','/')+ext);go.SetActive(active);return go;}
    Add(d.Model,".sdl","Render",true);Add(d.Filter,".sdl","Filter",false);Add(d.Light,".sdl","Lighting",includeLights);
    report.AppendLine("Configured layout references: "+(layoutResources??System.Array.Empty<string>()).Length);

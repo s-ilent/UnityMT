@@ -1,0 +1,49 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using UnityMT;
+static class MaterialSourceGraphChecks {
+ static void Check(bool b,string m){if(!b)throw new InvalidDataException(m);}
+ internal static int Run(){
+  // Two duplicate hashes, invalid texture index, shared candidate constant offset,
+  // nonfinite constant bits and a second material with an invalid command window.
+  const int tex=28,mat=104,cmd=224,size=80;var b=new byte[cmd+size];
+  void W(int p,uint x){for(int i=0;i<4;i++)b[p+i]=(byte)(x>>(8*i));}
+  W(0,0x004c524d);W(4,34);W(8,2);W(12,1);W(20,tex);W(24,mat);
+  W(tex,0x241f5deb);b[tex+12]=(byte)'t';W(mat+4,42);W(mat+8,size);W(mat+24,4);W(mat+52,cmd);
+  W(mat+60+4,42);W(mat+60+24,1);W(mat+60+52,uint.MaxValue);
+  W(cmd,0x36d00003);W(cmd+4,2);W(cmd+12,0x16e00001);W(cmd+16,48);W(cmd+24,0x20e00001);W(cmd+28,48);W(cmd+36,0x37000003);W(cmd+40,1);W(cmd+20,0x7b2c216e);W(cmd+32,0x6c80120e);W(cmd+44,0x22660370);W(cmd+48,0x7fc00000);
+  var g=MaterialSourceGraph.Build(b);var r=g.records[0];Check(g.records.Length==2&&g.records[1].hashWord==42&&g.records[1].commands.Length==0,"Independent descriptor retention");
+  Check(r.commands.Length==4&&r.commands[0].textureIndex==-1&&r.commands[0].valueWord==2&&r.commands[3].textureIndex==0,"Original texture indices");
+  Check(r.candidateConstants.Length==1&&r.commands[1].constantSpanIndex==0&&r.commands[2].constantSpanIndex==0,"Shared constant span");
+  Check(r.candidateConstants[0].words[0]==0x7fc00000&&r.candidateConstants[0].finiteFloatWords==null,"Nonfinite bits retained");
+  Check(r.commands[1].shaderObjectName=="CBLocal"&&r.commands[2].shaderObjectName=="CBMaterial"&&r.commands[3].shaderObjectName=="tNormalMap","Exact original shader handles");
+  Check(r.candidateConstants[0].shaderObjectNames.SequenceEqual(new[]{"CBLocal","CBMaterial"}),"Aliased constant span retains all names");
+  var wrongSlot=new MaterialSourceCommand{kind=3,slot=0x36d,thirdWord=unchecked((int)0x22660370u)};MaterialSourceGraph.IdentifyShaderObject(wrongSlot);Check(wrongSlot.shaderObjectName==null,"Slot mismatch remains unresolved");
+  var wrongKind=new MaterialSourceCommand{kind=1,slot=0x370,thirdWord=unchecked((int)0x22660370u)};MaterialSourceGraph.IdentifyShaderObject(wrongKind);Check(wrongKind.shaderObjectName==null,"Kind mismatch remains unresolved");
+  var wrongHash=new MaterialSourceCommand{kind=3,slot=0x370,thirdWord=unchecked((int)0x22661370u)};MaterialSourceGraph.IdentifyShaderObject(wrongHash);Check(wrongHash.shaderObjectName==null,"Unknown handle remains unresolved");
+  var t=MaterialSourceTree.Build(b,g);Check(t.Nodes.Count(n=>n.kind=="command"&&n.targetNode>0)==3,"Source links");
+  var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<MaterialSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.records[0].commands[2].shaderObjectName=="CBMaterial"&&copy.records[0].commands[2].constantSpanIndex==0&&copy.records[0].candidateConstants[0].words[0]==0x7fc00000,"Graph serialization");
+  bool rejected=false;try{new MaterialData(b);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){rejected=true;}Check(rejected,"Strict projection remains rejected");
+  W(mat+8,47);g=MaterialSourceGraph.Build(b);Check(g.records[0].commands.Length==4&&g.records[0].candidateConstants.Length==0,"Invalid payload does not erase commands");
+  var local=new MaterialSourceCommand{kind=1,slot=0x16e,thirdWord=unchecked((int)0x7b2c216eu),constantSpanIndex=0};MaterialSourceGraph.IdentifyShaderObject(local);
+  var span=new MaterialSourceSpan{offset=512,length=352,words=new int[88]};span.words[1]=0x3f800000;span.words[43]=0x7fc00000;
+  var record=new MaterialSourceRecord{commands=new[]{local},candidateConstants=new[]{span}};MaterialSourceGraph.IdentifyMembers(record);
+  Check(span.members.Length==6&&span.members[0].offset==516&&span.members[0].finiteFloats[0]==1f&&span.members[4].relativeOffset==172&&span.members[4].finiteFloats==null&&span.members[1].relativeOffset==16&&span.members[1].componentCount==4,"CBLocal exact member offsets and raw nonfinite bits");
+  record.commands=new[]{local,new MaterialSourceCommand{kind=1,constantSpanIndex=0,thirdWord=123}};MaterialSourceGraph.IdentifyMembers(record);Check(span.members.Length==0,"Conflicting alias cannot acquire members");
+  record.commands=new[]{local};span.length=348;MaterialSourceGraph.IdentifyMembers(record);Check(span.members.Length==0,"Unexpected span size is not decoded");
+  var material=new MaterialSourceCommand{kind=1,slot=0x20e,thirdWord=unchecked((int)0x6c80120eu),constantSpanIndex=0};MaterialSourceGraph.IdentifyShaderObject(material);record.commands=new[]{material};span.length=128;span.words=new int[32];MaterialSourceGraph.IdentifyMembers(record);Check(span.members.Length==3&&span.members[0].componentCount==4&&span.members[0].relativeOffset==0&&span.members[1].name=="fDiffuseColor"&&span.members[1].componentCount==3&&span.members[1].relativeOffset==0&&span.members[2].relativeOffset==16&&span.members[2].componentCount==3,"CBMaterial base colour accessor candidate");
+  var round=JsonSerializer.Deserialize<MaterialSourceRecord>(JsonSerializer.Serialize(record,options),options);Check(round.candidateConstants[0].members[0].name=="BaseColor (accessor)","Member round trip");
+  var function=new MaterialSourceCommand{kind=0,slot=0x599,thirdWord=unchecked((int)0xfdb6f599u),valueWord=unchecked((int)0xfe58e59au)};
+  MaterialSourceGraph.IdentifyShaderObject(function);MaterialSourceGraph.IdentifyFunctionSelection(function);
+  Check(function.functionSelectionName=="FDiffuseConstant"&&function.functionSelectionSlot==0x59a&&function.functionSelectionHash20==0xfe58e&&!function.functionSelectionMatchesObject,"Named alternate selection");
+  var functionCopy=JsonSerializer.Deserialize<MaterialSourceCommand>(JsonSerializer.Serialize(function,options),options);
+  Check(functionCopy.functionSelectionDwarfOffset==0xd496f61&&functionCopy.valueWord==function.valueWord,"Selection provenance round trip");
+  function.valueWord=function.thirdWord;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionMatchesObject&&function.functionSelectionName=="FDiffuse","Equal handles are not inferred no-ops");
+  function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
+  function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
+  function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
+  Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links and round trip");return 0;
+ }
+}

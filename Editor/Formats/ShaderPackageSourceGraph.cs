@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+namespace UnityMT {
+ [Serializable] public sealed class ShaderPackageMember {
+  public string name; public int descriptorOffset,nameOffset,wordOffset,wordCount,typeWord,layoutWord; public int[] descriptorWords;
+ }
+ [Serializable] public sealed class ShaderInputElement {
+  public string name; public int descriptorOffset,nameOffset,packedWord,byteOffsetCandidate,formatWord,semanticIndexCandidate;
+  public bool alternateStreamCandidate;
+ }
+ [Serializable] public sealed class ShaderPackageRecord {
+  public string name; public int slot,offset,length,nameOffset,handleWord,typeCode; public int[] headerWords;
+  public int inputStride; public ShaderInputElement[] inputElements=Array.Empty<ShaderInputElement>();
+  public int constantWordCount,defaultValueOffset=-1;
+  public ShaderPackageMember[] members=Array.Empty<ShaderPackageMember>();
+ }
+ [Serializable] public sealed class ShaderPackageSourceGraph {
+  public int[] headerWords; public int stringOffset; public string status;
+  public ShaderPackageRecord[] records=Array.Empty<ShaderPackageRecord>();
+  static int[] Words(Bin b,int p,int n){var a=new int[n];for(int i=0;i<n;i++)a[i]=unchecked((int)b.U32(p+4*i));return a;}
+  static string Name(Bin b,int start,int rel){int p=checked(start+rel);Bin.Require(rel>0&&p<b.Data.Length,"MFX name offset");int end=p;while(end<b.Data.Length&&end-p<=4096&&b.Data[end]!=0)end++;Bin.Require(end>p&&end<b.Data.Length&&b.Data[end]==0,"MFX unterminated name");return new UTF8Encoding(false,true).GetString(b.Data,p,end-p);}
+  internal static ShaderPackageSourceGraph Build(byte[] bytes){var g=new ShaderPackageSourceGraph();var b=new Bin(bytes);try{
+   b.Range(0,24);Bin.Require(b.U32(0)==0x0058464d,"Unexpected MFX magic");g.headerWords=Words(b,0,6);Bin.Require(b.U32(4)==0x00214035,"Unsupported MFX revision word");int n=b.I(12)-1;int st=b.I(16);Bin.Require(n>0&&n<=4095&&st>=24+4*n&&st<bytes.Length,"MFX table bounds");b.Range(24,4L*n);g.stringOffset=st;Bin.Require(b.B(st)==0&&b.I(24)==24+4*n,"MFX table boundary");var rs=new ShaderPackageRecord[n];var names=new HashSet<string>(StringComparer.Ordinal);
+   for(int i=0;i<n;i++){int p=b.I(24+4*i),end=i+1<n?b.I(28+4*i):st;Bin.Require(p>=24+4*n&&end<=st&&end-p>=24&&(p&3)==0&&(end&3)==0,"MFX record span");int slot=i+1;Bin.Require(b.U32(p+12)>>16==(uint)slot,"MFX record slot mismatch");int no=b.I(p);string name=Name(b,st,no);Bin.Require(names.Add(name),"MFX duplicate record name");var r=new ShaderPackageRecord{name=name,slot=slot,offset=p,length=end-p,nameOffset=st+no,handleWord=unchecked((int)((Bin.NameHash(name)&0xfffffu)<<12|(uint)slot)),typeCode=(int)(b.U32(p+8)&255),headerWords=Words(b,p,6)};rs[i]=r;
+    // The two common PC buffers have independently corroborated descriptor layouts.
+    if(r.name=="$Globals"||r.name=="CBMaterial") ReadMembers(b,st,r);
+    if(r.typeCode==137) ReadInputLayout(b,st,r);
+   }g.records=rs;g.status="Framed named records; unresolved record payloads retained";
+  }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){g.status=e.Message;}return g;}
+  // Type 0x89: fixed 32-byte header followed by name/packed-word pairs.
+  // High bit is separate from the offset candidate (observed instancing records).
+  // Format codes are retained, not translated to DXGI types without evidence.
+  static void ReadInputLayout(Bin b,int st,ShaderPackageRecord r){try{
+   int p=r.offset;Bin.Require(r.length>=32,"MFX input header");int count=b.U16(p+24),stride=b.U16(p+26);
+   Bin.Require(count>0&&stride>0&&32L+8L*count==r.length,"MFX input record size");
+   var elements=new ShaderInputElement[count];for(int i=0;i<count;i++){
+    int q=p+32+8*i,rel=b.I(q);uint w=b.U32(q+4);int offset=(int)((w>>22)&511);bool alternate=(w&0x80000000u)!=0;
+    Bin.Require(offset<stride,"MFX input offset candidate exceeds stride");
+    elements[i]=new ShaderInputElement{name=Name(b,st,rel),nameOffset=st+rel,descriptorOffset=q,packedWord=unchecked((int)w),byteOffsetCandidate=offset,formatWord=(int)(w&0x3fffff),semanticIndexCandidate=(int)(w&63),alternateStreamCandidate=alternate};
+   }r.inputStride=stride;r.inputElements=elements;
+  }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* original record remains opaque */}}
+  static void ReadMembers(Bin b,int st,ShaderPackageRecord r){try{int p=r.offset,end=p+r.length;b.Range(p,40);int n=b.U16(p+26),words=b.U16(p+24),table=b.I(p+32),defaults=b.I(p+36);Bin.Require(r.typeCode==0&&n==(r.name=="$Globals"?36:7)&&words==(r.name=="$Globals"?88:32)&&table==p+40&&table+28L*n<=defaults&&defaults+4L*words==end,"MFX constant descriptor bounds");var members=new ShaderPackageMember[n];int prevEnd=0;for(int i=0;i<n;i++){int q=table+28*i;var w=Words(b,q,7);int rel=w[0];string name=Name(b,st,rel);uint ty=unchecked((uint)w[2]),layout=unchecked((uint)w[4]);int start=(int)(layout>>8&65535),cols=(int)(ty>>4&15),rows=(int)(ty>>8&15),arrays=(int)(ty>>20);Bin.Require((ty&15)==1&&cols>=1&&cols<=4&&rows>=1&&rows<=4&&arrays>=1&&arrays<=16,"MFX unsupported member shape");int count=cols*rows*arrays;Bin.Require(start>=prevEnd&&start+count<=words,"MFX constant member overlap");prevEnd=start+count;members[i]=new ShaderPackageMember{name=name,nameOffset=st+rel,descriptorOffset=q,wordOffset=start,wordCount=count,typeWord=w[2],layoutWord=w[4],descriptorWords=w};}r.constantWordCount=words;r.defaultValueOffset=defaults;r.members=members;}catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* Keep full record, decline member expansion. */}}
+  internal ShaderPackageRecord Resolve(int word,int type){uint h=unchecked((uint)word);int slot=(int)(h&4095);if(slot<1||slot>records.Length)return null;var r=records[slot-1];return r.handleWord==word&&r.typeCode==type?r:null;}
+  internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"MFX shader package");if(records.Length==0){t.Add(0,"Unresolved envelope","opaque",0,bytes.Length,"Opaque",status);return t;}t.Add(0,"Header and offset table","table",0,24+4*records.Length,"Framed",records.Length+" named records");int tab=t.Add(0,"Shader records","table",records[0].offset,stringOffset-records[0].offset,"Framed");foreach(var r in records){int n=t.Add(tab,r.slot+" — "+r.name,"shader record",r.offset,r.length,"Partial",$"Handle {SourceTree.Hex(unchecked((uint)r.handleWord))}; type byte {r.typeCode}");t.Nodes[n].typeCode=r.typeCode;t.Add(n,"Original name","string",r.nameOffset,Encoding.UTF8.GetByteCount(r.name)+1,"Decoded",r.name);if(r.inputElements.Length>0){int a=t.Add(n,"Input layout header","input header",r.offset+24,8,"Partial",$"Stride {r.inputStride}; {r.inputElements.Length} descriptors");foreach(var el in r.inputElements){int k=t.Add(a,el.name,"input element",el.descriptorOffset,8,"Partial",$"Byte offset candidate {el.byteOffsetCandidate}; format {SourceTree.Hex((uint)el.formatWord)}; index candidate {el.semanticIndexCandidate}; alternate stream flag {el.alternateStreamCandidate}");t.Add(k,"Semantic name","string",el.nameOffset,Encoding.UTF8.GetByteCount(el.name)+1,"Decoded",el.name);}}if(r.members.Length>0){foreach(var m in r.members){int k=t.Add(n,m.name,"constant descriptor",m.descriptorOffset,28,"Partial",$"Word {m.wordOffset}; {m.wordCount} words; type {SourceTree.Hex(unchecked((uint)m.typeWord))}");t.Add(k,"Default value words","constant words",r.defaultValueOffset+4*m.wordOffset,4*m.wordCount,"Framed");} }t.Add(n,"Original record payload","opaque",r.offset+24,r.length-24,"Opaque","Uninterpreted fields retained");}t.Add(0,"String table","table",stringOffset,bytes.Length-stringOffset,"Framed");return t;}
+ }
+}

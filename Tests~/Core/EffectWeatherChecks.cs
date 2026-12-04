@@ -12,6 +12,14 @@ static class EffectWeatherChecks {
   using var zip=ZipFile.OpenRead(path);byte[] Read(string name){using var ms=new MemoryStream();using var stream=zip.GetEntry(name).Open();stream.CopyTo(ms);return ms.ToArray();}
   var bytes=Read("effect/l_om520170_00.mtefl");var obj=new ObjectParameters(Read("effect/omp520170.omp"));
   Eq(obj.ModelHash==0&&obj.EffectProvider.Type==ObjectEffectDependencies.ProviderType,"Original model-less object");var rows=ParticlePreviewEntry.Read(bytes);Eq(rows.Count==9,"Preview entry count");Eq(rows.Select(r=>r.ParticleType).SequenceEqual(new[]{0,1,1,1,0,5,5,0,0}),"Particle types");
+  var sourceNodes=OtherResources.Build(bytes).Nodes.ToArray();var graph=EffectSourceGraph.Build(sourceNodes);
+  Eq(graph.entries.Length==9&&ParticlePreviewEntry.Read(sourceNodes,graph).Count==9,"DD95 graph-only preview");
+  // An unsupported discriminator must still remain a source record, while a
+  // missing typed projection field must not silently become zero.
+  int oldType=graph.entries[0].particleType;graph.entries[0].particleType=255;
+  Eq(graph.entries.Length==9&&ParticlePreviewEntry.Read(sourceNodes,graph).Count==8,"DD95 unsupported source entry retained");graph.entries[0].particleType=oldType;
+  var field=new EffectSourceFields(sourceNodes).Find(graph.entries[0].generatorNode,"effect bitfield","ParticleNum",12);string saved=field.name;field.name="Unavailable field";
+  Eq(!ParticlePreviewEntry.Read(sourceNodes,graph).Any(r=>r.Index==0),"DD95 missing typed field not defaulted");field.name=saved;
   Eq(rows.Count(r=>r.Model)==2&&rows.Count(r=>(r.LifeFlags&1)!=0)==5,"Model/hold flags");Eq(rows.All(r=>r.SetCount==1&&r.ParticleLimit>=1),"Burst source bounds");
   Eq(rows.Select(r=>r.ResourcePath).Distinct().Count()==2,"Typed dependency paths");
   int[] totals={30,30,16,16};int k=0;
@@ -42,7 +50,7 @@ static class EffectWeatherChecks {
     }
    }
   }
-  Eq(seen.Count==31&&refs==501&&matched==259&&mrl==23,"Typed render corpus counts");Console.WriteLine($"PASS render sources: {refs} references, {matched} matched, {mrl} material companions; {negatives} synthetic checks");return 0;
+  Eq(seen.Count==31&&refs==501&&matched==262&&mrl==23,"Typed render corpus counts");Console.WriteLine($"PASS render sources: {refs} references, {matched} matched, {mrl} material companions; {negatives} synthetic checks");return 0;
  }
  internal static int ObjectEffects(string root){
   var seen=new HashSet<string>();var uniqueLists=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int providers=0,entries=0,matched=0,negatives=0;

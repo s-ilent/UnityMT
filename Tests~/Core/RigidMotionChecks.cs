@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.Json;
 using UnityMT;
 static class RigidMotionChecks {
  static void Require(bool value,string label){if(!value)throw new InvalidDataException(label);}
@@ -31,6 +32,10 @@ static class RigidMotionChecks {
   foreach(var pair in new[]{("om510280","om510280",7,1,61),("om522120","om522121",4,2,31)}){
    var (name,modelName,expected,target,frameCount)=pair;string prefix="obj\\om\\"+name;
    var model=new RigidModel(all[(prefix+"\\model\\"+modelName,"MOD")]);var bytes=all[(prefix+"\\motion\\"+name,"LMT")];var motions=new RigidMotion(bytes,model).Motions;
+   var opts=new JsonSerializerOptions{IncludeFields=true};var source=OtherResources.Build(bytes).Nodes.ToArray();var graph=MotionSourceGraph.Build(source);
+   var savedNodes=JsonSerializer.Deserialize<SourceNode[]>(JsonSerializer.Serialize(source,opts),opts);var savedGraph=JsonSerializer.Deserialize<MotionSourceGraph>(JsonSerializer.Serialize(graph,opts),opts);
+   var roundtrip=new RigidMotion(savedNodes,savedGraph,model).Motions;Require(roundtrip.Count==motions.Count,"Graph-only clip count");for(int i=0;i<motions.Count;i++){Require(roundtrip[i].Slot==motions[i].Slot&&roundtrip[i].FrameCount==motions[i].FrameCount&&roundtrip[i].Tracks.Count==motions[i].Tracks.Count,"Graph-only clip identity");for(int j=0;j<motions[i].Tracks.Count;j++){var a=motions[i].Tracks[j];var btrack=roundtrip[i].Tracks[j];Require(a.BoneId==btrack.BoneId&&a.Channel==btrack.Channel&&a.Frames.SequenceEqual(btrack.Frames)&&a.Values.SelectMany(v=>v).SequenceEqual(btrack.Values.SelectMany(v=>v)),"Graph-only curve equivalence");}}
+
    string motionPath=prefix+"\\motion\\"+name;
    var ompp=new ObjectParameters(all[("obj\\om\\ompp\\omp"+modelName.Substring(2),"OMPP")]);
    Require(ompp.Motion.Matches(motionPath,0x76820d81u)&&!ompp.Motion.Matches(motionPath,0)&&!ompp.Motion.Matches(motionPath+"_other",0x76820d81u),"Authored OMPP motion hash/type");

@@ -9,13 +9,21 @@ namespace UnityMT {
   // Independent inspection walk: never grants projection eligibility.
   void Inspect(Bin b){int o=100;for(int i=0;i<DeclaredCount;i++){
    if(o>b.Data.Length-8||b.U32(o)!=(uint)i)return;uint type=b.U32(o+4);int size,name,t;
-   switch(type){case 40:size=100;name=47;t=60;break;case 5:case 8:size=104;name=51;t=64;break;case 6:size=193;name=140;t=153;break;case 7:case 4:size=109;name=56;t=69;break;case 3:size=86;name=8;t=34;break;case 1:size=82;name=29;t=42;break;default:return;}
-   if(o>b.Data.Length-size)return;int nameSize=type==3?22:9;string id=b.Text(o+name,nameSize);
-   if(type==3){if(id!="cGeneralPointLifeArea"||b.B(o+29)!=0||b.U32(o+70)!=uint.MaxValue)return;}
-   else {if(id.Length!=8||b.B(o+name+8)!=0||b.U32(o+size-4)!=uint.MaxValue)return;string prefix=type==1?"em":"om";if(!id.StartsWith(prefix,StringComparison.Ordinal))return;for(int j=2;j<8;j++)if(id[j]<'0'||id[j]>'9')return;if(type!=1&&(b.B(o+name-12)!=3||b.U32(o+name+9)!=uint.Parse(id.Substring(2),System.Globalization.CultureInfo.InvariantCulture)))return;}
+   if(!TrySourceRecordLayout(type,out size,out name,out t)||o>b.Data.Length-size)return;
+   int nameSize=type==3?22:9;string id=b.Text(o+name,nameSize);
+   if(!ValidSourceRecordIdentity(b,o,type,size,name,id))return;
    var v=new float[9];for(int j=0;j<9;j++){v[j]=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(o+t+4*j)));if(float.IsNaN(v[j])||float.IsInfinity(v[j]))return;}
    SourceRecords.Add(new SourceRecord{Index=i,Type=(int)type,Offset=o,Size=size,NameOffset=name,TransformOffset=t,Name=id,Transform=v});o+=size;SourceEnd=o;
   }}
+  internal static bool TrySourceRecordLayout(uint type,out int size,out int name,out int t){
+   switch(type){case 40:size=100;name=47;t=60;break;case 5:case 8:size=104;name=51;t=64;break;case 6:size=193;name=140;t=153;break;case 7:case 4:size=109;name=56;t=69;break;case 3:size=86;name=8;t=34;break;case 1:size=82;name=29;t=42;break;default:size=name=t=0;return false;}return true;
+  }
+  internal static bool ValidSourceRecordIdentity(Bin b,int o,uint type,int size,int name,string id){
+   if(type==3)return id=="cGeneralPointLifeArea"&&b.B(o+29)==0&&b.U32(o+70)==uint.MaxValue;
+   if(id.Length!=8||b.B(o+name+8)!=0||b.U32(o+size-4)!=uint.MaxValue)return false;
+   string prefix=type==1?"em":"om";if(!id.StartsWith(prefix,StringComparison.Ordinal))return false;for(int j=2;j<8;j++)if(id[j]<'0'||id[j]>'9')return false;
+   return type==1||(b.B(o+name-12)==3&&b.U32(o+name+9)==uint.Parse(id.Substring(2),System.Globalization.CultureInfo.InvariantCulture));
+  }
   internal readonly int DeclaredCount;internal readonly Placement[] Placements;internal readonly bool Supported;
   internal readonly List<Placement> DecodedPrefix=new List<Placement>();internal int PrefixEnd=100;
   internal Layout(byte[] bytes){var b=new Bin(bytes);b.Magic("lot");Bin.Require(b.U32(4)==138,"Unsupported LOT revision");b.Range(0,100);DeclaredCount=b.I(96);Placements=Array.Empty<Placement>();if(DeclaredCount>(bytes.Length-100)/8)return;

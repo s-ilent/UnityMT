@@ -13,8 +13,8 @@ def slots(b):
     for typ,off in sorted({(r[1]&255,r[1]>>8) for r in rows}):
         p=48+off;sz=sizes[off];fields=[];tex=b'effect\\tex\\'
         if typ==5:fields=[(80,b'effect\\mod\\','MOD')]
-        if typ==7:fields=[(160,tex,'TEX'),(224,tex,'TEX')]
-        if typ==8:fields=[(96,tex,'TEX'),(160,tex,'TEX')]
+        if typ==7:fields=[(160,tex,'EAN'),(224,tex,'TEX')]
+        if typ==8:fields=[(96,tex,'EAN'),(160,tex,'TEX')]
         if typ in (0,1,2,23,6,20) and sz>=368 and path(p,112,tex) and path(p,304,tex):fields=[(112,tex,'TEX'),(176,tex,'TEX'),(240,tex,'TEX'),(304,tex,'EAN')]
         for k,pre,kind in fields:
             if sz>=k+64:
@@ -56,8 +56,8 @@ def main(root):
                                 assert not select(idx,path,kind,lambda _:magic.encode()+b'\0');neg+=1
     assert len(seen)==31
     global_counts=Counter(k for p,k in needs if TYPES[k] in global_index[p]);print('local',dict(counts),'unique paths',{k:len(v) for k,v in unique.items()},'corpus index hits',dict(global_counts),'negative cases',neg)
-    assert global_counts=={'EAN':236,'MOD':23},global_counts
-    assert counts['TEX','references']==242 and counts['EAN','references']==236 and counts['MOD','references']==23
-    assert counts['EAN','local']==236 and counts['MOD','local']==23 and counts['TEX','local']==0 and counts['MRL','local']==23
+    assert global_counts=={'EAN':239,'MOD':23},global_counts
+    assert counts['TEX','references']==239 and counts['EAN','references']==239 and counts['MOD','references']==23
+    assert counts['EAN','local']==239 and counts['MOD','local']==23 and counts['TEX','local']==0 and counts['MRL','local']==23
     assert neg==1503
 if __name__=='__main__':main(sys.argv[1])

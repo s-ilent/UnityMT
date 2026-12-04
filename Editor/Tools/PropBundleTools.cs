@@ -83,6 +83,12 @@ namespace UnityMT {
      if(conflictingMotion.Contains(path)){skipped.Add(path+": conflicting archive motion candidates; no automatic choice");motion=null;}
      string automatic=motion??"";
      if(importer.experimentalAutoMotionResource!=automatic){importer.experimentalAutoMotionResource=automatic;changed=true;}
+     // Import the source artifact before the model consumes it. Explicit motion
+     // overrides are never replaced by the automatically discovered path.
+     string selectedMotion=string.IsNullOrWhiteSpace(importer.experimentalMotionResource)?automatic:importer.experimentalMotionResource;
+     if(!string.IsNullOrWhiteSpace(selectedMotion)){
+      try{string motionPath=ImportPaths.Resource(path,selectedMotion,".mtlmt");if(File.Exists(motionPath))AssetDatabase.ImportAsset(motionPath,sync);}catch(InvalidDataException ex){skipped.Add(path+": "+ex.Message);}
+     }
      if(changed)ImporterSettings.Commit(importer);else AssetDatabase.ImportAsset(path,sync);
      var rigidPrefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
      if(rigidPrefab&&rigidPrefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0)){

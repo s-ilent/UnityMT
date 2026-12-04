@@ -9,14 +9,14 @@ using UnityEngine.Rendering;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(2,"grs",-100)] public sealed class GrsImporter:ScriptedImporter {
+ [ScriptedImporter(3,"grs",-100)] public sealed class GrsImporter:ScriptedImporter {
   [Min(0.01f)] public float width=0.7f,height=0.6f;
   [Range(0,1)] public float cutoff=0.5f;
   public bool flipV=false;
   const int TileSize=32, MaxQuads=16000;
   struct Anchor {internal Vector3 Position;internal int Offset;}
   public override void OnImportAsset(AssetImportContext ctx){
-   var d=new Grass(File.ReadAllBytes(ctx.assetPath));var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));
+   var bytes=File.ReadAllBytes(ctx.assetPath);var graph=VegetationSourceGraph.Build(bytes);var source=SourceDataAsset.Attach(ctx,graph.Tree(bytes),graph.signature);Grass d;try{d=new Grass(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){ctx.SetMainObject(source);ctx.LogImportWarning("Vegetation source only: "+e.Message);return;}var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));
    // Exact observed resource path strings; don't infer a material by basename.
    var paths=Regex.Matches(Encoding.ASCII.GetString(d.Tail),@"scr\\[A-Za-z0-9_\\]+_BM(?=\x00)").Cast<Match>().Select(m=>m.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    var report=new TextAsset($"GRS: {d.VertexCount/4} quads, {d.Cells.Length} cells; {d.Tail.Length} bytes of unresolved template data. Preview dimensions and yaw approximate. Textures: {string.Join(", ",paths)}"){name="Grass metadata"};

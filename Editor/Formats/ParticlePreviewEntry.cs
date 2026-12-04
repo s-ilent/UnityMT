@@ -28,27 +28,44 @@ namespace UnityMT {
    return true;
   }
   internal float ScaleBase,ScaleRange;
-  internal string ResourcePath;
+  internal ParticleAppearanceCurve ScaleCurve,IntensityCurve;
+  internal string ResourcePath,AnimationPath;
+  internal int SequenceMin,SequenceRange;
   internal bool Model=>ParticleType==5;
   internal static List<ParticlePreviewEntry> Read(byte[] data){
-   var b=new Bin(data);b.Magic("EFL");var tree=OtherResources.Build(data);
-   var spans=tree.Nodes.Where(n=>n.kind=="parameter block").ToDictionary(n=>n.offset,n=>n.length);
-   var rows=new List<ParticlePreviewEntry>();int count=b.U16(16),joints=b.U16(18);
-   for(int i=0;i<count;i++){
-    int at=48+16*i;uint a=b.U32(at),c=b.U32(at+4),d=b.U32(at+8),e=b.U32(at+12);
-    int g=48+(int)(a>>8),p=48+(int)(c>>8),l=48+(int)(d>>8),type=(int)(c&255),life=(int)((d>>4)&15);
+   var nodes=OtherResources.Build(data).Nodes.ToArray();return Read(nodes,EffectSourceGraph.Build(nodes));
+  }
+  // Compatibility overload for callers with an already imported graph.
+  internal static List<ParticlePreviewEntry> Read(byte[] data,SourceNode[] nodes){
+   new Bin(data).Magic("EFL");return Read(nodes,EffectSourceGraph.Build(nodes));
+  }
+  // Projection eligibility is deliberately separate from source import.
+  internal static List<ParticlePreviewEntry> Read(SourceNode[] nodes,EffectSourceGraph graph){
+   var rows=new List<ParticlePreviewEntry>();if(nodes==null||graph?.entries==null)return rows;
+   var fields=new EffectSourceFields(nodes);
+   foreach(var e in graph.entries){
+    int type=e.particleType,life=e.lifeType;
     if(type!=0&&type!=1&&type!=5)continue;
-    if((a&255)>=joints||!spans.TryGetValue(g,out int gs)||gs!=192||!spans.TryGetValue(p,out int ps)||ps<(type==5?144:368)||!spans.TryGetValue(l,out int ls)||ls!=16||(life!=1&&life!=2))continue;
-    int pathAt=p+(type==5?80:112);string prefix=type==5?"effect/mod/":"effect/tex/";
-    // Require a typed field produced by the existing bounded schema decoder,
-    // not a string found by generic path scanning.
-    var path=tree.Nodes.FirstOrDefault(n=>n.offset==pathAt&&n.kind=="effect path field"&&n.resourceClass==(type==5?"rModel":"rTexture"));
-    if(path==null||string.IsNullOrEmpty(path.resourcePath)||!path.resourcePath.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))continue;
-    int limit=b.U16(g+12),set=b.U16(g+72);if(limit==0||limit>10000||set==0||set>limit)continue;
-    float scale,range,sd,id;try{scale=b.F(p+40);range=b.F(p+44);sd=b.F(g+88);id=b.F(g+92);}catch(System.IO.InvalidDataException){continue;}
-    if(scale<=0||range<0)continue;
-    rows.Add(new ParticlePreviewEntry{Index=i,ParticleType=type,GeneratorType=(int)(d&15),LifeType=life,MoveType=(int)(e&15),JointIndex=(int)(a&255),ParticleOffset=p,ParticleLength=ps,ParticleLimit=limit,SetCount=set,SetRange=b.U16(g+74),LoopCount=b.U16(g+76),LoopRange=b.U16(g+78),SetFrame=b.U16(g+80),SetFrameRange=b.U16(g+82),IntervalFrame=b.U16(g+84),IntervalFrameRange=b.U16(g+86),SetFrameDist=sd,IntervalFrameDist=id,Appear=b.U16(l),AppearRange=b.U16(l+2),Keep=b.U16(l+4),KeepRange=b.U16(l+6),Vanish=b.U16(l+8),VanishRange=b.U16(l+10),LifeFlags=b.U32(l+12),ScaleBase=scale,ScaleRange=range,ResourcePath=path.resourcePath});
-   }return rows;
+    var g=fields.Block(e.generatorNode);var p=fields.Block(e.particleNode);var l=fields.Block(e.lifeNode);
+    if(e.jointIndex<0||e.jointIndex>=graph.jointNodes.Length||g==null||g.length!=192||p==null||p.length<(type==5?144:368)||l==null||l.length!=16||(life!=1&&life!=2))continue;
+    SourceNode Find(int id,string kind,string name,int off)=>fields.Find(id,kind,name,off);
+    int Bit(int id,string name,int off){var n=Find(id,"effect bitfield",name,off);return n==null||n.integer<0||n.integer>int.MaxValue?-1:(int)n.integer;}
+    float[] Floats(int id,string kind,string name,int off,int count){var n=Find(id,kind,name,off);return n?.floats!=null&&n.floats.Length==count&&n.floats.All(x=>!float.IsNaN(x)&&!float.IsInfinity(x))?n.floats:null;}
+    var path=Find(e.particleNode,"effect path field",null,type==5?80:112);string prefix=type==5?"effect/mod/":"effect/tex/";
+    if(path==null||path.resourceClass!=(type==5?"rModel":"rTexture")||string.IsNullOrEmpty(path.resourcePath)||!path.resourcePath.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))continue;
+    int limit=Bit(e.generatorNode,"ParticleNum",12);
+    var set=Floats(e.generatorNode,"effect U16 range","SetNum",72,2);var loop=Floats(e.generatorNode,"effect U16 range","LoopNum",76,2);
+    var start=Floats(e.generatorNode,"effect U16 range","SetFrame",80,2);var interval=Floats(e.generatorNode,"effect U16 range","IntervalFrame",84,2);
+    var sd=Floats(e.generatorNode,"effect float field","SetFrameDist",88,1);var id=Floats(e.generatorNode,"effect float field","IntervalFrameDist",92,1);
+    var scale=Floats(e.particleNode,"effect float field","Scale",40,2);
+    if(limit<=0||limit>10000||set==null||set[0]<=0||set[0]>limit||loop==null||start==null||interval==null||sd==null||id==null||scale==null||scale[0]<=0||scale[1]<0)continue;
+    var words=new uint[4];bool valid=true;for(int i=0;i<4;i++){var w=Find(e.lifeNode,"effect lifetime raw word","Lifetime word "+i,i*4);if(w==null||w.integer<0||w.integer>uint.MaxValue){valid=false;break;}words[i]=(uint)w.integer;}if(!valid)continue;
+    var anim=type==5?null:Find(e.particleNode,"effect path field","AnimPath",304);if(anim!=null&&anim.resourceClass!="rEffectAnim")anim=null;
+    int seq=anim==null?0:Bit(e.particleNode,"SeqNoMin",80),range=anim==null?0:Bit(e.particleNode,"SeqNoRange",80);if(seq<0||range<0)continue;
+    int Low(uint w)=>(int)(w&65535);int High(uint w)=>(int)(w>>16);
+    rows.Add(new ParticlePreviewEntry{Index=e.index,ParticleType=type,GeneratorType=e.generatorType,LifeType=life,MoveType=e.moveType,JointIndex=e.jointIndex,ParticleOffset=p.offset,ParticleLength=p.length,ParticleLimit=limit,SetCount=(int)set[0],SetRange=(int)set[1],LoopCount=(int)loop[0],LoopRange=(int)loop[1],SetFrame=(int)start[0],SetFrameRange=(int)start[1],IntervalFrame=(int)interval[0],IntervalFrameRange=(int)interval[1],SetFrameDist=sd[0],IntervalFrameDist=id[0],Appear=Low(words[0]),AppearRange=High(words[0]),Keep=Low(words[1]),KeepRange=High(words[1]),Vanish=Low(words[2]),VanishRange=High(words[2]),LifeFlags=words[3],ScaleBase=scale[0],ScaleRange=scale[1],ResourcePath=path.resourcePath,AnimationPath=anim?.resourcePath,SequenceMin=seq,SequenceRange=range,ScaleCurve=ParticleAppearanceCurve.Read(nodes,p.offset,p.length,58),IntensityCurve=ParticleAppearanceCurve.Read(nodes,p.offset,p.length,56)});
+   }
+   return rows;
   }
  }
 }

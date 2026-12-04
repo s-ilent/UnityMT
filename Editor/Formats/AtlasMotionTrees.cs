@@ -10,6 +10,11 @@ namespace UnityMT {
    int node=t.Add(parent,"Record "+index,"animation record",p,24,"Opaque","Original atlas record");
    var uv=new[]{RawFloat(b,p+8),RawFloat(b,p+12),RawFloat(b,p+16),RawFloat(b,p+20)};
    int x=(int)(origin&65535),y=(int)(origin>>16),w=(int)(size&65535),h=(int)(size>>16);
+   // Retain typed source words/components even if the rectangle is not
+   // suitable for native grid conversion. Nonfinite UVs keep their raw bits.
+   int raw=t.Add(node,"Packed origin word","atlas raw word",p,4,"Decoded",SourceTree.Hex(origin));t.Nodes[raw].integer=origin;
+   raw=t.Add(node,"Packed extent word","atlas raw word",p+4,4,"Decoded",SourceTree.Hex(size));t.Nodes[raw].integer=size;
+   for(int i=0;i<4;i++){uint bits=b.U32(p+8+4*i);raw=t.Add(node,"UV component "+i,"atlas raw component",p+8+4*i,4,Finite(uv[i])?"Decoded":"Opaque",SourceTree.Hex(bits));t.Nodes[raw].integer=bits;if(Finite(uv[i]))t.Nodes[raw].floats=new[]{uv[i]};}
    if(size!=entrySize||w==0||h==0||!(uv[0]>=0&&uv[0]<uv[2]&&uv[2]<=1&&uv[1]>=0&&uv[1]<uv[3]&&uv[3]<=1))return;
    if(Math.Abs(x*(double)(uv[2]-uv[0])-w*(double)uv[0])>0.01||Math.Abs(y*(double)(uv[3]-uv[1])-h*(double)uv[1])>0.01)return;
    t.Nodes[node].status="Partial";t.Nodes[node].value="Texture atlas rectangle; coordinate unit and animation timing unresolved";
