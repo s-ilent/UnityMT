@@ -1,4 +1,4 @@
-# UnityMT 0.4.19 — full-client validation
+# UnityMT 0.4.30 — full-client validation
 
 Measurement of the current package against the complete installed Dragon's Dogma Online
 Season 3 PC client. Earlier reports are preserved: `ValidationReport-0.4.7.md`,
@@ -6,20 +6,20 @@ Season 3 PC client. Earlier reports are preserved: `ValidationReport-0.4.7.md`,
 
 | | |
 |---|---|
-| Package | `com.silent.unitymt` 0.4.19 |
-| Integrated at | `3f616ec` (0.4.19 unpacked, batch facade and Unity 6 TreeView compatibility re-applied) |
+| Package | `com.silent.unitymt` 0.4.30 |
+| Integrated at | `73f2299` (0.4.30 unpacked, batch facade and Unity 6 TreeView compatibility re-applied) |
 | Client | `M:\Windows Games\Dragon's Dogma Online`, Season 3 PC |
 | Unity | 6000.0.67f1, isolated project `Validation~/Project` |
 | Harness | `Validation~/Harness`, net8.0, compiles `Editor/Formats/*.cs` unchanged |
 | Corpus audit | 308.9 s, 33,698 archives, 34.81 GB, 408,478 resources |
 | Stage audit | 0.4.15 figures, re-run in progress (LOT/SJA acceptance unchanged, see §4) |
-| Unity batch | 79.8 s for 6 stages |
+| Unity batch | 54.7 s for 6 stages |
 
 ## 0. Verdict
 
-1. Parser acceptance is unchanged from 0.4.14 across every format class. 0.4.16 through 0.4.19
-   add source inspection, outdoor cell props, stage joints ranges and effect placement preview,
-   not new accepted asset types.
+1. Parser acceptance is unchanged from 0.4.14 across every format class. 0.4.16 through 0.4.30
+   add source inspection, outdoor cell props, atlas motion, effect parameters and previews, not
+   new accepted asset types.
 2. The headline of this round is the outdoor cell-prop path. Mysree region 05 now imports
    10 intersecting layouts with 115 anchors and 111 populated, alongside 79 architecture
    renderers, 5,300 trees and 767 grass chunks.
@@ -35,9 +35,11 @@ Season 3 PC client. Earlier reports are preserved: `ValidationReport-0.4.7.md`,
 | 0.4.17 | SJA region byte ranges (`Start`, `End`, `TailOffset`), motion gimmick trees, stage source graph. No acceptance change: all 32 SJA failures persist. |
 | 0.4.18 | LOT partial decoding (`DecodedPrefix`, `PrefixEnd`), outdoor cell props, `OutdoorProps` region filtering. `Layout.Supported` semantics unchanged, so the 50,158 cell layouts remain formally unsupported but now expose a decodable prefix. |
 | 0.4.19 | Effect and weather tree expansion, atmosphere preview, effect placement preview and prefab map. No acceptance change. |
+| 0.4.20-0.4.30 | Atlas rectangle inspection, LMT quantized vector keys, EFL named parameter fields, entry references and manifest audit. Every audited parser is byte-identical to 0.4.19, verified by file hash. |
 
-Only `StageJoints.cs` and `Layout.cs` touch an audited format in this range. Both changed what is
-*exposed*, not what is *accepted*, which is why the corpus table is stable.
+Only `StageJoints.cs` and `Layout.cs` touched an audited format up to 0.4.19. Both changed what is
+*exposed*, not what is *accepted*. Between 0.4.19 and 0.4.30 no geometry parser changed at all,
+so the corpus and stage tables below are carried unchanged and attributed accordingly.
 
 ## 2. Corpus coverage
 
@@ -85,7 +87,7 @@ The 0.4.15 stage figures apply because no audited parser changed acceptance in 0
 closures; 101 complete furnishing closures. A fresh 0.4.19 stage run was started and is slow on
 the heavy stages; if it differs it will be reported separately.
 
-## 5. Unity integration validation (0.4.19)
+## 5. Unity integration validation (0.4.30)
 
 | Stage | Active/total renderers | Vertices | Layout anchors | Populated | Trees | Grass | Collision verts | Lights | Reimport |
 |---|---|---|---|---|---|---|---|---|---|
@@ -102,7 +104,7 @@ the heavy stages; if it differs it will be reported separately.
 `UnityMT outdoor: Props: 111/115 rendered placements; 111 mapped; 10/10 layouts attached.`
 
 Every indoor stage, the tree population, the grass chunks and the collision meshes are unchanged
-from the 0.4.15 run. Material remaps survive two forced reimports. The outdoor props require the
+from the 0.4.15 and 0.4.19 runs. Material remaps survive two forced reimports. The outdoor props require the
 serialized toggle; the batch facade now sets it, and every other stage is unaffected by it.
 
 ## 6. Remaining work
