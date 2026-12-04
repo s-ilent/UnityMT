@@ -38,10 +38,14 @@ namespace UnityMT {
      Bin.Require(seen.Add(target*3+ch),"Duplicate rigid motion channel");var reference=Read(b,p+16,4);if(ch==0)Unit(reference);var track=new Track{BoneId=target,Channel=ch};
      if(size==0){Bin.Require(data==0&&aux==0&&enc==(ch==0?2:1),"Unsupported constant track");track.Frames=new[]{0};track.Values=new[]{reference};}
      else {
-      int stride=enc==6?8:enc==14?6:enc==15?5:(enc==7||enc==11||enc==12)?4:0;
-      Bin.Require(!root&&ch==0&&stride>0&&size%stride==0&&data>=table+36L*count&&((enc==6)==(aux==0)),"Unsupported keyed rigid motion channel");b.Range(data,size);if(aux!=0)Bin.Require(aux>=table+36L*count,"Motion quantization overlaps descriptors");var range=aux==0?null:Read(b,aux,8);int keys=size/stride;Bin.Require(keys>0&&keys<=budget,"Rigid motion key budget exceeded");budget-=keys;track.Frames=new int[keys];track.Values=new float[keys][];long frame=0;
-      for(int k=0;k<keys;k++){int q=data+k*stride,delta=b.B(q+stride-1)>>(enc==6?0:4);Bin.Require((k==keys-1)==(delta==0)&&frame<frames,"Invalid motion timing");track.Frames[k]=(int)frame;Bin.Require(AtlasMotionTrees.TryRotationValue(b,enc,q,range,out var value),"Invalid packed quaternion candidate");Unit(value);track.Values[k]=value;frame+=delta;}
-      Bin.Require(frame==frames-1&&SameRotation(track.Values[0],reference),"Motion final frame or first-key reference mismatch");
+      // Only evidenced keyed local translation (4/5) and rotation encodings.
+      // Scale and model-level animation remain unsupported pending matching samples.
+      bool vector=ch==1&&(enc==4||enc==5);
+      int stride=vector?(enc==4?8:4):ch==0?(enc==6?8:enc==14?6:enc==15?5:(enc==7||enc==11||enc==12)?4:0):0;
+      Bin.Require(!root&&slot!=0&&stride>0&&size%stride==0&&data>=table+36L*count&&((enc==6)==(aux==0)),"Unsupported keyed rigid motion channel");b.Range(data,size);if(aux!=0)Bin.Require(aux>=table+36L*count,"Motion quantization overlaps descriptors");var range=aux==0?null:Read(b,aux,8);int keys=size/stride;Bin.Require(keys>0&&keys<=budget,"Rigid motion key budget exceeded");budget-=keys;track.Frames=new int[keys];track.Values=new float[keys][];long frame=0;
+      for(int k=0;k<keys;k++){int q=data+k*stride,delta=vector?(enc==4?b.U16(q+6):b.B(q+3)):b.B(q+stride-1)>>(enc==6?0:4);Bin.Require((k==keys-1)==(delta==0)&&frame<frames,"Invalid motion timing");track.Frames[k]=(int)frame;
+       float[] value;if(vector)Bin.Require(AtlasMotionTrees.TryVectorValue(b,enc,q,range,out value),"Invalid packed translation candidate");else{Bin.Require(AtlasMotionTrees.TryRotationValue(b,enc,q,range,out value),"Invalid packed quaternion candidate");Unit(value);}track.Values[k]=value;frame+=delta;}
+      Bin.Require(frame==frames-1&&(vector?AtlasMotionTrees.MatchesVectorReference(track.Values[0],reference,range,enc):SameRotation(track.Values[0],reference)),"Motion final frame or first-key reference mismatch");
      }
      if(root)Bin.Require(size==0&&Identity(reference,ch),"Nonidentity model-level track requires root motion semantics");
      else {if(slot==0)Bin.Require(size==0&&MatchesRest(reference,ch,model.Local[ids[target]]),"Slot-zero motion does not match model rest pose");motion.Tracks.Add(track);}

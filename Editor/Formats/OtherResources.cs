@@ -15,7 +15,7 @@ namespace UnityMT {
     case "wep":EffectWeatherTrees.Wep(t);return t;
     case "WSI_":EffectWeatherTrees.Wsi(t);ScanPaths(t,8);return t;
     case "EFL":case "EFS":{int header=magic=="EFL"?48:32;uint rev=magic=="EFL"?0x20120306u:0x20080912u;Bin.Require(b.U32(4)==rev&&b.U32(8)==data.Length-header,"Unsupported effect envelope");Word(t,0,"Payload length",8,"Decoded");for(int p=12;p<header;p+=4)Word(t,0,"Header word +0x"+p.ToString("x2"),p);end=header;if(magic=="EFL"){EffectWeatherTrees.Efl(t);ScanPaths(t,end);return t;}break;}
-    case "OMPP":{var o=new ObjectParameters(data);Word(t,0,"Object ID",8,"Decoded");Word(t,0,"Primary model path hash",12,"Decoded");t.Add(0,"Unresolved object parameters","opaque",16,321,"Opaque");Word(t,0,"H collision path hash",337,"Decoded");t.Add(0,"Unresolved parameters","opaque",341,12,"Opaque");Word(t,0,"E collision path hash",353,"Decoded");Tail(t,357);return t;}
+    case "OMPP":{var o=new ObjectParameters(data);Word(t,0,"Object ID",8,"Decoded");ObjectParameters.Inspect(t,o);return t;}
     case "LMT":MotionGimmickTrees.Lmt(t);return t;
     case "gpl":MotionGimmickTrees.Gpl(t);return t;
     case "NAV":return NavigationTree.Build(data);

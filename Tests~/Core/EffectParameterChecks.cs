@@ -77,6 +77,13 @@ static class EffectParameterChecks {
   Put(0,0x202);Put(16,1);
   int Decode(int length){var tree=new SourceTree(synthetic,"test");EffectParameterTrees.MovementKeys(tree,0,0,length,1);return tree.Nodes.Count(n=>n.kind=="effect movement keyframes");}
   Eq(Decode(28)==1&&Decode(27)==0,"DD72 synthetic bounds");Put(0,0x302);Eq(Decode(28)==0,"DD72 unsupported flags");Put(0,0x202);Put(16,0);Eq(Decode(28)==0,"DD72 duplicate frame");Put(16,1);Put(8,0x7fc00000);Eq(Decode(28)==0,"DD72 nonfinite");
+  // DD86 synthetic payloads: the same bounded source decoder used by the importer.
+  var auxiliary=new byte[512];
+  void AuxPut(int offset,uint word,int width=4){for(int i=0;i<width;i++)auxiliary[offset+i]=(byte)(word>>(8*i));}
+  AuxPut(60,368,2);AuxPut(62,400,2);AuxPut(66,448,2);AuxPut(448,0x40000202);AuxPut(452,0);AuxPut(456,0xff102030);AuxPut(460,0x80405060);AuxPut(464,1);AuxPut(472,0xffffffff);
+  SourceTree AuxTree(){var t=new SourceTree(auxiliary,"test");EffectParameterTrees.ParticleAuxiliary(t,0,0,auxiliary.Length);return t;}
+  var auxTree=AuxTree();Eq(auxTree.Nodes.Any(n=>n.name=="EFL_PARAM_LEVEL_CORRECTION"&&n.offset==368&&n.length==32),"DD86 correction");Eq(auxTree.Nodes.Any(n=>n.name=="EFL_PARAM_CULLING"&&n.offset==400&&n.length==48),"DD86 culling");Eq(auxTree.Nodes.Any(n=>n.kind=="effect particle colour keyframes"&&n.offset==448&&n.length==28),"DD86 colour framing");Eq(auxTree.Nodes.Any(n=>n.offset==456&&n.integer==0xff102030u),"DD86 packed word");
+  AuxPut(396,4);Eq(!AuxTree().Nodes.Any(n=>n.name=="EFL_PARAM_LEVEL_CORRECTION"),"DD86 nested offset unsupported");AuxPut(396,0);AuxPut(404,0x7f800000);Eq(!AuxTree().Nodes.Any(n=>n.name=="EFL_PARAM_CULLING"),"DD86 nonfinite culling");AuxPut(404,0);AuxPut(464,0);Eq(!AuxTree().Nodes.Any(n=>n.kind=="effect particle colour keyframes"),"DD86 duplicate frames");AuxPut(464,1);AuxPut(68,448,2);Eq(!AuxTree().Nodes.Any(n=>n.kind=="effect particle colour keyframes"),"DD86 shared offset");
   Console.WriteLine($"PASS DD72: {scalarCurves+vectorCurves} movement curves, {scalarKeys+vectorKeys} keys and malformed stream rejection");
   Eq(curves==25&&internalRefs==12&&moveCounts.Count==4,"DD71 curve/reference counts");
   foreach(var pair in new Dictionary<string,int>{{"EFL_MOVE_ADD (candidate)",59},{"EFL_MOVE_MUL (candidate)",47},{"EFL_MOVE_PATH_STRIP (candidate)",8},{"EFL_MOVE_SPIN (candidate)",2}})Eq(moveCounts.TryGetValue(pair.Key,out int found)&&found==pair.Value,"DD71 movement count "+pair.Key);

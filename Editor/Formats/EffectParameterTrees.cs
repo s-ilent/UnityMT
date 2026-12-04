@@ -199,6 +199,64 @@ namespace UnityMT {
    int paths=t.Add(root,"TexturePath array","effect path array",p+112,192,"Partial");
    for(int i=0;i<3;i++){int at=p+112+64*i;string path=Path64(b,at);int node=t.Add(paths,"TexturePath["+i+"]","effect path field",at,64,path==null?"Opaque":"Partial",path);if(path!=null){t.Nodes[node].resourcePath=path.Replace('\\','/');t.Nodes[node].resourceClass="rTexture";}}
    int a=t.Add(root,"AnimPath","effect path field",p+304,64,"Partial",anim);t.Nodes[a].resourcePath=anim.Replace('\\','/'); // Original class not yet confirmed.
+   ParticleKeys(t,parent,p,size);
+   ParticleAuxiliary(t,parent,p,size);
+  }
+  // Only the observed scalar intensity/scale streams; other targets bound the
+  // stream but are not interpreted. Preserve original flag bits and padding.
+  internal static void ParticleKeys(SourceTree t,int parent,int p,int size){
+   if(size<368)return;var b=new Bin(t.Bytes);int[] slots={56,58,60,62,66,68};
+   foreach(int slot in new[]{56,58}){
+    int off=b.U16(p+slot);if(off<368||off>size-4)continue;
+    int limit=size;bool shared=false;
+    foreach(int other in slots){if(other==slot)continue;int next=b.U16(p+other);if(next==off)shared=true;if(next>off&&next<limit)limit=next;}
+    if(shared||limit-off<4)continue;
+    uint header=b.U32(p+off),flags=header&0xffffff00u;
+    if(flags!=0x40000000u&&flags!=0x40000200u&&flags!=0x48000000u&&flags!=0x48000200u)continue;
+    int count=(int)(header&255),bytes=4+12*count;if(count==0||bytes>limit-off)continue;
+    uint previous=0;bool valid=true;
+    for(int i=0;i<count;i++){int at=p+off+4+12*i;uint frame=b.U32(at);if((i>0&&frame<=previous)||!Finite(b,at+4,2)){valid=false;break;}previous=frame;}
+    if(!valid)continue;
+    int link=t.Add(parent,slot==56?"Intensity keyframe offset":"Scale keyframe offset","effect internal offset",p+slot,2,"Partial","Block-relative scalar stream candidate");t.Nodes[link].integer=off;
+    int root=t.Add(link,"KEYFRAME_F32 (candidate)","effect particle keyframes",p+off,bytes,"Partial","PC bounded records; PS4 scalar evaluator layout; interpolation and units unresolved");
+    Add(t,root,p+off,4,"KEYFRAME_INDEX",KeyIndexFields);
+    for(int i=0;i<count;i++)Add(t,root,p+off+4+12*i,12,"Key "+i,ScalarKeyFields);
+    if(bytes<limit-off)t.Add(link,"Unresolved bytes after keyframes","opaque",p+off+bytes,limit-off-bytes,"Opaque");
+   }
+  }
+  // PS4 DWARF DIEs 0x50a74 (48 bytes), 0x50b4c (32 bytes).
+  static readonly Field[] CullingFields={B("CullingFlag",0,0,8),B("CullingRotAxisType",0,8,4),B("CullingRotOrder",0,12,4),B("CullingOptionFlag",0,16,16),F("CullingRot",4,3),F("CullingDistNearStart",16,1),F("CullingDistNearEnd",20,1),F("CullingDistFarStart",24,1),F("CullingDistFarEnd",28,1),F("CullingAngleStart",32,1),F("CullingAngleEnd",36,1),F("CullingRate",40,1),F("OcclusionRadius",44,1)};
+  static readonly Field[] CorrectionFields={U("Type",0),U("Attenuation (raw word)",4),F("LevelMin",8,1),F("LevelMax",12,1),F("Color",16,3),U("KeyframeRangeParamOffset",28)};
+  static readonly Field[] PackedColorKeyFields={U("Frame",0),U("Packed colour words",4,2)};
+  // Only called for the guarded primitive layout; no inferred Unity colour
+  // channel order, distance units, correction or culling behavior.
+  internal static void ParticleAuxiliary(SourceTree t,int parent,int p,int size){
+   if(p<0||size<368||size>t.Bytes.Length-p)return;
+   var b=new Bin(t.Bytes);int[] slots={56,58,60,62,66,68};
+   foreach(int slot in new[]{60,62,66}){
+    int off=b.U16(p+slot);if(off<368||off>size-4)continue;
+    int limit=size;bool shared=false;
+    foreach(int other in slots){if(other==slot)continue;int next=b.U16(p+other);if(next==off)shared=true;if(next>off&&next<limit)limit=next;}
+    if(shared||limit-off<4)continue;
+    int at=p+off,bytes,count=0;string name;Field[] fields=null;
+    if(slot==60){bytes=32;name="EFL_PARAM_LEVEL_CORRECTION";fields=CorrectionFields;if(bytes>limit-off||!Finite(b,at+8,5)||b.U32(at+28)!=0)continue;}
+    else if(slot==62){bytes=48;name="EFL_PARAM_CULLING";fields=CullingFields;if(bytes>limit-off||!Finite(b,at+4,11))continue;}
+    else{
+     uint header=b.U32(at);count=(int)(header&255);bytes=4+12*count;name="KEYFRAME_COLOR (candidate)";
+     if((header&0xffffff00u)!=0x40000200u||count==0||bytes>limit-off)continue;
+     uint previous=0;bool valid=true;
+     for(int i=0;i<count;i++){uint frame=b.U32(at+4+12*i);if(i>0&&frame<=previous){valid=false;break;}previous=frame;}
+     if(!valid)continue;
+    }
+    int link=t.Add(parent,slot==60?"Level correction offset":slot==62?"Culling offset":"Colour keyframe offset","effect internal offset",p+slot,2,"Partial","Block-relative auxiliary payload candidate");t.Nodes[link].integer=off;
+    if(fields!=null)Add(t,link,at,bytes,name,fields);
+    else{
+     int root=t.Add(link,name,"effect particle colour keyframes",at,bytes,"Partial","PS4 colour evaluator 12-byte stride; packed words preserved without channel interpretation");
+     Add(t,root,at,4,"KEYFRAME_INDEX",KeyIndexFields);
+     for(int i=0;i<count;i++)Add(t,root,at+4+12*i,12,"Key "+i,PackedColorKeyFields);
+    }
+    if(bytes<limit-off)t.Add(link,"Unresolved auxiliary tail","opaque",at+bytes,limit-off-bytes,"Opaque");
+   }
   }
   static void ParticlePath(SourceTree t,int parent,int p,int size,int offset,string prefix,string cls){
    if(size<offset+64)return;string path=Path64(new Bin(t.Bytes),p+offset,prefix);if(path==null)return;

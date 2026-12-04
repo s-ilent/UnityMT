@@ -8,6 +8,26 @@ using System.Text.Json;
 using UnityMT;
 static class EffectWeatherChecks {
  static void Eq(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
+ // Exercise the same resolver used by PropBundleTools against original archives.
+ internal static int ObjectEffects(string root){
+  var seen=new HashSet<string>();var uniqueLists=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int providers=0,entries=0,matched=0,negatives=0;
+  foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){using var zip=ZipFile.OpenRead(file);
+   foreach(var entry in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var stream=entry.Open())stream.CopyTo(ms);var arc=new Arc(ms.ToArray());
+    foreach(var definition in arc.Entries.Where(x=>x.Size==406)){var bytes=arc.Read(definition);if(new Bin(bytes).Text(0,4)!="OMPP")continue;
+     if(!seen.Add(Convert.ToHexString(SHA256.HashData(bytes))))continue;var obj=new ObjectParameters(bytes);if(obj.EffectProvider.Hash==0)continue;
+     var r=ObjectEffectDependencies.Resolve(obj,arc.Entries,arc.Read);Eq(r.Providers==1&&r.Matched==r.Entries&&r.Notes.Count==0,"Object effect chain "+obj.ObjectId);
+     providers+=r.Providers;entries+=r.Entries;matched+=r.Matched;foreach(var e in r.Resources.Where(x=>x.Type==ObjectEffectDependencies.ListType))uniqueLists.Add(e.Path);
+     // Same source reference with no model must still resolve. This is a synthetic variant.
+     var noModel=(byte[])bytes.Clone();Array.Clear(noModel,12,8);var modelLess=ObjectEffectDependencies.Resolve(new ObjectParameters(noModel),arc.Entries,arc.Read);Eq(modelLess.Matched==r.Matched&&modelLess.Providers==1,"Model-less effect source retention");negatives++;
+     var provider=r.Resources.Single(x=>x.Type==ObjectEffectDependencies.ProviderType);
+     var duplicate=ObjectEffectDependencies.Resolve(obj,arc.Entries.Concat(new[]{provider}),arc.Read);Eq(duplicate.Providers==0&&duplicate.Notes.Count==1,"Ambiguous provider rejection");negatives++;
+     var missing=ObjectEffectDependencies.Resolve(obj,arc.Entries.Where(x=>x.Type!=ObjectEffectDependencies.ListType),arc.Read);Eq(missing.Providers==1&&missing.Matched==0&&missing.Notes.Count==r.Entries,"Missing EFL retained provider");negatives++;
+     var first=r.Resources.First(x=>x.Type==ObjectEffectDependencies.ListType);var ambiguous=ObjectEffectDependencies.Resolve(obj,arc.Entries.Concat(new[]{first}),arc.Read);Eq(ambiguous.Matched<r.Matched&&ambiguous.Notes.Count>0,"Ambiguous EFL rejection");negatives++;
+    }
+   }
+  }
+  Eq(seen.Count==69&&providers==15&&entries==16&&matched==16&&uniqueLists.Count==13&&negatives==60,"Object effect corpus totals");Console.WriteLine("PASS object effects: 15 providers, 16 references, 13 unique lists; 60 synthetic checks");return 0;
+ }
  internal static int Run(string expectedPath,string root){using var expected=JsonDocument.Parse(File.ReadAllText(expectedPath));var all=new Dictionary<(string,string),byte[]>();foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){using var zip=ZipFile.OpenRead(file);foreach(var entry in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var s=entry.Open())s.CopyTo(ms);var arc=new Arc(ms.ToArray());foreach(var resource in arc.Entries){var bytes=arc.Read(resource);if(bytes.Length>=4)all[(resource.Path,new Bin(bytes).Text(0,4))]=bytes;}}}
  int checkedCount=0;foreach(var e in expected.RootElement.EnumerateArray()){string path=e.GetProperty("path").GetString(),magic=e.GetProperty("magic").GetString();var bytes=all[(path,magic)];Eq(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==e.GetProperty("sha256").GetString(),"Fixture checksum "+path);var tree=magic=="SDL"?SchedulerSourceTree.Build(bytes,new Scheduler(bytes),out _):OtherResources.Build(bytes);var nodes=tree.Nodes;
  for(int i=0;i<nodes.Count;i++){var n=nodes[i];Eq(n.parent>=-1&&n.parent<i&&n.offset>=0&&n.length>=0&&n.offset<=bytes.Length-n.length,"Source graph bounds "+path);}

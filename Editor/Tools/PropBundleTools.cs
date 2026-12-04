@@ -13,8 +13,8 @@ namespace UnityMT {
   private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
-   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips;
-   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"");
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched;
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only).":"");
   }
   internal static Dictionary<string,Layout> FindLayouts(string stagePath){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
@@ -36,6 +36,12 @@ namespace UnityMT {
    var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var rigidPaths=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflictingMotion=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var seen=new HashSet<string>();var skipped=new List<string>();
    void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
    foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
+    // Model-less effect objects must retain their authored source dependencies too.
+    var byEntry=entries.ToDictionary(e=>e.Entry);
+    var effects=ObjectEffectDependencies.Resolve(obj,arc.Entries,e=>byEntry[e].Bytes);
+    foreach(var e in effects.Resources)Add(byEntry[e]);
+    result.EffectProviders+=effects.Providers;result.EffectEntries+=effects.Entries;result.EffectMatched+=effects.Matched;
+    foreach(string note in effects.Notes)skipped.Add(id+": "+note);
     if(obj.ModelHash==0){skipped.Add(id+": no primary model");continue;}
     var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model");continue;}var model=candidates[0];
     bool skeletal=new Bin(model.Bytes).U16(6)!=0;RigidModel rigid=null;
@@ -45,10 +51,12 @@ namespace UnityMT {
     catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){skipped.Add(id+": "+ex.Message);continue;}
     string modelPath=root+ImportPaths.SafeRelative(model.Entry.Path)+"."+Arc.ModelExtension;
     if(skeletal){
-     // Only resources in the same OMPP archive are considered; no name guessing.
-     var candidatesMotion=entries.Where(e=>e.Magic=="LMT").Select(e=>new KeyValuePair<string,byte[]>(ImportPaths.SafeRelative(e.Entry.Path),e.Bytes));
-     string motion=RigidMotion.SelectUnique(rigid,candidatesMotion,out int compatible);
-     if(compatible!=1)skipped.Add(id+": "+compatible+" compatible local LMT resources; rest preview only");
+     // Use the authored OMPP path/type pair, then require complete motion compatibility.
+     // A missing or ambiguous reference must not select an unrelated compatible LMT.
+     var referenced=entries.Where(e=>e.Magic=="LMT"&&obj.Motion.Matches(e.Entry.Path,e.Entry.Type)).ToArray();
+     string motion=null;
+     if(referenced.Length==1){var candidatesMotion=referenced.Select(e=>new KeyValuePair<string,byte[]>(ImportPaths.SafeRelative(e.Entry.Path),e.Bytes));motion=RigidMotion.SelectUnique(rigid,candidatesMotion,out _);}
+     if(motion==null)skipped.Add(id+": OMPP motion reference "+SourceTree.Hex(obj.Motion.Hash)+" / "+SourceTree.Hex(obj.Motion.Type)+"; "+referenced.Length+" matching LMT resources, no compatible unique binding; rest preview only");
      if(rigidPaths.TryGetValue(modelPath,out var previous)&&!string.Equals(previous,motion,StringComparison.OrdinalIgnoreCase))conflictingMotion.Add(modelPath);
      else rigidPaths[modelPath]=motion;
     }

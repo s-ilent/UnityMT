@@ -16,6 +16,20 @@ namespace UnityMT {
    int a=t.Add(node,"Packed rectangle origin and size","atlas packed rectangle",p,8,"Partial",$"Origin {x}, {y}; size {w}, {h} (source units)");t.Nodes[a].floats=new float[]{x,y,w,h};
    int u=t.Add(node,"Atlas UV bounds","atlas UV rectangle",p+8,16,"Decoded",SourceTree.Floats(uv));t.Nodes[u].floats=uv;
   }
+  // PS4 fromLinear16/fromLinear8 use an eight-code margin at each end.
+  // The PC v67 first-key references corroborate this arithmetic within one quantum.
+  internal static bool TryVectorValue(Bin b,int enc,int p,float[] range,out float[] value){
+   value=null;int stride=enc==4?8:enc==5?4:0;
+   if(stride==0||p<0||p>b.Data.Length-stride||range==null||range.Length!=8)return false;
+   for(int i=0;i<8;i++)if(!Finite(range[i])||(i<3&&range[i]<0))return false;
+   var v=new float[3];float divisor=enc==4?65520f:240f;
+   for(int i=0;i<3;i++){int q=enc==4?b.U16(p+2*i):b.B(p+i);v[i]=range[i+4]+range[i]*((q-8)/divisor);if(!Finite(v[i]))return false;}
+   value=v;return true;
+  }
+  internal static bool MatchesVectorReference(float[] value,float[] reference,float[] range,int enc){
+   float divisor=enc==4?65520f:240f;
+   for(int i=0;i<3;i++){double tolerance=range[i]/(double)divisor+1e-6*Math.Max(1,Math.Abs((double)reference[i]));if(!Finite(reference[i])||Math.Abs((double)value[i]-reference[i])>tolerance)return false;}return true;
+  }
   internal static void VectorKeys(SourceTree t,int track,int payload,int descriptor,int frames,int size,int data,int aux){
    var b=new Bin(t.Bytes);int enc=b.B(descriptor),stride=enc==4?8:enc==5?4:0;
    if(stride==0)return;
@@ -32,10 +46,10 @@ namespace UnityMT {
    if(total!=frames-1L){Reject(t,payload,$"Frame delta sum {total} differs from declared final frame {frames-1L}");return;}
    int a=t.Add(track,"Vector quantization parameters","quantization candidate",aux,32,"Partial","Candidate scale XYZ/W followed by bias XYZ/W: "+SourceTree.Floats(range));t.Nodes[a].floats=range;
    int table=t.Add(payload,"Quantized vector records","vector key table",data,size,"Partial",$"{count} keys; accumulated frame deltas end at {total}; interpolation unresolved");
-   int frame=0;float divisor=enc==4?65535f:255f;
+   int frame=0;
    for(int i=0;i<count;i++){int p=data+i*stride;int[] q=new int[4];for(int k=0;k<4;k++)q[k]=enc==4?b.U16(p+2*k):b.B(p+k);
     int n=t.Add(table,"Key "+i+" — frame "+frame,"quantized vector key",p,stride,"Decoded",$"XYZ: {q[0]}, {q[1]}, {q[2]}; delta {q[3]}");t.Nodes[n].integer=frame;t.Nodes[n].floats=new float[]{q[0],q[1],q[2],q[3]};
-    var v=new float[3];bool finite=true;for(int k=0;k<3;k++){v[k]=range[k+4]+range[k]*(q[k]/divisor);finite&=Finite(v[k]);}if(finite){int c=t.Add(n,"Vector value candidate","vector value candidate",p,stride,"Partial",SourceTree.Floats(v));t.Nodes[c].floats=v;}frame+=q[3];
+    if(TryVectorValue(b,enc,p,range,out var v)){int c=t.Add(n,"Vector value candidate","vector value candidate",p,stride,"Partial",SourceTree.Floats(v));t.Nodes[c].floats=v;}frame+=q[3];
    }
    t.Nodes[payload].status="Partial";
   }

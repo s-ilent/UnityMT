@@ -522,6 +522,11 @@ internal static class Audit {
     r.Metrics["hasModel"] = o.ModelHash != 0;
     r.Metrics["hasCollisionH"] = o.CollisionHHash != 0;
     r.Metrics["hasCollisionE"] = o.CollisionEHash != 0;
+  int authored = 0;
+  foreach (var reference in o.References) if (reference.Hash != 0) authored++;
+  r.Metrics["authoredReferences"] = authored;
+  r.Metrics["hasEffectProvider"] = o.EffectProvider.Hash != 0;
+  r.Metrics["hasMotionList"] = o.Motion.Hash != 0;
   }
 }
 }
