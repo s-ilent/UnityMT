@@ -22,6 +22,9 @@ param(
   [string]$RigidAsset = '',
   [switch]$ProjectionAudit,
   [string]$Isolate = '',
+  [switch]$AnimatedProps,
+  [string]$MotionTest = '',
+  [switch]$ResetRigid,
   [int]$TimeoutMinutes = 60
 )
 
@@ -56,6 +59,9 @@ $config = [ordered]@{
   rigidAsset = $RigidAsset
   projectionAudit = [bool]$ProjectionAudit
   isolate   = $Isolate
+  animatedProps = [bool]$AnimatedProps
+  motionTest = $MotionTest
+  resetRigid = [bool]$ResetRigid
   reimport  = $true
   remapTest = $RemapTest
 }

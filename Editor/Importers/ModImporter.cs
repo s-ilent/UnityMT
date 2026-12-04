@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(15,Arc.ModelExtension,-100)]
+ [ScriptedImporter(18,Arc.ModelExtension,-100)]
  public sealed partial class ModImporter : ScriptedImporter {
   public bool experimentalRigidSkinPreview=false;
   public float scale=0.01f;

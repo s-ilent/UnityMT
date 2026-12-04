@@ -13,7 +13,7 @@ namespace UnityMT {
   static readonly Dictionary<string,string> Names=new Dictionary<string,string>{
    {"st0100","Lestania"},{"st0322","White Deer Inn — Lynwood"},{"st0330","Black Grape Inn — Tel"},{"st0331","Sea Dragon Inn — Rotes"},{"st0370","Singing Winds Inn — Jingen"},{"st0380","Red Crystal Inn — Kinoza"},{"st0381","Sleeping Wolf Inn — Drawan"},{"st0620","Golden Tankard Inn — Zoma"},{"st0630","Piremoth Traveler's Inn"},{"st0631","Rothgill Traveler's Inn"},{"st0635","Mephite Traveler's Inn"}};
   [SerializeField] string rom="", search="", selected="", selectedEntry="", resultPath="";
-  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false;
+  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false;
   [SerializeField] int region=5,collision=1,treeLodPreview=0;
   StageCatalogue catalogue=new StageCatalogue();
   [SerializeField] string localizationCsv="";
@@ -81,6 +81,7 @@ namespace UnityMT {
     var lod=new PopupField<string>("Tree LOD preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
     details.Add(new HelpBox("Outdoor preview: terrain, water, collision and mapped trees. Lestania supports experimental region-filtered static props; mixed layouts and distant scenery remain incomplete. Grass preview uses approximate billboard geometry. Region selection updates the shared SJA asset.",HelpBoxMessageType.Info));
    }else AddToggle("Resolve static props",props,v=>props=v);
+   AddToggle("Resolve rigid props and native motion clips (experimental)",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
    AddToggle("Include authored lights",lights,v=>lights=v);
    AddToggle("Collect additional source resources (experimental)",collectSourceGraph,v=>collectSourceGraph=v);
    var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
@@ -155,7 +156,7 @@ namespace UnityMT {
 
    if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
     string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
-    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjects(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
+    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
     else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return path;
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
@@ -166,7 +167,7 @@ namespace UnityMT {
      var ids=layouts.Values.SelectMany(l=>l.Placements).Select(p=>p.ObjectId).Distinct().ToArray();
      Debug.Log($"UnityMT: {selected}: found {layouts.Count} supported layouts, {ids.Length} unique prop IDs.");
      EditorUtility.DisplayProgressBar("UnityMT scene import","Prop models",0.9f);
-     propResult=PropBundleTools.ImportObjects(path,ObjectArchives.FromInstall(rom,ids,missing));
+     propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missing),experimentalAnimatedProps:experimentalAnimatedProps);
      propWarning=propResult.Rendered<propResult.Mapped||propResult.Attached!=propResult.Layouts||missing.Count>0||(propResult.Expected>0&&propResult.Rendered==0)||(selected=="st0322"&&propResult.Rendered<95);
      if(propWarning)Debug.LogWarning("UnityMT: "+propResult.Summary+" Check layout and model diagnostics."+(selected=="st0322"?" White Deer Inn reference expects 95 static placements across 8 layouts.":""));
     }
@@ -174,12 +175,12 @@ namespace UnityMT {
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
-  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,out string message,out bool outdoor){
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,bool animatedProps,out string message,out bool outdoor){
    var window=CreateInstance<SceneBrowser>();
    try{
     window.rom=NormalizeRoot(installRoot);
     window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
-    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;window.experimentalAnimatedProps=animatedProps;
     window.LoadStage(stageId);
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;

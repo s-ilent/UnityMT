@@ -13,8 +13,8 @@ namespace UnityMT {
   private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
-   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered;
-   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached.";
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips;
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"");
   }
   internal static Dictionary<string,Layout> FindLayouts(string stagePath){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
@@ -26,23 +26,34 @@ namespace UnityMT {
    }
    return found;
   }
-  static bool HasRenderMesh(GameObject go)=>go&&go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>());
-  internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1){
+  static bool HasRenderMesh(GameObject go)=>go&&(go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>())||go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0));
+  internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1)=>ImportObjectsWithRigidPreview(stagePath,archives,selectedLayouts,select,region,false);
+  internal static ImportResult ImportObjectsWithRigidPreview(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1,bool experimentalAnimatedProps=false){
    string root=ImportPaths.Root(stagePath);
    var layouts=selectedLayouts??FindLayouts(stagePath);select=select??(_=>true);var wanted=new HashSet<string>(layouts.Values.SelectMany(l=>l.Placements).Where(select).Select(p=>p.ObjectId),StringComparer.Ordinal);
    var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Count(select))};
    if(layouts.Count==0){Debug.LogWarning("UnityMT: no supported sibling LOT layouts to populate at "+stagePath);return result;}
-   var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var seen=new HashSet<string>();var skipped=new List<string>();
+   var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var rigidPaths=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflictingMotion=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var seen=new HashSet<string>();var skipped=new List<string>();
    void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
    foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
     if(obj.ModelHash==0){skipped.Add(id+": no primary model");continue;}
     var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model");continue;}var model=candidates[0];
-    if(new Bin(model.Bytes).U16(6)!=0){Add(model);foreach(var dep in entries.Where(e=>e.Magic=="MRL"||e.Magic=="TEX"||e.Magic=="LMT"))Add(dep);skipped.Add(id+": skeletal model source retained; skinning not supported");continue;}
+    bool skeletal=new Bin(model.Bytes).U16(6)!=0;RigidModel rigid=null;
+    if(skeletal){Add(model);foreach(var dep in entries.Where(e=>e.Magic=="MRL"||e.Magic=="TEX"||e.Magic=="LMT"))Add(dep);if(!experimentalAnimatedProps){skipped.Add(id+": skeletal model source retained; opt-in rigid props disabled");continue;}try{rigid=new RigidModel(model.Bytes);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){skipped.Add(id+": rigid candidate rejected: "+ex.Message);continue;}}
     var mrl=entries.Where(e=>e.Magic=="MRL"&&e.Entry.Path==model.Entry.Path).ToArray();if(mrl.Length!=1){skipped.Add(id+": missing/ambiguous MRL");continue;}
-    try{var decoded=new Model(model.Bytes);var mats=new MaterialData(mrl[0].Bytes);if(!decoded.Names.All(name=>mats.Records.Any(r=>r.Hash==Bin.NameHash(name))))throw new InvalidDataException("Unresolved material hashes");}
-    catch(InvalidDataException ex){skipped.Add(id+": "+ex.Message);continue;}
+    try{var names=skeletal?rigid.Names:new Model(model.Bytes).Names;var mats=new MaterialData(mrl[0].Bytes);if(!names.All(name=>mats.Records.Any(r=>r.Hash==Bin.NameHash(name))))throw new InvalidDataException("Unresolved material hashes");}
+    catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){skipped.Add(id+": "+ex.Message);continue;}
+    string modelPath=root+ImportPaths.SafeRelative(model.Entry.Path)+"."+Arc.ModelExtension;
+    if(skeletal){
+     // Only resources in the same OMPP archive are considered; no name guessing.
+     var candidatesMotion=entries.Where(e=>e.Magic=="LMT").Select(e=>new KeyValuePair<string,byte[]>(ImportPaths.SafeRelative(e.Entry.Path),e.Bytes));
+     string motion=RigidMotion.SelectUnique(rigid,candidatesMotion,out int compatible);
+     if(compatible!=1)skipped.Add(id+": "+compatible+" compatible local LMT resources; rest preview only");
+     if(rigidPaths.TryGetValue(modelPath,out var previous)&&!string.Equals(previous,motion,StringComparison.OrdinalIgnoreCase))conflictingMotion.Add(modelPath);
+     else rigidPaths[modelPath]=motion;
+    }
     var paths=new string[2];var hashes=new[]{obj.CollisionHHash,obj.CollisionEHash};for(int i=0;i<2;i++){if(hashes[i]==0)continue;var matches=entries.Where(e=>e.Bytes.Length>=4&&e.Bytes[0]==83&&e.Bytes[1]==66&&e.Bytes[2]==67&&e.Bytes[3]==255&&Bin.NameHash(e.Entry.Path.Replace('/','\\'))==hashes[i]).ToArray();if(matches.Length!=1){skipped.Add(id+": unresolved collision slot "+i);continue;}try{new Collision(matches[0].Bytes);Add(matches[0]);paths[i]=root+ImportPaths.SafeRelative(matches[0].Entry.Path)+".sbc";}catch(InvalidDataException ex){skipped.Add(id+": collision rejected: "+ex.Message);}}collisionPaths.Add(id,paths);
-    Add(model);Add(mrl[0]);foreach(var tex in entries.Where(e=>e.Magic=="TEX"))Add(tex);modelPaths.Add(id,root+ImportPaths.SafeRelative(model.Entry.Path)+"."+Arc.ModelExtension);
+    Add(model);Add(mrl[0]);foreach(var tex in entries.Where(e=>e.Magic=="TEX"))Add(tex);modelPaths.Add(id,modelPath);
    }
    // All shared-path conflicts are checked before writing. No generated asset is written during import callbacks.
    ArchiveTools.WriteResources(resources,root);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -50,6 +61,22 @@ namespace UnityMT {
    // an acceptance gate for existing failed/stale importer artifacts.
    var sync=ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate;
    foreach(string path in modelPaths.Values.Distinct(StringComparer.OrdinalIgnoreCase)){
+    if(rigidPaths.TryGetValue(path,out var motion)){
+     string rigidMrl=Path.ChangeExtension(path,".mrl");if(File.Exists(rigidMrl))AssetDatabase.ImportAsset(rigidMrl,sync);
+     var importer=AssetImporter.GetAtPath(path) as ModImporter;if(!importer){skipped.Add(path+": MOD importer missing");continue;}
+     // Explicit selection and existing material/UV settings always win. Enabling this
+     // option persists per-model settings; a later static import does not reset them.
+     bool changed=!importer.experimentalRigidSkinPreview;importer.experimentalRigidSkinPreview=true;
+     if(conflictingMotion.Contains(path)){skipped.Add(path+": conflicting archive motion candidates; no automatic choice");motion=null;}
+     string automatic=motion??"";
+     if(importer.experimentalAutoMotionResource!=automatic){importer.experimentalAutoMotionResource=automatic;changed=true;}
+     if(changed)ImporterSettings.Commit(importer);else AssetDatabase.ImportAsset(path,sync);
+     var rigidPrefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+     if(rigidPrefab&&rigidPrefab.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0)){
+      result.RigidModels++;int clips=AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Count(c=>c.name.StartsWith("motion_",StringComparison.Ordinal));if(clips>0){result.MotionModels++;result.MotionClips+=clips;}
+     }else skipped.Add(path+": rigid projection unavailable after import");
+     continue;
+    }
     if(HasRenderMesh(AssetDatabase.LoadAssetAtPath<GameObject>(path)))continue;
     string mrl=Path.ChangeExtension(path,".mrl");if(File.Exists(mrl))AssetDatabase.ImportAsset(mrl,sync);
     AssetDatabase.ImportAsset(path,sync);
@@ -109,7 +136,7 @@ namespace UnityMT {
     if(report)skipped.Add("STI import report:\n"+report.text);else skipped.Add("STI import report unavailable: "+stagePath);
    }
    foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");
-   string summary="UnityMT: "+result.Summary+" "+modelPaths.Count+" validated primary models. Existing explicit mappings preserved. Static preview only.\n"+string.Join("\n",skipped.Distinct());
+   string summary="UnityMT: "+result.Summary+" "+modelPaths.Count+" validated primary models. Existing explicit mappings preserved. "+(experimentalAnimatedProps?"Playback requires explicit per-model slot selection.":"Static preview only.")+"\n"+string.Join("\n",skipped.Distinct());
    if(result.Rendered<result.Mapped||result.Rendered==0||result.Attached!=result.Layouts)Debug.LogWarning(summary);else Debug.Log(summary);
    return result;
   }

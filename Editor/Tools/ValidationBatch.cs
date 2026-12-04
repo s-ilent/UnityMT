@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -41,6 +41,9 @@ namespace UnityMT {
      case "--include-special":cfg.includeSpecial=argv[++j]!="0";break;
      case "--rigid-asset":cfg.rigidAsset=argv[++j];break;
      case "--projection-audit":cfg.projectionAudit=argv[++j]!="0";break;
+     case "--animated-props":cfg.animatedProps=argv[++j]!="0";break;
+     case "--motion-test":cfg.motionTest=argv[++j];break;
+     case "--reset-rigid":cfg.resetRigid=argv[++j]!="0";break;
      case "--isolate":cfg.isolate=argv[++j];break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
@@ -60,7 +63,7 @@ namespace UnityMT {
      .Append(",\n  \"stages\": [\n");
    foreach(string stage in stages){
     var sw=System.Diagnostics.Stopwatch.StartNew();string path=null,message=null;bool outdoor=false;string error=null;
-    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out message,out outdoor);}
+    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out message,out outdoor);}
     catch(Exception ex){error=ex.GetType().Name+": "+ex.Message;Debug.LogException(ex);}
     string entry;
     if(error==null){
@@ -73,6 +76,16 @@ namespace UnityMT {
      exit=1;
     }
     entries.Add(entry);Debug.Log("UnityMT validation: "+stage+" -> "+(error??path));
+   }
+   if (cfg.resetRigid) {
+    foreach (string stage in stages) {
+     try { ResetRigidFlags(cfg, stage); }
+     catch (Exception ex) { Debug.LogException(ex); exit = 1; }
+    }
+   }
+   if (!string.IsNullOrEmpty(cfg.motionTest)) {
+    try { MotionTest(cfg, cfg.motionTest, outDir); }
+    catch (Exception ex) { Debug.LogException(ex); exit = 1; }
    }
    if (!string.IsNullOrEmpty(cfg.rigidAsset)) {
     try { RigidTest(cfg, cfg.rigidAsset, outDir); }
@@ -112,6 +125,9 @@ namespace UnityMT {
   // ---------------------------------------------------------------- inspect
   internal sealed class RenderStats {
    internal int Renderers,PopulatedRenderers,Meshes,Vertices,Triangles,NonFiniteVertices,NonFiniteNormals,NonFiniteUv,NonUnitNormals;
+   internal int SkinnedProps,SkinnedRendered,SkinnedVertices,SkinnedFallbackMaterials;
+   internal readonly HashSet<string> MotionClipSources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   internal int MotionClips;
    internal readonly List<string> Materials=new List<string>(),Shaders=new List<string>();
    internal int ExternalMaterials;
    internal string Bounds="-";
@@ -138,7 +154,14 @@ namespace UnityMT {
       NonFiniteUv+=mesh.uv.Count(v=>!Finite(v));
      }
     }
-   }
+   
+    foreach(var sk in root.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+     var skinnedMesh=sk.sharedMesh;if(!skinnedMesh)continue;
+     SkinnedProps++;SkinnedVertices+=skinnedMesh.vertexCount;
+     if(sk.enabled&&ActiveInPrefab(sk.transform))SkinnedRendered++;
+     foreach(var m in sk.sharedMaterials)if(!m||m.name.StartsWith("fallback_"))SkinnedFallbackMaterials++;
+    }
+}
    static bool Finite(Vector3 v)=>!float.IsNaN(v.x)&&!float.IsInfinity(v.x)&&!float.IsNaN(v.y)&&!float.IsInfinity(v.y)&&!float.IsNaN(v.z)&&!float.IsInfinity(v.z);
    static bool Finite(Vector2 v)=>!float.IsNaN(v.x)&&!float.IsInfinity(v.x)&&!float.IsNaN(v.y)&&!float.IsInfinity(v.y);
    internal static bool ActiveInPrefab(Transform t){
@@ -177,7 +200,7 @@ namespace UnityMT {
     return sb.ToString();
    }
 
-   static string RenderJson(RenderStats s)=> "{\"renderers\": "+s.Renderers+", \"populated\": "+s.PopulatedRenderers+", \"meshes\": "+s.Meshes+", \"vertices\": "+s.Vertices+", \"triangles\": "+s.Triangles+", \"nonFiniteVertices\": "+s.NonFiniteVertices+", \"nonFiniteNormals\": "+s.NonFiniteNormals+", \"nonUnitNormals\": "+s.NonUnitNormals+", \"nonFiniteUv\": "+s.NonFiniteUv+", \"externalMaterials\": "+s.ExternalMaterials+", \"bounds\": "+J(s.Bounds)+", \"materials\": ["+string.Join(", ",s.Materials.Take(24).Select(J))+"]"+", \"shaders\": ["+string.Join(", ",s.Shaders.Select(J))+"]}";
+   static string RenderJson(RenderStats s)=> "{\"renderers\": "+s.Renderers+", \"populated\": "+s.PopulatedRenderers+", \"meshes\": "+s.Meshes+", \"vertices\": "+s.Vertices+", \"triangles\": "+s.Triangles+", \"skinnedProps\": "+s.SkinnedProps+", \"skinnedRendered\": "+s.SkinnedRendered+", \"skinnedVertices\": "+s.SkinnedVertices+", \"skinnedFallbackMaterials\": "+s.SkinnedFallbackMaterials+", \"motionClips\": "+s.MotionClips+", \"nonFiniteVertices\": "+s.NonFiniteVertices+", \"nonFiniteNormals\": "+s.NonFiniteNormals+", \"nonUnitNormals\": "+s.NonUnitNormals+", \"nonFiniteUv\": "+s.NonFiniteUv+", \"externalMaterials\": "+s.ExternalMaterials+", \"bounds\": "+J(s.Bounds)+", \"materials\": ["+string.Join(", ",s.Materials.Take(24).Select(J))+"]"+", \"shaders\": ["+string.Join(", ",s.Shaders.Select(J))+"]}";
   }
 
   // Direct children of the Render_ subtree that are inactive, with their mesh
@@ -208,7 +231,7 @@ namespace UnityMT {
      else if(child.name.StartsWith("Layout_")){
       var stats=new LayoutStats{Name=child.name,Anchors=child.childCount};
       for(int a=0;a<child.childCount;a++){var anchor=child.GetChild(a);
-       bool mesh=false;for(int c=0;c<anchor.childCount;c++){var prop=anchor.GetChild(c);var r=new RenderStats();r.Add(prop);if(r.Meshes>0){mesh=true;stats.PropInstances++;stats.MeshRenderers+=r.Meshes;result.Props.Add(prop);} }
+       bool mesh=false;for(int c=0;c<anchor.childCount;c++){var prop=anchor.GetChild(c);var r=new RenderStats();r.Add(prop);result.Render.SkinnedProps+=r.SkinnedProps;foreach(var sk in prop.GetComponentsInChildren<SkinnedMeshRenderer>(true)){var sm=sk.sharedMesh;if(!sm)continue;string sp=AssetDatabase.GetAssetPath(sm);if(!string.IsNullOrEmpty(sp)&&result.Render.MotionClipSources.Add(sp))result.Render.MotionClips+=AssetDatabase.LoadAllAssetsAtPath(sp).OfType<AnimationClip>().Count();}result.Render.SkinnedRendered+=r.SkinnedRendered;result.Render.SkinnedVertices+=r.SkinnedVertices;result.Render.SkinnedFallbackMaterials+=r.SkinnedFallbackMaterials;if(r.Meshes>0){mesh=true;stats.PropInstances++;stats.MeshRenderers+=r.Meshes;result.Props.Add(prop);} }
        if(mesh)stats.AnchorsWithMesh++;
       }
       result.Layouts.Add(stats);
@@ -282,7 +305,7 @@ namespace UnityMT {
   // Deterministic capture: fixed camera framing from prefab bounds, fixed sun and
   // ambient, fog off. Two views per stage so comparisons are reproducible.
   static void RenderStage(Config cfg,string stage,string outDir){
-   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out var message,out _);
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
    string specialSdl=null;
    if(cfg.includeSpecial){
     // Diagnostic: reimport this stage's render scheduler with special draw models enabled,
@@ -501,7 +524,7 @@ namespace UnityMT {
   // DD76 inn geometry projection audit: compare every imported mesh against its
   // source group and report the three meshes under investigation explicitly.
   static void ProjectionAudit(Config cfg,string stage,string outDir){
-   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out var message,out _);
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
    if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
    var mods=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -523,6 +546,115 @@ namespace UnityMT {
     }
    }
    Debug.Log("UnityMT projection audit: "+safe+" ("+mods.Count+" MOD assets)");
+  }
+
+  // Sample generated native motion clips: bindings, endpoint rotation angle and pivot
+  // translation. Angles are measured from the sampled curves, not from the source LMT.
+  static void MotionTest(Config cfg,string assets,string outDir){
+   var rows=new System.Text.StringBuilder();rows.Append("[");
+   bool firstAsset=true;
+   foreach(string pair in assets.Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries)){
+    var parts=pair.Split(new[]{"::"},StringSplitOptions.None);
+    string assetPath=parts[0];
+    string motionPath=parts.Length>1?parts[1]:"";
+    float frameRate=parts.Length>2?float.Parse(parts[2],CultureInfo.InvariantCulture):30f;
+    var importer=AssetImporter.GetAtPath(assetPath) as ModImporter;
+    if(!importer)throw new InvalidDataException("ModImporter unavailable for "+assetPath);
+    bool original=importer.experimentalRigidSkinPreview;
+    string originalMotion=importer.experimentalMotionResource;
+    importer.experimentalRigidSkinPreview=true;
+    if(!string.IsNullOrEmpty(motionPath))importer.experimentalMotionResource=motionPath;
+    importer.experimentalMotionFrameRate=frameRate;
+    ImporterSettings.Commit(importer);
+    try{
+     var clips=AssetDatabase.LoadAllAssetsAtPath(assetPath).OfType<AnimationClip>().ToArray();
+     if(!firstAsset)rows.Append(',');firstAsset=false;
+     rows.Append("{\"asset\":").Append(J(assetPath)).Append(",\"clips\":[");
+     for(int ci=0;ci<clips.Length;ci++){
+      var clip=clips[ci];
+      if(ci>0)rows.Append(',');
+      rows.Append("{\"name\":").Append(J(clip.name)).Append(",\"length\":").Append(clip.length.ToString("F4",CultureInfo.InvariantCulture))
+          .Append(",\"frameRate\":").Append(clip.frameRate.ToString("F2",CultureInfo.InvariantCulture))
+          .Append(",\"curves\":").Append(AnimationUtility.GetCurveBindings(clip).Length).Append(",\"tracked\":[");
+      var bindings=AnimationUtility.GetCurveBindings(clip);bool firstBind=true;
+      foreach(var b in bindings){
+       var curve=AnimationUtility.GetEditorCurve(clip,b);
+       if(curve==null||curve.length==0)continue;
+       float v0=curve.Evaluate(0f),v1=curve.Evaluate(clip.length);
+       if(Mathf.Abs(v0-v1)<1e-4f)continue;
+       if(!firstBind)rows.Append(',');firstBind=false;
+       rows.Append("{\"path\":").Append(J(b.path)).Append(",\"property\":").Append(J(b.propertyName))
+           .Append(",\"start\":").Append(v0.ToString("F4",CultureInfo.InvariantCulture))
+           .Append(",\"end\":").Append(v1.ToString("F4",CultureInfo.InvariantCulture)).Append('}');
+      }
+      rows.Append("],\"endpointRotationAngle\":").Append(ClipEndpointAngle(clip).ToString("F2",CultureInfo.InvariantCulture)).Append('}');
+     }
+     rows.Append("]}");
+    }finally{
+     var restore=AssetImporter.GetAtPath(assetPath) as ModImporter;
+     if(restore){restore.experimentalRigidSkinPreview=original;restore.experimentalMotionResource=originalMotion;ImporterSettings.Commit(restore);}
+    }
+   }
+   rows.Append(']');
+   File.WriteAllText(Path.Combine(outDir,"motion-test.json"),rows.ToString());
+   Debug.Log("UnityMT motion test: "+Path.Combine(outDir,"motion-test.json"));
+  }
+
+  // Largest quaternion angle between the first and last key of the clip's rotation curves.
+  static float ClipEndpointAngle(AnimationClip clip){
+   float best=0f;
+   foreach(var b in AnimationUtility.GetCurveBindings(clip)){
+    if(b.type!=typeof(Transform)||!b.propertyName.StartsWith("m_LocalRotation",StringComparison.Ordinal))continue;
+    var cx=AnimationUtility.GetEditorCurve(clip,EditorCurveBinding.FloatCurve(b.path,b.type,"m_LocalRotation.x"));
+    var cy=AnimationUtility.GetEditorCurve(clip,EditorCurveBinding.FloatCurve(b.path,b.type,"m_LocalRotation.y"));
+    var cz=AnimationUtility.GetEditorCurve(clip,EditorCurveBinding.FloatCurve(b.path,b.type,"m_LocalRotation.z"));
+    var cw=AnimationUtility.GetEditorCurve(clip,EditorCurveBinding.FloatCurve(b.path,b.type,"m_LocalRotation.w"));
+    if(cx==null||cy==null||cz==null||cw==null)continue;
+    var q0=new Quaternion(cx.Evaluate(0f),cy.Evaluate(0f),cz.Evaluate(0f),cw.Evaluate(0f));
+    var q1=new Quaternion(cx.Evaluate(clip.length),cy.Evaluate(clip.length),cz.Evaluate(clip.length),cw.Evaluate(clip.length));
+    float a=Quaternion.Angle(q0,q1);if(a>best)best=a;
+   }
+   return best;
+  }
+
+  // Return every rigid prop asset of a stage to its non-experimental state and rebuild
+  // the stage with the option off. Gives an honest disabled baseline in a dirty project.
+  static void ResetRigidFlags(Config cfg,string stage){
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
+   var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
+   var assets=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   // Rigid props are baked into the stage asset from their source MOD assets, so the
+   // authoritative flags live on those MOD importers, not on nested prefab instances.
+   foreach(var skinned in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)){
+    var mesh=skinned.sharedMesh;if(!mesh)continue;
+    string asset=AssetDatabase.GetAssetPath(mesh);
+    if(!string.IsNullOrEmpty(asset))assets.Add(asset);
+   }
+   foreach(var filter in prefab.GetComponentsInChildren<MeshFilter>(true)){
+    var mesh=filter.sharedMesh;if(!mesh)continue;
+    string asset=AssetDatabase.GetAssetPath(mesh);
+    if(!string.IsNullOrEmpty(asset)&&asset.EndsWith(".mtmod",StringComparison.OrdinalIgnoreCase))assets.Add(asset);
+   }
+   int reset=0,flagsTrue=0,nonMod=0;
+   foreach(string asset in assets){
+    var importer=AssetImporter.GetAtPath(asset) as ModImporter;
+    if(!importer){nonMod++;continue;}
+    if(importer.experimentalRigidSkinPreview)flagsTrue++;
+    if(importer.experimentalRigidSkinPreview||!string.IsNullOrEmpty(importer.experimentalMotionResource)){
+     importer.experimentalRigidSkinPreview=false;importer.experimentalMotionResource="";ImporterSettings.Commit(importer);reset++;
+    }
+   }
+   if(assets.Count>0){
+    AssetDatabase.StartAssetEditing();
+    try{foreach(string asset in assets)AssetDatabase.ImportAsset(asset,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
+    finally{AssetDatabase.StopAssetEditing();}
+   }
+   string stagePath=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,false,out message,out _);
+   // Force the stage asset itself to rebuild; its own settings are unchanged, so the
+   // normal import path would otherwise skip regeneration.
+   if(!string.IsNullOrEmpty(stagePath))AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   Debug.Log("UnityMT reset rigid flags: "+stage+" assets="+assets.Count+" flagsTrue="+flagsTrue+" reset="+reset+" nonMod="+nonMod);
   }
 
   static string J(string s){
