@@ -1,0 +1,39 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Collections.Generic;
+using System.Text.Json;
+using UnityMT;
+static class AtlasMotionChecks {
+ static void Eq(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ internal static int Run(string expectedPath,string root){
+  using var expected=JsonDocument.Parse(File.ReadAllText(expectedPath));var all=new Dictionary<(string,string),byte[]>();
+  foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){
+   using var zip=ZipFile.OpenRead(file);foreach(var entry in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var s=entry.Open())s.CopyTo(ms);var arc=new Arc(ms.ToArray());foreach(var resource in arc.Entries){var bytes=arc.Read(resource);if(bytes.Length>=4)all[(resource.Path.Replace('/','\\'),new Bin(bytes).Text(0,4))]=bytes;}}
+  }
+  int fixtures=0,rects=0,tracks=0,keys=0,common=0;
+  foreach(var e in expected.RootElement.EnumerateArray()){
+   string path=e.GetProperty("path").GetString(),kind=e.GetProperty("kind").GetString();var t=OtherResources.Build(all[(path,kind)]);var nodes=t.Nodes;
+   for(int i=0;i<nodes.Count;i++){var n=nodes[i];Eq(n.parent>=-1&&n.parent<i&&n.offset>=0&&n.length>=0&&n.offset<=t.Bytes.Length-n.length,"Node bounds "+path);}
+   if(kind=="EAN"){
+    var a=nodes.Where(n=>n.kind=="atlas UV rectangle").ToArray();Eq(a.Length==e.GetProperty("rectangles").GetInt32(),"Atlas rectangle count "+path);rects+=a.Length;
+    foreach(var n in a){var v=n.floats;var packed=nodes.Single(x=>x.parent==n.parent&&x.kind=="atlas packed rectangle").floats;Eq(Math.Abs(packed[2]/(v[2]-v[0])-e.GetProperty("extent")[0].GetInt32())<0.01&&Math.Abs(packed[3]/(v[3]-v[1])-e.GetProperty("extent")[1].GetInt32())<0.01,"Atlas extent "+path);}
+   }else if(kind=="LMT"){
+    var slots=nodes.Where(n=>n.kind=="motion slot").ToArray();int actual=nodes.Count(n=>n.kind=="vector key table");Eq(actual==e.GetProperty("tracks").GetArrayLength(),"Vector tracks "+path);tracks+=actual;
+    foreach(var row in e.GetProperty("tracks").EnumerateArray()){
+     var slot=slots[row.GetProperty("motion").GetInt32()];var table=nodes.Single(n=>n.parent==nodes.IndexOf(slot)&&n.name=="Tracks");var tr=nodes.Where(n=>n.parent==nodes.IndexOf(table)&&n.kind=="motion track").ElementAt(row.GetProperty("track").GetInt32());
+     Eq(tr.typeCode==row.GetProperty("encoding").GetInt32(),"Encoding");var payload=nodes.Single(n=>n.parent==nodes.IndexOf(tr)&&n.name=="Encoded keys");var kt=nodes.Single(n=>n.parent==nodes.IndexOf(payload)&&n.kind=="vector key table");var kk=nodes.Where(n=>n.parent==nodes.IndexOf(kt)&&n.kind=="quantized vector key").ToArray();
+     Eq(kk.Length==row.GetProperty("keys").GetInt32()&&kk.Last().integer==row.GetProperty("last_frame").GetInt32(),"Frame timing "+path);keys+=kk.Length;
+     for(int j=0;j<4;j++){Eq(kk[0].floats[j]==row.GetProperty("first")[j].GetInt32(),"First key");Eq(kk.Last().floats[j]==row.GetProperty("last")[j].GetInt32(),"Last key");}
+     for(int j=1;j<kk.Length;j++)Eq(kk[j].integer==kk[j-1].integer+(int)kk[j-1].floats[3],"Frame delta");
+    }
+   }else if(kind=="EFL"){
+    var groups=nodes.Where(n=>n.kind=="effect common fields").ToArray();Eq(groups.Select(n=>n.offset).SequenceEqual(e.GetProperty("common_offsets").EnumerateArray().Select(x=>x.GetInt32())),"Common EFL offsets "+path);common+=groups.Length;
+    foreach(var n in groups){Eq(nodes.Count(x=>x.parent==nodes.IndexOf(n)&&x.kind=="effect word")==48,"Common words");Eq(nodes.Count(x=>x.parent==nodes.IndexOf(n)&&x.kind=="effect float candidates")==2,"Common float groups");}
+   }
+   fixtures++;
+  }
+  Console.WriteLine($"PASS atlas/motion/common effects: {fixtures} fixtures; {rects} rectangles; {tracks} tracks, {keys} keys; {common} common effect spans");return 0;
+ }
+}

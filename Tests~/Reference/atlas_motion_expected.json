@@ -1,0 +1,898 @@
+[
+  {
+    "common_offsets": [
+      208,
+      400,
+      592,
+      784,
+      976,
+      1168,
+      1360,
+      1552
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\ocm\\l_ocm00_00"
+  },
+  {
+    "common_offsets": [
+      208,
+      400,
+      592,
+      784,
+      976,
+      1168,
+      1360,
+      1552
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\ocm\\l_ocm00_01"
+  },
+  {
+    "common_offsets": [
+      176,
+      368,
+      560,
+      752,
+      944,
+      1136
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\ocm\\l_ocm01_00"
+  },
+  {
+    "common_offsets": [
+      240,
+      432,
+      624,
+      816,
+      1008,
+      1200,
+      1392
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om507110\\l_om507110_00"
+  },
+  {
+    "common_offsets": [
+      288,
+      480,
+      672,
+      864,
+      1056,
+      1248,
+      1440,
+      1632
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om507382\\l_om507382_00"
+  },
+  {
+    "common_offsets": [
+      224,
+      416,
+      608,
+      800,
+      992
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om507383\\l_om507383_00"
+  },
+  {
+    "common_offsets": [
+      336,
+      528,
+      720,
+      912,
+      1104,
+      1296,
+      1488,
+      1680,
+      1872,
+      2064
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om507385\\l_om507385_00"
+  },
+  {
+    "common_offsets": [
+      336,
+      528,
+      720,
+      912,
+      1104,
+      1296,
+      1488,
+      1680,
+      1872,
+      2064,
+      2256
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om508016\\l_om508016_00"
+  },
+  {
+    "common_offsets": [
+      208,
+      400,
+      592,
+      784,
+      976
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om508033\\l_om508033_00"
+  },
+  {
+    "common_offsets": [
+      176,
+      368,
+      560
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om508110\\l_om508110_00"
+  },
+  {
+    "common_offsets": [
+      272,
+      464,
+      656,
+      848,
+      1040
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om508151\\l_om508151_00"
+  },
+  {
+    "common_offsets": [
+      336,
+      528,
+      720,
+      912,
+      1104,
+      1296
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om522130\\l_om522130_00"
+  },
+  {
+    "common_offsets": [
+      224,
+      416,
+      608
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\om\\om522500\\l_om522500_00"
+  },
+  {
+    "common_offsets": [
+      80
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\l_st0100_000"
+  },
+  {
+    "common_offsets": [
+      112
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\l_st0100_200"
+  },
+  {
+    "common_offsets": [
+      176,
+      368,
+      560,
+      752,
+      944
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_000"
+  },
+  {
+    "common_offsets": [
+      160,
+      352,
+      544,
+      736
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_001"
+  },
+  {
+    "common_offsets": [
+      208,
+      400,
+      592,
+      784,
+      976,
+      1168
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_002"
+  },
+  {
+    "common_offsets": [
+      176,
+      368,
+      560,
+      752,
+      944,
+      1136
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_003"
+  },
+  {
+    "common_offsets": [
+      560,
+      752,
+      944,
+      1136,
+      1328,
+      1520,
+      1712,
+      1904,
+      2096,
+      2288,
+      2480,
+      2672,
+      2864,
+      3056,
+      3248,
+      3440,
+      3632,
+      3824
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_004"
+  },
+  {
+    "common_offsets": [
+      160,
+      352
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_005"
+  },
+  {
+    "common_offsets": [
+      128,
+      320
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_006"
+  },
+  {
+    "common_offsets": [
+      240,
+      432,
+      624,
+      816,
+      1008,
+      1200,
+      1392
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_007"
+  },
+  {
+    "common_offsets": [
+      240,
+      432,
+      624,
+      816,
+      1008,
+      1200
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_008"
+  },
+  {
+    "common_offsets": [
+      160
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_009"
+  },
+  {
+    "common_offsets": [
+      144,
+      336,
+      528
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_200"
+  },
+  {
+    "common_offsets": [
+      576,
+      768,
+      960,
+      1152,
+      1344,
+      1536,
+      1728,
+      1920,
+      2112,
+      2304,
+      2496,
+      2688,
+      2880,
+      3072,
+      3264,
+      3456,
+      3648
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_201"
+  },
+  {
+    "common_offsets": [
+      96,
+      288
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0100\\ma005\\l_ma005_m00_202"
+  },
+  {
+    "common_offsets": [
+      320,
+      512,
+      704,
+      896
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0322\\l_st0322_000"
+  },
+  {
+    "common_offsets": [
+      352,
+      544,
+      736,
+      928,
+      1120,
+      1312,
+      1504,
+      1696,
+      1888,
+      2080
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0322\\l_st0322_100"
+  },
+  {
+    "common_offsets": [
+      288,
+      480,
+      672,
+      864,
+      1056,
+      1248,
+      1440,
+      1632
+    ],
+    "kind": "EFL",
+    "path": "effect\\efl\\st\\st\\st0322\\l_st0322_200"
+  },
+  {
+    "extent": [
+      1024,
+      1024
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm00_00",
+    "rectangles": 43
+  },
+  {
+    "extent": [
+      512,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm01_00",
+    "rectangles": 7
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm01_01",
+    "rectangles": 32
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm01_02",
+    "rectangles": 32
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm01_03",
+    "rectangles": 32
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm02_01",
+    "rectangles": 32
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm02_02",
+    "rectangles": 128
+  },
+  {
+    "extent": [
+      256,
+      128
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm02_05",
+    "rectangles": 15
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm04_00",
+    "rectangles": 14
+  },
+  {
+    "extent": [
+      256,
+      128
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm04_02",
+    "rectangles": 8
+  },
+  {
+    "extent": [
+      512,
+      256
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm05_00",
+    "rectangles": 4
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm05_01",
+    "rectangles": 32
+  },
+  {
+    "extent": [
+      256,
+      128
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm05_04",
+    "rectangles": 62
+  },
+  {
+    "extent": [
+      1024,
+      512
+    ],
+    "kind": "EAN",
+    "path": "effect\\tex\\cm\\t_cm09_01",
+    "rectangles": 32
+  },
+  {
+    "kind": "LMT",
+    "path": "obj\\om\\om510280\\motion\\om510280",
+    "tracks": []
+  },
+  {
+    "kind": "LMT",
+    "path": "obj\\om\\om522120\\motion\\om522120",
+    "tracks": []
+  },
+  {
+    "kind": "LMT",
+    "path": "scr\\st0101\\mot\\st0101_qm",
+    "tracks": [
+      {
+        "encoding": 4,
+        "first": [
+          50102,
+          53115,
+          65528,
+          1
+        ],
+        "keys": 144,
+        "last": [
+          50371,
+          31146,
+          19285,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 4
+      },
+      {
+        "encoding": 4,
+        "first": [
+          52827,
+          14408,
+          9803,
+          1
+        ],
+        "keys": 197,
+        "last": [
+          13672,
+          65241,
+          21267,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 8
+      },
+      {
+        "encoding": 4,
+        "first": [
+          52113,
+          10836,
+          52121,
+          1
+        ],
+        "keys": 155,
+        "last": [
+          24894,
+          10,
+          49348,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 10
+      },
+      {
+        "encoding": 4,
+        "first": [
+          22690,
+          27715,
+          47295,
+          1
+        ],
+        "keys": 154,
+        "last": [
+          51192,
+          399,
+          24049,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 12
+      },
+      {
+        "encoding": 4,
+        "first": [
+          25226,
+          21887,
+          53948,
+          1
+        ],
+        "keys": 172,
+        "last": [
+          44578,
+          1263,
+          14292,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 14
+      },
+      {
+        "encoding": 5,
+        "first": [
+          48,
+          206,
+          60,
+          6
+        ],
+        "keys": 17,
+        "last": [
+          33,
+          150,
+          127,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 16
+      },
+      {
+        "encoding": 4,
+        "first": [
+          7630,
+          44941,
+          25835,
+          1
+        ],
+        "keys": 153,
+        "last": [
+          21660,
+          28825,
+          51375,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 18
+      },
+      {
+        "encoding": 5,
+        "first": [
+          49,
+          147,
+          215,
+          4
+        ],
+        "keys": 17,
+        "last": [
+          243,
+          20,
+          65,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 20
+      },
+      {
+        "encoding": 4,
+        "first": [
+          65528,
+          8,
+          8,
+          1
+        ],
+        "keys": 138,
+        "last": [
+          55,
+          8,
+          64639,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 33
+      },
+      {
+        "encoding": 5,
+        "first": [
+          8,
+          136,
+          8,
+          1
+        ],
+        "keys": 114,
+        "last": [
+          8,
+          120,
+          8,
+          0
+        ],
+        "last_frame": 234,
+        "motion": 0,
+        "track": 34
+      },
+      {
+        "encoding": 5,
+        "first": [
+          83,
+          247,
+          8,
+          7
+        ],
+        "keys": 23,
+        "last": [
+          83,
+          247,
+          8,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 0
+      },
+      {
+        "encoding": 5,
+        "first": [
+          108,
+          8,
+          113,
+          6
+        ],
+        "keys": 47,
+        "last": [
+          108,
+          8,
+          113,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 1
+      },
+      {
+        "encoding": 4,
+        "first": [
+          65527,
+          51,
+          6096,
+          4
+        ],
+        "keys": 56,
+        "last": [
+          65528,
+          51,
+          6096,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 18
+      },
+      {
+        "encoding": 4,
+        "first": [
+          7961,
+          47999,
+          50560,
+          3
+        ],
+        "keys": 116,
+        "last": [
+          8397,
+          48113,
+          50347,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 22
+      },
+      {
+        "encoding": 5,
+        "first": [
+          133,
+          8,
+          163,
+          6
+        ],
+        "keys": 49,
+        "last": [
+          133,
+          8,
+          163,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 24
+      },
+      {
+        "encoding": 5,
+        "first": [
+          56,
+          12,
+          71,
+          6
+        ],
+        "keys": 51,
+        "last": [
+          56,
+          12,
+          71,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 26
+      },
+      {
+        "encoding": 4,
+        "first": [
+          820,
+          31,
+          24509,
+          5
+        ],
+        "keys": 67,
+        "last": [
+          820,
+          31,
+          24509,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 28
+      },
+      {
+        "encoding": 5,
+        "first": [
+          27,
+          248,
+          23,
+          104
+        ],
+        "keys": 4,
+        "last": [
+          27,
+          248,
+          23,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 30
+      },
+      {
+        "encoding": 4,
+        "first": [
+          55844,
+          8,
+          7291,
+          4
+        ],
+        "keys": 67,
+        "last": [
+          55835,
+          8,
+          7294,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 32
+      },
+      {
+        "encoding": 5,
+        "first": [
+          245,
+          243,
+          15,
+          40
+        ],
+        "keys": 6,
+        "last": [
+          246,
+          243,
+          11,
+          0
+        ],
+        "last_frame": 264,
+        "motion": 1,
+        "track": 34
+      }
+    ]
+  }
+]

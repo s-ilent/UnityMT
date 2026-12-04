@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(11,Arc.ModelExtension,-100)]
+ [ScriptedImporter(12,Arc.ModelExtension,-100)]
  public sealed class ModImporter : ScriptedImporter {
   public float scale=0.01f;
   public bool mirrorZ=false,reverseWinding=false,flipV=false;

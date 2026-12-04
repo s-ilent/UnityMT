@@ -1,0 +1,9 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityMT;
+static class SchedulerTimelineChecks {
+ static byte[] Fixture(int padding,bool nonfinite){int strings=72+padding;var b=new byte[strings+2];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}W(0,0x004c4453);W(4,0x00010016);W(20,(uint)strings);W(24,0x00020009);W(48,56);W(52,64);W(56,7);W(60,19);W(64,0x3f800000);W(68,nonfinite?0x7fc00000u:0x40000000u);b[strings]=65;return b;}
+ static void Check(bool ok){if(!ok)throw new InvalidDataException("SDL timeline candidate regression");}
+ internal static int Run(){foreach(var padding in new[]{0,4})foreach(var bad in new[]{false,true}){var b=Fixture(padding,bad);var d=new Scheduler(b);var tree=SchedulerSourceTree.Build(b,d,out _);var keys=tree.Nodes.Where(n=>n.kind=="scheduler key word").ToArray();var values=tree.Nodes.Where(n=>n.kind=="scheduler value candidate").ToArray();Check(!d.Tracks[0].Decoded);Check(keys.Length==(padding==0?2:0)&&values.Length==keys.Length);if(padding==0){Check(keys[0].integer==7&&keys[1].integer==19);Check(values[0].floats[0]==1);Check(bad?values[1].floats==null:values[1].floats[0]==2);}}foreach(bool bad in new[]{false,true}){var b=new byte[126];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}W(0,0x004c4453);W(4,0x00010016);W(20,124);W(24,0x00010010);W(48,56);W(52,60);W(60,bad?0x7fc00000u:0x3f800000u);b[124]=65;var tree=SchedulerSourceTree.Build(b,new Scheduler(b),out _);var payload=tree.Nodes.Single(n=>n.name==(bad?"Nonfinite curve payload":"16 float components"));Check(payload.offset==60&&payload.length==64);Check(bad?payload.floats==null:payload.floats.Length==16&&payload.floats[0]==1);Check(!tree.Nodes.Any(n=>n.kind=="scheduler value candidate"));}Console.WriteLine("PASS 6 synthetic SDL timeline cases");return 0;}
+}

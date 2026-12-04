@@ -1,4 +1,4 @@
-# UnityMT 0.4.15 — DDON stage importer (preview)
+# UnityMT 0.4.27 — DDON stage importer (preview)
 
 First native C# implementation tranche for Unity 2022.3 LTS, Built-in Render Pipeline, and PC DDON. No game assets, runtime components, Python or third-party DLLs are required by the Unity package. The Python reference tools under Tests~ are optional development tools only.
 
@@ -254,3 +254,12 @@ See [EffectWeather.md](Documentation~/EffectWeather.md). Expand SDL or select EP
 - `Tools > UnityMT > Atmosphere preview...` previews native directional lights and optionally applies approximate trilight ambient and linear fog to the active scene. No global settings are changed automatically by import. Ambient/fog application replaces settings, is not Undo-enabled, and requires confirmation.
 - EFL candidate paths now appear within their containing parameter blocks. Existing references are preserved.
 - Reference audit: 34 EPV positions, 264 EFL paths, 5 SDL atmospheric records. Mysree 13/13 candidates map to region 05. Native execution remains pending. See `Documentation~/EnvironmentPreview.md`.
+
+### 0.4.20
+Atlas rectangle inspection and optional texture crop preview, LMT quantized vector keys (encodings 4/5), and common EFL parameter fields. See `Documentation~/AtlasMotion.md` for confidence boundaries and validation command. Source tree only; no new automatic scene projection.
+
+### 0.4.21
+DD55: EFL source Inspector now exposes named generator, entry, joint, life and candidate particle/movement parameter fields based on PS4 DWARF layouts cross-checked against PC EFLs. 31 fixtures pass independent reference audit. Existing source ranges retained; no particle playback changes. See Documentation~/EffectParameters.md and the `--effect-parameters` C# regression (not executed here).
+
+### 0.4.22
+DD56: EFL parameter blocks expose incoming entry references with numeric type tags, including shared blocks. Offline retained-manifest audit available via `python Tests~/Reference/check_effect_manifest_usage.py`. No new particle simulation or enum semantics. See FormatCoverage.md for limitations.

@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.19
+# UnityMT format coverage — 0.4.30
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -31,8 +31,8 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 | STQR | v2 stream/request tables and wave path references; no playback | BGM/stream relationships and looping |
 | SAR | v17 header and typed reference index; no playback | Authored emitters, areas, source IDs and attenuation |
 | REVR | v1 75 preset records, source parameters and output levels | Preset parameters, Unity reverb zones |
-| EPV / EFL / EAN / EFS | Effects and animation pending | Effect references, emitter types, curves, textures, particle systems and timing |
-| LMT | Animation pending | Clips, track types, skeletal and rigid transforms |
+| EPV / EFL / EAN / EFS | EFL tagged offsets, shared spans, six named layout candidates and typed source references; EPV partial; playback pending | Effect references, emitter types, curves, textures, particle systems and timing |
+| LMT | Constant tracks and encoding 4/5 vector key inspection; explicit candidate rejection diagnostics; no playback | Clips, track types, skeletal and rigid transforms |
 | COL / RBD | Additional collision / rigid body pending | Confirm types, collision and physics settings |
 | SKY / WSI / WEP / WTL / WTF | Sky/weather debug definitions; no Unity reconstruction | Authored curves, sky, fog, time of day and weather profiles |
 | SPK / MFX | Shader bytecode/metadata extracted | Reference for semantics, no requirement to port original shaders |
@@ -107,3 +107,37 @@ Eight skeletal MOD fixtures expose 65 bones and 130 matrices; skinning and matri
 
 ### 0.4.19 preview update
 EPV has per-entry position candidates, checked against the Mysree grid (13/13), and explicit prefab remapping/anchor authoring. EFL candidates are associated with containing parameter blocks (264/264). SDL has explicit static atmosphere authoring; original lighting/particle equations, triggers and complete transforms remain pending. See EnvironmentPreview.md.
+
+### 0.4.20 update
+EAN: 473 normalized atlas rectangles decoded and packed origins/sizes exposed (14 files); optional Inspector crop preview, manual texture binding, coordinate unit/orientation/timing unresolved. LMT: 20 tracks using encodings 4/5 expose 1,747 quantized vector keys, accumulated frame deltas and provisional scale/bias values. Other encodings and native AnimationClips pending. EFL: 188 distinct common 192-byte spans exposed at word/float-candidate level, no particle behavior projection. See [AtlasMotion.md](AtlasMotion.md). Python audit passed on 48 files; C# and Unity execution pending.
+
+### 0.4.21 — DD55
+EFL named schema overlays recovered from PS4 debug information and compared against PC samples: 292 entry descriptors, 188 generator blocks, 256 joints, 270 candidate particle prefixes, 129 candidate frame-life blocks, 145 candidate movement prefixes. Joint index and unit quaternion checks pass across 31 EFL resources. Original data and unknown tails preserved; no automatic simulation. See [EffectParameters.md](EffectParameters.md). Python audit passed; C# and Unity testing pending.
+
+### 0.4.22 — DD56: EFL reverse references
+Each unique parameter span now exposes incoming entry/slot numeric type references and joint table indices. Retained DD55 manifest audit (not original binary revalidation): 31 files, 1,424 references, 1,013 referenced spans, 148 shared spans, no mixed role/type spans. Particle tags observed: 0,1,2,4,5,6,7,8,10,20,23; generator 1,2; life 1,7; movement 0,1,2,3,8. No enum names or new runtime semantics inferred. Existing schema overlays and projections unchanged. `python Tests~/Reference/check_effect_manifest_usage.py` runs without game assets; C# regression extended but not executed (SDK absent). Original research archives and DWARF still required for subclass decoding. Importer revision 8 triggers reimport of affected metadata assets.
+
+## DD57 — v0.4.23
+
+Encoding 4/5 candidate expansion now checks the node budget before adding nodes and reports rejected interpretations on the existing opaque payload. No change to accepted key values, frame timing or projection. Synthetic C# checks cover valid and malformed records without game assets (`--vector-diagnostics`). Native execution pending; original binaries and debug symbols unavailable.
+
+## DD58 — v0.4.24
+Skeletal MOD source inspection now reports both storage-order matrix product residuals against identity, in double precision. This is a numerical diagnostic, not a bind-pose or coordinate-convention inference. Static mesh projection and UV settings unchanged. Synthetic C# checks (`--matrix-relationship`) cover inverse and noninverse translation pairs; native execution pending. Original sample matrices are not retained in the reference manifest, so no corpus residual measurements are claimed. MOD importer revision 12 triggers reimport.
+
+## DD59 — v0.4.25
+SDL multi-key tracks now expose bounded fixed-width candidate key words and values for kinds 6/8/9/11/13 only when both inferred spans fit exactly. Raw offsets, unknown payloads and existing static projection are preserved; no timestamp, interpolation or multi-key resource semantics inferred. Expansion capped at 4,096 keys per track and 100,000 per file. Synthetic C# cases (`--scheduler-timeline`) added; execution pending. SDL importer revision 7. Original corpus and debug symbols unavailable.
+
+## DD60 — v0.4.26
+WEP source trees now expose per-curve first/last inferred millisecond keys and exact schedule equality across the six curves. Empty and unequal schedules are supported without assuming shared timing. Retained manifest audit: four resources, 120 keys, 60 matching unordered curve pairs (all pairs within each file). This is metadata evidence, not fresh binary verification; no channel identities, interpolation, wrap rules or rendering projection inferred. `python Tests~/Reference/check_weather_schedules.py` passes; existing EFL manifest audit passes. C# corpus checks extended, execution pending. Metadata importer revision 10 triggers reimport. Original corpus, DWARF and SDK remain unavailable.
+
+## DD61 — v0.4.27
+XFS/ZON object frames now expose original tag and declared size words as child nodes; marker nodes retain numeric values, and the stream summary reports unique IDs, sequential traversal IDs and marker count. The retained manifest audit (`python Tests~/Reference/check_xfs_frame_manifest.py`) verifies 43 streams, 1,716 sequential frame IDs, nested frame boundaries and 127 markers (all 0xfffe). Sequential IDs are observational only, not a parser requirement; marker semantics remain unknown. Existing frame parity checks extended to header words and marker values. XFS and ZON importer revisions 3. No projection changes. Original binaries, DWARF and C# SDK unavailable; native checks pending. EFL and WEP retained manifest audits pass.
+
+## DD62 — v0.4.28
+SDL source-tree repair: remove duplicated unreachable multi-key branch nested inside the single-key kind-16 handler; explicitly retain nonfinite 64-byte curve payloads as opaque. Existing multi-key candidate path and projection unchanged. Two synthetic single-key curve cases added to `--scheduler-timeline` (finite and nonfinite); C# execution pending. SDL importer revision 8. No new format semantics inferred.
+
+## DD63 — v0.4.29
+EFL incoming references now carry numeric discriminator, relative target offset and the actual four-byte source word location instead of a zero-length node at the target. Generator discriminator originates in slot 2, not slot 0; joint table references have no discriminator. Existing labels and shared spans retained. Corpus parity assertions compare all reference tuples, including duplicates. Metadata importer revision 11. No new subclass or playback semantics. C# execution pending.
+
+## DD64 — v0.4.30
+EFL incoming references now separately expose the actual offset-bearing word, including generator slot 0 versus discriminator slot 2. Corpus assertions verify word location and extracted target. No new subclass semantics or projection. Metadata importer revision 12. C# execution pending; retained manifest audits only.
