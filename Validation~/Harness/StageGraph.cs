@@ -141,6 +141,7 @@ internal static class StageGraph {
 
   internal sealed class ObjectInfo {
     internal string Id, Error, ModelStem, ModelArchive;
+    internal uint ModelHash;
     internal bool ArcFound, OmppOk, HasModel, ModelFound, ModelOk, Skeletal;
     internal bool CollH, CollE, CollHOk, CollEOk;
   }
@@ -171,7 +172,7 @@ internal static class StageGraph {
   }
 
   // ---------------------------------------------------------------- engine
-  sealed class Engine {
+  internal sealed class Engine {
     internal readonly ResourceIndex Idx;
     internal readonly Resolver Res;
     readonly Dictionary<string, ModelInfo> _models = new Dictionary<string, ModelInfo>(StringComparer.OrdinalIgnoreCase);
@@ -265,6 +266,7 @@ internal static class StageGraph {
       if (obj == null) { oi.Error = "no OMPP"; _objects[id] = oi; return oi; }
 
       oi.HasModel = obj.ModelHash != 0;
+      oi.ModelHash = obj.ModelHash;
       var wanted = new List<uint>();
       if (oi.HasModel) wanted.Add(obj.ModelHash);
       if (obj.CollisionHHash != 0) wanted.Add(obj.CollisionHHash);
@@ -364,6 +366,8 @@ internal static class StageGraph {
 
     internal IEnumerable<AuditEntry> Of(string stage, string kind) =>
       ByStage.TryGetValue(stage, out var list) ? list.Where(e => e.Kind == kind) : Enumerable.Empty<AuditEntry>();
+
+    internal IEnumerable<AuditEntry> AllOfKind(string kind) => ByPath.Values.Where(e => e.Kind == kind);
   }
 
   internal static int Run(string nativePc, string outDir) {

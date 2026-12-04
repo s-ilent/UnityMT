@@ -21,6 +21,7 @@
     <Compile Include="Corpus.cs" />
     <Compile Include="Report.cs" />
     <Compile Include="StageGraph.cs" />
+    <Compile Include="PlacementAudit.cs" />
     <!-- Point FormatsDir at another package revision to audit it without installing it. -->
     <Compile Include="$(FormatsDir)/*.cs" />
   </ItemGroup>

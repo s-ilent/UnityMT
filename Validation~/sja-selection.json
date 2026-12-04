@@ -1,0 +1,226 @@
+[
+  {
+    "archive": "rom/stage/st4707/st4707.arc",
+    "path": "scr/st4707/etc/st4707",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4707_etc_st4707.sja"
+  },
+  {
+    "archive": "rom/stage/st0130/st0130.arc",
+    "path": "scr/st0130/etc/st0130",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0130_etc_st0130.sja"
+  },
+  {
+    "archive": "rom/stage/st4708/st4708.arc",
+    "path": "scr/st4708/etc/st4708",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4708_etc_st4708.sja"
+  },
+  {
+    "archive": "rom/stage/st0131/st0131.arc",
+    "path": "scr/st0131/etc/st0131",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0131_etc_st0131.sja"
+  },
+  {
+    "archive": "rom/stage/st4709/st4709.arc",
+    "path": "scr/st4709/etc/st4709",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4709_etc_st4709.sja"
+  },
+  {
+    "archive": "rom/stage/st4711/st4711.arc",
+    "path": "scr/st4711/etc/st4711",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4711_etc_st4711.sja"
+  },
+  {
+    "archive": "rom/stage/st0132/st0132.arc",
+    "path": "scr/st0132/etc/st0132",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0132_etc_st0132.sja"
+  },
+  {
+    "archive": "rom/stage/st0103/st0103.arc",
+    "path": "scr/st0103/etc/st0103",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0103_etc_st0103.sja"
+  },
+  {
+    "archive": "rom/stage/st4712/st4712.arc",
+    "path": "scr/st4712/etc/st4712",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4712_etc_st4712.sja"
+  },
+  {
+    "archive": "rom/stage/st0133/st0133.arc",
+    "path": "scr/st0133/etc/st0133",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0133_etc_st0133.sja"
+  },
+  {
+    "archive": "rom/stage/st0120/st0120.arc",
+    "path": "scr/st0120/etc/st0120",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0120_etc_st0120.sja"
+  },
+  {
+    "archive": "rom/stage/st4699/st4699.arc",
+    "path": "scr/st4699/etc/st4699",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4699_etc_st4699.sja"
+  },
+  {
+    "archive": "rom/stage/st0134/st0134.arc",
+    "path": "scr/st0134/etc/st0134",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0134_etc_st0134.sja"
+  },
+  {
+    "archive": "rom/stage/st4700/st4700.arc",
+    "path": "scr/st4700/etc/st4700",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4700_etc_st4700.sja"
+  },
+  {
+    "archive": "rom/stage/st0136/st0136.arc",
+    "path": "scr/st0136/etc/st0136",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0136_etc_st0136.sja"
+  },
+  {
+    "archive": "rom/stage/st0121/st0121.arc",
+    "path": "scr/st0121/etc/st0121",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0121_etc_st0121.sja"
+  },
+  {
+    "archive": "rom/stage/st0137/st0137.arc",
+    "path": "scr/st0137/etc/st0137",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0137_etc_st0137.sja"
+  },
+  {
+    "archive": "rom/stage/st4101/st4101.arc",
+    "path": "scr/st4101/etc/st4101",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4101_etc_st4101.sja"
+  },
+  {
+    "archive": "rom/stage/st4701/st4701.arc",
+    "path": "scr/st4701/etc/st4701",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4701_etc_st4701.sja"
+  },
+  {
+    "archive": "rom/stage/st0122/st0122.arc",
+    "path": "scr/st0122/etc/st0122",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0122_etc_st0122.sja"
+  },
+  {
+    "archive": "rom/stage/st1150/st1150.arc",
+    "path": "scr/st1150/etc/st1150",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st1150_etc_st1150.sja"
+  },
+  {
+    "archive": "rom/stage/st4702/st4702.arc",
+    "path": "scr/st4702/etc/st4702",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4702_etc_st4702.sja"
+  },
+  {
+    "archive": "rom/stage/st1154/st1154.arc",
+    "path": "scr/st1154/etc/st1154",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st1154_etc_st1154.sja"
+  },
+  {
+    "archive": "rom/stage/st0123/st0123.arc",
+    "path": "scr/st0123/etc/st0123",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0123_etc_st0123.sja"
+  },
+  {
+    "archive": "rom/stage/st0124/st0124.arc",
+    "path": "scr/st0124/etc/st0124",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st0124_etc_st0124.sja"
+  },
+  {
+    "archive": "rom/stage/st4703/st4703.arc",
+    "path": "scr/st4703/etc/st4703",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4703_etc_st4703.sja"
+  },
+  {
+    "archive": "rom/stage/st4704/st4704.arc",
+    "path": "scr/st4704/etc/st4704",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4704_etc_st4704.sja"
+  },
+  {
+    "archive": "rom/stage/st4705/st4705.arc",
+    "path": "scr/st4705/etc/st4705",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4705_etc_st4705.sja"
+  },
+  {
+    "archive": "rom/stage/st4201/st4201.arc",
+    "path": "scr/st4201/etc/st4201",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4201_etc_st4201.sja"
+  },
+  {
+    "archive": "rom/stage/st4205/st4205.arc",
+    "path": "scr/st4205/etc/st4205",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4205_etc_st4205.sja"
+  },
+  {
+    "archive": "rom/stage/st4706/st4706.arc",
+    "path": "scr/st4706/etc/st4706",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4706_etc_st4706.sja"
+  },
+  {
+    "archive": "rom/stage/st4346/st4346.arc",
+    "path": "scr/st4346/etc/st4346",
+    "type": null,
+    "kind": "SJA",
+    "asFile": "scr_st4346_etc_st4346.sja"
+  }
+]

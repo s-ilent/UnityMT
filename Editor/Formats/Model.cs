@@ -19,6 +19,10 @@ namespace UnityMT {
      case 0x207d6037: Bin.Require(g.Stride==24,"MOD layout/stride mismatch");g.UVOffset=16;break;
      case 0xd8297028: Bin.Require(g.Stride==24,"MOD layout/stride mismatch");g.UVOffset=20;break;
      case 0xa14e003c: case 0x49b4f029: Bin.Require(g.Stride==28,"MOD layout/stride mismatch");g.UVOffset=20;break;
+    // Observed on the om5012xx object family (24 objects, 5,269 placements in the
+    // full-client audit). Stride 28, declaration 0x03; half-word pairs at +20 and +24
+    // are both finite and in range, while +16 yields 66 NaN of 128 sampled words.
+    case 0x5e7f202c: Bin.Require(g.Stride==28,"MOD layout/stride mismatch");g.UVOffset=20;break;
      case 0x926fd02e: case 0x9399c033: Bin.Require(g.Stride==32,"MOD layout/stride mismatch");g.UVOffset=20;g.SecondaryUVOffset=24;break;
      default: throw new System.IO.InvalidDataException($"Unknown MOD vertex layout hash 0x{g.LayoutHash:X8}, group {i}, declaration 0x{g.Declaration:X2}, stride {g.Stride}");
     }

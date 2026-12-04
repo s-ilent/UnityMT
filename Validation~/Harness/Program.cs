@@ -22,6 +22,7 @@ internal static class Program {
         case "survey": return Commands.Survey(opt);
         case "pack": return Commands.Pack(opt);
         case "modsurvey": return Commands.ModSurvey(opt);
+        case "placements": return Commands.Placements(opt);
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
@@ -218,6 +219,15 @@ internal static class Commands {
     return 0;
   }
 
+  // ---- placements --------------------------------------------------------
+  internal static int Placements(Dictionary<string, List<string>> opt) {
+    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string outDir = Opts.Get(opt, "out", Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Results"));
+    string from = Opts.Get(opt, "from", Path.Combine(outDir, "audit-all.jsonl"));
+    Directory.CreateDirectory(outDir);
+    return PlacementAudit.Run(root, outDir, from);
+  }
+
   // ---- pack --------------------------------------------------------------
   // Writes a selected set of resources to a directory with a manifest. Selection
   // is produced by the analysis scripts from the audit JSONL, so a research bundle
@@ -407,6 +417,13 @@ internal static class Commands {
 
   // MOD header and group table, printed without running the strict parser so a
   // rejected model still shows the declaration it claims.
+  static float HalfToSingle(ushort h) {
+    int s = (h >> 15) & 1, e = (h >> 10) & 31, m = h & 1023;
+    if (e == 0) return (float)((s == 1 ? -1 : 1) * Math.Pow(2, -14) * (m / 1024.0));
+    if (e == 31) return m == 0 ? (s == 1 ? float.NegativeInfinity : float.PositiveInfinity) : float.NaN;
+    return (float)((s == 1 ? -1 : 1) * Math.Pow(2, e - 15) * (1 + m / 1024.0));
+  }
+
   static void ModDetail(byte[] d) {
     if (d.Length < 64) { Console.WriteLine("mod       truncated"); return; }
     var b = new Bin(d);
@@ -418,6 +435,27 @@ internal static class Commands {
     for (int i = 0; i < Math.Min(groups, 8); i++) {
       int o = mo + 48 * i;
       if (o + 48 > d.Length) break;
+      // Half-float words at candidate UV offsets, so an unlisted layout can be
+      // characterised from its own vertex data rather than guessed.
+      if (i == 0) {
+        int stride = b.B(o + 10), count = Math.Min((int)b.U16(o + 2), 64), first = vo + b.I(o + 16);
+        foreach (int cand in new[] { 12, 16, 20, 24 }) {
+          if (cand + 4 > stride) continue;
+          var vals = new List<string>();
+          int bad = 0;
+          for (int v = 0; v < count; v++) {
+            for (int c = 0; c < 2; c++) {
+              int at = first + v * stride + cand + c * 2;
+              if (at + 2 > d.Length) { bad++; continue; }
+              ushort raw = (ushort)(d[at] | d[at + 1] << 8);
+              float f = HalfToSingle(raw);
+              if (float.IsNaN(f) || float.IsInfinity(f)) bad++;
+              if (v < 4) vals.Add(raw.ToString("x4") + "=" + f.ToString("0.###", CultureInfo.InvariantCulture));
+            }
+          }
+          Console.WriteLine($"  uv? offset {cand}: nonFinite {bad}/{count * 2}  first {string.Join(" ", vals)}");
+        }
+      }
       Console.WriteLine($"  group{i,2} material={b.U32(o + 4) >> 12 & 4095,3} count={b.U16(o + 2),6} stride={b.B(o + 10),3} decl=0x{b.B(o + 11):x2} baseVertex={b.I(o + 32),6} byteOffset={b.I(o + 16),7} sourceFirst={b.I(o + 12),6} indexCount={b.I(o + 28),7}");
     }
   }

@@ -1,0 +1,23 @@
+[
+  {
+    "archive": "rom/om/om522920.arc",
+    "path": "obj/om/ompp/omp522920",
+    "type": "52650ba4",
+    "kind": "OMPP",
+    "asFile": "omp522920.omp"
+  },
+  {
+    "archive": "rom/om/om507451.arc",
+    "path": "obj/om/ompp/omp507451",
+    "type": "52650ba4",
+    "kind": "OMPP",
+    "asFile": "omp507451.omp"
+  },
+  {
+    "archive": "rom/om/om522590.arc",
+    "path": "obj/om/ompp/omp522590",
+    "type": "52650ba4",
+    "kind": "OMPP",
+    "asFile": "omp522590.omp"
+  }
+]
