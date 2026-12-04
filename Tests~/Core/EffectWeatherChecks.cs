@@ -17,11 +17,33 @@ static class EffectWeatherChecks {
   int[] totals={30,30,16,16};int k=0;
   foreach(var r in rows){bool ok=r.TryNominalTiming(30,out float delay,out float life);Eq(ok==(r.Index>=5),"Nominal timing guard");if(ok){Eq(Math.Abs(delay-1f/30)<1e-6f&&Math.Abs(life-totals[k++]/30f)<1e-6f,"Nominal timing values");}}
   Eq(k==4,"Nominal timing count");var valid=rows[5];Eq(!valid.TryNominalTiming(0,out _,out _)&&!valid.TryNominalTiming(float.NaN,out _,out _)&&!valid.TryNominalTiming(241,out _,out _),"Reject invalid FPS");
+  Eq(valid.TryTimingBounds(30,out float d0,out float d1,out float l0,out float l1)&&d0==d1&&l0==l1,"Original timing bounds");
+  valid.SetFrameRange=3;valid.AppearRange=2;valid.KeepRange=4;valid.VanishRange=6;
+  Eq(valid.TryTimingBounds(30,out d0,out d1,out l0,out l1)&&Math.Abs(d1-4f/30)<1e-6f&&Math.Abs(l1-42f/30)<1e-6f,"Synthetic inclusive bounds");
+  valid.SetFrameRange=valid.AppearRange=valid.KeepRange=valid.VanishRange=0;
   valid.SetFrameDist=1;Eq(!valid.TryNominalTiming(30,out _,out _),"Reject distance timing");valid.SetFrameDist=0;valid.LifeFlags=2;Eq(!valid.TryNominalTiming(30,out _,out _),"Reject nested lifetime flags");
   foreach(int off in new[]{4,8,48}){var bad=(byte[])bytes.Clone();for(int i=0;i<4;i++)bad[off+i]=255;bool rejected=false;try{ParticlePreviewEntry.Read(bad);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){rejected=true;}Eq(rejected,"Reject corrupt source "+off);}
   Console.WriteLine("PASS particle entry preview: 9 entries, 3 malformed sources");return 0;
  }
  // Exercise the same resolver used by PropBundleTools against original archives.
+ internal static int EffectRenderSources(string root){
+  var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int refs=0,matched=0,mrl=0,negatives=0;
+  foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){using var zip=ZipFile.OpenRead(file);
+   foreach(var member in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var stream=member.Open())stream.CopyTo(ms);var arc=new Arc(ms.ToArray());
+    foreach(var e in arc.Entries.Where(x=>x.Type==ObjectEffectDependencies.ListType)){
+     var data=arc.Read(e);if(new Bin(data).Text(0,4)!="EFL"||!seen.Add(e.Path))continue;
+     var r=ObjectEffectDependencies.ResolveRenderSources(new[]{e},arc.Entries,arc.Read);refs+=r.References;matched+=r.Matched;mrl+=r.MaterialLibraries;
+     Eq(r.Resources.All(x=>x.Type!=0x241f5debu),"No actual TEX in original probe corpus");
+     var missing=ObjectEffectDependencies.ResolveRenderSources(new[]{e},Array.Empty<Arc.Entry>(),arc.Read);Eq(missing.Matched==0&&missing.Resources.Count==0&&missing.References==r.References,"Missing local dependencies");negatives++;
+     foreach(var a in r.Resources.Where(x=>x.Type==0x4e397417u||x.Type==0x58a15856u)){
+      var duplicate=ObjectEffectDependencies.ResolveRenderSources(new[]{e},arc.Entries.Concat(new[]{a}),arc.Read);Eq(duplicate.Matched<r.Matched&&!duplicate.Resources.Contains(a),"Duplicate typed render dependency");negatives++;
+      var bad=ObjectEffectDependencies.ResolveRenderSources(new[]{e},arc.Entries,x=>x==a?new byte[]{0,0,0,0}:arc.Read(x));Eq(bad.Matched<r.Matched&&!bad.Resources.Contains(a),"Wrong render dependency magic");negatives++;
+     }
+    }
+   }
+  }
+  Eq(seen.Count==31&&refs==501&&matched==259&&mrl==23,"Typed render corpus counts");Console.WriteLine($"PASS render sources: {refs} references, {matched} matched, {mrl} material companions; {negatives} synthetic checks");return 0;
+ }
  internal static int ObjectEffects(string root){
   var seen=new HashSet<string>();var uniqueLists=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int providers=0,entries=0,matched=0,negatives=0;
   foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){using var zip=ZipFile.OpenRead(file);

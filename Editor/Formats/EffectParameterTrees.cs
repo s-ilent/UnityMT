@@ -198,7 +198,7 @@ namespace UnityMT {
    Add(t,root,p+64,16,"EFL_PARTICLE_DRAW_COMMON extension",DrawFields);Add(t,root,p+80,16,"EFL_PARTICLE_PAT_COMMON extension",PatternFields);Add(t,root,p+96,16,"Primitive numeric fields",PrimitiveFields);
    int paths=t.Add(root,"TexturePath array","effect path array",p+112,192,"Partial");
    for(int i=0;i<3;i++){int at=p+112+64*i;string path=Path64(b,at);int node=t.Add(paths,"TexturePath["+i+"]","effect path field",at,64,path==null?"Opaque":"Partial",path);if(path!=null){t.Nodes[node].resourcePath=path.Replace('\\','/');t.Nodes[node].resourceClass="rTexture";}}
-   int a=t.Add(root,"AnimPath","effect path field",p+304,64,"Partial",anim);t.Nodes[a].resourcePath=anim.Replace('\\','/'); // Original class not yet confirmed.
+   int a=t.Add(root,"AnimPath","effect path field",p+304,64,"Partial",anim);t.Nodes[a].resourcePath=anim.Replace('\\','/');t.Nodes[a].resourceClass="rEffectAnim"; // PC ARC type 0x4e397417 / EAN; PS4 DWARF class.
    ParticleKeys(t,parent,p,size);
    ParticleAuxiliary(t,parent,p,size);
   }

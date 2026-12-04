@@ -19,6 +19,14 @@ namespace UnityMT {
    if(total<=0)return false;
    delay=SetFrame/fps;lifetime=total/fps;return true;
   }
+  // Inclusive source frame bounds; not a claim about RNG distribution or correlation.
+  internal bool TryTimingBounds(float fps,out float delayMin,out float delayMax,out float lifeMin,out float lifeMax){
+   delayMin=delayMax=lifeMin=lifeMax=0;
+   if(!TryNominalTiming(fps,out delayMin,out lifeMin))return false;
+   delayMax=(SetFrame+SetFrameRange)/fps;
+   lifeMax=(Appear+AppearRange+Keep+KeepRange+Vanish+VanishRange)/fps;
+   return true;
+  }
   internal float ScaleBase,ScaleRange;
   internal string ResourcePath;
   internal bool Model=>ParticleType==5;

@@ -34,5 +34,36 @@ namespace UnityMT {
    }
    return result;
   }
+  // Render resource closure is deliberately separate from EPV/EFL acceptance.
+  // An exact path is insufficient when different resource classes share a stem.
+  internal sealed class RenderResult {
+   internal readonly List<Arc.Entry> Resources=new List<Arc.Entry>();
+   internal readonly List<string> Notes=new List<string>();
+   internal int References,Matched,MaterialLibraries;
+  }
+  internal static RenderResult ResolveRenderSources(IEnumerable<Arc.Entry> lists,IEnumerable<Arc.Entry> source,Func<Arc.Entry,byte[]> read){
+   var result=new RenderResult();var entries=source.ToArray();
+   var index=entries.ToLookup(e=>e.Path.Replace('\\','/'),StringComparer.OrdinalIgnoreCase);
+   var retained=new HashSet<Arc.Entry>();
+   Arc.Entry Find(string path,uint type,string magic){
+    var hits=index[path].Where(e=>e.Type==type).ToArray();
+    if(hits.Length!=1){result.Notes.Add(magic+" reference "+path+": "+hits.Length+" matching local archive entries");return null;}
+    var data=read(hits[0]);if(data.Length<4||new Bin(data).Text(0,4)!=magic){result.Notes.Add(magic+" type/magic mismatch: "+path);return null;}
+    if(retained.Add(hits[0]))result.Resources.Add(hits[0]);return hits[0];
+   }
+   foreach(var list in lists.Distinct()){
+    SourceTree tree;
+    try{tree=OtherResources.Build(read(list));}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException||ex is DecoderFallbackException){result.Notes.Add("Render dependency framing unsupported: "+list.Path+": "+ex.Message);continue;}
+    foreach(var node in tree.Nodes.Where(n=>n.kind=="effect path field"&&!string.IsNullOrEmpty(n.resourcePath))){
+     uint type;string magic;
+     switch(node.resourceClass){case "rTexture":type=0x241f5debu;magic="TEX";break;case "rModel":type=0x58a15856u;magic="MOD";break;case "rEffectAnim":type=0x4e397417u;magic="EAN";break;default:continue;}
+     result.References++;var hit=Find(node.resourcePath,type,magic);if(hit==null)continue;result.Matched++;
+     // Same-stem MRL is a material companion candidate, not an authored EFL field.
+     if(magic=="MOD"&&Find(node.resourcePath,0x2749c8a8u,"MRL")!=null)result.MaterialLibraries++;
+    }
+   }
+   return result;
+  }
+
  }
 }

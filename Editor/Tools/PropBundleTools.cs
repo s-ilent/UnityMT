@@ -13,8 +13,8 @@ namespace UnityMT {
   private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
-   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched;
-   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only).":"");
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched;
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
   }
   internal static Dictionary<string,Layout> FindLayouts(string stagePath){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
@@ -42,6 +42,11 @@ namespace UnityMT {
     foreach(var e in effects.Resources)Add(byEntry[e]);
     result.EffectProviders+=effects.Providers;result.EffectEntries+=effects.Entries;result.EffectMatched+=effects.Matched;
     foreach(string note in effects.Notes)skipped.Add(id+": "+note);
+    var renderSources=ObjectEffectDependencies.ResolveRenderSources(effects.Resources.Where(e=>e.Type==ObjectEffectDependencies.ListType),arc.Entries,e=>byEntry[e].Bytes);
+    foreach(var e in renderSources.Resources)Add(byEntry[e]);
+    result.EffectRenderReferences+=renderSources.References;result.EffectRenderMatched+=renderSources.Matched;
+    foreach(string note in renderSources.Notes.Distinct())skipped.Add(id+": "+note);
+
     if(obj.ModelHash==0){skipped.Add(id+": no primary model");continue;}
     var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model");continue;}var model=candidates[0];
     bool skeletal=new Bin(model.Bytes).U16(6)!=0;RigidModel rigid=null;

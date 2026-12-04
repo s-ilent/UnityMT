@@ -673,6 +673,7 @@ namespace UnityMT {
     for(int i=0;i<entries.Count;i++){
      var e=entries[i];if(i>0)rows.Append(',');
      bool nominal=e.TryNominalTiming(30f,out float delay,out float life);
+     bool bounds=e.TryTimingBounds(30f,out float delayMin,out float delayMax,out float lifeMin,out float lifeMax);
      rows.Append("{\"index\":").Append(e.Index).Append(",\"type\":").Append(e.ParticleType)
          .Append(",\"generator\":").Append(e.GeneratorType).Append(",\"life\":").Append(e.LifeType)
          .Append(",\"move\":").Append(e.MoveType).Append(",\"joint\":").Append(e.JointIndex)
@@ -682,7 +683,12 @@ namespace UnityMT {
          .Append(",\"lifeFlags\":").Append(e.LifeFlags).Append(",\"resource\":").Append(J(e.ResourcePath??""))
          .Append(",\"nominal\":").Append(nominal?"true":"false")
          .Append(",\"nominalDelay\":").Append(delay.ToString("F4",CultureInfo.InvariantCulture))
-         .Append(",\"nominalLife\":").Append(life.ToString("F4",CultureInfo.InvariantCulture)).Append('}');
+         .Append(",\"nominalLife\":").Append(life.ToString("F4",CultureInfo.InvariantCulture))
+         .Append(",\"bounds\":").Append(bounds?"true":"false")
+         .Append(",\"delayMax\":").Append(delayMax.ToString("F4",CultureInfo.InvariantCulture))
+         .Append(",\"lifeMax\":").Append(lifeMax.ToString("F4",CultureInfo.InvariantCulture))
+         .Append(",\"loopCount\":").Append(e.LoopCount).Append(",\"loopRange\":").Append(e.LoopRange)
+         .Append(",\"setFrameRange\":").Append(e.SetFrameRange).Append(",\"intervalRange\":").Append(e.IntervalFrameRange).Append('}');
     }
     rows.Append("]}");
    }
