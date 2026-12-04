@@ -65,3 +65,6 @@ Validation~/omp-samples/
 Validation~/gpl-samples/
 Validation~/*.json
 Tests~/Reference/__pycache__/
+
+Validation~/sja0134/
+Validation~/*.sja

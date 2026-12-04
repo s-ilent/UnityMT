@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -39,6 +39,7 @@ namespace UnityMT {
      case "--double-sided":cfg.doubleSided=argv[++j]!="0";break;
      case "--flat":cfg.flat=argv[++j]!="0";break;
      case "--include-special":cfg.includeSpecial=argv[++j]!="0";break;
+     case "--rigid-asset":cfg.rigidAsset=argv[++j];break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
@@ -70,6 +71,10 @@ namespace UnityMT {
      exit=1;
     }
     entries.Add(entry);Debug.Log("UnityMT validation: "+stage+" -> "+(error??path));
+   }
+   if (!string.IsNullOrEmpty(cfg.rigidAsset)) {
+    try { RigidTest(cfg, cfg.rigidAsset, outDir); }
+    catch (Exception ex) { Debug.LogException(ex); exit = 1; }
    }
    if (cfg.render) {
     foreach (string stage in stages) {
@@ -360,6 +365,88 @@ namespace UnityMT {
    if(specialSdl!=null){var restore=AssetImporter.GetAtPath(specialSdl) as SdlImporter;if(restore){restore.includeSpecialDrawModels=false;ImporterSettings.Commit(restore);}AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
    UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(scene);
    Debug.Log("UnityMT render: "+safe+" -> "+outDir);
+  }
+
+  // Experimental rigid preview test: enable the per-asset flag, import, inspect the
+  // SkinnedMeshRenderer without assuming it is correct, render it, then restore the flag.
+  static void RigidTest(Config cfg,string assetPath,string outDir){
+   var importer=AssetImporter.GetAtPath(assetPath) as ModImporter;
+   if(!importer)throw new InvalidDataException("ModImporter unavailable for "+assetPath);
+   bool original=importer.experimentalRigidSkinPreview;
+   importer.experimentalRigidSkinPreview=true;ImporterSettings.Commit(importer);
+   try{
+    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+    if(!prefab)throw new InvalidDataException("prefab unavailable after rigid import");
+    var skinned=prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+    var meshes=prefab.GetComponentsInChildren<MeshFilter>(true);
+    int vertices=0,triangles=0,fallbackMaterials=0,libraryMaterials=0;var bones=new System.Collections.Generic.HashSet<Transform>();
+    var bounds=new Bounds();bool first=true;var materialNames=new System.Collections.Generic.List<string>();
+    foreach(var s in skinned){
+     var m=s.sharedMesh;if(!m)continue;vertices+=m.vertexCount;triangles+=m.triangles.Length/3;
+     if(first){bounds=m.bounds;first=false;}else bounds.Encapsulate(m.bounds);
+     foreach(var b in s.bones)if(b)bones.Add(b);
+     foreach(var mat in s.sharedMaterials){if(!mat){materialNames.Add("(null)");continue;}materialNames.Add(mat.name);
+      if(AssetDatabase.GetAssetPath(mat).Length==0||mat.name.StartsWith("fallback_"))fallbackMaterials++;else libraryMaterials++;}
+    }
+    var sb=new System.Text.StringBuilder();
+    sb.Append("{\"asset\":").Append(J(assetPath)).Append(",\"skinnedRenderers\":").Append(skinned.Length)
+      .Append(",\"staticRenderers\":").Append(meshes.Length).Append(",\"vertices\":").Append(vertices)
+      .Append(",\"triangles\":").Append(triangles).Append(",\"bones\":").Append(bones.Count)
+      .Append(",\"libraryMaterials\":").Append(libraryMaterials).Append(",\"fallbackMaterials\":").Append(fallbackMaterials)
+      .Append(",\"boundsCenter\":").Append(J(bounds.center.ToString("F3"))).Append(",\"boundsSize\":").Append(J(bounds.size.ToString("F3")))
+      .Append(",\"materials\":[").Append(string.Join(",",materialNames.ConvertAll(n=>J(n)))).Append(']');
+    // Bone rest transforms: root-relative position and rotation of every bone.
+    var boneRows=new System.Collections.Generic.List<string>();
+    foreach(var b in bones)boneRows.Add("{\"name\":"+J(b.name)+",\"localPosition\":"+J(b.localPosition.ToString("F3"))+",\"localRotation\":"+J(b.localRotation.eulerAngles.ToString("F2"))+"}");
+    sb.Append(",\"boneTransforms\":[").Append(string.Join(",",boneRows)).Append(']');
+    string imageName=Path.GetFileNameWithoutExtension(assetPath)+"-rigid";
+    // The prefab asset is not in a scene, so it has no renderers to capture until cloned.
+    var scene=UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+    var instance=UnityEngine.Object.Instantiate(prefab);
+    RenderViews(instance,bounds,imageName,cfg,outDir);
+    UnityEngine.Object.DestroyImmediate(instance);
+    sb.Append(",\"render\":").Append(J(imageName+"-view0.png")).Append('}');
+    File.WriteAllText(Path.Combine(outDir,imageName+"-rigid.json"),sb.ToString());
+    Debug.Log("UnityMT rigid test: "+imageName+" vertices="+vertices+" bones="+bones.Count+" fallback="+fallbackMaterials);
+   }finally{
+    var restore=AssetImporter.GetAtPath(assetPath) as ModImporter;
+    if(restore){restore.experimentalRigidSkinPreview=original;ImporterSettings.Commit(restore);}
+   }
+  }
+
+  // Shared deterministic view set used by stage captures and the rigid test.
+  static void RenderViews(GameObject instance,Bounds bounds,string safe,Config cfg,string outDir){
+   var sun=new GameObject("ValidationSun");var light=sun.AddComponent<Light>();
+   light.type=LightType.Directional;light.intensity=1.1f;light.color=new Color(1f,0.97f,0.92f);
+   sun.transform.rotation=Quaternion.Euler(50f,35f,0f);
+   RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+   RenderSettings.ambientLight=new Color(0.32f,0.34f,0.38f);
+   RenderSettings.fog=false;RenderSettings.skybox=null;
+   var camGo=new GameObject("ValidationCamera");var cam=camGo.AddComponent<Camera>();
+   cam.fieldOfView=50f;cam.nearClipPlane=0.05f;cam.farClipPlane=Mathf.Max(500f,bounds.size.magnitude*8f);
+   var rt=new RenderTexture(cfg.renderWidth,cfg.renderHeight,24,RenderTextureFormat.ARGB32);
+   cam.targetTexture=rt;
+   var meta=new System.Text.StringBuilder();
+   meta.Append("{\"width\":").Append(cfg.renderWidth).Append(",\"height\":").Append(cfg.renderHeight)
+     .Append(",\"boundsCenter\":").Append(J(bounds.center.ToString("F3"))).Append(",\"boundsSize\":").Append(J(bounds.size.ToString("F3"))).Append(",\"views\":[");
+   for(int v=0;v<2;v++){
+    float azimuth=v==0?45f:225f;float elevation=v==0?28f:12f;
+    float radius=bounds.extents.magnitude*2.6f;
+    cam.transform.position=bounds.center-(Quaternion.Euler(elevation,azimuth,0f)*Vector3.forward)*radius;
+    cam.transform.LookAt(bounds.center);
+    cam.Render();
+    RenderTexture.active=rt;
+    var tex=new Texture2D(cfg.renderWidth,cfg.renderHeight,TextureFormat.RGB24,false);
+    tex.ReadPixels(new Rect(0,0,cfg.renderWidth,cfg.renderHeight),0,0);tex.Apply();
+    string file=Path.Combine(outDir,safe+"-view"+v+".png");
+    File.WriteAllBytes(file,tex.EncodeToPNG());
+    UnityEngine.Object.DestroyImmediate(tex);
+    meta.Append(v>0?",":"").Append("{\"file\":").Append(J(Path.GetFileName(file))).Append(",\"position\":").Append(J(cam.transform.position.ToString("F3"))).Append("}");
+   }
+   meta.Append("]}");
+   File.WriteAllText(Path.Combine(outDir,safe+"-render.json"),meta.ToString());
+   RenderTexture.active=null;cam.targetTexture=null;UnityEngine.Object.DestroyImmediate(rt);
+   UnityEngine.Object.DestroyImmediate(camGo);UnityEngine.Object.DestroyImmediate(sun);
   }
 
   static string J(string s){

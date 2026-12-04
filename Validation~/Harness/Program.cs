@@ -434,6 +434,18 @@ internal static class Commands {
     int no = b.I(44), mo = b.I(48), vo = b.I(52), io = b.I(56), end = b.I(60);
     Console.WriteLine($"mod       v{version} bones{bones} groups{groups} names{names} nv{nv} ni{ni} nt{nt} vertexSize{vs}");
     Console.WriteLine($"offsets   names{no} groups{mo} vertices{vo} indices{io} end{end} len{d.Length}");
+    if (bones > 0) {
+      int bo = b.I(36), go = b.I(40);
+      if (bo >= 132 && bo + 24L * bones <= d.Length) {
+        int roots = 0; var pairs = new List<string>();
+        for (int i = 0; i < bones; i++) {
+          int id = b.B(bo + 24 * i), parent = b.B(bo + 24 * i + 1);
+          if (parent == 255) roots++;
+          if (i < 8) pairs.Add(id + "<" + (parent == 255 ? "root" : parent.ToString()));
+        }
+        Console.WriteLine($"rigid     bones={bones} roots={roots} boneTable=0x{bo:X} map=0x{go - 256:X} pairs={string.Join(" ", pairs)}");
+      }
+    }
     for (int i = 0; i < Math.Min(groups, 8); i++) {
       int o = mo + 48 * i;
       if (o + 48 > d.Length) break;

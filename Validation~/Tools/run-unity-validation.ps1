@@ -19,6 +19,7 @@ param(
   [switch]$DoubleSided,
   [switch]$Flat,
   [switch]$IncludeSpecial,
+  [string]$RigidAsset = '',
   [int]$TimeoutMinutes = 60
 )
 
@@ -50,6 +51,7 @@ $config = [ordered]@{
   doubleSided = [bool]$DoubleSided
   flat      = [bool]$Flat
   includeSpecial = [bool]$IncludeSpecial
+  rigidAsset = $RigidAsset
   reimport  = $true
   remapTest = $RemapTest
 }

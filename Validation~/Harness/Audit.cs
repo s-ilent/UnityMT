@@ -86,7 +86,7 @@ internal sealed class Rec {
 
 internal static class Audit {
   // Kinds the brief asks about. Everything else is counted but not parsed.
-  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR" };
+  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR", "EFL", "EFS", "EPV" };
 
   internal static string Detect(byte[] d) {
     if (d == null || d.Length < 4) return null;
@@ -106,6 +106,9 @@ internal static class Audit {
       case 0x00535247: return "GRS";
       case 0x50504d4f: return "OMPP";  // "OMPP"
       case 0x00534658: return "XFS";   // "XFS\0"
+      case 0x004c4645: return "EFL";   // "EFL\0"
+      case 0x00534645: return "EFS";   // "EFS\0"
+      case 0x00767065: return "EPV";   // "epv\0"
       case 0x006e6f7a: return "ZON";   // "zon\0"
       case 0x00726173: return "SAR";   // "sar\0"
       default: return null;
@@ -153,6 +156,9 @@ internal static class Audit {
         case "XFS": Xfs(r, d); break;
         case "ZON": Zone(r, d); break;
         case "SAR": SoundAreaCheck(r, d); break;
+        case "EFL": Effect(r, d, "EFL"); break;
+        case "EFS": Effect(r, d, "EFS"); break;
+        case "EPV": Effect(r, d, "EPV"); break;
       }
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException || ex is IndexOutOfRangeException || ex is OutOfMemoryException || ex is FormatException || ex is NullReferenceException) {
       Fail(r, "parse", ex.GetType().Name + ": " + ex.Message, HeaderFacts(kind, d));
@@ -177,6 +183,9 @@ internal static class Audit {
       case "XFS": return $"v{I16(d, 4)} flags{I16(d, 6)}";
       case "ZON": return $"len{d.Length}";
       case "SAR": return $"v{I32(d, 4)}";
+      case "EFL": return $"len{d.Length}";
+      case "EFS": return $"len{d.Length}";
+      case "EPV": return $"len{d.Length}";
       default: return "";
     }
   }
@@ -486,6 +495,20 @@ internal static class Audit {
     r.Metrics["stage"] = area.Stage;
     r.Metrics["area"] = area.Area;
     r.Metrics["references"] = area.References.Count;
+  }
+
+  // ---- EFL / EFS / EPV ----------------------------------------------------
+  // 0.4.40 extends effect parameter decoding. The container envelope is decoded by
+  // OtherResources; a rejected envelope is unsupported, not a parser defect.
+  static void Effect(Rec r, byte[] d, string label) {
+    try {
+      var tree = OtherResources.Build(d);
+      r.Status = Status.Ok; r.Cls = label.ToLowerInvariant();
+      r.Metrics["nodes"] = tree.Nodes.Count;
+      r.Metrics["paths"] = tree.Nodes.Count(n => n.resourcePath != null);
+    } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException) {
+      Unsupported(r, "envelope", label + ": " + ex.Message, HeaderFacts(label, d));
+    }
   }
 
   // ---- OMPP --------------------------------------------------------------
