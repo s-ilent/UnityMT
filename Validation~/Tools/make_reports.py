@@ -29,6 +29,7 @@ VERDICT = {
     ("XFS", "partial"): "unsupported-variant",
     ("XFS", "schema-envelope"): "unsupported-variant",
     ("SAR", "version"): "unsupported-variant",
+    ("SJA", "inspect-only"): "unsupported-variant",
 }
 
 FAMILY_NOTE = {
