@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(6,"lot",-10)]
+ [ScriptedImporter(8,"lot",-10)]
  public sealed class LotImporter : ScriptedImporter {
   [Serializable] public sealed class PropMapping {public string objectId;public GameObject prefab;public string sourceModelPath;public GameObject collisionH,collisionE;}
   public enum CollisionPreview { None, H, E }
@@ -24,7 +24,7 @@ namespace UnityMT {
      var child=UnityEngine.Object.Instantiate(prefab,anchor.transform,false);child.name=prefab.name;resolved=true;
      foreach(var col in new[]{m.collisionH,m.collisionE}){if(!col)continue;string cp=AssetDatabase.GetAssetPath(col);if(cp==ctx.assetPath)throw new InvalidDataException("LOT collision self reference");if(!string.IsNullOrEmpty(cp)){ctx.DependsOnSourceAsset(cp);ctx.DependsOnArtifact(cp);}}
      var selected=collision==CollisionPreview.H?m.collisionH:collision==CollisionPreview.E?m.collisionE:null;if(selected){var collider=UnityEngine.Object.Instantiate(selected,anchor.transform,false);collider.name="Collision_"+selected.name;}break;}
-    source.Nodes[p.Index+2].projection=resolved?"Mapped model instantiated":"Unmapped placement anchor";report.AppendLine(p.Index+" type="+p.Type+" "+p.ObjectId+(resolved?" mapped":" unresolved"));}
+    var record=data.SourceRecords.Find(r=>r.Index==p.Index);var node=record==null?null:source.Nodes.Find(n=>n.kind=="layout record"&&n.offset==record.Offset);if(node!=null)node.projection=resolved?"Mapped model instantiated":"Unmapped placement anchor";report.AppendLine(p.Index+" type="+p.Type+" "+p.ObjectId+(resolved?" mapped":" unresolved"));}
    if(data.Supported)ctx.LogImportWarning("LOT static placement preview; rotation order and prop identity need in-engine validation. Unmapped objects remain empty transforms.");SourceDataAsset.Attach(ctx,source,"LOT v138");ctx.AddObjectToAsset("report",new TextAsset(report.ToString()){name="Placement report"});ctx.AddObjectToAsset("layout",root);ctx.SetMainObject(root);
   }
  }

@@ -4,12 +4,12 @@ using System.Text;
 using UnityEngine;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(4,"sja",10)] public sealed class SjaImporter:ScriptedImporter {
+ [ScriptedImporter(5,"sja",10)] public sealed class SjaImporter:ScriptedImporter {
   public enum CollisionPreview {None,H,E}
   [Serializable] public sealed class RegionLayouts {public int region;public string[] resources=Array.Empty<string>();}
   public RegionLayouts[] regionLayouts=Array.Empty<RegionLayouts>();
   public int[] regions=Array.Empty<int>();public CollisionPreview collision=CollisionPreview.H;public bool includeLights=false,includeTreeAnchors=true,includeGrass=false;
-  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);StageJoints d;try{d=new StageJoints(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){SourceDataAsset.Unsupported(ctx,bytes,"SJA",e);return;}SourceDataAsset.Attach(ctx,StageJointTree.Build(bytes,d),"SJA");var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));var report=new StringBuilder($"SJA: {d.Width} x {d.Height}; {d.Regions.Length} regions. Source coordinates in centimetres.\n");
+  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);StageJoints d;try{d=new StageJoints(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){SourceTree inspection;try{inspection=StageJointTree.Build(bytes,new StageJoints(bytes,true));}catch(Exception partial) when(partial is InvalidDataException||partial is OverflowException){SourceDataAsset.Unsupported(ctx,bytes,"SJA",e);return;}SourceDataAsset.Attach(ctx,inspection,"SJA",true);ctx.LogImportWarning("SJA inspection only: "+e.Message);return;}SourceDataAsset.Attach(ctx,StageJointTree.Build(bytes,d),"SJA");var root=new GameObject(Path.GetFileNameWithoutExtension(ctx.assetPath));var report=new StringBuilder($"SJA: {d.Width} x {d.Height}; {d.Regions.Length} regions. Source coordinates in centimetres.\n");
    for(int i=0;i<d.Regions.Length;i++){var r=d.Regions[i];report.AppendLine(i+": "+r.Model+"; neighbours "+string.Join(",",r.Neighbours)+"; metadata "+r.Metadata);}
    var seen=new System.Collections.Generic.HashSet<int>();foreach(int i in regions??Array.Empty<int>()){if(i<0||i>=d.Regions.Length||!seen.Add(i))continue;var r=d.Regions[i];var group=new GameObject("Region_"+i.ToString("D2"));group.transform.SetParent(root.transform,false);
     void Add(string resource,string ext,string label,bool active){if(string.IsNullOrEmpty(resource))return;var a=ImportPaths.Resolve<GameObject>(ctx,ImportPaths.Resource(ctx.assetPath,resource,ext));if(!a)return;var go=UnityEngine.Object.Instantiate(a,group.transform,false);go.name=label+"_"+a.name;go.SetActive(active);}

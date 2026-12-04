@@ -1,4 +1,4 @@
-# UnityMT 0.4.27 — DDON stage importer (preview)
+# UnityMT 0.4.34 — DDON stage importer (preview)
 
 First native C# implementation tranche for Unity 2022.3 LTS, Built-in Render Pipeline, and PC DDON. No game assets, runtime components, Python or third-party DLLs are required by the Unity package. The Python reference tools under Tests~ are optional development tools only.
 
@@ -263,3 +263,6 @@ DD55: EFL source Inspector now exposes named generator, entry, joint, life and c
 
 ### 0.4.22
 DD56: EFL parameter blocks expose incoming entry references with numeric type tags, including shared blocks. Offline retained-manifest audit available via `python Tests~/Reference/check_effect_manifest_usage.py`. No new particle simulation or enum semantics. See FormatCoverage.md for limitations.
+
+### 0.4.31 — DD65
+Recovered original research corpus; added candidate inherited primitive particle fields and typed texture paths. See FormatCoverage for evidence and limitations. Apply incremental patch to the validated local checkout, preserving Codex validation and Unity compatibility fixes.

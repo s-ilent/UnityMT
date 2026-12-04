@@ -166,7 +166,20 @@ namespace UnityMT {
    if(joint<jointCount){int target=48+joints[joint];if((b.U32(target)&255)==joint){int link=t.Add(node,"Referenced joint "+joint,"effect joint reference",target,4,"Partial","Secondary offset table index; matching joint ID");t.Nodes[link].integer=joint;}}
   }
   internal static void Generator(SourceTree t,int parent,int p)=>Add(t,parent,p,192,"EFL_GENERATOR",EFL_GENERATOR);
-  internal static void Particle(SourceTree t,int parent,int p,int size){if(size>=64)Add(t,parent,p,64,"EFL_PARTICLE_COMMON (candidate prefix)",EFL_PARTICLE_COMMON);}
+  static readonly Field[] DrawFields={B("ColorFlag",0,0,8),B("KeyframePatSpeedParamFlag",0,8,1),B("PDrawCommon0741",0,9,7),B("KeyframeColorParamOffset",0,16,16),B("KeyframePatNoParamOffset",4,0,16),B("PDrawCommon1646",4,16,16),U("Color (packed words)",8,2)};
+  static readonly Field[] PatternFields={B("AnimFlag",0,0,16),B("SeqNoMin",0,16,8),B("SeqNoRange",0,24,8),B("PatNoMin",4,0,16),B("PatNoRange",4,16,16),F("PatSpeed",8,1),F("PatNoMax",12,1)};
+  static readonly Field[] PrimitiveFields={F("PatCenter",0,2),B("FresnelFactorFix",8,0,16),B("FresnelBiasFix",8,16,16),F("FresnelExponent",12,1)};
+  static string Path64(Bin b,int p){int n=0;while(n<64&&b.B(p+n)!=0){if(b.B(p+n)<32||b.B(p+n)>126)return null;n++;}if(n==64)return null;string v=b.Text(p,n);return v.StartsWith("effect\\tex\\",StringComparison.OrdinalIgnoreCase)?v:null;}
+  internal static void Particle(SourceTree t,int parent,int p,int size,int type){
+   if(size>=64)Add(t,parent,p,64,"EFL_PARTICLE_COMMON (candidate prefix)",EFL_PARTICLE_COMMON);
+   if(size<368||(type!=0&&type!=1&&type!=2&&type!=23))return;
+   var b=new Bin(t.Bytes);string texture=Path64(b,p+112),anim=Path64(b,p+304);if(texture==null||anim==null)return;
+   int root=t.Add(parent,"EFL_PARTICLE_PRIM_COMMON (candidate inherited layout)","effect inherited schema",p,368,"Partial","PS4 DWARF offsets; PC texture path correspondence; subclass and curve semantics unresolved");
+   Add(t,root,p+64,16,"EFL_PARTICLE_DRAW_COMMON extension",DrawFields);Add(t,root,p+80,16,"EFL_PARTICLE_PAT_COMMON extension",PatternFields);Add(t,root,p+96,16,"Primitive numeric fields",PrimitiveFields);
+   int paths=t.Add(root,"TexturePath array","effect path array",p+112,192,"Partial");
+   for(int i=0;i<3;i++){int at=p+112+64*i;string path=Path64(b,at);int node=t.Add(paths,"TexturePath["+i+"]","effect path field",at,64,path==null?"Opaque":"Partial",path);if(path!=null){t.Nodes[node].resourcePath=path.Replace('\\','/');t.Nodes[node].resourceClass="rTexture";}}
+   int a=t.Add(root,"AnimPath","effect path field",p+304,64,"Partial",anim);t.Nodes[a].resourcePath=anim.Replace('\\','/'); // Original class not yet confirmed.
+  }
   internal static void Life(SourceTree t,int parent,int p,int size){if(size==16)Add(t,parent,p,16,"EFL_LIFE_FRAME (candidate)",EFL_LIFE_FRAME);}
   internal static void Move(SourceTree t,int parent,int p,int size){if(size>=16)Add(t,parent,p,16,"EFL_MOVE_COMMON (candidate prefix)",EFL_MOVE_COMMON);}
   internal static void Joint(SourceTree t,int parent,int p,int size,int index){if(size<112)return;var b=new Bin(t.Bytes);if((b.U32(p)&255)!=index)return;Add(t,parent,p,112,"EFL_JOINT",EFL_JOINT);}

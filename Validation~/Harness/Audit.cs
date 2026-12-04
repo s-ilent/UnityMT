@@ -340,7 +340,21 @@ internal static class Audit {
     long v = I32(d, 4);
     r.Metrics["version"] = v;
     if (v != 19) { Unsupported(r, "revision", "SJA version " + v, HeaderFacts("SJA", d)); return; }
-    var s = new StageJoints(d);
+    StageJoints s;
+    try { s = new StageJoints(d); }
+    catch (InvalidDataException strict) {
+      // 0.4.35 can walk a joints file with an unexpected tail in inspection mode.
+      // That is a degraded capability, not projection support: record it as
+      // unsupported with the diagnostic, and keep the strict failure visible.
+      try {
+        var inspected = new StageJoints(d, true);
+        r.Metrics["inspectRegions"] = inspected.Regions.Length;
+        r.Metrics["tail"] = inspected.TailOffset;
+        r.Metrics["diagnostics"] = string.Join("; ", inspected.Diagnostics);
+        Unsupported(r, "inspect-only", "SJA inspected only: " + strict.Message, HeaderFacts("SJA", d));
+        return;
+      } catch (Exception) { throw strict; }
+    }
     r.Status = Status.Ok; r.Cls = "v19";
     r.Metrics["grid"] = s.Width + "x" + s.Height;
     r.Metrics["regions"] = s.Regions.Length;

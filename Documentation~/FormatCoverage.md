@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.30
+# UnityMT format coverage — 0.4.34
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -141,3 +141,35 @@ EFL incoming references now carry numeric discriminator, relative target offset 
 
 ## DD64 — v0.4.30
 EFL incoming references now separately expose the actual offset-bearing word, including generator slot 0 versus discriminator slot 2. Corpus assertions verify word location and extracted target. No new subclass semantics or projection. Metadata importer revision 12. C# execution pending; retained manifest audits only.
+
+## DD65 / 0.4.31 — recovered corpus, primitive particle inheritance
+
+Codex reports 0.4.30 integrated at 73f2299, Unity 6000.0.67f1, 408,478 resources audited and six stable stage reimports. This is externally supplied validation, not a local Unity run. Acceptance counts unchanged from 0.4.14. Preserve the local Validation~/ harness and compatibility fixes when applying this patch.
+
+PS4 DWARF DIEs 0x51553 (DRAW_COMMON, 80 bytes), 0x51495 (PAT_COMMON, 96), 0x5141c (PRIM_COMMON, 368), 0x5136b (CUSTOM, 512) establish inheritance and member offsets. PC archive audit confirms 254 entry references of types 0/1/2/23 have bounded texture paths at +112 and +304 and finite pattern/primitive float fields. New Inspector overlay exposes draw and pattern flags, packed colour, pattern timing and Fresnel fields, texture slots and AnimPath. Offset values are not resolved as curves; exact subclass enum mapping and AnimPath class remain unknown. PC executable correspondence not yet established. Other particle types remain unchanged. No projection changes.
+
+Run `python Tests~/Reference/check_primitive_prefix.py <research-directory>` with original ddon-*.zip archives. Fresh EFL parameter, skeleton/region and effect/weather reference outputs matched retained JSON exactly. C# and Unity not run locally.
+
+SJA investigation: st0103 has grid values 0,1,255 with one region; st4703 has 44 region records and 255 trailing bytes after the existing record walk (rather than 117). Do not relax these checks without understanding mapping/tail semantics. LOT type 1 sample st0124_00m00n_e10 is 82 bytes after header, contains em010100; not a static prop. No LOT/SJA acceptance changes.
+
+## DD66 / 0.4.32 — rejected SJA structural recovery
+
+The strict v19 parser and projection gate remain unchanged in acceptance. A separate inspection-only constructor permits out-of-range grid references and nonstandard tail lengths, while retaining all record/path/neighbour bounds and validation. The importer uses this only after strict failure, attaches a source-only main asset, and returns before any scene projection. Unwalkable records still fall back to opaque source. Invalid grid cells and tail bytes are not interpreted as valid regions or transitions.
+
+Independent binary audit of the external 0.4.14 research ZIP: st0103 has 1 complete region record, 12 invalid grid cells, 117 tail bytes; st4703 has 44 complete records, zero invalid cells, 255 tail bytes. Both remain strict failures. Added a Python reference audit and C# regression assertions for strict rejection, recovered region counts and diagnostic nodes. Existing skeleton/region manifest matched byte-for-byte; DD65 primitive audit passed 254 entries. C# and Unity execution unavailable here. No full-client acceptance improvement claimed. Next: resolve tail layout and grid alias semantics from executable evidence before enabling projection.
+
+### DD67 / 0.4.33 — LOT source-only record walk
+
+Baseline: 0.4.32 archive (4927b17). Latest supplied full-client validation remains 0.4.30; no newer Unity run available. Independent inspection walk recognizes candidate type 1 (82 bytes, em identifier at +29, transform +42), type 3 (86 bytes, exact cGeneralPointLifeArea identifier at +8, transform +34, sentinel +70), type 4 (109 bytes, om identifier +56, transform +69). Types 6/8/40 retain their previous structural checks. No scanning for names or resynchronization; stop on first unrecognized or malformed record. Unknown fields remain in original bytes. Type 1 and 3 semantics are not established by executable analysis; transforms are candidates. Type 4 is not yet authorized for projection. Strict Supported/Placements/DecodedPrefix logic unchanged.
+
+Reproduce: `python Tests~/Reference/check_lot_source_records.py <directory containing ddon-stage-probe.zip, ddon-mysree-probe.zip, unitymt-research-0.4.14.zip>`: 261 resources, 147 walks reach EOF, type counts 1:1, 3:104, 4:24, 6:111, 8:1, 40:5367. EOF is structural coverage only, not header-count or scene acceptance. Existing primitive prefix audit 254 entries and SJA variants audit both pass. C# and Unity execution unavailable. Next: variable-length type 2, type 5/7 and mixed layout counts, executable verification before projection. No game assets added.
+
+## DD68 — LOT type 5 and 7 source framing (0.4.34)
+
+PC sample audit: type 5 shares the observed type 8 framing (104 bytes, identifier +51, transform +64); type 7 shares type 4 framing (109 bytes, identifier +56, transform +69). Existing identifier, numeric ID, sentinel and finite component checks remain mandatory. Across the same 261 resources, complete structural walks increase from 147 to 152; walked records increase from 5608 to 5809 (3 type 5, 15 type 7). Type 2 exhibits 88/116-byte NPC records, but remains unresolved. No executable-level semantic confirmation or new projection eligibility. Fix LOT projection status attribution to locate the record node by byte offset rather than assuming one node per placement. Importer revision 7. Reproduce: `python Tests~/Reference/check_lot_source_records.py <sample-directory>`. C# and Unity not run.
+
+### DD69 / 0.4.35 — environmental LOT projection
+
+Types 4, 5 and 7 now enter the existing strict placement decoder (109/104/109 bytes, identifier offsets 56/51/56, transform offsets 69/64/69). Header count offsets 0x30/0x40/0x34 respectively are corroborated by complete PC resources. All previous identity, index, sentinel, exact EOF and other header count checks remain. New variants additionally reject nonfinite transforms. The existing placement conversion and OMPP mapping pipeline is reused; no NPC or gameplay records are projected. Rotation order and visual identity still require Unity validation.
+
+Run `python Tests~/Reference/check_lot_projection.py /path/to/research-archives`. Independent finite-transform reference walk of 261 resources: 120 -> 130 eligible layouts, 4237 -> 4436 placements, including 77 newly eligible variant records. This is not a C# execution or full-client acceptance measurement. No new original assets are distributed. LOT importer revision 8. C# and Unity validation pending; Codex should rerun region selection, mapping and remap persistence.
