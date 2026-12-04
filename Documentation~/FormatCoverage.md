@@ -1,4 +1,4 @@
-# UnityMT format coverage — 0.4.34
+# UnityMT format coverage — 0.4.40
 
 **Goal:** complete environment reconstruction, with original authored placement, resource references and editable Unity-native assets. Visual fidelity to MT Framework is optional; shader/art direction belongs to the artist. No mandatory runtime scripts for the default PC VRChat export. This is not a claim of full-client support. Counts are from the supplied research samples, not a complete corpus. The local Codex v0.4.7 audit is recorded below separately; v0.4.10 has not been corpus-tested.
 
@@ -12,7 +12,7 @@ Stages: **reference** = binary audit against supplied data; **preview** = partia
 | MRL | v34 observed material bindings, raw commands, external remaps | Shader family maps, parameter semantics, all texture slots, stable override tests |
 | TEX | 2D BC1/BC3 mip chains; DXT5nm; 0x13, 0x28, 0x2b, 0x0e previews; BC1 cubemaps | Cubemap orientation/colour space and metadata; confirm 0x28 and 0x2b PC mappings; remaining formats/arrays/flags |
 | STI | Partial stage reference prefix | Complete dependency graph, transforms, effects/audio/weather, version coverage |
-| SJA | v19 grid and region records; region preview; opt-in Lestania static LOT projection | Complete regional assets, transitions, distant terrain, mixed LOTs, independent prefab configurations |
+| SJA | v19 grid and region records including the additional record after the declared array; region preview; opt-in Lestania static LOT projection | Complete regional assets, transitions, distant terrain, mixed LOTs, independent prefab configurations |
 | SDL | v22 tracks, single keys, static models and point lights; explicit directional/ambient/fog preview | Typed object graph, all supported property encodings, animation curves, hierarchy, particles, audio and light controllers |
 | LOT | v138 selected static placement records; validated mixed-layout prefixes inspectable | Other record types, conditions, rotation validation, NPC filtering, outdoor cell layouts |
 | OMPP | Primary model and two collision hashes | Secondary renderables, skeletal models, effects, sound and state logic |
@@ -173,3 +173,71 @@ PC sample audit: type 5 shares the observed type 8 framing (104 bytes, identifie
 Types 4, 5 and 7 now enter the existing strict placement decoder (109/104/109 bytes, identifier offsets 56/51/56, transform offsets 69/64/69). Header count offsets 0x30/0x40/0x34 respectively are corroborated by complete PC resources. All previous identity, index, sentinel, exact EOF and other header count checks remain. New variants additionally reject nonfinite transforms. The existing placement conversion and OMPP mapping pipeline is reused; no NPC or gameplay records are projected. Rotation order and visual identity still require Unity validation.
 
 Run `python Tests~/Reference/check_lot_projection.py /path/to/research-archives`. Independent finite-transform reference walk of 261 resources: 120 -> 130 eligible layouts, 4237 -> 4436 placements, including 77 newly eligible variant records. This is not a C# execution or full-client acceptance measurement. No new original assets are distributed. LOT importer revision 8. C# and Unity validation pending; Codex should rerun region selection, mapping and remap persistence.
+
+### DD70 / 0.4.36 — environmental particle dependencies
+
+PC EFL corpus (31 resources): type 5 has a bounded 64-byte model path at +80 in 24 incoming entries; types 7 and 8 have texture paths at +160/+224 and +96/+160 respectively (1 and 3 entries). Types 6 and 20 additionally pass the existing inherited primitive path guard in one entry each; another type 6 has empty paths and remains opaque beyond the common prefix. These are entry counts, not unique blocks. The new path slots are source-tree dependencies only, with original offsets and bytes preserved. No new subclass name, transform, timing, or native playback is asserted. No new executable-level verification was performed. Metadata importer revision 14. Run `python Tests~/Reference/check_particle_paths.py /path/to/archives` and `python Tests~/Reference/check_primitive_prefix.py /path/to/archives`; both passed against the recovered original PC archives. C# compilation and Unity validation pending. Baseline: exact supplied 0.4.35 ZIP.
+
+### DD71 / 0.4.37 — environmental EFL movement and lifetime
+
+The validated integration remains Codex 0.4.35 (`a70e15f`, validation `91e4937`): LOT accepted 15,693/61,659, SJA strict 4 plus 32 inspect-only, 114,016 declared and 91,529 resolved stage placements; Mysree region 05 has 235 populated of 242 anchors, stable reimport. Development is based on the actual 0.4.36 source ZIP. No newer Codex validation was supplied. This tranche does not change LOT/SJA or placement projection.
+
+Recovered PS4 S2 DWARF (DDOORBIS.elf): nEffect MOVE_TYPE enumerators at 0x2579fbc0, LIFE_TYPE at 0x25728e7e. Do not confuse these with another, shorter MOVE_TYPE enum at 0x25764546 (type 3 there is CUSTOM, not PATH_STRIP). The following PC S3 EFL 0x20120306 correspondence is independently audited against 31 original resources:
+
+| Type | PS4 DIE | Fixed bytes | Distinct PC blocks | Observed spans |
+|---|---|---:|---:|---|
+| Life 7 CURVEFRAME_ALPHA | 0x25c362b5 | 48 | 25 | 48 |
+| Move 1 ADD | 0x257a05e8 | 80 | 59 | 80/128/144 |
+| Move 2 MUL | 0x257a0623 | 80 | 47 | 80/176 |
+| Move 3 PATH_STRIP | 0x2579ff3a | 208 | 8 | 208 |
+| Move 8 SPIN | 0x257a065e | 192 | 2 | 192 |
+
+SimpleCurve DIE 0x25c37e26: mX[3] +0, mLoopFlag +12, mY[4] +16. LifeRateFrame and VanishFrame are MtRangeU16 at +32/+36; final words opaque-semantics named fields. All 25 samples have nondecreasing X within [0,1], finite Y, loop word 1. No interpolation, wrap, implicit endpoint or frame-duration semantics assumed. Type 8 lifetime enum is named but not decoded (no samples).
+
+Move base (0x257a0095): 3 MtRangeF rotation pairs +16, Speed +40, Gravity +48, keyframe offset halves +56/+58/+60. ADD/MUL extend with Acceleration or SpeedCoef +64 and AlwaysCorrectReleaseFrame +72. SPIN inherits MUL and adds circle rotation/radius/angle ranges, coefficients and flags. PATH_STRIP inherits path common (0x2579ffde), with release parameters +64, path scales +80, Distance +112, strip flags +120, path +128 (all eight PC blocks contain effect/efs paths), ReachCurve +192 (MtEaseCurve p1/p2, DIE 0x2578e0de), ReachFrame +200. Resource class and interpolation unconfirmed. 116/116 finite shared-base candidates. 12 nonzero offsets (3 collision, 3 rotation, 6 fall-speed) land after the fixed structure within the same offset-bounded span. Inspect as candidate references to a byte only; no assumed target type/length or runtime semantics. Remaining tail bytes are retained. Conflicting discriminator references suppress subclass interpretation. No native particle projection introduced.
+
+Reproduction from package root (private research bundles outside the source tree):
+
+- `python Tests~/Reference/check_effect_movement.py <bundle-dir>`: PASS, aggregate counts above.
+- `python Tests~/Reference/check_effect_parameters.py <bundle-dir>`: exact retained manifest match.
+- `python Tests~/Reference/check_primitive_prefix.py <bundle-dir>`: PASS, 254 entries.
+- `python Tests~/Reference/check_particle_paths.py <bundle-dir>`: PASS, previous dependency slot counts unchanged.
+- `dotnet run --project Tests~/Core -- --effect-parameters Tests~/Reference/effect_parameters_expected.json <bundle-dir>`: extended source-tree assertions added, not executed (no .NET/C# compiler or Unity in research runtime).
+
+Metadata importer revision 15; reimport `.mtefl` to see new fields. Original executable disassembly, PC runtime playback, keyframe interpolation, timing and unit conversions remain unverified. Next: decode bounded movement keyframe payloads using KEYFRAME_INDEX DIE 0x257a5263 and original PC data, then validate projection independently. No original game assets or new per-resource corpus dumps added to package.
+
+### DD72 / 0.4.38 — bounded environmental movement keyframes
+
+Baseline: exact supplied v0.4.37 ZIP (46bbfa6912f18e377178e2def7b807548ab224f7). No newer Codex validation supplied; v0.4.35 remains validated. PC S3 EFL 0x20120306: six ADD fall-speed streams (+60 offset slot, header 0x00000205, 5 × 12-byte records, 64 bytes total); three MUL rotation streams (+56 slot, header 0x40000003, 3 × 28-byte records, 88 bytes total plus eight opaque bytes each). Counts are distinct referenced blocks per resource, not unique content hashes. Frames: scalar 0,15,36,50,77; vector 0,5,10. All 39 keys finite and strictly increasing. Three collision references remain opaque.
+
+PS4 S2 DWARF KEYFRAME_INDEX DIE 0x53b1e: 4-byte little-endian bitfield, count bits 0–7, FixAngleFlag 8, SingleParamFlag 9, reserved 10–23, RefType 24–26, InpType 27–29, LoopFlag 30, InitOnlyFlag 31. PS4 ELF disassembly (symbol table addresses do not exactly align with prologues): scalar evaluator at 0x1150d60 uses header +4, count low byte, loop bit 30, 12-byte record stride; at 0x1150db2–0x1150dc5 evaluates float at +4 plus coefficient × float at +8. Vector3 evaluator at 0x1154d70 uses header +4, 28-byte stride; 0x1154e44–0x1154e7c evaluates three base/range pairs at +4/+8, +12/+16, +20/+24. Integer frame comparison in PS4 keyframe tag routine at 0x114fc20 onward. This is executable corroboration on PS4 and binary layout correspondence on PC, not PC runtime verification. Coefficient origin, units, interpolation dispatch semantics, and coordinate conversion remain unresolved.
+
+Source-only decoding is restricted to sampled movement type/slot combinations and exact observed header flag patterns (count may vary), with full bounded record validation, strictly ascending frames and finite values. Next referenced offset bounds the stream; aliases are not decoded. Unsupported/truncated streams retain the existing raw reference and bytes. Any residual bytes remain opaque. No new native projection. Also corrected finite guard to read bits before testing, rather than calling Bin.F which throws on nonfinite values. Metadata importer revision 16. No prior source files removed; no game data added.
+
+Reproduce: `python Tests~/Reference/check_movement_keys.py <bundle-dir>` (9 streams, 39 keys, 36 malformed mutations rejected); existing movement, EFL parameters, primitive and dependency audits rerun. Extended `--effect-parameters` Core regression checks include corpus fields and synthetic malformed stream rejection; no .NET compiler or Unity available here, not executed. Next: skeletal MOD construction or keyframes in particle colour/scale fields, depending on pending dependency audit.
+
+### DD73 / 0.4.39 — quantized rigid skeletal MOD candidate
+
+Independent PC corpus audit (eight skeletal models, 65 bones, 119 groups, 23,471 vertices) establishes a shared row-vector decompression matrix D: bank1[i] * global(bank0[i]) = D, with global(local)=local*parent. D has uniform positive scale and translation matching header minimum at 0x50. Worst observed product error 7.62939453125e-6; decoded extrema differ from header extrema by at most 0.932610 quantization steps. Positions are unsigned 0..32767 components multiplied by D.scale/32767 plus D.translation. Fourth 16-bit word at +6 fits storage-slot range in all vertices, including models with nonidentity ID remaps. Its interpretation as a single full-weight bone slot is a candidate, not executable-confirmed. Hash 0xA8FAB018 (20 bytes, declarations 3/0x43) has finite half UVs at +16; hash 0xB0983013 (12 bytes, declaration 0xC3) has no established UV layout. 12,139 and 11,332 vertices respectively. Packed channel semantics and 12-byte pass purpose unresolved.
+
+`RigidModel` validates affine rigid local matrices, parent/ID tables, shared decompression, group/hash/stride combinations, contiguous draw windows, indices, position bounds and candidate slot range. Source inspection adds a group layout summary while retaining all previous raw spans. MOD importer revision 13 adds **experimentalRigidSkinPreview** (off by default): builds a native skeleton and single-weight SkinnedMeshRenderers for 20-byte groups only, using inverse rest transforms in decompressed mesh space. Preserves default UV orientation and existing static path. The 12-byte groups remain inspectable, not projected. This is an opt-in direct-asset preview, not an expansion of strict `Model` acceptance, automatic prop mapping or LMT playback. Recalculated normals are provisional. No claim of general skinned MOD support.
+
+Reproduce: `python Tests~/Reference/check_rigid_model.py <research-dir>` (requires NumPy and existing ARC probe dependencies); `dotnet run --project Tests~/Core -- --rigid-model Tests~/Reference/skeleton_region_expected.json <research-dir>` (C# test added, not executed here). Original skeleton/region Python reference output matched retained manifest; DD72 movement key audit passed 39 keys and 36 rejection cases. No local compiler or Unity execution; no new full-client acceptance counts. Codex should compile, enable preview on retained MODs, compare rest bounds, manually rotate candidate bones and inspect rigid group deformation, normals and material remaps. Verify slot semantics and 12-byte render pass before automatic stage population. No game bytes or new game-derived manifests included.
+
+
+### DD74 / 0.4.40 — additional SJA region and static MOD fix
+
+Codex's 0.4.35b audit (reported by user, commits ed385ef, d08fc4c, c319ecd) identified the entire former SJA tail as one further region record. All 32 inspection-only resources reportedly have this framing; 30 stages were blocked. The local independent audit of four original samples confirms exact EOF, valid links and signed grid indices against n+1 regions:
+
+| Stage | Declared | Extra bytes | Grid references to extra | Nonempty extra paths |
+|---|---:|---:|---:|---:|
+| st0100 | 24 | 117 | 0 | 0 |
+| st0101 | 24 | 117 | 0 | 0 |
+| st0103 | 1 | 117 | 12 | 0 |
+| st4703 | 44 | 255 | 0 | 4 |
+
+Strict decoding now walks n+1 region records, requires exact EOF and validates neighbours and cells against the decoded count. Empty final records remain inspectable/selectable; no new resources are invented. Invalid trailing data still has an inspect-only fallback with raw remainder; malformed grid and link references cannot project. No proof of runtime stage assembly or special-region meaning is claimed. SJA importer revision 6. `python Tests~/Reference/check_sja_variants.py <private-research-directory>` verifies four samples plus 12 malformed cases. `dotnet run --project Tests~/Core -- --sja-variants <private-research-directory>` is the focused C# gate (not run here). Existing historical LOT reference manifests still describe earlier acceptance and should be refreshed separately against the current decoder; do not treat them as current projection baselines.
+
+Upstreamed Codex's validated static layout hash 0x5E7F202C, stride 28, UV0 +20, via the existing strict layout branch. MOD importer revision 14. Codex reports 5,269 placements associated with the layout, and total renderable resolution increased from 94,954 to 100,214. The original specific MOD sample was not supplied here; this fix uses Codex's reported evidence, not a fresh independent test. Keep Flip V disabled. If applying to a checkout with ed385ef already integrated, skip the Model.cs hunk only after confirming the same stride/UV branch exists. Preserve local validation additions.
+
+Codex reports 117,594 placement occurrences in the supported-layout audit: 100,214 renderable (85.22%), 7,472 skeletal, 6,335 defined nonvisual, 3,296 EFL/EPV, 173 audio-only, 91 material failures, 9 other MOD variants, 4 missing definitions. This is a different scope from the earlier 114,016 stage-placement audit. Six-stage visual checks found missing inn wall panels; GPL v70 is a candidate cause, not yet proven. st0134 remains a target for import verification. GPL samples and the private env-research-0.4.35.zip have not been supplied upstream. Prioritize GPL, SJA projection gates, skeletal and effects; native Unity validation of v0.4.40 is pending.

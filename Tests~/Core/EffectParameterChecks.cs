@@ -14,7 +14,7 @@ static class EffectParameterChecks {
   foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){
    using var zip=ZipFile.OpenRead(file);foreach(var entry in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var s=entry.Open())s.CopyTo(ms);var arc=new Arc(ms.ToArray());foreach(var resource in arc.Entries){string path=resource.Path.Replace('/','\\');if(!path.StartsWith("effect\\efl\\",StringComparison.OrdinalIgnoreCase))continue;var bytes=arc.Read(resource);if(bytes.Length>=4&&new Bin(bytes).Text(0,4)=="EFL")all[path]=bytes;}}
   }
-  int fixtures=0,indices=0,generators=0,joints=0,particles=0,life=0,movement=0;
+  int fixtures=0,indices=0,generators=0,joints=0,particles=0,life=0,movement=0,curves=0,internalRefs=0,scalarKeys=0,vectorKeys=0,scalarCurves=0,vectorCurves=0;var moveCounts=new Dictionary<string,int>();
   foreach(var e in manifest.RootElement.EnumerateArray()){
    string path=e.GetProperty("path").GetString();var bytes=all[path];Eq(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==e.GetProperty("sha256").GetString(),"EFL source hash "+path);var tree=OtherResources.Build(bytes);var nodes=tree.Nodes;
    for(int i=0;i<nodes.Count;i++){var n=nodes[i];Eq(n.parent>=-1&&n.parent<i&&n.offset>=0&&n.length>=0&&n.offset<=bytes.Length-n.length,"Node range "+path);}
@@ -42,8 +42,45 @@ static class EffectParameterChecks {
    var gs=Schemas("EFL_GENERATOR");var ge=e.GetProperty("generators");Eq(gs.Length==ge.GetArrayLength(),"Generator count");for(int i=0;i<gs.Length;i++){var g=ge[i];Eq(gs[i].offset==g.GetProperty("offset").GetInt32(),"Generator offset");Eq(Field(gs[i],"ParticleNum").integer==g.GetProperty("particle_num").GetInt32(),"ParticleNum");Eq(Field(gs[i],"RandomNoNum").integer==g.GetProperty("random_count").GetInt32(),"Random count");Floats(Field(gs[i],"ParticleScale").floats,g.GetProperty("particle_scale"),"ParticleScale");Floats(Field(gs[i],"SetNum").floats,g.GetProperty("set_num"),"SetNum");}generators+=gs.Length;
    var js=Schemas("EFL_JOINT");var je=e.GetProperty("joints");Eq(js.Length==je.GetArrayLength(),"Joint count");for(int i=0;i<js.Length;i++){var j=je[i];Eq(js[i].offset==j.GetProperty("offset").GetInt32()&&Field(js[i],"JointIndex").integer==j.GetProperty("index").GetInt32(),"Joint index");Floats(Field(js[i],"Quat").floats,j.GetProperty("quat"),"Quat");Floats(Field(js[i],"SubQuat").floats,j.GetProperty("subquat"),"SubQuat");}joints+=js.Length;
    int Offsets(string name,string key){var found=Schemas(name);Eq(found.Select(n=>n.offset).SequenceEqual(e.GetProperty(key).EnumerateArray().Select(x=>x.GetInt32())),"Offsets "+key);return found.Length;}
+   // DD71: independent byte checks and aggregate counts from check_effect_movement.py.
+   var bin=new Bin(bytes);
+   void RawFloats(SourceNode field,int offset,int count){Eq(field.offset==offset&&field.length==4*count&&field.floats!=null&&field.floats.Length==count,"DD71 field bounds "+field.name);for(int j=0;j<count;j++)Eq(field.floats[j]==bin.F(offset+4*j),"DD71 field value "+field.name);}
+   foreach(var curve in Schemas("EFL_LIFE_CURVEFRAME (candidate)")){
+    Eq(curve.length==48,"DD71 curve size");RawFloats(Field(curve,"LifeRateCurve.mX"),curve.offset,3);RawFloats(Field(curve,"LifeRateCurve.mY"),curve.offset+16,4);Eq(Field(curve,"LifeRateCurve.mLoopFlag").integer==bin.U32(curve.offset+12),"DD71 loop flag");curves++;
+   }
+   foreach(var move in nodes.Where(n=>n.kind=="effect movement layout")){
+    moveCounts.TryGetValue(move.name,out int count);moveCounts[move.name]=count+1;
+    var parent=Field(move,"EFL_MOVE_BASE extension");RawFloats(Field(parent,"Speed"),move.offset+40,2);RawFloats(Field(parent,"Gravity"),move.offset+48,2);
+    if(move.name=="EFL_MOVE_ADD (candidate)")RawFloats(Field(Field(move,"EFL_MOVE_ADD extension"),"Acceleration"),move.offset+64,2);
+    if(move.name=="EFL_MOVE_MUL (candidate)"||move.name=="EFL_MOVE_SPIN (candidate)")RawFloats(Field(Field(move,"EFL_MOVE_MUL extension"),"SpeedCoef"),move.offset+64,2);
+    if(move.name=="EFL_MOVE_SPIN (candidate)")RawFloats(Field(Field(move,"EFL_MOVE_SPIN extension"),"CircleRadius"),move.offset+144,2);
+    if(move.name=="EFL_MOVE_PATH_STRIP (candidate)"){var pathNode=Field(move,"PathStripPath");Eq(pathNode.offset==move.offset+128&&pathNode.length==64&&pathNode.resourcePath.StartsWith("effect/efs/"),"DD71 strip path");}
+    foreach(var reference in nodes.Where(n=>n.parent==nodes.IndexOf(move)&&n.kind=="effect internal offset")){
+     Eq(reference.length==2&&reference.integer==bin.U16(reference.offset),"DD71 offset source");var target=Field(reference,"Referenced byte (candidate)");Eq(target.offset==move.offset+reference.integer&&target.offset>=move.offset+move.length&&target.offset<nodes[move.parent].offset+nodes[move.parent].length,"DD71 bounded target");internalRefs++;
+    }
+   }
+   foreach(var stream in nodes.Where(n=>n.kind=="effect movement keyframes")){
+    int components=stream.name=="KEYFRAME_F32 (candidate)"?1:3,stride=4+8*components;
+    uint word=bin.U32(stream.offset);int count=(int)(word&255);Eq(stream.length==4+count*stride,"DD72 bounded stream");
+    var index=Field(stream,"KEYFRAME_INDEX");Eq(Field(index,"KeyframeNum").integer==count,"DD72 count");Eq(Field(index,"LoopFlag").integer==(word>>30&1),"DD72 loop");
+    Eq(Field(index,"SingleParamFlag").integer==(word>>9&1),"DD72 single");
+    int[] frames=components==1?new[]{0,15,36,50,77}:new[]{0,5,10};Eq(count==frames.Length,"DD72 sample count");
+    for(int j=0;j<count;j++){var key=Field(stream,"Key "+j);int at=stream.offset+4+j*stride;Eq(key.offset==at&&key.length==stride&&Field(key,"Frame").integer==frames[j],"DD72 frame");
+     if(components==1)RawFloats(Field(key,"Value base/range"),at+4,2);else{RawFloats(Field(key,"X base/range"),at+4,2);RawFloats(Field(key,"Y base/range"),at+12,2);RawFloats(Field(key,"Z base/range"),at+20,2);}}
+    if(components==1){scalarCurves++;scalarKeys+=count;}else{vectorCurves++;vectorKeys+=count;var tail=Field(nodes[stream.parent],"Unresolved bytes after keyframes");Eq(tail.offset==stream.offset+stream.length&&tail.length==8,"DD72 opaque tail");}
+   }
    particles+=Offsets("EFL_PARTICLE_COMMON (candidate prefix)","particles");life+=Offsets("EFL_LIFE_FRAME (candidate)","life");movement+=Offsets("EFL_MOVE_COMMON (candidate prefix)","movement");fixtures++;
   }
+  Eq(scalarCurves==6&&vectorCurves==3&&scalarKeys==30&&vectorKeys==9,"DD72 corpus curve/key counts");
+  // Direct decoder rejection tests, independent of archive loading.
+  var synthetic=new byte[28];void Put(int offset,uint word){for(int i=0;i<4;i++)synthetic[offset+i]=(byte)(word>>(8*i));}
+  Put(0,0x202);Put(16,1);
+  int Decode(int length){var tree=new SourceTree(synthetic,"test");EffectParameterTrees.MovementKeys(tree,0,0,length,1);return tree.Nodes.Count(n=>n.kind=="effect movement keyframes");}
+  Eq(Decode(28)==1&&Decode(27)==0,"DD72 synthetic bounds");Put(0,0x302);Eq(Decode(28)==0,"DD72 unsupported flags");Put(0,0x202);Put(16,0);Eq(Decode(28)==0,"DD72 duplicate frame");Put(16,1);Put(8,0x7fc00000);Eq(Decode(28)==0,"DD72 nonfinite");
+  Console.WriteLine($"PASS DD72: {scalarCurves+vectorCurves} movement curves, {scalarKeys+vectorKeys} keys and malformed stream rejection");
+  Eq(curves==25&&internalRefs==12&&moveCounts.Count==4,"DD71 curve/reference counts");
+  foreach(var pair in new Dictionary<string,int>{{"EFL_MOVE_ADD (candidate)",59},{"EFL_MOVE_MUL (candidate)",47},{"EFL_MOVE_PATH_STRIP (candidate)",8},{"EFL_MOVE_SPIN (candidate)",2}})Eq(moveCounts.TryGetValue(pair.Key,out int found)&&found==pair.Value,"DD71 movement count "+pair.Key);
+  Console.WriteLine($"PASS DD71: {curves} lifetime curves; {moveCounts.Values.Sum()} movement layouts; {internalRefs} bounded internal offset candidates");
   Console.WriteLine($"PASS effect parameters: {fixtures} files; {indices} entries, {generators} generators, {joints} joints, {particles} particle prefixes, {life} life blocks, {movement} movement prefixes");return 0;
  }
 }

@@ -185,7 +185,22 @@ internal static class Audit {
   static void Mod(Rec r, byte[] d) {
     int version = I16(d, 4), bones = I16(d, 6);
     r.Metrics["version"] = version; r.Metrics["bones"] = bones;
-    if (bones > 0) { Unsupported(r, "skinned", "Skinned MOD (bones>0): no skeletal decoder", HeaderFacts("MOD", d)); return; }
+    if (bones > 0) {
+      // 0.4.40 adds an experimental rigid candidate. Measure whether it validates,
+      // without treating it as projection support.
+      try {
+        var rigid = new RigidModel(d);
+        r.Metrics["rigidBones"] = rigid.Parents.Length;
+        r.Metrics["rigidGroups"] = rigid.Groups.Length;
+        r.Metrics["rigidQuantum"] = rigid.Quantum;
+        r.Metrics["rigidMatrixResidual"] = rigid.MatrixResidual;
+        r.Metrics["rigidBoundsResidual"] = rigid.BoundsResidual;
+        Unsupported(r, "skinned-rigid-candidate", "Skinned MOD (bones>0): rigid candidate validates", HeaderFacts("MOD", d));
+      } catch (Exception rex) when (rex is InvalidDataException || rex is OverflowException) {
+        Unsupported(r, "skinned", "Skinned MOD (bones>0): rigid candidate rejected: " + rex.Message, HeaderFacts("MOD", d));
+      }
+      return;
+    }
     if (version != 210) { Unsupported(r, "revision", "MOD version " + version, HeaderFacts("MOD", d)); return; }
     var m = new Model(d);
     var strides = m.Groups.Select(g => g.Stride).Distinct().OrderBy(x => x).ToList();
@@ -357,6 +372,8 @@ internal static class Audit {
     }
     r.Status = Status.Ok; r.Cls = "v19";
     r.Metrics["grid"] = s.Width + "x" + s.Height;
+    r.Metrics["declaredRegions"] = s.DeclaredRegionCount;
+    r.Metrics["additionalRegion"] = s.Regions.Length > s.DeclaredRegionCount;
     r.Metrics["regions"] = s.Regions.Length;
     r.Metrics["withModel"] = s.Regions.Count(x => !string.IsNullOrEmpty(x.Model));
     r.Metrics["withCollision"] = s.Regions.Count(x => x.Collision.Any(c => !string.IsNullOrEmpty(c)));

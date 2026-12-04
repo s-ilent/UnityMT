@@ -16,6 +16,7 @@ namespace UnityMT {
     }
     t.Add(0,"Vertex storage","opaque",vo,io-vo,"Opaque");t.Add(0,"Index storage","opaque",io,end-io,"Opaque");
    }catch(Exception e) when(e is InvalidDataException||e is OverflowException){t.Add(0,"Unresolved structure","opaque",0,bytes.Length,"Opaque",e.Message);}
+   try{if(b.U16(6)>0)new RigidModel(bytes).Inspect(t);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){/* Existing opaque source nodes remain. */}
    t.Add(0,"Projection diagnostic","diagnostic",0,0,"Partial",reason);return t;
   }
   static void Skeleton(SourceTree t,Bin b,int count,int start,int end){b.Range(start,152L*count+256);Bin.Require(start>=132&&end==start+152L*count+256,"Unknown skeleton storage layout");int matrices=start+24*count,map=matrices+128*count;var ids=new HashSet<int>();int roots=0;

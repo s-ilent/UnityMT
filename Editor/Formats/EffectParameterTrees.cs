@@ -120,6 +120,19 @@ namespace UnityMT {
    B("CollParamOffset",4,16,16),
    F("ForceRate",8,2)
   };
+  // PS4 nEffect structures: DIEs 25c362b5, 257a0095, 257a05e8,
+  // 257a0623, 2579ff3a, 257a065e. Named PC candidates, not playback.
+  static readonly Field[] LifeCurveFields={F("LifeRateCurve.mX",0,3),U("LifeRateCurve.mLoopFlag",12),F("LifeRateCurve.mY",16,4),R("LifeRateFrame",32),R("VanishFrame",36),U("LCurveFrame3228",40),U("LCurveFrame322c",44)};
+  static readonly Field[] MoveBaseFields={F("Rot[0]",0,2),F("Rot[1]",8,2),F("Rot[2]",16,2),F("Speed",24,2),F("Gravity",32,2),B("KeyframeRotParamOffset",40,0,16),B("KeyframeSpeedParamOffset",40,16,16),B("KeyframeFallSpeedParamOffset",44,0,16),B("MBase163e",44,16,16)};
+  static readonly Field[] MoveAddFields={F("Acceleration",0,2),R("AlwaysCorrectReleaseFrame",8),U("MAdd324c",12)};
+  static readonly Field[] MoveMulFields={F("SpeedCoef",0,2),R("AlwaysCorrectReleaseFrame",8),U("MMul324c",12)};
+  static readonly Field[] MovePathFields={B("ReleaseType",0,0,8),B("OptionFlag",0,8,8),B("KeyframeReleaseFrameParamOffset",0,16,16),R("ReleaseFrame",4),F("Acceleration",8,2),F("Path3DScaleX",16,2),F("Path3DScaleY",24,2),F("Path3DScaleZ",32,2),F("PathLengthScale",40,2)};
+  static readonly Field[] MoveStripFields={F("Distance",0,2),B("PathStripType",8,0,8),B("PathStripFlag",8,8,8),B("PathStripPartsNo",8,16,16),U("PathCurveDivideNum",12)};
+  static readonly Field[] MoveReachFields={F("ReachCurve.p1/p2",0,2),R("ReachFrame",8),U("MPathStrip32cc",12)};
+  static readonly Field[] MoveSpinFields={F("CircleRot[0]",0,2),F("CircleRot[1]",8,2),F("CircleRot[2]",16,2),F("CircleRotAdd[0]",24,2),F("CircleRotAdd[1]",32,2),F("CircleRotAdd[2]",40,2),F("CircleRotAddCoef",48,3),F("CircleRadius",64,2),F("CircleRadiusAdd",72,2),F("CircleRadiusAddCoef",80,1),B("CircleRotAddRandomReverse",84,0,1),B("CircleRadiusAddRandomReverse",84,1,1),B("CircleAngleAddRandomReverse",84,2,1),B("ApplyGeneratorRotation",84,3,1),B("MSpin04a4",84,4,4),B("MSpin08a5",84,8,8),B("MSpin08a6",84,16,8),B("MSpin08a7",84,24,8),F("CircleAngle",88,2),F("CircleAngleAdd",96,2),F("CircleAngleAddCoef",104,1),U("MSpin32bc",108)};
+  static readonly string[] LifeNames={"NONE","FRAME_ALPHA","FRAME_COLOR","KEYFRAME_ALPHA","KEYFRAME_COLOR","HIDEFRAME_ALPHA","HIDEFRAME_COLOR","CURVEFRAME_ALPHA","CURVEFRAME_COLOR"};
+  static readonly string[] MoveNames={"NONE","ADD","MUL","PATH_STRIP","PATH_CHAIN","PATH_KEYFRAME","PATH_LINE","CUSTOM","SPIN","ADD_FAST","MUL_FAST","SPIN_FAST"};
+  static string EnumName(string[] names,int type)=>type>=0&&type<names.Length?names[type]:"unknown";
   static readonly Field[] EFL_JOINT={
    B("JointIndex",0,0,8),
    B("Order",0,8,4),
@@ -163,16 +176,23 @@ namespace UnityMT {
   }
   internal static void Index(SourceTree t,int parent,int p,int jointCount,int[] joints){
    var b=new Bin(t.Bytes);int node=Add(t,parent,p,16,"EFL_INDEX",EFL_INDEX);int joint=(int)(b.U32(p)&255);
+   // Preserve numeric discriminator nodes; names are PS4 enum candidates.
+   t.Add(node,"Lifetime enum (PS4)","effect enum",p+8,4,"Partial",EnumName(LifeNames,(int)((b.U32(p+8)>>4)&15)));
+   t.Add(node,"Movement enum (PS4)","effect enum",p+12,4,"Partial",EnumName(MoveNames,(int)(b.U32(p+12)&15)));
    if(joint<jointCount){int target=48+joints[joint];if((b.U32(target)&255)==joint){int link=t.Add(node,"Referenced joint "+joint,"effect joint reference",target,4,"Partial","Secondary offset table index; matching joint ID");t.Nodes[link].integer=joint;}}
   }
   internal static void Generator(SourceTree t,int parent,int p)=>Add(t,parent,p,192,"EFL_GENERATOR",EFL_GENERATOR);
   static readonly Field[] DrawFields={B("ColorFlag",0,0,8),B("KeyframePatSpeedParamFlag",0,8,1),B("PDrawCommon0741",0,9,7),B("KeyframeColorParamOffset",0,16,16),B("KeyframePatNoParamOffset",4,0,16),B("PDrawCommon1646",4,16,16),U("Color (packed words)",8,2)};
   static readonly Field[] PatternFields={B("AnimFlag",0,0,16),B("SeqNoMin",0,16,8),B("SeqNoRange",0,24,8),B("PatNoMin",4,0,16),B("PatNoRange",4,16,16),F("PatSpeed",8,1),F("PatNoMax",12,1)};
   static readonly Field[] PrimitiveFields={F("PatCenter",0,2),B("FresnelFactorFix",8,0,16),B("FresnelBiasFix",8,16,16),F("FresnelExponent",12,1)};
-  static string Path64(Bin b,int p){int n=0;while(n<64&&b.B(p+n)!=0){if(b.B(p+n)<32||b.B(p+n)>126)return null;n++;}if(n==64)return null;string v=b.Text(p,n);return v.StartsWith("effect\\tex\\",StringComparison.OrdinalIgnoreCase)?v:null;}
+  static string Path64(Bin b,int p,string prefix="effect\\tex\\"){int n=0;while(n<64&&b.B(p+n)!=0){if(b.B(p+n)<32||b.B(p+n)>126)return null;n++;}if(n==64)return null;string v=b.Text(p,n);return v.StartsWith(prefix,StringComparison.OrdinalIgnoreCase)?v:null;}
   internal static void Particle(SourceTree t,int parent,int p,int size,int type){
    if(size>=64)Add(t,parent,p,64,"EFL_PARTICLE_COMMON (candidate prefix)",EFL_PARTICLE_COMMON);
-   if(size<368||(type!=0&&type!=1&&type!=2&&type!=23))return;
+   // PC corpus: model-backed particles and additional texture-bearing variants.
+   if(type==5)ParticlePath(t,parent,p,size,80,"effect\\mod\\","rModel");
+   if(type==8){ParticlePath(t,parent,p,size,96,"effect\\tex\\","rTexture");ParticlePath(t,parent,p,size,160,"effect\\tex\\","rTexture");}
+   if(type==7){ParticlePath(t,parent,p,size,160,"effect\\tex\\","rTexture");ParticlePath(t,parent,p,size,224,"effect\\tex\\","rTexture");}
+   if(size<368||(type!=0&&type!=1&&type!=2&&type!=23&&type!=6&&type!=20))return;
    var b=new Bin(t.Bytes);string texture=Path64(b,p+112),anim=Path64(b,p+304);if(texture==null||anim==null)return;
    int root=t.Add(parent,"EFL_PARTICLE_PRIM_COMMON (candidate inherited layout)","effect inherited schema",p,368,"Partial","PS4 DWARF offsets; PC texture path correspondence; subclass and curve semantics unresolved");
    Add(t,root,p+64,16,"EFL_PARTICLE_DRAW_COMMON extension",DrawFields);Add(t,root,p+80,16,"EFL_PARTICLE_PAT_COMMON extension",PatternFields);Add(t,root,p+96,16,"Primitive numeric fields",PrimitiveFields);
@@ -180,8 +200,56 @@ namespace UnityMT {
    for(int i=0;i<3;i++){int at=p+112+64*i;string path=Path64(b,at);int node=t.Add(paths,"TexturePath["+i+"]","effect path field",at,64,path==null?"Opaque":"Partial",path);if(path!=null){t.Nodes[node].resourcePath=path.Replace('\\','/');t.Nodes[node].resourceClass="rTexture";}}
    int a=t.Add(root,"AnimPath","effect path field",p+304,64,"Partial",anim);t.Nodes[a].resourcePath=anim.Replace('\\','/'); // Original class not yet confirmed.
   }
-  internal static void Life(SourceTree t,int parent,int p,int size){if(size==16)Add(t,parent,p,16,"EFL_LIFE_FRAME (candidate)",EFL_LIFE_FRAME);}
-  internal static void Move(SourceTree t,int parent,int p,int size){if(size>=16)Add(t,parent,p,16,"EFL_MOVE_COMMON (candidate prefix)",EFL_MOVE_COMMON);}
+  static void ParticlePath(SourceTree t,int parent,int p,int size,int offset,string prefix,string cls){
+   if(size<offset+64)return;string path=Path64(new Bin(t.Bytes),p+offset,prefix);if(path==null)return;
+   int node=t.Add(parent,"Resource path +0x"+offset.ToString("x"),"effect path field",p+offset,64,"Partial","PC discriminator-specific path slot; subclass semantics unresolved: "+path);
+   t.Nodes[node].resourcePath=path.Replace('\\','/');t.Nodes[node].resourceClass=cls;
+  }
+  internal static void Life(SourceTree t,int parent,int p,int size,int type){
+   if(type==1&&size==16)Add(t,parent,p,16,"EFL_LIFE_FRAME (candidate)",EFL_LIFE_FRAME);
+   if(type!=7||size!=48)return;var b=new Bin(t.Bytes);float x0=b.F(p),x1=b.F(p+4),x2=b.F(p+8);
+   if(!(x0>=0&&x0<=x1&&x1<=x2&&x2<=1)||b.U32(p+12)>1||!Finite(b,p+16,4))return;
+   Add(t,parent,p,48,"EFL_LIFE_CURVEFRAME (candidate)",LifeCurveFields);
+  }
+  static bool Finite(Bin b,int p,int count){for(int i=0;i<count;i++){float v=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(p+4*i)));if(float.IsNaN(v)||float.IsInfinity(v))return false;}return true;}
+  internal static void Move(SourceTree t,int parent,int p,int size,int type){
+   if(size<16)return;Add(t,parent,p,16,"EFL_MOVE_COMMON (candidate prefix)",EFL_MOVE_COMMON);
+   int fixedSize=type==1||type==2?80:type==3?208:type==8?192:0;if(fixedSize==0||size<fixedSize)return;
+   var b=new Bin(t.Bytes);if(!Finite(b,p+16,10))return;
+   // Offsets are candidates relative to this block. Never follow an offset outside its span.
+   int[] slots={6,56,58,60};foreach(int slot in slots){int off=b.U16(p+slot);if(off!=0&&(off<fixedSize||off>=size))return;}
+   if(type==3&&Path64(b,p+128,"effect\\efs\\")==null)return;
+   int root=t.Add(parent,"EFL_MOVE_"+EnumName(MoveNames,type)+" (candidate)","effect movement layout",p,fixedSize,"Partial","PS4 subclass layout; PC discriminator, span and finite base values; runtime units unresolved");
+   Add(t,root,p+16,48,"EFL_MOVE_BASE extension",MoveBaseFields);
+   if(type==1)Add(t,root,p+64,16,"EFL_MOVE_ADD extension",MoveAddFields);
+   if(type==2||type==8)Add(t,root,p+64,16,"EFL_MOVE_MUL extension",MoveMulFields);
+   if(type==8)Add(t,root,p+80,112,"EFL_MOVE_SPIN extension",MoveSpinFields);
+   if(type==3){Add(t,root,p+64,48,"EFL_MOVE_PATH_COMMON extension",MovePathFields);Add(t,root,p+112,16,"EFL_MOVE_PATH_STRIP fields",MoveStripFields);string path=Path64(b,p+128,"effect\\efs\\");int node=t.Add(root,"PathStripPath","effect path field",p+128,64,"Partial",path);t.Nodes[node].resourcePath=path.Replace('\\','/');Add(t,root,p+192,16,"EFL_MOVE_PATH_STRIP reach fields",MoveReachFields);}
+   foreach(int slot in slots){int off=b.U16(p+slot);if(off!=0){int n=t.Add(root,"Block-relative offset candidate +0x"+slot.ToString("x"),"effect internal offset",p+slot,2,"Partial","Target within same span: +0x"+off.ToString("x"));t.Nodes[n].integer=off;t.Add(n,"Referenced byte (candidate)","effect internal reference",p+off,1,"Opaque");
+    // Only sampled rotation and fall-speed streams; never interpret collision data as keys.
+    if((type==2&&slot==56)||(type==1&&slot==60)){
+     int limit=size;bool shared=false;foreach(int other in slots){if(other==slot)continue;int next=b.U16(p+other);if(next==off)shared=true;if(next>off&&next<limit)limit=next;}
+     if(!shared)MovementKeys(t,n,p+off,limit-off,slot==56?3:1);
+    }
+   }}
+  }
+  // KEYFRAME_INDEX PS4 DWARF 0x53b1e; PS4 F32/vector3 evaluators use
+  // a 4-byte header followed by frame + base/range pairs (12/28 byte stride).
+  static readonly Field[] KeyIndexFields={B("KeyframeNum",0,0,8),B("FixAngleFlag",0,8,1),B("SingleParamFlag",0,9,1),B("Reserved0601",0,10,6),B("Reserved0802",0,16,8),B("RefType",0,24,3),B("InpType",0,27,3),B("LoopFlag",0,30,1),B("InitOnlyFlag",0,31,1)};
+  static readonly Field[] ScalarKeyFields={U("Frame",0),F("Value base/range",4,2)};
+  static readonly Field[] VectorKeyFields={U("Frame",0),F("X base/range",4,2),F("Y base/range",12,2),F("Z base/range",20,2)};
+  internal static void MovementKeys(SourceTree t,int parent,int p,int size,int components){
+   if(size<4||(components!=1&&components!=3))return;var b=new Bin(t.Bytes);uint header=b.U32(p);int count=(int)(header&255),stride=4+8*components;
+   // Deliberately restrict to the two observed header flag combinations; unknown
+   // encodings and malformed streams remain opaque. No frame-to-seconds mapping.
+   uint flags=components==1?0x200u:0x40000000u;if((header&0xffffff00u)!=flags||count==0||count>(size-4)/stride)return;
+   int bytes=4+count*stride;uint previous=0;
+   for(int i=0;i<count;i++){int at=p+4+i*stride;uint frame=b.U32(at);if((i>0&&frame<=previous)||!Finite(b,at+4,2*components))return;previous=frame;}
+   int root=t.Add(parent,components==1?"KEYFRAME_F32 (candidate)":"KEYFRAME_VECTOR3 (candidate)","effect movement keyframes",p,bytes,"Partial","PC bounded key records; PS4 evaluator corroborates stride and base/range arithmetic; timing and interpolation projection unresolved");
+   Add(t,root,p,4,"KEYFRAME_INDEX",KeyIndexFields);
+   for(int i=0;i<count;i++)Add(t,root,p+4+i*stride,stride,"Key "+i,components==1?ScalarKeyFields:VectorKeyFields);
+   if(bytes<size)t.Add(parent,"Unresolved bytes after keyframes","opaque",p+bytes,size-bytes,"Opaque");
+  }
   internal static void Joint(SourceTree t,int parent,int p,int size,int index){if(size<112)return;var b=new Bin(t.Bytes);if((b.U32(p)&255)!=index)return;Add(t,parent,p,112,"EFL_JOINT",EFL_JOINT);}
  }
 }
