@@ -8,6 +8,7 @@ support and the experimental rigid skeletal importer.
 |---|---|
 | Package | `com.silent.unitymt` 0.4.40 |
 | Integration | `95f5d54` |
+| Validation harness | `ab573b4` |
 | Preceding tranche | `EnvironmentalCoverage.md`, commits `a70e15f`, `ed385ef`, `d08fc4c` |
 | Client / Unity | Season 3 PC / 6000.0.67f1 |
 | Corpus audit | 213.7 s, 33,698 archives, 441,051 resources |
