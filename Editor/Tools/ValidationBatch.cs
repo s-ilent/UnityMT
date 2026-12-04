@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -40,6 +40,8 @@ namespace UnityMT {
      case "--flat":cfg.flat=argv[++j]!="0";break;
      case "--include-special":cfg.includeSpecial=argv[++j]!="0";break;
      case "--rigid-asset":cfg.rigidAsset=argv[++j];break;
+     case "--projection-audit":cfg.projectionAudit=argv[++j]!="0";break;
+     case "--isolate":cfg.isolate=argv[++j];break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
@@ -75,6 +77,12 @@ namespace UnityMT {
    if (!string.IsNullOrEmpty(cfg.rigidAsset)) {
     try { RigidTest(cfg, cfg.rigidAsset, outDir); }
     catch (Exception ex) { Debug.LogException(ex); exit = 1; }
+   }
+   if (cfg.projectionAudit) {
+    foreach (string stage in stages) {
+     try { ProjectionAudit(cfg, stage, outDir); }
+     catch (Exception ex) { Debug.LogException(ex); exit = 1; }
+    }
    }
    if (cfg.render) {
     foreach (string stage in stages) {
@@ -297,6 +305,15 @@ namespace UnityMT {
    var scene=UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
    var instance=UnityEngine.Object.Instantiate(prefab);
    instance.hideFlags=HideFlags.None;
+   if(!string.IsNullOrEmpty(cfg.isolate)){
+    var wanted=new HashSet<string>(cfg.isolate.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries),StringComparer.OrdinalIgnoreCase);
+    int kept=0;
+    foreach(var f in instance.GetComponentsInChildren<MeshFilter>(true)){
+     var mesh=f.sharedMesh;bool keep=mesh&&wanted.Contains(mesh.name);
+     var r=f.GetComponent<Renderer>();if(r)r.enabled=keep;if(keep)kept++;
+    }
+    Debug.Log("UnityMT isolate: "+kept+" renderers match ["+cfg.isolate+"]");
+   }
    var renderers=instance.GetComponentsInChildren<Renderer>(true).Where(r=>r.enabled).ToArray();
    if(renderers.Length==0)throw new InvalidDataException("no enabled renderers in "+stage);
    if(cfg.flat){
@@ -332,7 +349,7 @@ namespace UnityMT {
    cam.fieldOfView=50f;cam.nearClipPlane=0.05f;cam.farClipPlane=Mathf.Max(500f,bounds.size.magnitude*8f);
    var rt=new RenderTexture(cfg.renderWidth,cfg.renderHeight,24,RenderTextureFormat.ARGB32);
    cam.targetTexture=rt;
-   string safe=stage+"-region"+cfg.region+(cfg.outdoorProps?"-props":"")+(cfg.doubleSided?"-twosided":"")+(cfg.flat?"-flat":"");
+   string safe=stage+"-region"+cfg.region+(cfg.outdoorProps?"-props":"")+(cfg.doubleSided?"-twosided":"")+(cfg.flat?"-flat":"")+(!string.IsNullOrEmpty(cfg.isolate)?"-iso":"");
    var meta=new System.Text.StringBuilder();
    meta.Append("{\"stage\":").Append(J(stage)).Append(",\"prefab\":").Append(J(path)).Append(",\"width\":").Append(cfg.renderWidth).Append(",\"height\":").Append(cfg.renderHeight);
    meta.Append(",\"boundsCenter\":").Append(J(bounds.center.ToString("F3"))).Append(",\"boundsSize\":").Append(J(bounds.size.ToString("F3")));
@@ -403,6 +420,7 @@ namespace UnityMT {
     // The prefab asset is not in a scene, so it has no renderers to capture until cloned.
     var scene=UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
     var instance=UnityEngine.Object.Instantiate(prefab);
+    sb.Append(",\"independentRoots\":").Append(IndependentRoots(instance));
     RenderViews(instance,bounds,imageName,cfg,outDir);
     UnityEngine.Object.DestroyImmediate(instance);
     sb.Append(",\"render\":").Append(J(imageName+"-view0.png")).Append('}');
@@ -447,6 +465,63 @@ namespace UnityMT {
    File.WriteAllText(Path.Combine(outDir,safe+"-render.json"),meta.ToString());
    RenderTexture.active=null;cam.targetTexture=null;UnityEngine.Object.DestroyImmediate(rt);
    UnityEngine.Object.DestroyImmediate(camGo);UnityEngine.Object.DestroyImmediate(sun);
+  }
+
+  // Move each rigid root bone in turn and verify that only its own vertices follow.
+  // This distinguishes a genuine multi-root skin from a single merged skin.
+  static string IndependentRoots(GameObject instance){
+   var renderer=instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
+   if(!renderer||!renderer.sharedMesh)return "null";
+   var bones=renderer.bones.Where(b=>b).ToArray();
+   var inSet=new HashSet<Transform>(bones);
+   var roots=bones.Where(b=>!inSet.Contains(b.parent)).ToList();
+   var rest=new Mesh();renderer.BakeMesh(rest);var baseline=rest.vertices;
+   var sb=new System.Text.StringBuilder();
+   sb.Append("{\"roots\":").Append(roots.Count).Append(",\"vertices\":").Append(baseline.Length).Append(",\"moves\":[");
+   var sets=new List<HashSet<int>>();
+   for(int r=0;r<roots.Count;r++){
+    var bone=roots[r];var original=bone.localPosition;bone.localPosition=original+new Vector3(0f,1f,0f);
+    var baked=new Mesh();renderer.BakeMesh(baked);var moved=baked.vertices;
+    var set=new HashSet<int>();float maxD=0f;
+    for(int i=0;i<Mathf.Min(baseline.Length,moved.Length);i++){float d=(moved[i]-baseline[i]).magnitude;if(d>0.001f)set.Add(i);if(d>maxD)maxD=d;}
+    bone.localPosition=original;
+    sets.Add(set);
+    if(r>0)sb.Append(',');
+    sb.Append("{\"bone\":").Append(J(bone.name)).Append(",\"movedVertices\":").Append(set.Count).Append(",\"maxDisplacement\":").Append(maxD.ToString("F3",CultureInfo.InvariantCulture)).Append('}');
+    UnityEngine.Object.DestroyImmediate(baked);
+   }
+   bool disjoint=true;
+   for(int a=0;a<sets.Count;a++)for(int b=a+1;b<sets.Count;b++)if(sets[a].Overlaps(sets[b]))disjoint=false;
+   sb.Append("],\"disjoint\":").Append(disjoint?"true":"false").Append('}');
+   UnityEngine.Object.DestroyImmediate(rest);
+   return sb.ToString();
+  }
+
+  // DD76 inn geometry projection audit: compare every imported mesh against its
+  // source group and report the three meshes under investigation explicitly.
+  static void ProjectionAudit(Config cfg,string stage,string outDir){
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,out var message,out _);
+   var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
+   var mods=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   foreach(var f in prefab.GetComponentsInChildren<MeshFilter>(true)){
+    var mesh=f.sharedMesh;if(!mesh)continue;string asset=AssetDatabase.GetAssetPath(mesh);
+    if(asset.EndsWith(".mtmod",StringComparison.OrdinalIgnoreCase))mods.Add(asset);
+   }
+   var sb=new System.Text.StringBuilder();
+   foreach(string mod in mods){
+    try { sb.AppendLine(ModelProjectionAudit.Audit(prefab,mod)); }
+    catch(Exception ex){ sb.AppendLine("MOD projection audit failed: "+mod+" : "+ex.Message); }
+   }
+   string safe=stage+"-projection-audit.txt";
+   File.WriteAllText(Path.Combine(outDir,safe),sb.ToString());
+   foreach(string id in new[]{"mesh_0091","mesh_0016","mesh_0040"}){
+    foreach(string line in sb.ToString().Split('\n')){
+     if(line.TrimStart().StartsWith(id+":",StringComparison.Ordinal)||line.Contains(id+": "))
+      Debug.Log("UnityMT DD76 "+stage+" "+line.Trim());
+    }
+   }
+   Debug.Log("UnityMT projection audit: "+safe+" ("+mods.Count+" MOD assets)");
   }
 
   static string J(string s){
