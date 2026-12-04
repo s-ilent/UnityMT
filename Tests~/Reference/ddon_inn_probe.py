@@ -7,7 +7,7 @@ Exports a diagnostic OBJ, PNG albedo textures and a JSON material manifest.
 Preserves source coordinates/winding by default; --scale 0.01 is provisional.
 No game content is embedded in this script.
 """
-import argparse, ctypes as ct, ctypes.util, io, json, struct as st, zipfile, zlib
+import argparse, ctypes as ct, ctypes.util, io, json, struct as st, sys, zipfile, zlib
 from pathlib import Path, PureWindowsPath
 import numpy as np
 from PIL import Image
@@ -20,7 +20,14 @@ def decryptor():
             a=np.frombuffer(b,dtype='<u4'); return a.byteswap().tobytes()
         return lambda b:swap(cipher.decrypt(swap(b)))
     except ImportError:
-        lib=ct.CDLL(ctypes.util.find_library('crypto') or 'libcrypto.so')
+        # Prefer PyCryptodome on every platform. Do not try a Linux library
+        # name on Windows when the optional Python backend is missing.
+        if sys.platform == 'win32':
+            raise RuntimeError('ARC reference tests require PyCryptodome on Windows: python -m pip install pycryptodome') from None
+        try:
+            lib=ct.CDLL(ctypes.util.find_library('crypto') or 'libcrypto.so')
+        except OSError as exc:
+            raise RuntimeError('Install PyCryptodome: python -m pip install pycryptodome') from exc
         key=ct.create_string_buffer(4168);lib.BF_set_key(key,len(KEY),KEY)
         def dec(b):
             if len(b)%8:raise ValueError('unaligned ciphertext')

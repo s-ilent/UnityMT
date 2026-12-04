@@ -111,3 +111,5 @@ With an assigned MFX source graph, each matched MOD mesh group retains `pcAttrib
 ### DD116: generic MFX constant-buffer schema ingestion
 
 Every framed type-0 record now retains its original named member descriptors, default-word array boundary, candidate shape word count and separately bounded word extent. Unknown aggregate shapes retain a raw word window; no guessed nested struct layout. MRL binding consumes these schemas only when exact handle, kind, nonconflicting reference and span size agree. Non-float types are kept as words. The original MFX snapshot is the canonical byte store. Existing model/material/scene conversion is unchanged.
+
+DD117: `ShaderPackageRecord.renderState` retains packed state words and source offsets for blend, depth/stencil, rasterizer and sampler families. Name-correlated bit/field candidates are not native Unity render-state values. Extended sampler payloads remain opaque. The existing material projection is unchanged.

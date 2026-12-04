@@ -34,8 +34,16 @@ static class ShaderPackageChecks {
   mrl.BindShaderPackage(g,"test");Check(c.pcShaderObjectName=="$Globals"&&span.pcMembers.Length==36&&span.pcMembers.Single(m=>m.name=="fAlbedoColor").offset==104,"Material binding");
   span.length=348;mrl.BindShaderPackage(g,"test");Check(span.pcMembers.Length==0,"Size mismatch");
   c.slot=light.slot;c.thirdWord=light.handleWord;span.words=new int[light.constantWordCount];span.length=4*light.constantWordCount;mrl.BindShaderPackage(g,"test");Check(span.pcMembers.Length==8&&span.pcMembers.All(m=>m.words.Length==48&&m.finiteFloats==null),"Opaque MRL aggregate retention");
+  var states=g.records.Where(r=>r.renderState!=null).ToArray();Check(states.Length==256,"Render state count");Check(states.Count(r=>r.typeCode==4)==138&&states.Count(r=>r.typeCode==5)==40&&states.Count(r=>r.typeCode==6)==21&&states.Count(r=>r.typeCode==3||r.typeCode==10)==57,"State families");
+  var alpha=states.Single(r=>r.name=="BSBlendAlpha").renderState;Check(alpha.blendEnableBitCandidate==1&&alpha.sourceFactorCodeCandidate==4&&alpha.destinationFactorCodeCandidate==5,"Blend candidates");
+  Check(states.Single(r=>r.name=="BSAddRGB").renderState.colourWriteMaskCandidates[0]==7,"RGB mask");
+  Check(states.Single(r=>r.name=="BSAlphaToCoverage").renderState.alphaToCoverageBitCandidate==1,"Coverage bit");
+  Check(states.Single(r=>r.name=="DSZTestWrite").renderState.depthWriteBitCandidate==1&&states.Single(r=>r.name=="DSZTest").renderState.depthWriteBitCandidate==0,"Depth bits");
+  Check(states.Single(r=>r.name=="RSMeshBias1").renderState.rasterDepthBiasCandidate==-32,"Signed bias");
+  Check(states.Single(r=>r.name=="SSAlbedoMap").renderState.samplerExtraLength==64,"Sampler extension retained");
+  var maskRecord=states.Single(r=>r.name=="BSAddRGB");var badMask=(byte[])bytes.Clone();badMask[maskRecord.offset+32]=255;var maskGraph=ShaderPackageSourceGraph.Build(badMask);Check(maskGraph.Resolve(maskRecord.handleWord,4).renderState.colourWriteMaskCandidates.Length==0&&maskGraph.Resolve(maskRecord.handleWord,4).renderState.words.Length==4,"Invalid mask retains packed state");
   var t=g.Tree(bytes);Check(t.Nodes.Count(n=>n.kind=="shader record")==2904,"Source tree");
-  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ShaderPackageSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.Resolve(0x6c80120e,0).members.Length==7&&copy.Resolve(layout.handleWord,137).inputElements.Length==10,"Round trip");
+  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ShaderPackageSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.Resolve(0x6c80120e,0).members.Length==7&&copy.Resolve(layout.handleWord,137).inputElements.Length==10,"Round trip");Check(copy.Resolve(maskRecord.handleWord,4).renderState.colourWriteMaskCandidates[0]==7,"State serialization");
   foreach(int p in new[]{4,12,16,24,24+4*2904,24+4*2904+12}){var bad=(byte[])bytes.Clone();Array.Clear(bad,p,4);Check(ShaderPackageSourceGraph.Build(bad).records.Length==0,"Invalid record table at "+p);}
   Check(ShaderPackageSourceGraph.Build(new byte[4]).records.Length==0,"Truncated envelope");Console.WriteLine("PASS MFX source graph, exact binding, member shape, serialization and malformed inputs");return 0;
  }
