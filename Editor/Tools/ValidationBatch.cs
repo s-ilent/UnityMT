@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -44,6 +44,7 @@ namespace UnityMT {
      case "--animated-props":cfg.animatedProps=argv[++j]!="0";break;
      case "--motion-test":cfg.motionTest=argv[++j];break;
      case "--reset-rigid":cfg.resetRigid=argv[++j]!="0";break;
+     case "--particle-assets":cfg.particleAssets=argv[++j];break;
      case "--isolate":cfg.isolate=argv[++j];break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
@@ -82,6 +83,10 @@ namespace UnityMT {
      try { ResetRigidFlags(cfg, stage); }
      catch (Exception ex) { Debug.LogException(ex); exit = 1; }
     }
+   }
+   if (!string.IsNullOrEmpty(cfg.particleAssets)) {
+    try { ParticleEntries(cfg.particleAssets, outDir); }
+    catch (Exception ex) { Debug.LogException(ex); exit = 1; }
    }
    if (!string.IsNullOrEmpty(cfg.motionTest)) {
     try { MotionTest(cfg, cfg.motionTest, outDir); }
@@ -655,6 +660,35 @@ namespace UnityMT {
    // normal import path would otherwise skip regeneration.
    if(!string.IsNullOrEmpty(stagePath))AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
    Debug.Log("UnityMT reset rigid flags: "+stage+" assets="+assets.Count+" flagsTrue="+flagsTrue+" reset="+reset+" nonMod="+nonMod);
+  }
+
+  // Parse EFL entries with the authoring preview reader and report the fields the
+  // editor exposes, including the nominal timing eligibility decision.
+  static void ParticleEntries(string files,string outDir){
+   var rows=new System.Text.StringBuilder();rows.Append("[");bool firstFile=true;
+   foreach(string file in files.Split(new[]{';'},StringSplitOptions.RemoveEmptyEntries)){
+    var entries=ParticlePreviewEntry.Read(File.ReadAllBytes(file));
+    if(!firstFile)rows.Append(',');firstFile=false;
+    rows.Append("{\"file\":").Append(J(Path.GetFileName(file))).Append(",\"entries\":[");
+    for(int i=0;i<entries.Count;i++){
+     var e=entries[i];if(i>0)rows.Append(',');
+     bool nominal=e.TryNominalTiming(30f,out float delay,out float life);
+     rows.Append("{\"index\":").Append(e.Index).Append(",\"type\":").Append(e.ParticleType)
+         .Append(",\"generator\":").Append(e.GeneratorType).Append(",\"life\":").Append(e.LifeType)
+         .Append(",\"move\":").Append(e.MoveType).Append(",\"joint\":").Append(e.JointIndex)
+         .Append(",\"limit\":").Append(e.ParticleLimit).Append(",\"set\":").Append(e.SetCount)
+         .Append(",\"loop\":").Append(e.LoopCount).Append(",\"appear\":").Append(e.Appear).Append(",\"keep\":").Append(e.Keep).Append(",\"vanish\":").Append(e.Vanish)
+         .Append(",\"setFrame\":").Append(e.SetFrame).Append(",\"intervalFrame\":").Append(e.IntervalFrame)
+         .Append(",\"lifeFlags\":").Append(e.LifeFlags).Append(",\"resource\":").Append(J(e.ResourcePath??""))
+         .Append(",\"nominal\":").Append(nominal?"true":"false")
+         .Append(",\"nominalDelay\":").Append(delay.ToString("F4",CultureInfo.InvariantCulture))
+         .Append(",\"nominalLife\":").Append(life.ToString("F4",CultureInfo.InvariantCulture)).Append('}');
+    }
+    rows.Append("]}");
+   }
+   rows.Append(']');
+   File.WriteAllText(Path.Combine(outDir,"particle-entries.json"),rows.ToString());
+   Debug.Log("UnityMT particle entries: "+Path.Combine(outDir,"particle-entries.json"));
   }
 
   static string J(string s){

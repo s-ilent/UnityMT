@@ -8,6 +8,19 @@ using System.Text.Json;
 using UnityMT;
 static class EffectWeatherChecks {
  static void Eq(bool ok,string label){if(!ok)throw new InvalidDataException(label);}
+ internal static int ParticleEntryPreview(string path){
+  using var zip=ZipFile.OpenRead(path);byte[] Read(string name){using var ms=new MemoryStream();using var stream=zip.GetEntry(name).Open();stream.CopyTo(ms);return ms.ToArray();}
+  var bytes=Read("effect/l_om520170_00.mtefl");var obj=new ObjectParameters(Read("effect/omp520170.omp"));
+  Eq(obj.ModelHash==0&&obj.EffectProvider.Type==ObjectEffectDependencies.ProviderType,"Original model-less object");var rows=ParticlePreviewEntry.Read(bytes);Eq(rows.Count==9,"Preview entry count");Eq(rows.Select(r=>r.ParticleType).SequenceEqual(new[]{0,1,1,1,0,5,5,0,0}),"Particle types");
+  Eq(rows.Count(r=>r.Model)==2&&rows.Count(r=>(r.LifeFlags&1)!=0)==5,"Model/hold flags");Eq(rows.All(r=>r.SetCount==1&&r.ParticleLimit>=1),"Burst source bounds");
+  Eq(rows.Select(r=>r.ResourcePath).Distinct().Count()==2,"Typed dependency paths");
+  int[] totals={30,30,16,16};int k=0;
+  foreach(var r in rows){bool ok=r.TryNominalTiming(30,out float delay,out float life);Eq(ok==(r.Index>=5),"Nominal timing guard");if(ok){Eq(Math.Abs(delay-1f/30)<1e-6f&&Math.Abs(life-totals[k++]/30f)<1e-6f,"Nominal timing values");}}
+  Eq(k==4,"Nominal timing count");var valid=rows[5];Eq(!valid.TryNominalTiming(0,out _,out _)&&!valid.TryNominalTiming(float.NaN,out _,out _)&&!valid.TryNominalTiming(241,out _,out _),"Reject invalid FPS");
+  valid.SetFrameDist=1;Eq(!valid.TryNominalTiming(30,out _,out _),"Reject distance timing");valid.SetFrameDist=0;valid.LifeFlags=2;Eq(!valid.TryNominalTiming(30,out _,out _),"Reject nested lifetime flags");
+  foreach(int off in new[]{4,8,48}){var bad=(byte[])bytes.Clone();for(int i=0;i<4;i++)bad[off+i]=255;bool rejected=false;try{ParticlePreviewEntry.Read(bad);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){rejected=true;}Eq(rejected,"Reject corrupt source "+off);}
+  Console.WriteLine("PASS particle entry preview: 9 entries, 3 malformed sources");return 0;
+ }
  // Exercise the same resolver used by PropBundleTools against original archives.
  internal static int ObjectEffects(string root){
   var seen=new HashSet<string>();var uniqueLists=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int providers=0,entries=0,matched=0,negatives=0;

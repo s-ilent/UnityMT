@@ -25,6 +25,7 @@ param(
   [switch]$AnimatedProps,
   [string]$MotionTest = '',
   [switch]$ResetRigid,
+  [string]$ParticleAssets = '',
   [int]$TimeoutMinutes = 60
 )
 
@@ -62,6 +63,7 @@ $config = [ordered]@{
   animatedProps = [bool]$AnimatedProps
   motionTest = $MotionTest
   resetRigid = [bool]$ResetRigid
+  particleAssets = $ParticleAssets
   reimport  = $true
   remapTest = $RemapTest
 }
