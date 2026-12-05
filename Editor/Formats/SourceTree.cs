@@ -25,6 +25,7 @@ namespace UnityMT {
   internal CollisionSourceGraph CollisionGraph;
   internal TextureSourceGraph TextureGraph;
   internal GraphPatchSourceGraph GraphPatchGraph;
+  internal Effect2dSourceGraph Effect2dGraph;
   internal SourceTree(byte[] bytes,string name){Bytes=bytes;Add(-1,name,"file",0,bytes.Length,"Container");}
   internal int Add(int parent,string name,string kind,int offset,int length,string status="Decoded",string value=null){
    Bin.Require(parent>=-1&&parent<Nodes.Count&&offset>=0&&length>=0&&offset<=Bytes.Length-length,"Source node range");
