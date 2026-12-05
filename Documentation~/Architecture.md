@@ -112,6 +112,7 @@ The original bytes are stored once per file and read on demand, not duplicated p
 | `.mtsbk`, `.mtsrq`, `.mtstq`, `.mtsar`, `.mtrvr`, `.mtwav` | Sound importers | Clips and editor-only metadata |
 | `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
 | `.mfx`, `.spkg` | `MfxImporter`, `SpkgImporter` | Shader package and compiled program source |
+| `.mtgmd` | `GuiMessageImporter` | Message package source tree, no localisation projection |
 | `.mtres` | `OpaqueResourceImporter` | Unrecognised payload, inspectable only |
 
 ## Editor tools
