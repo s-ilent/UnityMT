@@ -327,7 +327,7 @@ curves and an opaque remainder. Expansion is capped at 50,000 keys per resource.
 original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
 or an unrecognised class/path does not prevent retention of a bounded payload.
 
-Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
+Survey: 5 resources, 28 curves (four empty), 120 keys, 851 scalar words.
 
 ## Audio
 
