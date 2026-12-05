@@ -5,7 +5,37 @@ using System.Text.Json;
 using UnityMT;
 static class ShaderPackageChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ internal static int RunAnnotationManifest(string path,string manifest){
+  byte[] bytes=File.ReadAllBytes(path);using var doc=JsonDocument.Parse(File.ReadAllText(manifest));var root=doc.RootElement;
+  Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant()==root.GetProperty("sha256").GetString(),"Original MFX digest");
+  var graph=ShaderPackageSourceGraph.Build(bytes);
+  Check(graph.records.Count(r=>r.typeCode==2)==root.GetProperty("functions").GetInt32(),"Function identity inventory");
+  var rows=graph.records.Where(r=>r.function!=null).SelectMany(r=>r.function.annotations.Select(a=>(r.slot,a))).ToArray();
+  var expected=root.GetProperty("annotations");Check(rows.Length==expected.GetArrayLength(),"Annotation count parity");
+  for(int i=0;i<rows.Length;i++){
+   var (slot,a)=rows[i];var e=expected[i];
+   Check(slot==e.GetProperty("owner").GetInt32()&&a.descriptor.name==e.GetProperty("name").GetString()&&a.descriptor.offset==e.GetProperty("descriptor").GetInt32()&&a.valueOffset==e.GetProperty("value").GetInt32()&&unchecked((uint)a.rawWord)==e.GetProperty("raw").GetUInt32(),"Original annotation identity and span");
+   if(e.TryGetProperty("string_offset",out var off)){
+    Check(a.stringOffset==off.GetInt32()&&a.stringBytes.Length==e.GetProperty("string_length").GetInt32()&&Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(a.stringBytes)).ToLowerInvariant()==e.GetProperty("string_sha256").GetString(),"Original string range and digest");
+   }
+   if(e.TryGetProperty("target_slot",out var target))Check(a.targetSlot==target.GetInt32(),"Original function-name target");
+  }
+  Console.WriteLine("PASS "+rows.Length+" original function annotations");return 0;
+ }
  internal static int Run(string path){var bytes=File.ReadAllBytes(path);var g=ShaderPackageSourceGraph.Build(bytes);Check(g.records.Length==2904,g.status);
+  var annotations=g.records.Where(r=>r.function!=null).SelectMany(r=>r.function.annotations.Select(a=>(owner:r,annotation:a))).ToArray();
+  Check(annotations.Length==189,"Original function annotation count");
+  Check(annotations.Count(x=>x.annotation.stringOffset>=0)==177&&annotations.Count(x=>x.annotation.descriptor.name=="ReferenceFunction")==2&&annotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction")==18,"Original annotation kinds");
+  foreach(var x in annotations){
+   var a=x.annotation;var b=new Bin(bytes);Check(b.U32(a.valueOffset)==unchecked((uint)a.rawWord)&&a.descriptor.words[6]==a.valueOffset,"Original annotation value provenance");
+   if(a.stringOffset>=0)Check(a.stringBytes.SequenceEqual(bytes.Skip(a.stringOffset).Take(a.stringBytes.Length)),"Original annotation string bytes");
+  }
+  var refs=annotations.Where(x=>x.annotation.descriptor.name=="ReferenceFunction").ToArray();
+  Check(refs.All(x=>x.annotation.referenceCrcAvailable)&&refs.Single(x=>x.owner.name=="FLocalWind").annotation.referenceCrcCandidate==0x632874a2&&refs.Single(x=>x.owner.name=="FLighting").annotation.referenceCrcCandidate==0x6ee8a897,"Native reference-function CRC candidates");
+  Check(annotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction"&&x.annotation.targetSlot==0)==1,"Unresolved default retained");
+  var one=refs[0];var badAnn=(byte[])bytes.Clone();Array.Clear(badAnn,one.annotation.descriptor.offset+24,4);
+  var malformedAnn=ShaderPackageSourceGraph.Build(badAnn);var recovered=malformedAnn.records[one.owner.slot-1].function;
+  Check(recovered!=null&&recovered.ast!=null&&recovered.annotations.Length==0,"Malformed annotation isolated from AST");
   var textures=g.records.Where(r=>r.typeCode==1).ToArray();Check(textures.Length==196&&textures.All(r=>r.texture!=null),"All texture declarations");
   Check(textures.Sum(r=>r.texture.annotations.Length)==186&&textures.Count(r=>r.texture.typeCode==2)==159&&textures.Count(r=>r.texture.typeCode==6)==19&&textures.Count(r=>r.texture.typeCode==1)==16&&textures.Count(r=>r.texture.typeCode==3)==2,"Texture annotation and type counts");
   var albedoTexture=textures.Single(r=>r.name=="tAlbedoMap");var albedoDesc=albedoTexture.texture.annotations.Single(a=>a.descriptor.name=="SasUiDescription");

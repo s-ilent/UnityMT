@@ -3,12 +3,29 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 namespace UnityMT {
+ // Native LUT_INFO is a 64-byte union alternative to the resource path.
+ // PC field offsets are candidates until a DTI-zero retail record is sampled.
+ [Serializable] public sealed class MaterialLutCandidate {
+  public int offset,modeWord,formatWord,widthWord,heightWord,minWord,maxWord,param1Word,param2Word;
+  public int[] hermiteX=Array.Empty<int>(),hermiteY=Array.Empty<int>();
+  internal static MaterialLutCandidate Read(Bin b,int at){
+   int W(int p)=>unchecked((int)b.U32(at+p));
+   var g=new MaterialLutCandidate{offset=at,modeWord=W(0),formatWord=W(4),widthWord=W(8),heightWord=W(12),minWord=W(16),maxWord=W(20),param1Word=W(24),param2Word=W(28),hermiteX=new int[8],hermiteY=new int[8]};
+   for(int i=0;i<8;i++){g.hermiteX[i]=b.U16(at+32+2*i);g.hermiteY[i]=b.U16(at+48+2*i);}return g;
+  }
+ }
  [Serializable] public sealed class MaterialSourceTexture {
   public int index,offset; public int[] headerWords; public string path;
+  public int dtiWord;
+  public string resourceKindCandidate;
+  public MaterialLutCandidate lutCandidate;
  }
  [Serializable] public sealed class MaterialSourceCommand {
   public int index,offset,kind,slot,tagWord,valueWord,thirdWord;
   public int textureIndex=-1,constantSpanIndex=-1;
+  public int groupCandidate,stateCrcCandidate;
+  public string kindNameCandidate,textureBindingCandidate;
+  public bool stateCrcAvailable,duplicateDestinationCandidate,objectHandleSlotAgrees;
   public string pcShaderObjectName,pcFunctionSelectionName; public int pcShaderObjectRecordOffset=-1,pcFunctionSelectionRecordOffset=-1;
   public string shaderObjectName; public int shaderObjectDwarfOffset=-1;
   // Kind-0 value word identifies a separate selection; self-selection is not
@@ -47,12 +64,27 @@ namespace UnityMT {
   public string status;
   public MaterialDrawFields drawFields;
   public MaterialShaderSelectionGraph shaderSelectionGraph;
+  public int duplicateDestinationCount;
+  public int animationSizeWord,animationOffsetWord;
   public MaterialSourceCommand[] commands=Array.Empty<MaterialSourceCommand>();
   public MaterialSourceSpan[] candidateConstants=Array.Empty<MaterialSourceSpan>();
  }
  // Original source framing only. Command kind 1 offsets and size word +8 are
  // corpus-corroborated candidates, not a shader reflection schema.
  [Serializable] public sealed class MaterialSourceGraph {
+  static readonly string[] KindNames={"FUNCTION","CBUFFER","SAMPLER","TEXTURE","PROCEDURAL"};
+  internal static void AnnotateCommand(MaterialSourceCommand c,MaterialSourceTexture[] textures){
+   c.groupCandidate=(int)(unchecked((uint)c.tagWord)>>4&65535);c.kindNameCandidate=c.kind>=0&&c.kind<KindNames.Length?KindNames[c.kind]:null;
+   c.objectHandleSlotAgrees=(unchecked((uint)c.thirdWord)&4095u)==(uint)c.slot;
+   c.stateCrcAvailable=false;c.textureBindingCandidate=null;
+   if(c.kind==3){uint index=unchecked((uint)c.valueWord);
+    c.textureBindingCandidate=index==0?"Shader default (native candidate)":index>(uint)textures.Length?"Unresolved table index":textures[(int)index-1].resourceKindCandidate;
+   }
+  }
+  internal static void AnnotateBoundCommand(MaterialSourceCommand c){
+   c.stateCrcAvailable=false;
+   if(c.kind==0&&c.pcShaderObjectName!=null&&c.pcFunctionSelectionName!=null){c.stateCrcAvailable=true;c.stateCrcCandidate=unchecked((int)ShaderBindingEvidence.FunctionCrc(unchecked((uint)c.thirdWord),unchecked((uint)c.valueWord)));}
+  }
   public int version,sourceLength,textureCount,materialCount,textureOffset=-1,materialOffset=-1;
   public int[] headerWords;
   public string textureStatus,materialStatus,shaderPackageSha256;
@@ -150,7 +182,13 @@ namespace UnityMT {
    }
   }
   internal void BindShaderPackage(ShaderPackageSourceGraph package,string sha256){
-   shaderPackageSha256=sha256;int[] types={2,0,3,1};foreach(var r in records){foreach(var c in r.commands){c.pcShaderObjectName=null;c.pcFunctionSelectionName=null;c.pcShaderObjectRecordOffset=-1;c.pcFunctionSelectionRecordOffset=-1;if(c.kind<0||c.kind>=types.Length||(unchecked((uint)c.thirdWord)&4095)!=(uint)c.slot)continue;var obj=package.Resolve(c.thirdWord,types[c.kind]);if(obj==null)continue;c.pcShaderObjectName=obj.name;c.pcShaderObjectRecordOffset=obj.offset;if(c.kind==0){var sel=package.Resolve(c.valueWord,2);if(sel!=null){c.pcFunctionSelectionName=sel.name;c.pcFunctionSelectionRecordOffset=sel.offset;}}}
+   shaderPackageSha256=null;
+   bool matched=package?.headerWords!=null&&package.headerWords.Length>=3&&headerWords!=null&&headerWords.Length>=5&&headerWords[4]==package.headerWords[2]&&package.records.Length>0;
+   if(!matched){
+    foreach(var r in records){foreach(var c in r.commands){c.pcShaderObjectName=null;c.pcFunctionSelectionName=null;c.pcShaderObjectRecordOffset=-1;c.pcFunctionSelectionRecordOffset=-1;c.stateCrcAvailable=false;}foreach(var span in r.candidateConstants)span.pcMembers=Array.Empty<MaterialSourceMember>();r.shaderSelectionGraph=null;}
+    return;
+   }
+   shaderPackageSha256=sha256;int[] types={2,0,3,1};foreach(var r in records){foreach(var c in r.commands){c.pcShaderObjectName=null;c.pcFunctionSelectionName=null;c.pcShaderObjectRecordOffset=-1;c.pcFunctionSelectionRecordOffset=-1;c.stateCrcAvailable=false;if(c.kind<0||c.kind>=types.Length||(unchecked((uint)c.thirdWord)&4095)!=(uint)c.slot)continue;var obj=package.Resolve(c.thirdWord,types[c.kind]);if(obj==null)continue;c.pcShaderObjectName=obj.name;c.pcShaderObjectRecordOffset=obj.offset;if(c.kind==0){var sel=package.Resolve(c.valueWord,2);if(sel!=null){c.pcFunctionSelectionName=sel.name;c.pcFunctionSelectionRecordOffset=sel.offset;}}AnnotateBoundCommand(c);}
     for(int i=0;i<r.candidateConstants.Length;i++){var span=r.candidateConstants[i];span.pcMembers=Array.Empty<MaterialSourceMember>();var refs=r.commands.Where(c=>c.constantSpanIndex==i).ToArray();if(refs.Length==0||refs.Any(c=>c.kind!=1||c.thirdWord!=refs[0].thirdWord||c.pcShaderObjectName==null))continue;var obj=package.Resolve(refs[0].thirdWord,0);if(obj==null||obj.members.Length==0||span.words==null||span.words.Length!=obj.constantWordCount||span.length!=4*obj.constantWordCount)continue;var members=new List<MaterialSourceMember>();foreach(var m in obj.members){int count=m.shapeCandidate?m.wordCount:m.boundedWordCount;if(count<=0||m.wordOffset<0||count>span.words.Length-m.wordOffset)continue;var words=new int[count];Array.Copy(span.words,m.wordOffset,words,0,words.Length);members.Add(new MaterialSourceMember{name=m.name,offset=span.offset+4*m.wordOffset,relativeOffset=4*m.wordOffset,componentCount=count,words=words,finiteFloats=m.shapeCandidate&&(m.typeWord&15)==1?Floats(words):null,evidence="PC MFX descriptor at 0x"+m.descriptorOffset.ToString("x")+"; original type 0x"+unchecked((uint)m.typeWord).ToString("x8")+(m.shapeCandidate?"; member shape candidate":"; opaque bounded member window")});}span.pcMembers=members.ToArray();}
     r.shaderSelectionGraph=MaterialShaderSelectionGraph.Build(r,package);
    }
@@ -159,13 +197,14 @@ namespace UnityMT {
    var b=new Bin(bytes);var g=new MaterialSourceGraph{sourceLength=bytes.Length};
    try{b.Magic("MRL");b.Range(0,28);g.version=b.I(4);g.headerWords=Words(b,0,7);if(g.version!=34)return g;g.materialCount=b.I(8);g.textureCount=b.I(12);}
    catch(Exception e) when(e is InvalidDataException||e is OverflowException){return g;}
-   try{int p=b.I(20);b.Range(p,76L*g.textureCount);Bin.Require(g.textureCount==0||p>=28,"Texture table overlaps header");g.textureOffset=p;var a=new MaterialSourceTexture[g.textureCount];for(int i=0;i<a.Length;i++){int q=p+76*i;a[i]=new MaterialSourceTexture{index=i,offset=q,headerWords=Words(b,q,3),path=b.Text(q+12,64)};}g.textures=a;g.textureStatus="Framed";}
+   try{int p=b.I(20);b.Range(p,76L*g.textureCount);Bin.Require(g.textureCount==0||p>=28,"Texture table overlaps header");g.textureOffset=p;var a=new MaterialSourceTexture[g.textureCount];for(int i=0;i<a.Length;i++){int q=p+76*i;a[i]=new MaterialSourceTexture{index=i,offset=q,headerWords=Words(b,q,3),path=b.U32(q)==0?null:b.Text(q+12,64),lutCandidate=b.U32(q)==0?MaterialLutCandidate.Read(b,q+12):null,dtiWord=unchecked((int)b.U32(q)),resourceKindCandidate=b.U32(q)==0?"Generated LUT (native candidate)":"External resource (native candidate)"};}g.textures=a;g.textureStatus="Framed";}
    catch(Exception e) when(e is InvalidDataException||e is OverflowException){g.textureStatus=e.Message;}
    try{int p=b.I(24);b.Range(p,60L*g.materialCount);Bin.Require(g.materialCount==0||p>=28,"Material table overlaps header");g.materialOffset=p;var a=new MaterialSourceRecord[g.materialCount];g.records=a;long budget=bytes.Length;var commandStarts=new SortedSet<uint>();for(int k=0;k<a.Length;k++)commandStarts.Add(b.U32(p+60*k+52));var startsSorted=commandStarts.ToArray();
     for(int i=0;i<a.Length;i++){
-     int q=p+60*i;var r=new MaterialSourceRecord{index=i,offset=q,headerWords=Words(b,q,15),hashWord=unchecked((int)b.U32(q+4)),declaredCommandCount=(int)(b.U32(q+24)&4095),status="Descriptor retained"};r.drawFields=MaterialDrawFields.Decode(q+24,r.headerWords[6],r.headerWords[7]);a[i]=r;
+     int q=p+60*i;var r=new MaterialSourceRecord{index=i,offset=q,headerWords=Words(b,q,15),hashWord=unchecked((int)b.U32(q+4)),declaredCommandCount=(int)(b.U32(q+24)&4095),status="Descriptor retained"};r.drawFields=MaterialDrawFields.Decode(q+24,r.headerWords[6],r.headerWords[7]);r.animationSizeWord=r.headerWords[12];r.animationOffsetWord=r.headerWords[14];a[i]=r;
      try{int o=b.I(q+52),n=r.declaredCommandCount;long commandBytes=12L*n;b.Range(o,commandBytes);Bin.Require(n==0||o>=p+60L*a.Length,"Command window overlaps material table");Bin.Require(commandBytes<=budget,"Command expansion budget exceeded");budget-=commandBytes;r.commandOffset=o;
-      r.commands=new MaterialSourceCommand[n];for(int j=0;j<n;j++){int at=o+12*j;uint tag=b.U32(at),v=b.U32(at+4);var c=new MaterialSourceCommand{index=j,offset=at,kind=(int)(tag&15),slot=(int)(tag>>20),tagWord=unchecked((int)tag),valueWord=unchecked((int)v),thirdWord=unchecked((int)b.U32(at+8))};IdentifyShaderObject(c);IdentifyFunctionSelection(c);if(c.kind==3&&v>0&&v<=g.textures.Length)c.textureIndex=(int)v-1;r.commands[j]=c;}
+      r.commands=new MaterialSourceCommand[n];for(int j=0;j<n;j++){int at=o+12*j;uint tag=b.U32(at),v=b.U32(at+4);var c=new MaterialSourceCommand{index=j,offset=at,kind=(int)(tag&15),slot=(int)(tag>>20),tagWord=unchecked((int)tag),valueWord=unchecked((int)v),thirdWord=unchecked((int)b.U32(at+8))};IdentifyShaderObject(c);IdentifyFunctionSelection(c);if(c.kind==3&&v>0&&v<=g.textures.Length)c.textureIndex=(int)v-1;AnnotateCommand(c,g.textures);r.commands[j]=c;}
+      foreach(var group in r.commands.GroupBy(c=>c.slot))if(group.Count()>1){r.duplicateDestinationCount++;foreach(var c in group)c.duplicateDestinationCandidate=true;}
       r.status="Commands framed";
       // The descriptor's +8 size includes the command table and candidate constants.
       // Never extend into another descriptor's data or infer a shader field from a float.

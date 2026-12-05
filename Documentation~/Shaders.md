@@ -62,6 +62,26 @@ The complete function-body audit accounts for `488,884/488,884` bytes across 1,8
 
 All 70 type-7 technique records have a 28-byte header, a 40-byte pass array with the low 16 bits of `+24` as its count, and an optional 32-byte extra-descriptor array with the high 16 bits as its count. There are 248 named passes, each with a parent slot matching its containing record. Of 519 nonzero handles in the first six words, every one resolves by exact full type-2 handle. All six slots are retained; no universal stage assignment is inferred. `TSystem/Copy` links `VS_System` and `PS_SystemCopy`. Seven material techniques also have a named `Segmentation` descriptor with a local value pointer and value word 1. The function/technique audit records 10,746 named descriptors including first descriptors, 519 exact links, and rejects 10,890 function and 357 technique boundary/identity mutations. Malformed function or technique structure leaves record identity and raw bytes intact rather than publishing partial expansion.
 
+### Original function annotations
+
+The PC function prefix before local descriptors has 0, 1 or 2 annotation
+records: 28-byte named descriptors followed by contiguous four-byte values.
+Annotation boundaries and string-table offsets are checked independently of
+the existing function body. The retained graph exposes original value words,
+bounded raw string bytes and optional UTF-8/CP932 candidate text. CP932 is
+optional platform support; bytes remain authoritative. Case is preserved.
+A rejected annotation prefix does not erase the function or its AST.
+
+The independent checkpoint 24 audit of the original PC package found 189
+annotations, including 2 ReferenceFunction, 18 DefaultFunction and 177
+strings; 157 strings are not UTF-8. Named function targets resolve within the
+same MFX only. ReferenceFunction names the original function; the annotated
+owner is the candidate replacement. DefaultFunction is separate. Unresolved
+names remain unresolved. Native function-state CRC candidate:
+`((originalHandle ^ selectedHandle) & 0xfffff000) | (selectedHandle & 0xfff)`.
+Self-selection retains the selected slot with zero high hash bits. No
+annotation is automatically applied, no queued replacements are executed.
+
 ## Expression tokens and operands
 
 The expression token low nibble uses `SEQUENCE_TYPE` DIE `0x26d93cc4`:
@@ -167,6 +187,33 @@ MRL kind-0 commands carry object handle at `+8` and a distinct selection handle 
 
 The alternate pair `FDiffuse` (`0xfdb6f599`) → `FDiffuseConstant` (`0xfe58e59a`) occurs once. Exact PS4 variable DIE `0xd496f61` verifies the latter name/value. Only that exact pair receives the alternate name; 3,026 equal-handle commands inherit previously verified object names. There are 3,027 named selections and 1,516 unresolved. Upper 20 bits equal the low 20 bits of complemented CRC32(name) for 39/40 previously named objects plus `FDiffuseConstant`; `CBLocal` is an exception. This pattern corroborates names but is not a unique or universal name-resolution algorithm. The selection audit checks 4,543 selections and 9,086 negative kind/slot guards; it verifies 40 existing PS4 object declarations and one alternate declaration.
 
+### Material binding candidates and generated LUT metadata
+
+MRL command tags retain the original group bits 4–19, the native command kind
+name (FUNCTION, CBUFFER, SAMPLER, TEXTURE, PROCEDURAL), destination slot and
+duplicate destination diagnostics. Exact package identity (MRL header +16,
+MFX header +8) gates cross-package bindings; mismatch clears prior bound
+names, member views, closure and state CRC candidates. Native function CRC
+candidates are available only for resolved original and selected handles.
+
+Texture binding zero is a distinct native shader-default candidate; nonzero
+indices retain original table links or unresolved status. DTI-zero texture
+rows expose a 64-byte LUT_INFO candidate in the existing union window, not
+a resource filename. The earlier reconstructed native declaration supplies
+mode, format, width, height, min/max, two parameter words and two arrays
+of eight u16 Hermite key words. The native PS4 generator evidence identifies
+format 14 and six modes; positive even width 2N yields N samples followed by
+N consecutive differences. FFFF key values and nonfinite scalar words remain
+raw. No LUT texture is generated; no PC DTI-zero sample has validated the
+layout. Strict material projection refuses these generated-table candidates
+rather than attempting external texture paths. Existing default-texture index
+rejection in the strict projection remains unchanged.
+
+Original material descriptor +48 and +56 words are retained as animation
+size and offset candidates from the native declaration. No animation pointer
+is followed. PS4 native animation types, key widths, procedural curves and
+four-slot update policy do not establish a PC disk envelope.
+
 ## Render-state records and backend translations
 
 The original MFX contains 138 blend records (type 4), 40 depth/stencil records (type 5), 21 rasterizer records (type 6), and 57 sampler records (56 type 3, one type 10): 256 records total. All packed payload words and source offsets are retained. Blend and rasterizer payloads are 16 bytes, depth/stencil 8 bytes, and sampler payloads 32, 64, or 96 bytes. Optional sampler extensions total 120 words and remain opaque. The independent state audit covers all 256 state records.
@@ -224,6 +271,25 @@ PS4 `rShaderPackage::getShader` at `0x136a890`/`0x136a900` masks the low 12 key 
 Original key row zero is `(0,0,1745,0)`, not a valid shader key. Its next link must be followed for bucket zero. All 5,568 nonzero keys are reachable exactly once from their low-12-bit bucket; maximum chain length is 9. All 4,876 variants are referenced, forming 4,487 distinct VS/PS pairs. Variant words `+16/+20` are zero-based VS/PS directory indices; `+24` is input-combination index; `+28/+32` are resource-table index/count. In both code directories, the third word matches every original code-relative program start and the second word is zero throughout this package; the first word remains uninterpreted. Variant `+4` is a candidate packed-parameter start (1,068 distinct indices), bounded by the next distinct start; it is not established as a count or ownership boundary. Other packed flags and input-combination words remain unchanged. `TryResolveKey` accepts known original keys only; no MRL-to-key computation or runtime variant-selection rule is established.
 
 With an explicitly referenced SPKG whose MFX identity matches, metadata resolves 11,419 resource indices: 6,332 constant-buffer, 2,906 texture, and 2,181 sampler. It also resolves 112 nonzero input-layout hashes across 76 combinations by unique high-20-bit name matches. Original input slots, hashes, and bytes remain retained without association. This is not a complete AST-to-compiled-function mapping. Wrong package identity clears names. Inspector links connect keys to variants and variants to program/input records while retaining resource/parameter windows. The compiled metadata audit rejects 29,260 variant/key invalid cases and 8,697 relative-pointer-bound cases; compiled-program framing rejects 5,798 invalid stage/END cases.
+
+### Packed shader parameter candidates
+
+Each original PC SPK parameter word has a separate native bitfield view:
+slot bits 0–5, index bits 6–15 and size/reserved bits 16–31. Variant words +8
+and +12 have four byte lanes annotated as candidate parameter, sampler,
+texture and CBuffer counts. Stage assignment, count semantics and actual
+register upload remain unresolved; next-distinct-start windows are unchanged.
+The complete original 64-bit key and existing lookup remain authoritative.
+Do not synthesize a runtime variant from material commands alone.
+
+The TEX graph also exposes eight cross-version native format names and
+storage-family candidates (including R32_FLOAT, BCX_GRAYSCALE, BCX_NM2 and
+BCX_YCCA_SRGB). A native name with SRGB suffix is not a PC texture color-space
+decision. Physical block storage does not establish logical channel decoding.
+The PS4 native initialized texture CRC is bits 12–19 of runtime flags; decode
+mode is bits 12–17 and encode mode bits 20–23. These helpers require explicit
+runtime flags, not an inferred PC TEX header field. No texture import or
+color-space policy is changed.
 
 ## CTAB reflection
 
