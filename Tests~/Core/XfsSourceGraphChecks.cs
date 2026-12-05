@@ -52,6 +52,12 @@ static class XfsSourceGraphChecks {
    if(codes[j]==20||codes[j]==21)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
    if(codes[j]==19||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
   }
+  var hermite=graph.hermiteValues.Single();
+  Check(hermite.length==64&&hermite.xWords.Length==8&&hermite.yWords.Length==8&&nodes[hermite.node-1].typeCode==57,"Hermite candidate banks");
+  for(int j=0;j<8;j++){
+   Check(unchecked((uint)hermite.xWords[j])==BitConverter.ToUInt32(bytes,hermite.offset+4*j),"Hermite X word parity");
+   Check(unchecked((uint)hermite.yWords[j])==BitConverter.ToUInt32(bytes,hermite.offset+32+4*j),"Hermite Y word parity");
+  }
   // A property node or forged length cannot be used as a fixed-value view.
   Check(XfsFixedValueView.ReadWords(bytes,nodes[props[3].propertyNode-1])==null,"Property is not an element");
   var invalid=new SourceNode{kind="fixed-width payload",typeCode=57,offset=end-1,length=64};
