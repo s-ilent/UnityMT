@@ -105,6 +105,10 @@ namespace UnityMT {
     }else if(p.kind=="Constant"){
      Check(p.words!=null&&p.words.Length>=1&&p.words.Length<=4&&p.words.All(w=>{float f=BitConverter.Int32BitsToSingle(w);return !float.IsNaN(f)&&!float.IsInfinity(f);}),"Explicit constant must be finite float words");
      root=Add(new MaterialOperation{kind="Literal",components=p.words.Length,words=(int[])p.words.Clone()},id);
+    }else if(p.kind=="NormalAG"){
+     int input=Resolve(p.inputProducer);
+     Check(operations[input].kind=="Sample2D"&&operations[input].components==4&&operations[input].samplePort==3,"AG normal requires direct RGBA sample");
+     root=Add(new MaterialOperation{kind="NormalAG",components=3,inputs=new[]{input}},id);
     }else if(p.kind=="Swizzle"){
      int input=Resolve(p.inputProducer);
      Check(SwizzleValid(p.swizzle,operations[input].components),"Invalid explicit component selection");

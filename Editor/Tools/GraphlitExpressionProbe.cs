@@ -40,6 +40,26 @@ namespace UnityMT {
     if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
+    }else if(op.kind=="NormalAG"){
+     Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==4&&op.components==3,"Invalid AG normal input");
+     // Conventional preview unpack: xy = AG*2-1; z = sqrt(1-saturate(dot(xy,xy))).
+     // Explicit nodes keep the approximation editable. No imported texture mutation.
+     int x=-900+depths[op.inputs[0]]*270,y=i*160;
+     var ag=Make(role+":ag","SwizzleNode",x+270,y,JsonUtility.ToJson(new SwizzleSettings{swizzle="wy"}),Link(outputs[op.inputs[0]],0));nodes.Add(ag);
+     var two=Make(role+":two","FloatNode",x+270,y+120,JsonUtility.ToJson(new ScalarLiteral{_value=2f}));nodes.Add(two);
+     var one=Make(role+":one","FloatNode",x+270,y+200,JsonUtility.ToJson(new ScalarLiteral{_value=1f}));nodes.Add(one);
+     var two2=Make(role+":two2","AppendNode",x+540,y+120,"",Link((two.guid,0),0),Link((two.guid,0),1));nodes.Add(two2);
+     var one2=Make(role+":one2","AppendNode",x+540,y+200,"",Link((one.guid,0),0),Link((one.guid,0),1));nodes.Add(one2);
+     var mul=Make(role+":mul","MultiplyNode",x+810,y,"",Link((ag.guid,1),0),Link((two2.guid,6),1));nodes.Add(mul);
+     var xy=Make(role+":xy","SubtractNode",x+1080,y,"",Link((mul.guid,2),0),Link((one2.guid,6),1));nodes.Add(xy);
+     var dot=Make(role+":dot","DotNode",x+1350,y,"",Link((xy.guid,2),0),Link((xy.guid,2),1));nodes.Add(dot);
+     var sat=Make(role+":sat","SaturateNode",x+1620,y,"",Link((dot.guid,2),0));nodes.Add(sat);
+     var rem=Make(role+":rem","SubtractNode",x+1890,y,"",Link((one.guid,0),0),Link((sat.guid,1),1));nodes.Add(rem);
+     var z=Make(role+":z","SqrtNode",x+2160,y,"",Link((rem.guid,2),0));nodes.Add(z);
+     var sx=Make(role+":x","SwizzleNode",x+1350,y+120,JsonUtility.ToJson(new SwizzleSettings{swizzle="x"}),Link((xy.guid,2),0));nodes.Add(sx);
+     var sy=Make(role+":y","SwizzleNode",x+1350,y+240,JsonUtility.ToJson(new SwizzleSettings{swizzle="y"}),Link((xy.guid,2),0));nodes.Add(sy);
+     depths[i]=depths[op.inputs[0]]+9;
+     node=Make(role,"AppendNode",x+2430,y,"",Link((sx.guid,1),0),Link((sy.guid,1),1),Link((z.guid,1),2));output=5;
     }else if(op.kind=="Swizzle"){
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&MaterialSurfacePlan.SwizzleValid(op.swizzle,widths[op.inputs[0]])&&op.swizzle.Length==op.components,"Invalid explicit swizzle");
      depths[i]=1+depths[op.inputs[0]];node=Make(role,"SwizzleNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new SwizzleSettings{swizzle=op.swizzle}),Link(outputs[op.inputs[0]],0));output=1;
