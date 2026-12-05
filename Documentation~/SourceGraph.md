@@ -124,6 +124,48 @@ remain accessible in the original snapshot. No keys are fabricated for unknown e
 Every framed track preserves its nine raw descriptor words; every motion preserves fifteen.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
 
+## World relationships and candidate tables
+
+`gplGraph` indexes the already framed PC v70 simple group records. It preserves all
+512 slot words, the nine allocation words, exact group and child spans, child stage/group
+and split words, candidate priority/flag bits from the earlier source profile, and the
+81-byte unresolved suffix. Extended groups are still opaque; no LOT is resolved or
+activated from candidate split words.
+
+`navigationGraph` indexes the existing validated NAV v33 geometry walk, without copying
+the vertex stream: header words, name/count fields, indexed vertex windows including
+three extra bytes where present, per-triangle attribute/area/flag/float words, original
+corners and complete six-word link records. Link targets are source-node identities;
+the consecutive-edge pair comparison is diagnostic only, not a portal/adjacency or
+NavMesh rule. The spatial hierarchy tail is still opaque. Rejected NAV walks still
+fall back to opaque source bytes.
+
+The SJA source graph includes a 256-entry raw grid-byte histogram, counts of unassigned
+and unresolved cells, and per-region grid and neighbour candidate relationships. Missing,
+incomplete, duplicate and self targets are retained, not repaired. The OMPP graph
+retains five separate offset hypotheses at +120/+152/+168/+176/+184 with raw hash/type
+words and expected class/type comparisons. These never enter the strict 13-slot object
+dependency resolver.
+
+`zoneHeaderGraph` retains the candidate ZON broad-phase mode, category attributes,
+shape tags and mode-dependent group/global grid counts only when the earlier-source
+memory description ends exactly at the first supported XFS schema found by the existing
+walker. The header view does not establish full ZON payload framing or change schema
+selection. Shape payloads, contents associations, extension frames and grids remain
+unresolved. No AreaHitShape tags are substituted for ZON tags.
+
+`worldTableGraph` is a source-only candidate representation for 15 fixed-row resource
+profiles and a nested COL profile. The original snapshot, row windows, original
+field names and candidate kinds/offsets are preserved; the inspector pages rows
+without creating one node per field. Shared TBL and version/count-only envelopes
+are dispatched by exact ARC type ID and compatible header, never generic TBL sniffing.
+A candidate layout is exposed only when counts, revision and exact EOF agree; no
+partial row interpretation is promoted on a failed profile. COL preserves nested
+index, geometry and node suffix rows, with attack rows opaque. The reconstructed
+Season 2 source layouts have not been validated against retail Season 3 PC bytes.
+Raw resource-path pairs are not resolved as dependencies. No collision, lighting,
+NPC, occlusion or gameplay projection consumes these candidate records.
+
 ## Spatial schemas — XFS v15 and ZON
 
 `xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
@@ -173,6 +215,15 @@ outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 Survey: 43 streams (33 XFS plus 10 ZON), 345 class descriptors, 1,547 field descriptors,
 1,716 objects, 7,698 properties (95 empty), 11,609 array elements including 127 object
 markers and 114 nonempty resource values.
+
+SDL source metadata includes candidate native header fields, property type byte,
+binding role and original parent/union words. Each retained key has candidate
+24-bit frame/8-bit mode. Kinds 7, 10, 12, 14, 15 and 16 can retain additional
+fixed-span value candidates (8, 8, 4, 4, 4 and 64 bytes) with exact key and value
+windows, preserving the existing single-key subset. Reference/string offsets,
+zero/null candidates and unresolved targets remain separate from canonical
+source words. No native callback, object creation, interpolation or playback
+is added.
 
 ## Weather — WEP v3 and WSI v7
 
