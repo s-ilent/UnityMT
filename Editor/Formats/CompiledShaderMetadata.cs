@@ -45,10 +45,13 @@ namespace UnityMT {
    // Limit to the corroborated original PC package identity, never apply the
    // PS4 parameter bitfields to these words. Each stage fails independently.
    if(g.packageIdentity!=0x4363cdf4){pcBindingProfileStatus="PC binding profile not established for this package identity";return;}
+   long declared=0;foreach(var v in variants)declared+=(v.words[2]&255)+(v.words[3]&255);
+   if(declared>1000000){pcBindingProfileStatus="PC stage binding budget exceeded; original words retained";return;}
    int framed=0;foreach(var v in variants){
     v.vertexBindings=PcShaderStageBindings.Counts(v.words[2],v.parameterWordIndex,v.vertexProgramIndex);
     v.pixelBindings=PcShaderStageBindings.Counts(v.words[3],v.parameterWordIndex+v.vertexBindings.total,v.pixelProgramIndex);
-    v.vertexBindings.Frame(this,v,g.programs[v.vertexProgramIndex]);v.pixelBindings.Frame(this,v,g.programs[v.pixelProgramIndex]);
+    v.vertexBindings.Frame(this,v,g.programs[v.vertexProgramIndex]);
+    if(v.vertexBindings.CountsCorroborable)v.pixelBindings.Frame(this,v,g.programs[v.pixelProgramIndex]);else v.pixelBindings.status="VS count layout unresolved; PS start not promoted";
     if(v.vertexBindings.framed)framed++;if(v.pixelBindings.framed)framed++;
    }
    pcBindingProfileStatus=framed+" / "+(2*variants.Length)+" CTAB-corroborated PC stage slices";

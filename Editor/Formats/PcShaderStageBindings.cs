@@ -20,9 +20,11 @@ namespace UnityMT {
    uint w=unchecked((uint)raw);
    return new PcShaderStageBindings{rawCountWord=raw,total=(int)(w&255),pairCount=(int)(w>>8&15),constantCount=(int)(w>>12&255),unknownByte=(int)(w>>20&255),specialCount=(int)(w>>28),wordIndex=start,programIndex=program};
   }
+  internal bool CountsCorroborable=>total==pairCount+constantCount+specialCount&&unknownByte==0;
   internal void Frame(CompiledShaderMetadata m,CompiledShaderVariant v,CompiledShaderProgram program){
+   framed=false;namesVerified=false;bindings=Array.Empty<PcShaderBinding>();
    try{
-    Bin.Require(total==pairCount+constantCount+specialCount&&unknownByte==0,"Uncorroborated PC count word");
+    Bin.Require(CountsCorroborable,"Uncorroborated PC count word");
     Bin.Require(wordIndex>=v.parameterWordIndex&&wordIndex-v.parameterWordIndex<=v.parameterCandidateCount-total,"PC declared stage outside parameter window");
     Bin.Require(program.reflection.Length==1&&program.reflection[0].complete,"PC stage CTAB unavailable");
     var constants=program.reflection[0].constants;

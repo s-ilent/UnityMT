@@ -5,7 +5,22 @@ using System.Text.Json;
 using UnityMT;
 static class CompiledShaderPackageChecks {
  static void Check(bool b,string message){if(!b)throw new InvalidDataException(message);}
- internal static int Run(string path,string mfxPath=null){var bytes=File.ReadAllBytes(path);if(new Bin(bytes).Text(0,4)=="ARCC"){var arc=new Arc(bytes);var entry=arc.Entries.Single(e=>e.Type==0x02358e1au);bytes=arc.Read(entry);}
+ static void SyntheticBindings(){
+  // A short synthetic slice with one pair, one ordinary constant and
+  // one generated constant. A fourth stored word is deliberately unused.
+  var m=new CompiledShaderMetadata{parameterWords=new[]{unchecked((int)((2u<<22)|(1u<<12)|5u)),0x02080201,0x01090306,unchecked((int)0xffffffff)},resourceSlots=new[]{7,8,9,10}};
+  var v=new CompiledShaderVariant{parameterWordIndex=0,parameterCandidateCount=4,resourceIndex=0,resourceCount=4};
+  var program=new CompiledShaderProgram{reflection=new[]{new CompiledShaderReflection{complete=true,constants=new[]{
+   new CompiledShaderConstant{name="SS__t",registerSet=3,registerIndex=5,registerCount=1,offset=100},
+   new CompiledShaderConstant{name="fUV",registerSet=2,registerIndex=8,registerCount=2,offset=120},
+   new CompiledShaderConstant{name="__tMatrix__invsize",registerSet=2,registerIndex=9,registerCount=1,offset=140}}}}};
+  var stage=PcShaderStageBindings.Counts(0x10001103,0,0);stage.Frame(m,v,program);
+  Check(stage.framed&&stage.bindings.Length==3&&stage.bindings[0].resourceSlot==8&&stage.bindings[0].textureSlot==9,"Synthetic paired resources and short window");
+  Check(stage.bindings[1].sourceRegister==2&&stage.bindings[1].unknownLowBit==1&&stage.bindings[2].specialCode==3&&stage.bindings[2].sourceRegister==-1,"Synthetic constant distinctions");
+  v.resourceCount=3;stage.Frame(m,v,program);Check(!stage.framed&&stage.bindings.Length==0,"Invalid list index clears stage");
+  v.resourceCount=4;v.parameterCandidateCount=2;stage.Frame(m,v,program);Check(!stage.framed,"Truncated declared stage");
+ }
+ internal static int Run(string path,string mfxPath=null){SyntheticBindings();var bytes=File.ReadAllBytes(path);if(new Bin(bytes).Text(0,4)=="ARCC"){var arc=new Arc(bytes);var entry=arc.Entries.Single(e=>e.Type==0x02358e1au);bytes=arc.Read(entry);}
   Check(Arc.Extension(bytes,0x02358e1au)==".spkg","Original SPK dispatch");var g=CompiledShaderPackage.Build(bytes);
   Check(g.complete&&g.programs.Length==2899&&g.vertexCount==1502&&g.pixelCount==1397,g.status);Check(g.packageIdentity==0x4363cdf4&&g.codeOffset==460312&&g.codeLength==6797036,"Original header and package identity");
   Check(g.programs.Sum(p=>p.instructionCount)==305652&&g.programs.All(p=>p.commentCount==1&&p.ctabOffsets.Length==1&&p.ctabLengths.Length==1),"Original instruction and CTAB spans");
