@@ -111,7 +111,7 @@ internal static class Commands {
     string jsonl = Path.Combine(outDir, "audit-" + tag + ".jsonl");
     var agg = new Aggregator();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    long archives = 0, bytes = 0, payloadBytes = 0, skippedUnknown = 0;
+    long archives = 0, bytes = 0, payloadBytes = 0, skippedUnknown = 0, indexFailures = 0;
     // Count every reached entry, including those outside Audit.Detect.
     // Group by actual extraction dispatch and audit verdict, never by a guessed class name.
     var coverage = new System.Collections.Concurrent.ConcurrentDictionary<
@@ -151,6 +151,7 @@ internal static class Commands {
         } catch (Exception ex) {
           var r = new Rec { Archive = Corpus.Relative(root, file), Entry = "", Kind = "ARCHIVE", Size = new FileInfo(file).Length, Status = Status.Fail, Cls = "index", Message = ex.GetType().Name + ": " + ex.Message };
           r.Signature = "ARCHIVE|index|" + ex.Message; local.Add(r.ToJson()); agg.Add(r);
+        Interlocked.Increment(ref indexFailures);
         }
         Interlocked.Add(ref payloadBytes, pbytes); Interlocked.Add(ref skippedUnknown, unknown);
         lock (writeLock) { foreach (string s in local) w.WriteLine(s); }
@@ -170,7 +171,10 @@ internal static class Commands {
       .ThenBy(k => k.Key.kind, StringComparer.Ordinal).ThenBy(k => k.Key.status, StringComparer.Ordinal)
       .Select(k => new { arcType = "0x" + k.Key.type.ToString("x8"), extension = k.Key.extension,
         auditKind = k.Key.kind, status = k.Key.status, occurrences = k.Value.count, declaredBytes = k.Value.bytes }).ToArray();
+    // Archive-level index failures carry no entries, so they are reported beside the
+    // entry rows rather than inside them. audit lines = entry rows + indexFailures.
     var coverageReport = new { section, limit, selectedArchives = files.Count, readableArchives = archives,
+      emptyOrIndexFailedArchives = indexFailures,
       entries = coverageRows.Sum(r => r.occurrences), rows = coverageRows };
     File.WriteAllText(Path.Combine(outDir, "resource-coverage-" + tag + ".json"),
       System.Text.Json.JsonSerializer.Serialize(coverageReport, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
