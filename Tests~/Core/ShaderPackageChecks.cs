@@ -6,6 +6,15 @@ using UnityMT;
 static class ShaderPackageChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
  internal static int Run(string path){var bytes=File.ReadAllBytes(path);var g=ShaderPackageSourceGraph.Build(bytes);Check(g.records.Length==2904,g.status);
+  var textures=g.records.Where(r=>r.typeCode==1).ToArray();Check(textures.Length==196&&textures.All(r=>r.texture!=null),"All texture declarations");
+  Check(textures.Sum(r=>r.texture.annotations.Length)==186&&textures.Count(r=>r.texture.typeCode==2)==159&&textures.Count(r=>r.texture.typeCode==6)==19&&textures.Count(r=>r.texture.typeCode==1)==16&&textures.Count(r=>r.texture.typeCode==3)==2,"Texture annotation and type counts");
+  var albedoTexture=textures.Single(r=>r.name=="tAlbedoMap");var albedoDesc=albedoTexture.texture.annotations.Single(a=>a.descriptor.name=="SasUiDescription");
+  Check(albedoTexture.texture.defaultWords.All(w=>w==0x3f800000)&&albedoDesc.stringBytes.Length>0&&albedoDesc.stringOffset>=g.stringOffset&&albedoDesc.stringBytes.SequenceEqual(bytes.Skip(albedoDesc.stringOffset).Take(albedoDesc.stringBytes.Length)),"Original Japanese annotation bytes");
+  var envTexture=textures.Single(r=>r.name=="tEnvMap");Check(envTexture.texture.typeName=="TT_CUBE"&&envTexture.texture.annotations.Single(a=>a.descriptor.name=="SasResourceAddress").stringValue==@"system\texture\DefaultCube_CM.dds","Original cubemap path");
+  Check(textures.SelectMany(r=>r.texture.annotations).Count(a=>a.descriptor.name=="NullValue")==168&&textures.All(r=>r.texture.annotations.Where(a=>a.descriptor.name=="NullValue").All(a=>a.valueWords.SequenceEqual(r.texture.defaultWords))),"NullValue bit identity");
+  var badTexture=(byte[])bytes.Clone();Array.Clear(badTexture,albedoTexture.offset+20,4);var malformedTexture=ShaderPackageSourceGraph.Build(badTexture);Check(malformedTexture.records.Length==2904&&malformedTexture.Resolve(albedoTexture.handleWord,1).texture==null&&malformedTexture.Resolve(envTexture.handleWord,1).texture!=null,"Malformed texture isolated");
+  Check(Arc.Extension(bytes,0x09e6b5f0u)==".mfx"&&Arc.Extension(bytes,0x02358e1au)==".res_02358e1a","ARC MFX exact class and magic");
+  var spk=new byte[40];spk[0]=83;spk[1]=80;spk[2]=75;Check(Arc.Extension(spk,0x02358e1au)==".spkg"&&Arc.Extension(spk,0x09e6b5f0u)==".res_09e6b5f0"&&Arc.Extension(spk.Take(39).ToArray(),0x02358e1au)==".res_02358e1a","ARC SPK identity guard (synthetic prefix, not actual SPKG)");
   var local=g.Resolve(unchecked((int)0x7b2c216e),0);var material=g.Resolve(0x6c80120e,0);
   Check(local!=null&&local.name=="$Globals"&&local.members.Length==36&&local.constantWordCount==88,"Globals descriptor");
   Check(material!=null&&material.members.Length==7&&material.members.Single(m=>m.name=="fTransparency").wordOffset==3,"Material transparency descriptor");
@@ -52,6 +61,21 @@ static class ShaderPackageChecks {
   // Real package records, synthetic material commands; original MRL corpus is
   // independently audited by check_material_shader_closure.py.
   ShaderPackageRecord ByName(string name)=>g.records.Single(x=>x.name==name);
+  // PS4 key arithmetic is exact; these explicit PC declaration inputs are hypotheses.
+  Check(ShaderKeyResearch.ReducePs4Words(Array.Empty<uint>())==0xffffffff811c9dc5UL&&ShaderKeyResearch.ReducePs4Words(new uint[]{0})==0xdebb20e356fd02c5UL&&ShaderKeyResearch.ReducePs4Words(new uint[]{0x12345678,0x90abcdef})==0xcd96d2aa581bd2f8UL,"PS4 ordered key reduction vectors");
+  var keyPass=ByName("TSystem").technique.passes.Single(p=>p.name=="Copy");
+  var keyState=new uint[g.records.Length+1];foreach(var rr in g.records)keyState[rr.slot]=unchecked((uint)rr.handleWord);
+  var keyInput=new uint[]{0xa7d7d000,0,0,0};
+  Check(ShaderKeyResearch.TryTracePs4Candidate(g,keyPass,keyInput,keyState,0,out var keyTrace,out var keyStatus),keyStatus);
+  Check(keyTrace.Select(w=>w.value).SequenceEqual(new uint[]{0xa7d7d000,0,0x90bc8000,0xee329000,0x95184000,0x0af34338})&&ShaderKeyResearch.ReducePs4Words(keyTrace.Select(w=>w.value).ToArray())==0x729d91624b74292eUL,"Original declaration candidate word order");
+  Check(keyTrace[0].inputIndex==0&&keyTrace[1].kind=="encode_targets"&&keyTrace[2].stageIndex==0&&keyTrace[3].stageIndex==1&&keyTrace[4].dependencySlot==ByName("FSystemCopy").slot&&keyTrace[5].kind=="non-function state","Word provenance");
+  Check(ShaderKeyResearch.TryTracePs4Candidate(g,keyPass,keyInput,keyState,0x12345678,out var encodedTrace,out _)&&encodedTrace[1].value==0x12345678&&ShaderKeyResearch.ReducePs4Words(encodedTrace.Select(w=>w.value).ToArray())==0x9ccd1d2734832e3eUL,"Explicit encode_targets preserved");
+  keyState[ByName("FSystemCopy").slot]=unchecked((uint)ByName("PS_SystemCopy").handleWord);
+  Check(!ShaderKeyResearch.TryTracePs4Candidate(g,keyPass,keyInput,keyState,0,out var badKeyTrace,out _)&&badKeyTrace.Length==0,"Cyclic explicit state rejected atomically");
+  keyState[ByName("FSystemCopy").slot]=0;
+  Check(ShaderKeyResearch.TryTracePs4Candidate(g,keyPass,keyInput,keyState,0,out var absentKeyTrace,out _)&&absentKeyTrace.Length==4,"Zero function state omitted");
+  Check(!ShaderKeyResearch.TryTracePs4Candidate(g,keyPass,keyInput,new uint[1],0,out _,out _),"Incomplete explicit state rejected");
+
   MaterialSourceCommand Select(string objectName,string selectionName,int index){var obj=ByName(objectName);return new MaterialSourceCommand{kind=0,slot=obj.slot,thirdWord=obj.handleWord,valueWord=ByName(selectionName).handleWord,index=index};}
   var albedo=Select("FAlbedo","FAlbedoMap",0);var uvSelection=Select("FUVAlbedoMap","FUVPrimary",1);
   var selectionMaterial=new MaterialSourceRecord{offset=64,headerWords=new int[15],commands=new[]{albedo,uvSelection}};
@@ -81,6 +105,22 @@ static class ShaderPackageChecks {
   Check(states.Single(r=>r.name=="DSZTestWrite").renderState.depthWriteBitCandidate==1&&states.Single(r=>r.name=="DSZTest").renderState.depthWriteBitCandidate==0,"Depth bits");
   Check(states.Single(r=>r.name=="RSMeshBias1").renderState.rasterDepthBiasCandidate==-32,"Signed bias");
   Check(states.Single(r=>r.name=="SSAlbedoMap").renderState.samplerExtraLength==64,"Sampler extension retained");
+  Check(states.Sum(r=>r.renderState.fields.Length)==3377,"Named state fields");
+  ShaderStateField StateField(string record,string field)=>states.Single(r=>r.name==record).renderState.fields.Single(f=>f.name==field);
+  Check(StateField("BSBlendAlpha","blend_src").enumName=="BLEND_SRC_ALPHA"&&StateField("BSBlendAlpha","blend_dest").enumName=="BLEND_INV_SRC_ALPHA"&&StateField("BSBlendAlpha","blend_asrc").enumName=="BLEND_ONE","Separate color and alpha blending");
+  Check(states.Count(r=>r.renderState.fields.Any(f=>f.name=="blend_enable"&&f.rawBits==3))==3,"Multi-target blend mask");
+  Check(StateField("DSZTestWrite","depth_func").enumName=="CMP_LESS_EQUAL"&&StateField("DSPrimStencilTestNEQ","bface_func").enumName=="CMP_NOT_EQUAL","Depth and stencil compare");
+  Check(StateField("RSMesh","cull_mode").enumName=="CULL_BACK"&&StateField("RSMeshCF","cull_mode").enumName=="CULL_FRONT"&&StateField("RSMeshCN","cull_mode").enumName=="CULL_NONE","Rasterizer culling");
+  Check(StateField("RSMeshBias1","dbias").rawBits==-32&&StateField("SSShadowDepthComp","cmp_func").enumName=="CMP_GREATER","Signed bias and sampler comparison");
+  Check(states.Sum(r=>r.renderState.fields.Count(f=>f.ps4TranslationCode>=0))==468,"Backend translated field count");
+  Check(StateField("DSZWriteStencilWrite","fface_op_pass").ps4Translation=="kStencilOpReplaceOp"&&StateField("DSGUIStencilUpdate","fface_op_pass").ps4Translation=="kStencilOpAddWrap","Stencil backend translations");
+  Check(StateField("SSBorderPoint","address_u").rawBits==3&&StateField("SSBorderPoint","address_u").ps4TranslationCode==6,"Address translation is not original code");
+  Check(StateField("SSShadowDepthComp","filter").ps4TranslationCode==0x05500000&&StateField("SSShadowDepthComp","filter").ps4Translation.Contains("comparison enabled"),"Comparison filter dispatch");
+  Check(StateField("SSEnvMapLODBias5","lod_bias").rawBits==0x40a00000,"Original sampler LOD bias bits");
+  var samplerRecord=states.Single(r=>r.name=="SSPoint");var badSampler=(byte[])bytes.Clone();badSampler[samplerRecord.offset+24]=255;
+  var unknownSampler=ShaderPackageSourceGraph.Build(badSampler).Resolve(samplerRecord.handleWord,samplerRecord.typeCode).renderState.fields.Single(f=>f.name=="filter");Check(unknownSampler.rawBits==255&&unknownSampler.ps4TranslationCode==-1&&unknownSampler.ps4Translation==null,"Unknown filter remains raw");
+  var badBlend=(byte[])bytes.Clone();var blendRecord=states.Single(r=>r.name=="BSBlendAlpha");var blendWord=BitConverter.ToUInt32(badBlend,blendRecord.offset+24);Array.Copy(BitConverter.GetBytes((blendWord&~(255u<<9))|(255u<<9)),0,badBlend,blendRecord.offset+24,4);
+  var unknownBlend=ShaderPackageSourceGraph.Build(badBlend).Resolve(blendRecord.handleWord,4).renderState.fields.Single(f=>f.name=="blend_src");Check(unknownBlend.rawBits==255&&unknownBlend.enumName==null,"Unknown enum remains raw");
   var maskRecord=states.Single(r=>r.name=="BSAddRGB");var badMask=(byte[])bytes.Clone();badMask[maskRecord.offset+32]=255;var maskGraph=ShaderPackageSourceGraph.Build(badMask);Check(maskGraph.Resolve(maskRecord.handleWord,4).renderState.colourWriteMaskCandidates.Length==0&&maskGraph.Resolve(maskRecord.handleWord,4).renderState.words.Length==4,"Invalid mask retains packed state");
   var functions=g.records.Where(x=>x.typeCode==2).ToArray();Check(functions.Length==1815&&functions.All(x=>x.function!=null)&&functions.Sum(x=>x.function.descriptors.Length)==8931,"Function descriptor prefixes");
   Check(functions.All(x=>x.function.ast!=null),"All function ASTs framed");var asts=functions.Select(x=>x.function.ast).ToArray();
@@ -144,6 +184,8 @@ static class ShaderPackageChecks {
   var refs=g.records.Where(x=>x.function!=null).SelectMany(x=>x.function.references).ToArray();Check(refs.Length==6027&&refs.Count(x=>x.objectTableOffset>=0)==6027&&refs.Count(x=>x.dependencyTableOffset>=0)==2391&&refs.Sum(x=>x.callTokenIndices.Length)==2294&&refs.Count(x=>x.callTokenIndices.Length>0)==1839&&refs.Count(x=>x.callTokenIndices.Length>0&&x.dependencyTableOffset<0)==278,"Separate function reference provenance");
   foreach(var f in g.records.Where(x=>x.function?.ast!=null).Select(x=>x.function))foreach(var link in f.references)Check(link.callTokenIndices.All(i=>f.ast.tokens[i-1].typeCode==5&&f.ast.tokens[i-1].recordSlot==link.targetSlot),"Canonical direct call token indices");
   var t=g.Tree(bytes);Check(t.Nodes.Count(n=>n.kind=="shader record")==2904,"Source tree");Check(t.Nodes.Count(n=>n.kind=="shader handle"&&n.targetNode>0&&t.Nodes[n.targetNode-1].typeCode==2)==519,"Source tree function links");
+  Check(t.Nodes.Count(n=>n.kind=="shader texture declaration")==196&&t.Nodes.Count(n=>n.kind=="shader texture default")==196&&t.Nodes.Count(n=>n.kind=="shader texture annotation value")==186&&t.Nodes.Count(n=>n.kind=="shader texture annotation string")==18,"Texture Inspector nodes");
+  Check(t.Nodes.Count(n=>n.kind=="shader state field")==3377,"Named state Inspector fields");
   Check(t.Nodes.Count(n=>n.kind=="shader pass state"&&n.targetNode>0)==225,"Pass state Inspector links");
   Check(t.Nodes.Count(n=>n.kind=="shader declared type")==10746&&t.Nodes.Count(n=>n.kind=="shader declared type"&&n.targetNode>0&&t.Nodes[n.targetNode-1].typeCode==8)==2009,"Declared type nodes and links");
   Check(t.Nodes.Count(n=>n.kind=="shader statement")==22704&&t.Nodes.Count(n=>n.kind=="shader expression token")==77759,"AST source nodes");
@@ -157,7 +199,8 @@ static class ShaderPackageChecks {
   Check(t.Nodes.Count(n=>n.kind=="shader expression token"&&n.typeCode==1&&n.targetNode>0&&t.Nodes[n.targetNode-1].kind=="constant descriptor")==3145,"Exact constant member links");
   Check(t.Nodes.Count(n=>n.kind=="shader operand link"&&n.targetNode>0&&t.Nodes[n.targetNode-1].kind=="shader expression token")==65203,"Inspector operand links");
   Check(t.Nodes.Count(n=>n.kind=="shader expression root"&&n.targetNode>0&&t.Nodes[n.targetNode-1].kind=="shader expression token")==12556,"Inspector root links");
-  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ShaderPackageSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.Resolve(0x6c80120e,0).members.Length==7&&copy.Resolve(layout.handleWord,137).inputElements.Length==10,"Round trip");Check(copy.Resolve(maskRecord.handleWord,4).renderState.colourWriteMaskCandidates[0]==7,"State serialization");Check(copy.Resolve(system.handleWord,7).technique.passes[0].stateNames[1]=="RSDefault","Pass state serialization");Check(copy.Resolve(system.handleWord,7).technique.passes[0].functionNames[1]=="PS_SystemCopy"&&copy.Resolve(max4.handleWord,2).function.descriptors.Length==2,"Function and technique serialization");
+  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ShaderPackageSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.Resolve(0x6c80120e,0).members.Length==7&&copy.Resolve(layout.handleWord,137).inputElements.Length==10,"Round trip");Check(copy.Resolve(maskRecord.handleWord,4).renderState.colourWriteMaskCandidates[0]==7,"State serialization");Check(copy.Resolve(samplerRecord.handleWord,samplerRecord.typeCode).renderState.fields.Single(f=>f.name=="filter").ps4TranslationCode==0x05000000,"Backend translation serialization");Check(copy.Resolve(blendRecord.handleWord,4).renderState.fields.Single(f=>f.name=="blend_src").enumName=="BLEND_SRC_ALPHA","Named state serialization");Check(copy.Resolve(system.handleWord,7).technique.passes[0].stateNames[1]=="RSDefault","Pass state serialization");Check(copy.Resolve(system.handleWord,7).technique.passes[0].functionNames[1]=="PS_SystemCopy"&&copy.Resolve(max4.handleWord,2).function.descriptors.Length==2,"Function and technique serialization");
+  Check(copy.Resolve(albedoTexture.handleWord,1).texture.annotations.Single(a=>a.descriptor.name=="SasUiDescription").stringBytes.SequenceEqual(albedoDesc.stringBytes),"Texture annotation byte serialization");
   Check(copy.Resolve(transparency.handleWord,2).function.ast.tokens.Select(x=>x.rawWord).SequenceEqual(ast.tokens.Select(x=>x.rawWord)),"AST token serialization");
   Check(copy.Resolve(ease.handleWord,2).function.ast.tokens.Single(t=>t.immediateWordCount==16).immediateWordIndex==3,"Immediate span serialization");
   Check(copy.Resolve(transparency.handleWord,2).function.ast.statements[0].childIndices.SequenceEqual(ast.statements[0].childIndices),"AST edge serialization");

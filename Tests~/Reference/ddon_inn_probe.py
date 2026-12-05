@@ -9,15 +9,16 @@ No game content is embedded in this script.
 """
 import argparse, ctypes as ct, ctypes.util, io, json, struct as st, sys, zipfile, zlib
 from pathlib import Path, PureWindowsPath
-import numpy as np
-from PIL import Image
+from array import array
 KEY=b'ABB(DF2I8[{Y-oS_CCMy(@<}qR}WYX11M)w[5V.~CbjwM5q<F1Iab+-'
 def decryptor():
     try:
         from Crypto.Cipher import Blowfish
         cipher=Blowfish.new(KEY,Blowfish.MODE_ECB)
         def swap(b):
-            a=np.frombuffer(b,dtype='<u4'); return a.byteswap().tobytes()
+            a=array('I');
+            if a.itemsize != 4 or len(b)%4: raise ValueError('unaligned 32-bit words')
+            a.frombytes(b); a.byteswap(); return a.tobytes()
         return lambda b:swap(cipher.decrypt(swap(b)))
     except ImportError:
         # Prefer PyCryptodome on every platform. Do not try a Linux library
@@ -47,6 +48,7 @@ def unpack(b):
     return records
 
 def tex_png(b,path):
+    from PIL import Image
     assert b[:4]==b'TEX\0'
     x=st.unpack_from('<I',b,8)[0];w=(x>>6)&8191;h=x>>19;mips=x&63;fmt=b[13];off=st.unpack_from('<I',b,16)[0]
     # 2D only; normal-map swizzle and mask semantics deliberately unresolved.
@@ -72,6 +74,7 @@ def materials(m,names):
     return result
 
 def model(b):
+    import numpy as np
     assert b[:4]==b'MOD\0' and st.unpack_from('<H',b,4)[0]==210
     n,nmat,nv,ni,nt,vs=st.unpack_from('<HH4I',b,8);no,mo,vo,ioff,end=st.unpack_from('<5I',b,44)
     stride=vs//nv;assert stride in (20,24) and nv*stride==vs and ioff-vo==vs and end-ioff==ni*2
@@ -89,6 +92,7 @@ def model(b):
     return v,uv,names,groups
 
 def main():
+    import numpy as np
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('--out',type=Path,default=Path('ddon-inn'));ap.add_argument('--scale',type=float,default=1);a=ap.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     if a.source.suffix.lower()=='.zip':
         with zipfile.ZipFile(a.source) as z:b=z.read(next(n for n in z.namelist() if n.endswith('rm000_m00.arc')))
