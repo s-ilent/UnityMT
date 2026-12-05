@@ -181,6 +181,27 @@ python Tests~/Reference/check_xfs_name_ranges.py --root <sample-dir> --out <mani
 dotnet run --project Tests~/Core -- --xfs-retail-names <sample-dir> <manifest.json>
 ```
 
+An optional external JSON class candidate catalogue can be selected as a TextAsset in the
+XFS source Inspector. It is a read-only view: exact numeric hash matches decorate class
+and object labels, participate in tree search, and display their evidence on selection.
+No names are persisted into imported source graphs, no lookup affects parsing or projection,
+and the selection belongs to the current Inspector session. Unknown IDs remain unnamed.
+The JSON schema is `profile` (nonempty string), `entries` (array of objects with `id`,
+`registeredName`, `evidence` strings). IDs are eight hexadecimal digits with no prefix;
+duplicate IDs are rejected. Import the metadata file into the local project's Assets and
+select it explicitly; no catalogue is bundled with the package. A name from another build
+is a candidate, not evidence of native layout compatibility.
+
+The graph additionally persists the original type vocabulary and shared cross-version
+dynamic-width candidates alongside raw descriptor words, separate candidate serializer
+bitfields, marker records with optional unique definition candidates, and custom parameter
+counts and exact NUL-inclusive spans for the already framed 0/2 resource subset.
+Zero parameters is not equivalent to a proven null resource; the explicit null/empty
+pair is a separate candidate. Native property attribute names annotate the serialized
+low byte only, not full native flags or mode eligibility. None of these views changes
+PC traversal, canonical node status or resource loading. Unsupported custom counts,
+nonzero reference tags and other unverified codecs still stop the walk.
+
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 
