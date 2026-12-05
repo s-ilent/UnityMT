@@ -15,6 +15,10 @@ static class MaterialSourceGraphChecks {
   W(mat+60+4,42);W(mat+60+24,1);W(mat+60+52,uint.MaxValue);
   W(cmd,0x36d00003);W(cmd+4,2);W(cmd+12,0x16e00001);W(cmd+16,48);W(cmd+24,0x20e00001);W(cmd+28,48);W(cmd+36,0x37000003);W(cmd+40,1);W(cmd+20,0x7b2c216e);W(cmd+32,0x6c80120e);W(cmd+44,0x22660370);W(cmd+48,0x7fc00000);
   var g=MaterialSourceGraph.Build(b);var r=g.records[0];Check(g.records.Length==2&&g.records[1].hashWord==42&&g.records[1].commands.Length==0,"Independent descriptor retention");
+  Check(r.drawFields!=null&&r.drawFields.offset==mat+24&&r.drawFields.stateCount==4,"Authored material fields without MFX");
+  var draw=MaterialDrawFields.Decode(24,unchecked((int)0xe0000000u)|(100<<13)|53,unchecked((int)0x80000000u)|(13<<24)|(4<<21)|(1<<20)|(7<<16)|(128<<8)|3);
+  Check(draw.stateCount==53&&draw.id==100&&draw.fog&&draw.tangent&&draw.halfLambert&&draw.stencilRef==3&&draw.alphaTestRef==128&&draw.polygonOffset==7&&draw.alphaTest&&draw.alphaTestFuncName=="CMP_GREATER"&&draw.drawPassName=="PASS_ALPHA_MASK"&&draw.deferredLighting,"Original material bit fields");
+  Check(MaterialDrawFields.Decode(24,-1,-1).drawPassName==null,"Unknown draw pass retains numeric field");
   Check(r.commands.Length==4&&r.commands[0].textureIndex==-1&&r.commands[0].valueWord==2&&r.commands[3].textureIndex==0,"Original texture indices");
   Check(r.candidateConstants.Length==1&&r.commands[1].constantSpanIndex==0&&r.commands[2].constantSpanIndex==0,"Shared constant span");
   Check(r.candidateConstants[0].words[0]==0x7fc00000&&r.candidateConstants[0].finiteFloatWords==null,"Nonfinite bits retained");
@@ -24,7 +28,7 @@ static class MaterialSourceGraphChecks {
   var wrongKind=new MaterialSourceCommand{kind=1,slot=0x370,thirdWord=unchecked((int)0x22660370u)};MaterialSourceGraph.IdentifyShaderObject(wrongKind);Check(wrongKind.shaderObjectName==null,"Kind mismatch remains unresolved");
   var wrongHash=new MaterialSourceCommand{kind=3,slot=0x370,thirdWord=unchecked((int)0x22661370u)};MaterialSourceGraph.IdentifyShaderObject(wrongHash);Check(wrongHash.shaderObjectName==null,"Unknown handle remains unresolved");
   var t=MaterialSourceTree.Build(b,g);Check(t.Nodes.Count(n=>n.kind=="command"&&n.targetNode>0)==3,"Source links");
-  var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<MaterialSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.records[0].commands[2].shaderObjectName=="CBMaterial"&&copy.records[0].commands[2].constantSpanIndex==0&&copy.records[0].candidateConstants[0].words[0]==0x7fc00000,"Graph serialization");
+  var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<MaterialSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.records[0].drawFields.stateCount==4&&copy.records[0].drawFields.flagsWord==4,"Authored fields serialize");Check(copy.records[0].commands[2].shaderObjectName=="CBMaterial"&&copy.records[0].commands[2].constantSpanIndex==0&&copy.records[0].candidateConstants[0].words[0]==0x7fc00000,"Graph serialization");
   bool rejected=false;try{new MaterialData(b);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){rejected=true;}Check(rejected,"Strict projection remains rejected");
   W(mat+8,47);g=MaterialSourceGraph.Build(b);Check(g.records[0].commands.Length==4&&g.records[0].candidateConstants.Length==0,"Invalid payload does not erase commands");
   var local=new MaterialSourceCommand{kind=1,slot=0x16e,thirdWord=unchecked((int)0x7b2c216eu),constantSpanIndex=0};MaterialSourceGraph.IdentifyShaderObject(local);

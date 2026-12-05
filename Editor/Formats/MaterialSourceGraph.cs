@@ -27,10 +27,25 @@ namespace UnityMT {
   public MaterialSourceMember[] members=Array.Empty<MaterialSourceMember>();
   public MaterialSourceMember[] pcMembers=Array.Empty<MaterialSourceMember>();
  }
+ // rMaterial::MATERIAL_INFO (PS4 DIE 0x1e02ceb). PC v34 removes the
+ // initial padding word and uses 32-bit pointers. These fields describe
+ // authored material state, not the runtime renderer's active pass.
+ [Serializable] public sealed class MaterialDrawFields {
+  public int offset,flagsWord,drawWord,stateCount,reserved1,id,stencilRef,alphaTestRef,polygonOffset,alphaTestFunc,drawPass,layerId;
+  public bool fog,tangent,halfLambert,alphaTest,deferredLighting;
+  public string drawPassName,alphaTestFuncName;
+  static readonly string[] passNames={"PASS_SUBSCENE","PASS_BEGIN","PASS_BACKFACE_ZPASS","PASS_ZPREPASS","PASS_GBUFFER","PASS_GBUFFER_OVERLAP","PASS_LIGHT_MASK","PASS_LIGHTING","PASS_GBUFFER_TRANS","PASS_LIGHTING_TRANS","PASS_AMBIENT_MASK","PASS_TANGENT","PASS_SOLID","PASS_ALPHA_MASK","PASS_FILL","PASS_OVERLAP","PASS_WATER","PASS_TRANSPARENT","PASS_ZPOSTPASS","PASS_EFFECT","PASS_PREFILTER","PASS_DISTORTION","PASS_FILTER","PASS_SCREEN","PASS_END"};
+  static readonly string[] compareNames={"CMP_NEVER","CMP_LESS","CMP_EQUAL","CMP_LESS_EQUAL","CMP_GREATER","CMP_NOT_EQUAL","CMP_GREATER_EQUAL","CMP_ALWAYS"};
+  internal static MaterialDrawFields Decode(int offset,int a,int b){
+   uint f=unchecked((uint)a),d=unchecked((uint)b);int pass=(int)(d>>24&31),cmp=(int)(d>>21&7);
+   return new MaterialDrawFields{offset=offset,flagsWord=a,drawWord=b,stateCount=(int)(f&4095),reserved1=(int)(f>>12&1),id=(int)(f>>13&65535),fog=(f&0x20000000)!=0,tangent=(f&0x40000000)!=0,halfLambert=(f&0x80000000)!=0,stencilRef=(int)(d&255),alphaTestRef=(int)(d>>8&255),polygonOffset=(int)(d>>16&15),alphaTest=(d&0x100000)!=0,alphaTestFunc=cmp,alphaTestFuncName=compareNames[cmp],drawPass=pass,drawPassName=pass<passNames.Length?passNames[pass]:null,layerId=(int)(d>>29&3),deferredLighting=(d&0x80000000)!=0};
+  }
+ }
  [Serializable] public sealed class MaterialSourceRecord {
   public int index,offset,hashWord; public int[] headerWords;
   public int commandOffset=-1,declaredCommandCount,payloadOffset=-1,payloadLength;
   public string status;
+  public MaterialDrawFields drawFields;
   public MaterialShaderSelectionGraph shaderSelectionGraph;
   public MaterialSourceCommand[] commands=Array.Empty<MaterialSourceCommand>();
   public MaterialSourceSpan[] candidateConstants=Array.Empty<MaterialSourceSpan>();
@@ -148,7 +163,7 @@ namespace UnityMT {
    catch(Exception e) when(e is InvalidDataException||e is OverflowException){g.textureStatus=e.Message;}
    try{int p=b.I(24);b.Range(p,60L*g.materialCount);Bin.Require(g.materialCount==0||p>=28,"Material table overlaps header");g.materialOffset=p;var a=new MaterialSourceRecord[g.materialCount];g.records=a;long budget=bytes.Length;var commandStarts=new SortedSet<uint>();for(int k=0;k<a.Length;k++)commandStarts.Add(b.U32(p+60*k+52));var startsSorted=commandStarts.ToArray();
     for(int i=0;i<a.Length;i++){
-     int q=p+60*i;var r=new MaterialSourceRecord{index=i,offset=q,headerWords=Words(b,q,15),hashWord=unchecked((int)b.U32(q+4)),declaredCommandCount=(int)(b.U32(q+24)&4095),status="Descriptor retained"};a[i]=r;
+     int q=p+60*i;var r=new MaterialSourceRecord{index=i,offset=q,headerWords=Words(b,q,15),hashWord=unchecked((int)b.U32(q+4)),declaredCommandCount=(int)(b.U32(q+24)&4095),status="Descriptor retained"};r.drawFields=MaterialDrawFields.Decode(q+24,r.headerWords[6],r.headerWords[7]);a[i]=r;
      try{int o=b.I(q+52),n=r.declaredCommandCount;long commandBytes=12L*n;b.Range(o,commandBytes);Bin.Require(n==0||o>=p+60L*a.Length,"Command window overlaps material table");Bin.Require(commandBytes<=budget,"Command expansion budget exceeded");budget-=commandBytes;r.commandOffset=o;
       r.commands=new MaterialSourceCommand[n];for(int j=0;j<n;j++){int at=o+12*j;uint tag=b.U32(at),v=b.U32(at+4);var c=new MaterialSourceCommand{index=j,offset=at,kind=(int)(tag&15),slot=(int)(tag>>20),tagWord=unchecked((int)tag),valueWord=unchecked((int)v),thirdWord=unchecked((int)b.U32(at+8))};IdentifyShaderObject(c);IdentifyFunctionSelection(c);if(c.kind==3&&v>0&&v<=g.textures.Length)c.textureIndex=(int)v-1;r.commands[j]=c;}
       r.status="Commands framed";
