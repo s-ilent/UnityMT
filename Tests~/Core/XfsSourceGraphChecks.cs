@@ -105,7 +105,75 @@ static class XfsSourceGraphChecks {
   Check(samples>0&&covered.SetEquals(new[]{7,8,19,21,45,48,49}),"Missing candidate sample coverage");
   Console.WriteLine("PASS "+samples+" retail samples; all seven candidate codes covered");return 0;
  }
+ static void NameBytes(){
+  // Three descriptors: UTF-8 multibyte name and two aliases of an invalid UTF-8 name.
+  // Name byte ranges include the NUL; object/property identities use ordinals, not text.
+  const int names=108,data=114;
+  var bytes=new byte[data+8+15];
+  void W(int p,uint v){for(int j=0;j<4;j++)bytes[p+j]=(byte)(v>>(8*j));}
+  W(0,0x00534658);W(4,15);W(8,1);W(16,1);W(20,data-24);W(24,4);W(28,0x12345678);W(32,3);
+  for(int j=0;j<3;j++){int p=36+24*j;W(p,(uint)(names+(j==0?0:3)-24));bytes[p+4]=4;bytes[p+6]=1;}
+  bytes[names]=0xc3;bytes[names+1]=0xa9;
+  bytes[names+3]=0x90;bytes[names+4]=0x40;
+  W(data,1);W(data+4,19);
+  for(int j=0;j<3;j++){W(data+8+5*j,1);bytes[data+12+5*j]=(byte)(10+j);}
+  var schema=new XfsSchema(bytes);
+  var fields=schema.Types[0].Fields;
+  Check(fields[0].Name=="\u00e9"&&fields[0].NameUtf8&&fields[0].NameLength==3,"Multibyte UTF-8 name");
+  Check(!fields[1].NameUtf8&&!fields[2].NameUtf8&&fields[1].Name==fields[2].Name&&fields[1].NameOffset==names+3,"Unknown name alias");
+  var nodes=XfsValues.Build(bytes,schema).Nodes.ToArray();
+  var graph=XfsSourceGraph.Build(bytes,nodes);
+  Check(graph.streamFramed&&graph.objects[0].properties.Length==3,"Name encoding does not affect traversal");
+  for(int j=0;j<3;j++){
+   var f=graph.types[0].fields[j];var n=nodes[f.nameNode-1];var p=graph.objects[0].properties[j];
+   Check(f.nameUtf8==(j==0)&&f.nameOffset==fields[j].NameOffset&&f.nameLength==3&&n.length==3&&n.offset==f.nameOffset,"Exact name range");
+   Check(n.status==(j==0?"Decoded":"Opaque"),"Name status");
+   Check(p.descriptorNode==f.descriptorNode&&nodes[p.valueNodes[0]-1].integer==10+j,"Ordinal association");
+  }
+  var opt=new JsonSerializerOptions{IncludeFields=true};
+  var copy=JsonSerializer.Deserialize<XfsSourceGraph>(JsonSerializer.Serialize(graph,opt),opt);
+  Check(!copy.types[0].fields[1].nameUtf8&&copy.types[0].fields[1].nameLength==3,"Name metadata round trip");
+  void Reject(byte[] malformed,string label){
+   try{new XfsSchema(malformed);}catch(InvalidDataException){return;}throw new InvalidDataException(label);
+  }
+  var bad=(byte[])bytes.Clone();bad[names+5]=1;Reject(bad,"Unterminated name accepted");
+  bad=(byte[])bytes.Clone();bad[names+3]=0;Reject(bad,"Empty name accepted");
+  bad=(byte[])bytes.Clone();bad[36]=4;bad[37]=0;bad[38]=0;bad[39]=0;Reject(bad,"Overlapping name accepted");
+  bad=(byte[])bytes.Clone();bad[36]=(byte)(data-24);bad[37]=0;bad[38]=0;bad[39]=0;Reject(bad,"Out of schema name accepted");
+ }
+ internal static int RunNamesRetail(string root,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));
+  int samples=0,unknown=0;
+  Check(doc.RootElement.GetProperty("failures").GetArrayLength()==0,"Reference schema failures");
+  foreach(var sample in doc.RootElement.GetProperty("samples").EnumerateArray()){
+   string path=Path.GetFullPath(Path.Combine(root,sample.GetProperty("file").GetString()));
+   string relative=Path.GetRelativePath(Path.GetFullPath(root),path);
+   Check(!Path.IsPathRooted(relative)&&relative!=".."&&!relative.StartsWith(".."+Path.DirectorySeparatorChar),"Sample outside root");
+   byte[] bytes=File.ReadAllBytes(path);
+   string Hash(byte[] b)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(b)).ToLowerInvariant();
+   Check(Hash(bytes)==sample.GetProperty("sha256").GetString(),"Retail sample digest");
+   var schema=new XfsSchema(bytes);var nodes=XfsValues.Build(bytes,schema).Nodes.ToArray();var graph=XfsSourceGraph.Build(bytes,nodes);
+   Check(graph.schemaFramed&&graph.dataOffset==sample.GetProperty("data_offset").GetInt32(),"Schema boundary");
+   var classes=sample.GetProperty("classes");
+   Check(graph.types.Length==classes.GetArrayLength(),"Class count");
+   for(int i=0;i<graph.types.Length;i++){
+    var type=graph.types[i];var c=classes[i];var fields=c.GetProperty("fields");
+    Check(unchecked((uint)type.classHashWord)==c.GetProperty("hash").GetUInt32()&&type.fields.Length==fields.GetArrayLength(),"Class metadata");
+    for(int j=0;j<type.fields.Length;j++){
+     var f=type.fields[j];var a=fields[j];var n=nodes[f.nameNode-1];
+     Check(f.nameOffset==a.GetProperty("offset").GetInt32()&&f.nameLength==a.GetProperty("length").GetInt32()&&f.nameUtf8==a.GetProperty("utf8").GetBoolean(),"Name span / UTF-8 status");
+     Check(n.offset==f.nameOffset&&n.length==f.nameLength&&n.status==(f.nameUtf8?"Decoded":"Opaque"),"Name node");
+     Check(Hash(bytes.Skip(f.nameOffset).Take(f.nameLength).ToArray())==a.GetProperty("sha256").GetString(),"Original name digest");
+     if(f.nameUtf8)Check(n.value==a.GetProperty("text").GetString(),"Decoded UTF-8 text");else unknown++;
+    }
+   }
+   samples++;
+  }
+  Check(samples>0&&unknown>0,"No non-UTF-8 retail evidence");
+  Console.WriteLine("PASS "+samples+" retail schemas; "+unknown+" unidentified name occurrences");return 0;
+ }
  internal static int Run(){
+  NameBytes();
   FixedValues();
   // One class: child object array, integer property, typed resource. The nested
   // object has zero children and values; the root has one child and one marker.

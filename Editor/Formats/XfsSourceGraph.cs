@@ -62,6 +62,8 @@ namespace UnityMT {
  [Serializable] public sealed class XfsSourceField {
   public int index,descriptorNode,nameNode,offset,typeCode,flags,width;
   public int[] descriptorWords;
+  public bool nameUtf8;
+  public int nameOffset,nameLength;
  }
  [Serializable] public sealed class XfsSourceType {
   public int index,descriptorNode,offset,classHashWord;
@@ -104,7 +106,7 @@ namespace UnityMT {
     foreach(int j in children[i]??new List<int>()){
      var f=nodes[j];if(f.kind!="field descriptor")continue;
      int name=0;foreach(int k in children[j]??new List<int>())if(nodes[k].kind=="string"){name=k+1;break;}
-     fields.Add(new XfsSourceField{index=fields.Count,descriptorNode=j+1,nameNode=name,offset=f.offset,typeCode=b.B(f.offset+4),flags=b.B(f.offset+5),width=b.U16(f.offset+6),descriptorWords=Words(f.offset,6)});
+     fields.Add(new XfsSourceField{index=fields.Count,descriptorNode=j+1,nameNode=name,nameUtf8=name>0&&nodes[name-1].status=="Decoded",nameOffset=name>0?nodes[name-1].offset:0,nameLength=name>0?nodes[name-1].length:0,offset=f.offset,typeCode=b.B(f.offset+4),flags=b.B(f.offset+5),width=b.U16(f.offset+6),descriptorWords=Words(f.offset,6)});
     }
     t.fields=fields.ToArray();types.Add(t);
    }
