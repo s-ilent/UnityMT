@@ -1,0 +1,55 @@
+# Graphlit integration
+
+UnityMT's proposed material backend is [Graphlit](https://github.com/z3y/Graphlit), an
+MIT-licensed shader graph package for Built-in and URP. Install Graphlit separately in
+an isolated Unity project using this Git URL in Package Manager:
+
+```
+https://github.com/z3y/Graphlit.git#c6d709a6a80d6b4e29d3b0eaa43447c586fc6990
+```
+
+This is Graphlit 2.7.5 (Unity 2022.3 minimum; Core RP 14.0.10 dependency). UnityMT's
+manifest and assembly references are unchanged. The smoke test checks the installed
+package version; the Git URL pins the inspected source revision. A local package with
+the same version is not proof of that revision.
+
+## Generation smoke test
+
+In an isolated validation project with UnityMT and Graphlit installed, create a dedicated
+empty folder under Assets, for example Assets/UnityMTGenerated. Launch Unity with:
+
+```text
+-batchmode -projectPath <isolated project> -executeMethod UnityMT.GraphlitProbe.RunBatch
+--graphlit-output Assets/UnityMTGenerated/GraphlitProbe.graphlit -quit
+```
+
+Supply these arguments on one command line. Use a graphics-enabled editor invocation
+for the shader support check; do not use -nographics. Run separately in Built-in and
+URP projects. The tool requires a dedicated explicit output path and refuses to replace
+different existing content. Do not point it at original resources or user materials.
+
+The tool emits a deterministic three-node Lit graph with two editable float3 properties
+(albedo and emission), connected to the corresponding Lit template ports. It imports
+the graph through the external importer, checks the public Graphlit reader round-trip,
+shader identity, exposed property defaults, nonempty pass list, shader error diagnostics
+and support on the active graphics device, and checks that synchronous reimport preserves
+the shader local ID and source bytes. A successful run logs a PASS line. Open the graph
+in Graphlit to inspect the two connections and edit the properties. The smoke test does
+not assert the rendered colors or every variant's compilation. It does not touch an MRL,
+translate a material function, or change global rendering settings.
+
+## Integration boundary
+
+The generator uses a small explicit JSON schema matching the inspected version's
+SerializableGraph, SerializableNode, NodeConnection and property fields, without
+copying Graphlit source or referencing its assembly at compile time. The external
+public reader is used through reflection solely for validation. A version/schema change
+requires an explicit compatibility check.
+
+The intended translator consumes the existing typed MFX/MRL source representation
+and resolves material operations independently of Unity shader property names. Graphlit
+provides native Lit and custom lighting targets, editable nodes and custom function
+nodes. Share graph assets by operation and state signature, keeping authored values
+on materials. Generate assets only in an explicit tool action, outside ScriptedImporter
+callbacks. Preserve source graphs, external remaps and stable asset IDs. No original
+rendering parity is implied by successful graph compilation.

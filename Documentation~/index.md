@@ -19,6 +19,8 @@ Start with the [README](../README.md) for what the package does and how to impor
 - [Validation](Validation.md) — the four test layers, the reference fixtures, measured
   corpus acceptance and the Unity acceptance checks.
 
+- [Graphlit integration](Graphlit.md) — optional shader graph generation and smoke test.
+
 ## Research
 
 These record what was established about the original formats, with the evidence and the
