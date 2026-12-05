@@ -129,6 +129,24 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Character and secondary-motion source checks
+
+```powershell
+dotnet run --project Tests~/Core -- --character-source
+python Tests~/Reference/check_character_profiles.py --selftest
+python Tests~/Reference/check_character_profiles.py --root <extracted-samples> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --character-retail <extracted-samples> <new-report.jsonl>
+```
+
+The reference walks fifteen candidate profiles and emits original sample digests,
+framing verdicts and section windows. The C# comparator checks these same spans
+without exporting original bytes. EDT header recognition is deliberately excluded
+from exact-profile counts. A framing match does not establish PC compatibility
+or semantic interpretation. Existing motion/gimmick original-fixture checks
+also verify all newly persisted descriptor words against the original bytes.
+No new candidate is counted as supported in the corpus audit solely because it
+has an importer.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
