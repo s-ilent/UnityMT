@@ -101,6 +101,34 @@ Stage dependency audit: 1,110 definitions parsed, 426 with complete architecture
 17 complete for both architecture and furnishings, 7,656 render models declared and 7,532
 parsed, 114,016 placements declared and 91,529 resolved.
 
+## XFS corpus census
+
+```powershell
+dotnet run --project Validation~/Harness -- xfs-census --root <install> --out <report-dir>
+```
+
+This read-only scan visits all ARC entries (not just previously accepted XFS resources).
+Use `--section` and `--limit` for smoke runs. The summary records the actual scope,
+empty/unreadable archives, payload read errors and all ARC type IDs, including those
+with no XFS or ZON payloads. The JSONL records each XFS occurrence and the first
+supported embedded schema per ZON, with archive-relative path, entry ordinal, type
+ID, raw header fields, schema/traversal failures, class hashes, field names, raw
+type/flags/width and counts of properties reached, framed or unresolved. A field
+not reached is not a successful zero-length array: subtract reached from its class
+object count. Element counts include only retained, framed properties. Marker tags
+and opaque elements are separate; opaque byte counts exclude markers and outer
+envelopes. An object's own framing does not certify its descendants. Stream framing
+uses the existing graph's object-count and ID checks, not semantic completeness.
+Trailing bytes are reported separately, not attributed to another stream.
+
+This census describes the existing DDON PC traversal, not a new decoder or an
+automatic platform classifier. It does not discover embedded streams outside ZON,
+additional streams inside ZON, or establish semantic widths from descriptor words.
+Counts are per ARC occurrence, not deduplicated content. Reports contain metadata,
+not extracted payloads, and belong outside version control. A completed census may
+include unsupported schemas and partial streams; nonzero exit indicates unreadable
+nonempty archives, payload errors or rejected graph traversal.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
