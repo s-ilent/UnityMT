@@ -507,6 +507,12 @@ internal static class Audit {
       r.Status = Status.Ok; r.Cls = label.ToLowerInvariant();
       r.Metrics["nodes"] = tree.Nodes.Count;
       r.Metrics["paths"] = tree.Nodes.Count(n => n.resourcePath != null);
+      var nodes=tree.Nodes.ToArray();string format=label=="EPV"?"epv":label;
+      var graph=EffectRecordGraph.Build(d,nodes,format,label=="EFL"?EffectSourceGraph.Build(nodes):null);
+      r.Metrics["typedEntries"]=graph.indices.Length;r.Metrics["typedBlocks"]=graph.blocks.Length;
+      r.Metrics["typedCurves"]=graph.curves.Length;r.Metrics["typedKeys"]=graph.curves.Sum(x=>(long)x.keys.Length);
+      r.Metrics["providerGroups"]=graph.providerGroups.Length;r.Metrics["providerEntries"]=graph.providerGroups.Sum(x=>(long)x.entries.Length);
+      r.Metrics["sourceTreeFramed"]=graph.sourceTreeFramed;
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException) {
       Unsupported(r, "envelope", label + ": " + ex.Message, HeaderFacts(label, d));
     }
