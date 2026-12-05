@@ -37,6 +37,11 @@ namespace UnityMT {
   // The original 24-byte records are accessible in source order from the snapshot.
   public int[] recordNodes=Array.Empty<int>();
  }
+ [Serializable] public sealed class EffectPathSourceRecord {
+  public int node,blockNode,offset,length;
+  public string path,originalClass,classCandidate;
+  public bool scanned,candidateClassOnly;
+ }
  [Serializable] public sealed class EffectHeaderReference {
   public int offset,rawWord,targetNode;
   public string name,status;
@@ -49,6 +54,7 @@ namespace UnityMT {
   public int sourceEnd,declaredEntries,declaredSecondary,baseFpsWord,unitFlagsWord,unitGeneratorTypeCandidate,unitMoveTypeCandidate,jointShareCandidate;
   public int[] headerWords=Array.Empty<int>(),secondaryWords=Array.Empty<int>(),resourcePathNodes=Array.Empty<int>();
   public EffectHeaderReference[] headerReferences=Array.Empty<EffectHeaderReference>();
+  public EffectPathSourceRecord[] pathRecords=Array.Empty<EffectPathSourceRecord>();
   public EffectIndexRecord[] indices=Array.Empty<EffectIndexRecord>();
   public EffectBlockRecord[] blocks=Array.Empty<EffectBlockRecord>();
   public EffectCurveRecord[] curves=Array.Empty<EffectCurveRecord>();
@@ -77,6 +83,13 @@ namespace UnityMT {
     if(!string.IsNullOrEmpty(n.resourcePath))pathNodes.Add(i+1);
    }
    g.resourcePathNodes=pathNodes.ToArray();
+   var pathRecords=new List<EffectPathSourceRecord>();
+   foreach(int id in pathNodes){
+    var n=nodes[id-1];bool strip=n.name=="PathStripPath"&&n.kind=="effect path field"&&n.resourcePath.StartsWith("effect/efs/",StringComparison.OrdinalIgnoreCase);
+    pathRecords.Add(new EffectPathSourceRecord{node=id,blockNode=owner[id-1],offset=n.offset,length=n.length,path=n.resourcePath,originalClass=n.resourceClass,
+     classCandidate=strip?"rEffectStrip":n.resourceClass,scanned=n.kind=="path candidate",candidateClassOnly=strip});
+   }
+   g.pathRecords=pathRecords.ToArray();
    if(signature=="EFL"){
     g.baseFpsWord=W(12);g.declaredEntries=b.U16(16);g.declaredSecondary=b.U16(18);g.unitFlagsWord=W(20);
     g.unitGeneratorTypeCandidate=g.unitFlagsWord&15;g.unitMoveTypeCandidate=(g.unitFlagsWord>>4)&15;g.jointShareCandidate=(g.unitFlagsWord>>8)&15;
@@ -134,8 +147,8 @@ namespace UnityMT {
     var schemas=new List<int>();var fields=new List<int>();var paths=new List<int>();var references=new List<int>();var opaque=new List<int>();var incoming=new List<int>();var curves=new List<int>();
     foreach(int i in members[block.node]){
      var n=nodes[i];string kind=n.kind;
-     if(kind=="effect schema"||kind=="effect subclass layout"||kind=="effect movement layout"||kind=="effect lens flare array")schemas.Add(i+1);
-     if(kind=="effect bitfield"||kind=="effect integer field"||kind=="effect float field"||kind=="effect U16 range"||kind=="effect integer array")fields.Add(i+1);
+     if(kind=="effect schema"||kind=="effect inherited schema"||kind=="effect common fields"||kind=="effect subclass layout"||kind=="effect movement layout"||kind=="effect lens flare array"||kind=="effect path array")schemas.Add(i+1);
+     if(kind=="effect bitfield"||kind=="effect integer field"||kind=="effect float field"||kind=="effect U16 range"||kind=="effect integer array"||kind=="effect word"||kind=="effect lifetime raw word"||kind=="effect enum"||kind=="effect float candidates")fields.Add(i+1);
      if(!string.IsNullOrEmpty(n.resourcePath)||kind=="effect path field")paths.Add(i+1);
      if(kind=="effect internal offset"||kind=="effect subclass reference")references.Add(i+1);
      if(kind=="opaque"||kind=="effect subclass target")opaque.Add(i+1);
@@ -144,7 +157,7 @@ namespace UnityMT {
       int count=(int)(b.U32(n.offset)&255),stride=count>0?(n.length-4)/count:0;
       if(count<=0||(stride!=12&&stride!=28)||4+count*stride!=n.length)continue;
       int raw=W(n.offset);var curve=new EffectCurveRecord{node=i+1,blockNode=block.node,offset=n.offset,length=n.length,headerWord=raw,count=count,
-       components=stride==28?3:1,encoding=n.name,packedColor=kind=="effect particle colour keyframes",
+       components=kind=="effect particle colour keyframes"?0:stride==28?3:1,encoding=n.name,packedColor=kind=="effect particle colour keyframes",
        fixedAngle=(raw&256)!=0,singleParameter=(raw&512)!=0,reservedBits=(raw>>10)&0x3fff,referenceTypeCandidate=(raw>>24)&7,interpolationTypeCandidate=(raw>>27)&7,loop=(raw&(1<<30))!=0,initialOnly=raw<0};
       var keys=new List<EffectKeyRecord>();if(children[i]!=null)foreach(int j in children[i]){
        var key=nodes[j];if(key.kind!="effect schema"||!key.name.StartsWith("Key ",StringComparison.Ordinal)||key.length!=stride||key.offset!=n.offset+4+keys.Count*stride)continue;
