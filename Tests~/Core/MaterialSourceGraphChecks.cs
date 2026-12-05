@@ -32,6 +32,10 @@ static class MaterialSourceGraphChecks {
   Check(ShaderBindingEvidence.FunctionCrc(0x12345001,0x12345001)==1&&ShaderBindingEvidence.InitializedTextureCrc(0x00abc000)==0xbc&&ShaderBindingEvidence.DecodeMode(0x00abc000)==60&&ShaderBindingEvidence.EncodeMode(0x00abc000)==10,"Native state arithmetic");
   var pp=ShaderParameterWordCandidate.Read(20,unchecked((int)0xfedcba98));Check(pp.slot==24&&pp.index==746&&pp.sizeOrReserved==0xfedc,"Native packed parameter candidate");
   var pc=ShaderParameterInfoCandidate.Read(0x44332211);Check(pc.parameterCount==0x11&&pc.samplerCount==0x22&&pc.textureCount==0x33&&pc.constantBufferCount==0x44,"Native count lanes");
+  ct.pcShaderObjectName="F";ct.pcFunctionSelectionName="G";ct.stateCrcAvailable=true;
+  r.commands[0].pcShaderObjectName="stale";r.commands[0].stateCrcAvailable=true;
+  g.BindShaderPackage(new ShaderPackageSourceGraph{headerWords=new[]{0,0,1},records=Array.Empty<ShaderPackageRecord>()},"unmatched");
+  Check(g.shaderPackageSha256==null&&r.commands[0].pcShaderObjectName==null&&!r.commands[0].stateCrcAvailable,"Wrong package identity clears stale candidates");
   Check(r.candidateConstants.Length==1&&r.commands[1].constantSpanIndex==0&&r.commands[2].constantSpanIndex==0,"Shared constant span");
   Check(r.candidateConstants[0].words[0]==0x7fc00000&&r.candidateConstants[0].finiteFloatWords==null,"Nonfinite bits retained");
   Check(r.commands[1].shaderObjectName=="CBLocal"&&r.commands[2].shaderObjectName=="CBMaterial"&&r.commands[3].shaderObjectName=="tNormalMap","Exact original shader handles");
