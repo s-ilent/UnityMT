@@ -10,21 +10,26 @@ namespace UnityMT {
  // A translated selection is NOT proof that a technique executes it, or a complete shader.
  [Serializable] public sealed class MaterialOperation {
   public string kind;
+  public int functionHandle;
   public int components,tokenOffset,bufferHandle,memberIndex=-1,memberDescriptorOffset=-1,commandIndex=-1,materialOffset=-1;
   public int[] inputs=Array.Empty<int>(); // zero-based operation indices in original operand order
   public int[] words; // literal or authored property bits; no clamping or color conversion
   public string bufferName,memberName;
  }
+ [Serializable] public sealed class MaterialOperationCall {
+  public int callerHandle,tokenOffset,originalHandle,effectiveHandle,selectionCommandIndex=-1,firstOperation,operationCount;
+ }
  [Serializable] public sealed class MaterialOperationExpression {
   public string objectName,selectionName,status,expressionKey;
   public int objectHandle,selectionHandle,commandIndex=-1,root=-1;
   public MaterialOperation[] operations=Array.Empty<MaterialOperation>();
+  public MaterialOperationCall[] calls=Array.Empty<MaterialOperationCall>();
  }
  [Serializable] public sealed class MaterialOperationGraph {
   public string packageSha256,status;
   public int materialHash,materialIndex,drawWord,flagsWord;
   public MaterialOperationExpression[] expressions=Array.Empty<MaterialOperationExpression>();
-  const int MaxTokens=256;
+  const int MaxTokens=256,MaxCallDepth=8;
   static bool Finite(int word){float f=BitConverter.Int32BitsToSingle(word);return !float.IsNaN(f)&&!float.IsInfinity(f);}
   static int Shape(ShaderNamedDescriptor d)=>d!=null&&d.declaredData==1&&d.declaredRows==1&&d.declaredColumns>=1&&d.declaredColumns<=4&&d.declaredElements==1&&(d.declaredClass==2&&d.declaredColumns==1||d.declaredClass==3&&d.declaredColumns>=2)?d.declaredColumns:0;
   // No shader key is emitted until surface, pass and state translation are complete.
@@ -51,42 +56,85 @@ namespace UnityMT {
    g.expressions=results.ToArray();g.status="Selection expression candidates only; surface/pass/state mapping unresolved";return g;
   }
   static void Translate(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn,MaterialOperationExpression e){
-   e.status="Unsupported return declaration or body";
-   int width=Shape(fn.function?.firstDescriptor);if(width==0||width!=Shape(obj.function?.firstDescriptor))return;
+   var nodes=new List<MaterialOperation>();var calls=new List<MaterialOperationCall>();var active=new HashSet<int>();int budget=MaxTokens;
+   if(!TranslateBody(r,p,obj,fn,e,nodes,calls,active,ref budget,0,out int root))return;
+   e.operations=nodes.ToArray();e.calls=calls.ToArray();e.root=root;e.status="Translated bounded float expression; execution and surface mapping unresolved";
+  }
+  // Candidate one-step material replacement, as in the source selection graph.
+  // Do not recursively chase aliases; reject ambiguous or unresolved commands for this slot.
+  static bool ResolveCall(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord caller,ShaderAstToken t,out ShaderPackageRecord original,out ShaderPackageRecord target,out int command){
+   original=null;target=null;command=-1;
+   if(t.recordSlot<=0||t.recordSlot>p.records.Length||caller.function?.ast?.objectSlots==null||!caller.function.ast.objectSlots.Contains(t.recordSlot))return false;
+   original=p.records[t.recordSlot-1];
+   if(original==null||original.typeCode!=2||original.slot!=t.recordSlot||p.Resolve(original.handleWord,2)!=original)return false;
+   var bindings=r.commands.Where(c=>c.kind==0&&(c.slot==t.recordSlot||(unchecked((uint)c.thirdWord)&4095)==(uint)t.recordSlot)).ToArray();
+   if(bindings.Length>1)return false;
+   target=original;
+   if(bindings.Length==1){
+    var b=bindings[0];if(b.index<0||b.index>=r.commands.Length||!ReferenceEquals(r.commands[b.index],b)||b.slot!=t.recordSlot||b.thirdWord!=original.handleWord||b.pcShaderObjectName!=original.name)return false;
+    var matches=r.shaderSelectionGraph.selections.Where(x=>x!=null&&x.commandIndex==b.index).ToArray();if(matches.Length!=1)return false;
+    var sel=matches[0];target=p.Resolve(b.valueWord,2);
+    if(target==null||sel.status!="Exact object and selection handles"||sel.objectHandle!=b.thirdWord||sel.selectionHandle!=b.valueWord||sel.objectSlot!=original.slot||sel.selectionSlot!=target.slot||sel.objectName!=original.name||sel.selectionName!=target.name||b.pcFunctionSelectionName!=target.name)return false;
+    command=b.index;
+   }
+   // Check the already derived closure, including absence of contradictory effective targets.
+   int os=original.slot,ts=target.slot,ci=command;
+   var edges=r.shaderSelectionGraph.edges?.Where(x=>x!=null&&x.ownerSlot==caller.slot&&x.originalSlot==os).ToArray();
+   return edges!=null&&edges.Length>0&&edges.All(x=>x.effectiveSlot==ts&&x.selectionCommandIndex==ci);
+  }
+  static bool ZeroArguments(ShaderPackageRecord f)=>f.function?.directoryWords?.Length>0&&(f.function.directoryWords[0]&255)==0&&f.function.descriptors!=null&&f.function.descriptors.Length==0&&(f.function.ast==null||f.function.ast.argumentCount==0);
+  static bool TranslateBody(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn,MaterialOperationExpression e,List<MaterialOperation> nodes,List<MaterialOperationCall> calls,HashSet<int> active,ref int budget,int depth,out int root){
+   root=-1;e.status="Unsupported return declaration or body";
+   if(depth>MaxCallDepth||!active.Add(fn.slot)){e.status="Recursive call or call depth budget";return false;}
+   try{
+   int width=Shape(fn.function?.firstDescriptor);if(width==0||width!=Shape(obj.function?.firstDescriptor))return false;
    var a=fn.function.ast;
-   if(a?.statements==null||a.tokens==null||a.statements.Length!=3||a.tokens.Length==0||a.tokens.Length>MaxTokens)return;
+   if(a?.statements==null||a.tokens==null||a.statements.Length!=3||a.tokens.Length==0)return false;
+   if(a.tokens.Length>budget){e.status="Expanded expression token budget";return false;}budget-=a.tokens.Length;
    var block=a.statements[0];var ret=a.statements[1];var expr=a.statements[2];
-   if(block.typeCode!=1||block.parentIndex!=0||block.childIndices?.Length!=1||block.childIndices[0]!=2||ret.typeCode!=11||ret.parentIndex!=1||ret.childIndices?.Length!=1||ret.childIndices[0]!=3||expr.typeCode!=3||expr.parentIndex!=2||expr.firstToken!=0||expr.tokenCount!=a.tokens.Length||expr.expressionRoots?.Length!=1||expr.expressionRoots[0]!=a.tokens.Length)return;
-   var nodes=new List<MaterialOperation>();var stack=new List<int>();
+   if(block.typeCode!=1||block.parentIndex!=0||block.childIndices?.Length!=1||block.childIndices[0]!=2||ret.typeCode!=11||ret.parentIndex!=1||ret.childIndices?.Length!=1||ret.childIndices[0]!=3||expr.typeCode!=3||expr.parentIndex!=2||expr.firstToken!=0||expr.tokenCount!=a.tokens.Length||expr.expressionRoots?.Length!=1||expr.expressionRoots[0]!=a.tokens.Length)return false;
+   var stack=new List<int>(); // local token indices, not global operation indices
+   var mapped=new int[a.tokens.Length];
    for(int i=0;i<a.tokens.Length;i++){
-    var t=a.tokens[i];var n=new MaterialOperation{tokenOffset=t.offset};e.status="Unsupported or unresolved token "+t.typeCode+" at "+t.offset.ToString("x",CultureInfo.InvariantCulture);
+    var t=a.tokens[i];var n=new MaterialOperation{tokenOffset=t.offset,functionHandle=fn.handleWord};e.status="Unsupported or unresolved token "+t.typeCode+" at "+t.offset.ToString("x",CultureInfo.InvariantCulture);
     if(t.typeCode==1){
-     if(!ReadProperty(r,p,t,n))return;
+     if(!ReadProperty(r,p,t,n))return false;
     }else if(t.typeCode==4){
      int count=t.columnCount;
-     if(t.dataType!=1||t.rowCount!=1||count<1||count>4||t.immediateWordCount!=count||t.immediateWordIndex<0||a.immediateWords==null||t.immediateWordIndex>a.immediateWords.Length-count||(count==1?t.classType!=2:t.classType!=3))return;
-     n.kind="Literal";n.components=count;n.words=new int[count];Array.Copy(a.immediateWords,t.immediateWordIndex,n.words,0,count);if(!n.words.All(Finite))return;
+     if(t.dataType!=1||t.rowCount!=1||count<1||count>4||t.immediateWordCount!=count||t.immediateWordIndex<0||a.immediateWords==null||t.immediateWordIndex>a.immediateWords.Length-count||(count==1?t.classType!=2:t.classType!=3))return false;
+     n.kind="Literal";n.components=count;n.words=new int[count];Array.Copy(a.immediateWords,t.immediateWordIndex,n.words,0,count);if(!n.words.All(Finite))return false;
     }else if(t.typeCode==2){
-     switch(t.operatorCode){case 43:n.kind="Add";break;case 45:n.kind="Subtract";break;case 42:n.kind="Multiply";break;case 47:n.kind="Divide";break;default:return;}
-     if(t.argumentCount!=0||t.operandCount!=2||stack.Count<2||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-2)return;
-     int left=stack[stack.Count-2],right=stack[stack.Count-1];if(a.operandTokenIndices[t.firstOperand]!=left+1||a.operandTokenIndices[t.firstOperand+1]!=right+1)return;
+     switch(t.operatorCode){case 43:n.kind="Add";break;case 45:n.kind="Subtract";break;case 42:n.kind="Multiply";break;case 47:n.kind="Divide";break;default:return false;}
+     if(t.argumentCount!=0||t.operandCount!=2||stack.Count<2||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-2)return false;
+     int left=stack[stack.Count-2],right=stack[stack.Count-1];if(a.operandTokenIndices[t.firstOperand]!=left+1||a.operandTokenIndices[t.firstOperand+1]!=right+1)return false;
      // Scalar broadcast only; unequal vector widths are not implicitly truncated.
+     left=mapped[left];right=mapped[right];
      int lw=nodes[left].components,rw=nodes[right].components;
-     if(lw!=rw&&lw!=1&&rw!=1)return;
+     if(lw!=rw&&lw!=1&&rw!=1)return false;
      n.components=Math.Max(lw,rw);n.inputs=new[]{left,right};stack.RemoveRange(stack.Count-2,2);
     }else if(t.typeCode==10){
      // Explicit float vector constructor from scalar arguments only. No casts or matrix assembly.
      int count=t.columnCount;
-     if(t.classType!=3||t.dataType!=1||t.rowCount!=1||count<2||count>4||t.argumentCount!=count||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count)return;
+     if(t.classType!=3||t.dataType!=1||t.rowCount!=1||count<2||count>4||t.argumentCount!=count||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count)return false;
      var args=stack.GetRange(stack.Count-count,count).ToArray();
-     for(int j=0;j<count;j++)if(nodes[args[j]].components!=1||a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return;
-     n.kind="Construct";n.components=count;n.inputs=args;stack.RemoveRange(stack.Count-count,count);
-    }else return;
-    if((t.typeCode==1||t.typeCode==4)&&t.operandCount!=0)return;
-    nodes.Add(n);stack.Add(i);
+     for(int j=0;j<count;j++)if(nodes[mapped[args[j]]].components!=1||a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return false;
+     n.kind="Construct";n.components=count;n.inputs=args.Select(x=>mapped[x]).ToArray();stack.RemoveRange(stack.Count-count,count);
+    }else if(t.typeCode==5){
+     if(t.argumentCount!=0||t.operandCount!=0){e.status="Call arguments unsupported";return false;}
+     if(!ResolveCall(r,p,fn,t,out var original,out var target,out int command)){e.status="Unresolved or ambiguous call substitution";return false;}
+     if(!ZeroArguments(original)||!ZeroArguments(target)){e.status="Unsupported call declaration";return false;}
+     var trace=new MaterialOperationCall{callerHandle=fn.handleWord,tokenOffset=t.offset,originalHandle=original.handleWord,effectiveHandle=target.handleWord,selectionCommandIndex=command,firstOperation=nodes.Count};
+     calls.Add(trace);
+     if(!TranslateBody(r,p,original,target,e,nodes,calls,active,ref budget,depth+1,out int nested))return false;
+     trace.operationCount=nodes.Count-trace.firstOperation;
+     mapped[i]=nested;stack.Add(i);continue;
+    }else return false;
+    if((t.typeCode==1||t.typeCode==4)&&t.operandCount!=0)return false;
+    mapped[i]=nodes.Count;nodes.Add(n);stack.Add(i);
    }
-   if(stack.Count!=1||stack[0]!=nodes.Count-1||nodes[stack[0]].components!=width){e.status="Return expression shape mismatch";return;}
-   e.operations=nodes.ToArray();e.root=stack[0];e.status="Translated bounded float expression; execution and surface mapping unresolved";
+   if(stack.Count!=1||mapped[stack[0]]!=nodes.Count-1||nodes[mapped[stack[0]]].components!=width){e.status="Return expression shape mismatch";return false;}
+   root=mapped[stack[0]];return true;
+   }finally{active.Remove(fn.slot);}
   }
   static bool ReadProperty(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderAstToken t,MaterialOperation n){
    if(t.recordSlot<=0||t.recordSlot>p.records.Length||t.memberIndex<0)return false;
@@ -102,10 +150,11 @@ namespace UnityMT {
   }
   static string Key(string hash,MaterialOperationExpression e){
    // Keys identify one expression, not a shader; property assignments do not affect topology.
-   var text=new StringBuilder("UnityMT.Expression.v1|").Append(hash).Append('|');
+   var text=new StringBuilder("UnityMT.Expression.v2|").Append(hash).Append('|');
    void I(int v){text.Append(v.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
-   I(e.objectHandle);I(e.selectionHandle);I(e.root);
-   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}}
+   I(e.objectHandle);I(e.selectionHandle);I(e.root);I(e.calls.Length);
+   foreach(var c in e.calls){I(c.callerHandle);I(c.originalHandle);I(c.effectiveHandle);I(c.firstOperation);I(c.operationCount);}
+   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}}
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-","").ToLowerInvariant();
   }
  }

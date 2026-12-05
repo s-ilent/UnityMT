@@ -108,6 +108,30 @@ static class MaterialSourceGraphChecks {
   ast.tokens[5].dataType=4;Check(Build().root==-1,"Nonfloat constructor rejected");ast.tokens[5].dataType=1;
   ast.tokens[5].columnCount=4;Check(Build().root==-1,"Constructor width mismatch rejected");ast.tokens[5].columnCount=3;
   ast.tokens[0].classType=3;ast.tokens[0].columnCount=2;ast.tokens[0].immediateWordCount=2;Check(Build().root==-1,"Unequal non-scalar vector widths rejected");
+  // Nested zero-argument helper with explicit MRL replacement. Its body is
+  // a two-token-operand expression, so caller token indices differ from IR indices.
+  ShaderAstSourceGraph Body(ShaderAstToken[] ts,int[] operands,int[] objects,int[] im)=>new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,tokenCount=ts.Length,expressionRoots=new[]{ts.Length}}},tokens=ts,operandTokenIndices=operands,objectSlots=objects,immediateWords=im};
+  ShaderAstToken Literal()=>new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=3,rowCount=1,immediateWordIndex=0,immediateWordCount=3};
+  ShaderFunctionRecord Helper(ShaderAstSourceGraph body)=>new ShaderFunctionRecord{firstDescriptor=shape,directoryWords=new int[8],ast=body};
+  var defaultFn=new ShaderPackageRecord{name="HelperDefault",slot=4,handleWord=0x104004,typeCode=2,function=Helper(Body(new[]{Literal()},Array.Empty<int>(),Array.Empty<int>(),new[]{0x3f800000,0x3f800000,0x3f800000}))};
+  var alternate=new ShaderPackageRecord{name="HelperAlternate",slot=5,handleWord=0x105005,typeCode=2,function=Helper(Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},Literal(),new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2}},new[]{1,2},new[]{1},new[]{0x40000000,0x3f800000,0x3f800000}))};
+  package.records=new[]{buffer,obj,fn,defaultFn,alternate};
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=4},Literal(),new ShaderAstToken{typeCode=2,operatorCode=45,operandCount=2}},new[]{1,2},new[]{4},new[]{0x3f800000,0x3f800000,0x3f800000});
+  rec.shaderSelectionGraph.edges=new[]{new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=4,effectiveSlot=4,selectionCommandIndex=-1}};
+  MaterialOperationExpression First()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.First();
+  e=First();Check(e.root==2&&e.calls.Length==1&&e.calls[0].effectiveHandle==defaultFn.handleWord,"Default nested call");
+  var defaultKey=e.expressionKey;
+  var replace=new MaterialSourceCommand{index=2,kind=0,slot=4,thirdWord=defaultFn.handleWord,valueWord=alternate.handleWord,pcShaderObjectName=defaultFn.name,pcFunctionSelectionName=alternate.name};
+  var replaceSel=new MaterialShaderSelection{commandIndex=2,objectHandle=replace.thirdWord,selectionHandle=replace.valueWord,objectSlot=4,selectionSlot=5,objectName=defaultFn.name,selectionName=alternate.name,status="Exact object and selection handles"};
+  rec.commands=new[]{c,b,replace};rec.declaredCommandCount=3;rec.shaderSelectionGraph.selections=new[]{sel,replaceSel};
+  var edge=rec.shaderSelectionGraph.edges[0];edge.effectiveSlot=5;edge.selectionCommandIndex=2;
+  e=First();Check(e.root==4&&e.operations.Length==5&&e.operations[4].inputs.SequenceEqual(new[]{2,3})&&e.operations[0].functionHandle==alternate.handleWord&&e.calls[0].operationCount==3&&e.calls[0].selectionCommandIndex==2&&e.expressionKey!=defaultKey,"Replacement inlining and operand remapping");
+  edge.effectiveSlot=4;Check(First().root==-1,"Contradictory closure rejected");edge.effectiveSlot=5;
+  replaceSel.status="Unresolved";Check(First().root==-1,"Unresolved substitution rejected");replaceSel.status="Exact object and selection handles";
+  fn.function.ast.tokens[0].argumentCount=1;Check(First().root==-1,"Argument call rejected");fn.function.ast.tokens[0].argumentCount=0;
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=4}},Array.Empty<int>(),new[]{4},Array.Empty<int>());
+  rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=4,effectiveSlot=5,selectionCommandIndex=2}};
+  Check(First().root==-1&&First().status.Contains("Recursive"),"Recursive replacement rejected");
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

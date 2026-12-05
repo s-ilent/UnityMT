@@ -40,7 +40,11 @@ identity and explicit rejection status. The initial expression subset is a singl
 of a float scalar/vector expression: exact authored PC buffer members, finite literal
 words, same-shape or scalar-broadcast add/subtract/multiply/divide, and explicit
 float vector constructors from scalar arguments. Operands retain original order;
-property values and literal bits are separate. No calls, control flow, implicit casts, swizzles,
+property values and literal bits are separate. Zero-argument, single-return direct helpers
+can be inlined using exact one-step material substitutions corroborated by the selection
+closure. Call provenance and function identity are retained; recursive, ambiguous or
+argument-bearing calls and expansions beyond eight nested calls or 256 tokens are rejected.
+No control flow, implicit casts, swizzles,
 textures, UVs, pass activation or original lighting are evaluated. An expression key
 includes package identity, original selection identities, operation topology and literal
 words, but excludes authored property values. It is not a full shader-sharing key.

@@ -110,3 +110,17 @@ functions unless explicitly labelled; token counts inventory the whole rejected
 function and are not counts of first blockers. No source file is modified. The command
 requires one matching PC shader package; do not aggregate across package revisions.
 The output is a coverage survey, not evidence of native rendering or active passes.
+
+## Direct helper call translation
+
+The operation representation can inline zero-argument, single-return float helpers,
+including a one-step original MRL function replacement. Both the original and selected
+callee declarations must have zero arguments and no local declarations, and the exact
+selection closure must corroborate the target. The expanded IR retains per-operation
+function handles and call records (caller, token offset, original/effective handle,
+selection command and operation range). Recursion, ambiguous substitutions and a
+bounded total token/depth budget fail closed. The expression key schema includes call
+identity; flattened expressions use the same Graphlit arithmetic/property nodes.
+The native synthetic regression checks cover default/replaced helper bodies, operand
+remapping after expansion, contradictory closure, unresolved replacement and recursion.
+Argument-bearing calls, local-variable binding and runtime pass selection are not implemented.
