@@ -134,27 +134,25 @@ internal static class ArchiveClosure {
             Walk(nested,depth+1,child,ancestors+b.Length);
           }
         }
+        byte[] rootBytes;
         try{
           long length=new FileInfo(path).Length;
           if(length==0){empty++;continue;}
           if(length>MaxRootBytes){rootBudget++;Emit(new{archive,status="root-budget",bytes=length});continue;}
-          byte[] b=File.ReadAllBytes(path);
-          if(b.LongLength>MaxRootBytes){rootBudget++;Emit(new{archive,status="root-budget",bytes=b.LongLength});continue;}
-          if(HeaderStatus(b)!="supported-profile"){
-            rootRejected++;Emit(new{archive,status="root-profile-rejected",magic=Magic(b),version=Version(b),declaredEntries=Count(b)});continue;
-          }
-          Arc arc;
-          try{arc=new Arc(b);}catch(Exception ex) when(DataError(ex)){
-            rootRejected++;Emit(new{archive,status="root-directory-rejected",error=ex.GetType().Name});continue;
-          }
-          readable++;
-          Walk(arc,0,Array.Empty<int>(),b.LongLength);
-        }catch(IOException ex){
-          // Root file access failures; traversal errors above are handled per payload.
-          rootRejected++;Emit(new{archive,status="root-io-failed",error=ex.GetType().Name});
-        }catch(UnauthorizedAccessException ex){
-          rootRejected++;Emit(new{archive,status="root-io-failed",error=ex.GetType().Name});
+          rootBytes=File.ReadAllBytes(path);
+        }catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException){
+          rootRejected++;Emit(new{archive,status="root-io-failed",error=ex.GetType().Name});continue;
         }
+        if(rootBytes.LongLength>MaxRootBytes){rootBudget++;Emit(new{archive,status="root-budget",bytes=rootBytes.LongLength});continue;}
+        if(HeaderStatus(rootBytes)!="supported-profile"){
+          rootRejected++;Emit(new{archive,status="root-profile-rejected",magic=Magic(rootBytes),version=Version(rootBytes),declaredEntries=Count(rootBytes)});continue;
+        }
+        Arc rootArc;
+        try{rootArc=new Arc(rootBytes);}catch(Exception ex) when(DataError(ex)){
+          rootRejected++;Emit(new{archive,status="root-directory-rejected",error=ex.GetType().Name});continue;
+        }
+        readable++;
+        Walk(rootArc,0,Array.Empty<int>(),rootBytes.LongLength);
         if((f+1)%500==0)Console.Error.WriteLine($"Archive closure: {f+1}/{selected} roots");
       }
     }
@@ -167,7 +165,7 @@ internal static class ArchiveClosure {
     }
     Bin.Require(rootEntries+nestedEntries==rows.Sum(r=>r.counts.entries),"Depth accounting mismatch");
     Bin.Require(rows.Sum(r=>r.counts.archiveSignatures)==nestedOpened+nestedRejected+nestedUnsupported+nestedBudget,"Container accounting mismatch");
-    bool selectedScopeClosed=mode=="all"&&rootRejected==0&&rootBudget==0&&readFailures==0&&unexamined==0&&
+    bool selectedScopeClosed=selected>0&&readable>0&&mode=="all"&&rootRejected==0&&rootBudget==0&&readFailures==0&&unexamined==0&&
       nestedRejected==0&&nestedUnsupported==0&&nestedBudget==0&&typedMismatch==0;
     var summary=new{section,mode,limit,enumeratedArchives=files.Count,selectedArchives=selected,
       readableArchives=readable,emptyArchives=empty,rootRejected,rootBudget,rootEntries,nestedEntries,
