@@ -129,6 +129,24 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Rendering source metadata checks
+
+```powershell
+python Tests~/Reference/check_render_annotations.py --selftest
+python Tests~/Reference/check_render_annotations.py --mfx <original.mfx> --out <new-report.json>
+dotnet run --project Tests~/Core -- --render-annotations <original.mfx> <new-report.json>
+```
+
+The independent annotation prefix audit emits the original MFX digest,
+descriptor and value spans, string digests and named function targets, not
+original string bytes. The core comparison checks those identities and ranges.
+Run the existing shader-package, compiled-shader-package, material-source
+and geometry-source checks as well. The original annotation count assertions
+come from checkpoint 24, not newly executed retail validation. The generated
+LUT and packed parameter tests cover synthetic bitfield/union behavior;
+actual PC generated LUT, procedural binding and animation resources remain
+required. No new renderer or shader execution is involved.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
