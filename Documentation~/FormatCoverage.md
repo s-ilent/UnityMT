@@ -26,7 +26,9 @@ Three levels are distinguished throughout:
 | GRS | 0x0fd0 | Inspectable, opt-in preview | Grass tiles with preview shader |
 | XFS | v15 | Inspectable | Schema, object frames, value stream |
 | ZON | — | Inspectable | Category, first embedded schema, sound index |
-| EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source trees, atlas rectangles, single-entry preview |
+| EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source records, atlas rectangles, single-entry preview |
+| E2D | 0x20120306 candidate | Inspectable candidate | Earlier-source unit/index, shared spans and eight field layouts |
+| GPT | 0x90428 candidate | Inspectable candidate | Explicit PS3/PS4 writer profiles; PC unresolved |
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
 | SBC-adjacent: COL/RBD | — | Unsupported | Opaque payload retained |
