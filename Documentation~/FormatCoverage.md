@@ -27,19 +27,19 @@ Three levels are distinguished throughout:
 | XFS | v15 | Inspectable | Schema, object frames, value stream |
 | ZON | — | Inspectable | Category, first embedded schema, sound index |
 | EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source records, atlas rectangles, single-entry preview |
-| E2D | 0x20120306 candidate | Inspectable candidate | Earlier-source unit/index, shared spans and eight field layouts |
-| GPT | 0x90428 candidate | Inspectable candidate | Explicit PS3/PS4 writer profiles; PC unresolved |
+| E2D | 0x20120306 candidate | Inspectable candidate | 40/40 unique PC payloads match candidate unit/index framing in independent reference; fields unverified |
+| GPT | 0x90428 candidate | Inspectable candidate | Explicit PS3/PS4 writer profiles; absent from surveyed PC client |
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
 | COL | v110 candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
 | RBD | — | Unsupported | Opaque payload retained |
-| FMD/MSD/MSL/STS/WAL/LCD/NMP/NCI/NCS/NSP/STA/OMP/OCC/ALI/ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; retail PC parity pending |
+| FMD/MSD/MSL/STS/WAL/LCD/NMP/NCI/NCS/NSP/STA/OMP/OCC/ALI/ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; see retail framing results below |
 | NAV | v33 | Inspectable | Framed geometry and links, no NavMesh |
 | GPL | v70 | Inspectable (partial) | Group framing, no composition |
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
 | MFX/SPKG | — | Inspectable | Shader and compiled-program source data |
 | SKY/WTF/WTL | — | Unsupported | Not sampled |
-| GMD | PC v0x10302 candidate | Inspectable | Message/name pools and index words; retail validation pending |
+| GMD | PC v0x10302 | Inspectable | 40/40 retail span fixtures verified by independent Python and C# |
 | Unknown signatures | — | Unsupported | `.res_<type>.mtres` opaque asset |
 
 ## Container — ARC
@@ -221,6 +221,21 @@ Child words resolve to stage LOT filenames, which supports group references but 
 independent wall meshes or visibility semantics. Three files with additional counters remain
 opaque, and no scene composition is projected.
 
+## Retail source evidence
+
+A full Season 3 PC acquisition indexed 33,698 readable archives (119 empty
+placeholders), 557,649 resource occurrences, 139,100 unique payloads and 333
+ARC type IDs. Two scanners agreed. The original acquisition report found
+40/40 GMD and 187/229 world-table span matches against the C# and Python
+readers, and 40/40 E2D frames in the independent Python probe. These are
+framing results, not field semantics or Unity acceptance. COL v114 remains
+unresolved; earlier v110 layout did not frame the PC samples. WAL v353 has
+two observed files matching 8 + 33*count; the new reader exposes opaque
+33-byte rows, not an extrapolated v352 layout. The revised WAL parser still
+requires original-fixture comparison. GPT and OMP were absent in the surveyed
+PC client. WTL and WTE are present under exact native candidate IDs despite
+the earlier catalogue missing them.
+
 ## World source candidate profiles
 
 Exact type IDs and compatible headers recognize these earlier Season 2 source
@@ -230,7 +245,8 @@ profiles; only exact count/EOF matches expose typed candidate row windows.
 |---|---:|---:|
 | FMD | 18 | 41 |
 | MSD / MSL | 0 / 0 | 25 / 4 |
-| STS / WAL | 0 / 352 | 9 / 29 |
+| STS | 0 | 9 |
+| WAL | 352 / 353 | 29 / 33 (v353 opaque) |
 | LCD | 16 | 33 |
 | NMP / NCI / NCS / NSP / STA | 0 / 2 / 5 / 1 / 0 | 12 / 8 / 22 / 9 / 4 |
 | OMP | 56 | 351 |

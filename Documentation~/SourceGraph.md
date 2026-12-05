@@ -128,6 +128,17 @@ raw component dump spans and source endpoint links. Both are candidate
 representations; no PC ABI equivalence or runtime evaluation is asserted.
 See [Effects](Effects.md) for profile limitations.
 
+## Shared record-window access
+
+World fixed and nested tables, character sections, E2D candidate fields and
+NAV vertex access share the bounded `SourceRecordWindow` helper. A read must
+fit the complete declared section, selected row and field before accessing
+the snapshot. Multiplication is guarded by division against available bytes;
+zero rows at EOF are legal. Format revisions, schema names, owner IDs and
+candidate semantics remain format-specific, and existing serialized field
+descriptors are retained. No new on-disk or Unity object layout is inferred
+by the shared access layer.
+
 ## Additional rendering source metadata
 
 MFX function records retain original annotation descriptors, scalar words,

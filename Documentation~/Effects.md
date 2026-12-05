@@ -202,7 +202,7 @@ class stops traversal at its ID. No pointers, vtables, native callbacks,
 resource loading, arithmetic, oscillator evaluation or render effects are
 executed. PS4 Variable and Oscillator expose original tag/value and scalar
 state words without interpreting callback bytes. PS3 uses its own offsets,
-and PC remains unresolved. A same-version little-endian file is not proof
+and the surveyed PC installation contains no GPT resources. A same-version little-endian file is not proof
 of PS4 ABI.
 
 The earlier EPV reconstructed loader is v20, reads eight fixed 64-byte EFL

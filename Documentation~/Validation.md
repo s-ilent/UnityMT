@@ -262,6 +262,20 @@ LUT and packed parameter tests cover synthetic bitfield/union behavior;
 actual PC generated LUT, procedural binding and animation resources remain
 required. No new renderer or shader execution is involved.
 
+## Combined source acceptance
+
+Run the synthetic commands from the core project together against the same
+checkout before importing original resources. Run the independent reference
+probes against original samples, then their corresponding C# comparators.
+Do not treat a prior branch pass as acceptance of a combined checkout.
+The retail acquisition establishes the earlier branch framing results; the
+combined changes require recompilation and rerunning the suite.
+
+For WAL v353 the independent probe retains the original count/EOF check with
+33-byte rows. The earlier v352 profile remains 29 bytes. Run the world probe
+and comparator on both original v353 payloads as well as the existing world
+fixtures. No COL v114 field layout has been promoted.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
