@@ -319,7 +319,7 @@ is added.
 
 ## Weather — WEP v3 and WSI v7
 
-`weatherGraph` persists the WEP header and six counted curves with each original ten-word
+`weatherGraph` persists the WEP signature/version header and seven counted curves (including empty index 0) with each original ten-word
 key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
 and observed time-order validity are separate. Nonfinite floats retain their exact bits and
 finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
