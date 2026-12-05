@@ -154,6 +154,7 @@ namespace UnityMT {
     int node=t.Add(0,s.role+(s.owner>=0?" — "+s.owner:""),"character candidate section",s.offset,s.length,"Partial",s.count+" rows; stride "+s.stride);
     s.node=node+1;t.Nodes[node].objectId=j;p=s.offset+s.length;
    }
+   if(p<bytes.Length)t.Add(0,"Original remaining header words","opaque",p,bytes.Length-p,"Opaque");
    return t;
   }
  }
