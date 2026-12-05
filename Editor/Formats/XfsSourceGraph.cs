@@ -57,6 +57,41 @@ namespace UnityMT {
    return words;
   }
  }
+ // Optional external display catalogue. Never participates in source decoding.
+ [Serializable] internal sealed class XfsClassCatalogue {
+  [Serializable] internal sealed class Entry {
+   public string id,registeredName,evidence;
+  }
+  public string profile;
+  public Entry[] entries;
+  internal Dictionary<uint,Entry> BuildIndex(){
+   Bin.Require(!string.IsNullOrWhiteSpace(profile)&&profile.Length<=512,"Invalid class catalogue profile");
+   Bin.Require(entries!=null&&entries.Length>0&&entries.Length<=50000,"Invalid class catalogue entry count");
+   var index=new Dictionary<uint,Entry>();
+   foreach(var e in entries){
+    uint id;
+    Bin.Require(e!=null&&!string.IsNullOrWhiteSpace(e.id)&&e.id.Length==8&&
+     !string.IsNullOrWhiteSpace(e.registeredName)&&e.registeredName.Length<=1024&&
+     !string.IsNullOrWhiteSpace(e.evidence)&&e.evidence.Length<=1024,"Invalid class catalogue entry");
+    Bin.Require(uint.TryParse(e.id,System.Globalization.NumberStyles.AllowHexSpecifier,System.Globalization.CultureInfo.InvariantCulture,out id),"Invalid class catalogue ID");
+    Bin.Require(!index.ContainsKey(id),"Duplicate class catalogue ID");
+    index.Add(id,e);
+   }
+   return index;
+  }
+  // Descriptor and object nodes use the same canonical class hash. No name-based lookup.
+  internal static bool TryClassHash(XfsSourceGraph graph,SourceNode node,int nodeIndex,out uint hash){
+   hash=0;
+   if(graph==null||node==null||graph.types==null)return false;
+   if(node.kind=="object"&&node.typeCode>=0&&node.typeCode<graph.types.Length){
+    hash=unchecked((uint)graph.types[node.typeCode].classHashWord);return true;
+   }
+   if(node.kind=="class descriptor"){
+    foreach(var t in graph.types)if(t.descriptorNode==nodeIndex+1){hash=unchecked((uint)t.classHashWord);return true;}
+   }
+   return false;
+  }
+ }
  // Canonical source values remain in SourceNode records and the byte snapshot.
  // All node links are one-based; zero means absent. IDs are original, not indices.
  [Serializable] public sealed class XfsSourceField {

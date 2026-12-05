@@ -172,7 +172,24 @@ static class XfsSourceGraphChecks {
   Check(samples>0&&unknown>0,"No non-UTF-8 retail evidence");
   Console.WriteLine("PASS "+samples+" retail schemas; "+unknown+" unidentified name occurrences");return 0;
  }
+ static void ClassCatalogue(){
+  var catalogue=new XfsClassCatalogue{profile="Synthetic evidence profile",entries=new[]{
+   new XfsClassCatalogue.Entry{id="12345678",registeredName="ExampleClass",evidence="Synthetic"},
+   new XfsClassCatalogue.Entry{id="fedcba98",registeredName="ExampleClass",evidence="Synthetic second ID"}}};
+  var index=catalogue.BuildIndex();
+  Check(index.Count==2&&index[0x12345678].registeredName=="ExampleClass"&&!index.ContainsKey(0),"Exact class ID lookup");
+  var graph=new XfsSourceGraph{types=new[]{new XfsSourceType{descriptorNode=2,classHashWord=unchecked((int)0xfedcba98u)}}};
+  var obj=new SourceNode{kind="object",typeCode=0};
+  Check(XfsClassCatalogue.TryClassHash(graph,obj,4,out uint hash)&&hash==0xfedcba98u&&index.ContainsKey(hash),"Object class identity");
+  Check(XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="class descriptor"},1,out hash)&&hash==0xfedcba98u,"Descriptor class identity");
+  Check(!XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="property",typeCode=0},2,out hash),"Property code not class index");
+  Check(obj.name==null&&graph.types[0].classHashWord==unchecked((int)0xfedcba98u),"No source graph mutation");
+  catalogue.entries[1].id="12345678";
+  try{catalogue.BuildIndex();}catch(InvalidDataException){return;}
+  throw new InvalidDataException("Duplicate catalogue ID accepted");
+ }
  internal static int Run(){
+  ClassCatalogue();
   NameBytes();
   FixedValues();
   // One class: child object array, integer property, typed resource. The nested
