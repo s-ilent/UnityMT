@@ -9,10 +9,19 @@ namespace UnityMT {
   public int statementOffset=-1,consumerTokenIndex,consumerOperand=-1,destinationTokenIndex,destinationStructureHandle,destinationMemberIndex=-1;
   public string ownerName,originalName,effectiveName,roleCandidate,consumer,destinationStructure,destinationMember,status;
  }
+ [Serializable] public sealed class MaterialContextAccess {
+  public int ownerHandle,structureHandle,memberIndex,memberDescriptorOffset,tokenIndex,tokenOffset;
+  public int receiverTokenIndex,receiverLocalIndex=-1,receiverDeclarationOffset=-1,statementOffset=-1;
+  public int consumerTokenIndex,consumerOperand=-1,producerTokenIndex,producerTokenOffset=-1,producerTokenKind=-1;
+  public int producerOriginalHandle,producerEffectiveHandle;
+  public int classType,dataType,columnCount,rowCount,elementCount,structureSlot;
+  public string ownerName,memberName,access,status,producerName;
+ }
  [Serializable] public sealed class MaterialSurfacePass {
   public string name,status;public int passOffset,pixelHandle,pixelEffectiveHandle;
   public int visitedFunctions,unresolvedCalls;
   public MaterialSurfaceCall[] calls=Array.Empty<MaterialSurfaceCall>();
+  public MaterialContextAccess[] contextAccesses=Array.Empty<MaterialContextAccess>();
  }
  public static class MaterialSurfaceAudit {
   // Exact original object names from the documented PC MFX evidence. These
@@ -47,7 +56,7 @@ namespace UnityMT {
     var allowed=new HashSet<int>(pass.reachableSlots);
     var edges=tech.edges.Where(x=>x!=null).ToLookup(x=>(x.ownerSlot,x.originalSlot));
     var queue=new Queue<int>();var seen=new HashSet<int>();queue.Enqueue(effective.slot);
-    var calls=new List<MaterialSurfaceCall>();
+    var calls=new List<MaterialSurfaceCall>();var accesses=new List<MaterialContextAccess>();
     while(queue.Count>0){
      int slot=queue.Dequeue();if(!seen.Add(slot))continue;
      var owner=At(package,slot,2);var ast=owner?.function?.ast;
@@ -58,6 +67,7 @@ namespace UnityMT {
       var t=ast.tokens[i];if(!Operands(ast,i,t,out var operands))continue;
       for(int j=0;j<operands.Length;j++){if(!parents.TryGetValue(operands[j],out var list))parents[operands[j]]=list=new List<(int,int)>();list.Add((i+1,j));}
      }
+     int firstCall=calls.Count;
      for(int i=0;i<ast.tokens.Length;i++){
       var t=ast.tokens[i];if(t.typeCode!=5)continue;
       var original=At(package,t.recordSlot,2);var call=new MaterialSurfaceCall{ownerHandle=owner.handleWord,ownerName=owner.name,tokenIndex=i+1,tokenOffset=t.offset,originalHandle=original?.handleWord??0,originalName=original?.name,roleCandidate=Role(original?.name),status="Unresolved direct call"};
@@ -70,8 +80,10 @@ namespace UnityMT {
       if(call.status.StartsWith("Resolved target",StringComparison.Ordinal))item.unresolvedCalls++;
       queue.Enqueue(target.slot);
      }
+     var ownerCalls=calls.Skip(firstCall).ToDictionary(x=>x.tokenIndex);
+     InspectContext(package,owner,ast,parents,ownerCalls,accesses);
     }
-    item.visitedFunctions=seen.Count;item.calls=calls.ToArray();item.status=item.unresolvedCalls==0?"Pixel-stage syntax inventory; activation unknown":"Partial pixel-stage syntax inventory; activation unknown";
+    item.visitedFunctions=seen.Count;item.calls=calls.ToArray();item.contextAccesses=accesses.ToArray();item.status=item.unresolvedCalls==0?"Pixel-stage syntax inventory; activation unknown":"Partial pixel-stage syntax inventory; activation unknown";
    }
    return result.ToArray();
   }
@@ -90,6 +102,52 @@ namespace UnityMT {
    if(t.operandCount<0||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-t.operandCount)return false;
    values=new int[t.operandCount];Array.Copy(a.operandTokenIndices,t.firstOperand,values,0,values.Length);
    return values.All(x=>x>=1&&x<=i)&&values.Distinct().Count()==values.Length;
+  }
+  // Only explicit member tokens of the exact named original structure. Do not
+  // treat two receiver instances as the same variable or infer writable arguments.
+  static void InspectContext(ShaderPackageSourceGraph p,ShaderPackageRecord owner,ShaderAstSourceGraph a,Dictionary<int,List<(int token,int operand)>> parents,Dictionary<int,MaterialSurfaceCall> calls,List<MaterialContextAccess> output){
+   for(int i=0;i<a.tokens.Length;i++){
+    var token=a.tokens[i];if(token.typeCode!=11)continue;
+    var structure=At(p,token.recordSlot,8);
+    if(structure?.name!="MATERIAL_CONTEXT"||structure.structure?.members==null||token.memberIndex<0||token.memberIndex>=structure.structure.members.Length)continue;
+    var member=structure.structure.members[token.memberIndex];if(member?.descriptor==null)continue;
+    var access=new MaterialContextAccess{ownerHandle=owner.handleWord,ownerName=owner.name,structureHandle=structure.handleWord,memberIndex=token.memberIndex,memberName=member.descriptor.name,memberDescriptorOffset=member.descriptor.offset,tokenIndex=i+1,tokenOffset=token.offset,classType=member.classType,dataType=member.dataType,columnCount=member.columnCount,rowCount=member.rowCount,elementCount=member.elementCount,structureSlot=member.structureSlot,access="Unclassified",status="Unresolved receiver or statement"};
+    output.Add(access);
+    var statements=a.statements.Where(s=>s!=null&&s.typeCode==3&&s.firstToken>=0&&s.tokenCount>0&&i>=s.firstToken&&(long)i<s.firstToken+(long)s.tokenCount).ToArray();
+    if(statements.Length!=1||token.operandCount!=1||!Operands(a,i,token,out var receiver))continue;
+    var st=statements[0];access.statementOffset=st.offset;int ri=receiver[0]-1;
+    if(ri<st.firstToken)continue;
+    access.receiverTokenIndex=receiver[0];
+    var rt=a.tokens[ri];var declarations=owner.function.descriptors;
+    if(rt.typeCode!=1||rt.recordSlot!=0||rt.localIndex<0||declarations==null||rt.localIndex>=declarations.Length)continue;
+    var decl=declarations[rt.localIndex];
+    if(decl==null||decl.declaredClass!=5||decl.declaredStructureSlot!=structure.slot||rt.sourceDeclarationKind!=1||rt.sourceDeclarationOffset!=decl.offset||rt.sourceStructureSlot!=structure.slot)continue;
+    access.receiverLocalIndex=rt.localIndex;access.receiverDeclarationOffset=decl.offset;access.status="Exact local receiver; use unresolved";
+    if(!parents.TryGetValue(i+1,out var list)){
+     if(st.expressionRoots?.Length==1&&st.expressionRoots[0]==i+1&&st.parentIndex>0&&st.parentIndex<=a.statements.Length&&a.statements[st.parentIndex-1]?.typeCode==11){access.access="Read";access.status="Direct return value";}
+     continue;
+    }
+    if(list.Count!=1)continue;
+    var parent=list[0];int pi=parent.token-1;
+    if(pi<st.firstToken||pi>=st.firstToken+(long)st.tokenCount)continue;
+    access.consumerTokenIndex=parent.token;access.consumerOperand=parent.operand;
+    var pt=a.tokens[pi];
+    // A whole-field direct assignment is recognized only as the single
+    // expression root. Nested member/swizzle/index writes and compound updates
+    // are intentionally not classified as reads.
+    if(pt.typeCode==2&&pt.operatorCode==61&&pt.operandCount==2&&Operands(a,pi,pt,out var args)){
+     if(parent.operand==0&&st.expressionRoots?.Length==1&&st.expressionRoots[0]==parent.token){
+      int rhs=args[1]-1;if(rhs<st.firstToken)continue;
+      access.access="Write";access.status="Direct whole-field assignment; execution unknown";
+      access.producerTokenIndex=args[1];access.producerTokenOffset=a.tokens[rhs].offset;access.producerTokenKind=a.tokens[rhs].typeCode;
+      if(calls.TryGetValue(args[1],out var call)&&call.effectiveHandle!=0){access.producerOriginalHandle=call.originalHandle;access.producerEffectiveHandle=call.effectiveHandle;access.producerName=call.effectiveName;}
+     }else if(parent.operand==1){access.access="Read";access.status="Direct assignment RHS";}
+    }else if(pt.typeCode==2&&(pt.operatorCode==42||pt.operatorCode==43||pt.operatorCode==45||pt.operatorCode==47)&&pt.operandCount==2&&Operands(a,pi,pt,out _)){
+     access.access="Read";access.status="Arithmetic operand";
+    }
+    // Unknown direction on a function argument, partial write or compound
+    // operation remains unclassified. No last-writer or alias analysis.
+   }
   }
   static void DescribeConsumer(ShaderPackageSourceGraph p,ShaderAstSourceGraph a,Dictionary<int,List<(int token,int operand)>> parents,MaterialSurfaceCall call){
    var statements=a.statements.Where(s=>s!=null&&s.typeCode==3&&s.firstToken>=0&&s.tokenCount>0&&call.tokenIndex-1>=s.firstToken&&(long)call.tokenIndex-1<s.firstToken+(long)s.tokenCount).ToArray();

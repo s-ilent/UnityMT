@@ -212,3 +212,21 @@ pixel function occurrences and direct assignment destinations, including unclass
 functions, so specular and reflectivity candidates can be discovered without guessing names.
 Runtime pass activation, full
 assignment/alias analysis, and native shader output remain separate gates.
+
+## Original MATERIAL_CONTEXT access audit
+
+The pixel-stage syntax walk now records explicit member tokens of the exact original
+MATERIAL_CONTEXT structure, including original member ordinal, descriptor offset,
+declared shape, owning function and receiver token. A receiver is classified only
+when it is a direct local with a corroborated structure declaration. Whole-field
+writes require a single-root direct assignment; direct return, assignment RHS and
+basic arithmetic uses are classified as reads. Unknown argument direction, partial
+writes, nested receivers and unrecognized operations remain unclassified. A direct
+write from a resolved function call retains original/effective producer handles;
+other writes retain the RHS token identity and kind. No field default, aliasing,
+last-writer, branch execution or cross-function context identity is inferred.
+The coverage report includes contextMemberAccesses, contextMemberFunctions and
+contextAssignmentProducers, aggregated per candidate pixel pass. These are syntactic
+occurrences, not evaluated surface fields. Native synthetic tests exercise exact
+receiver identity, direct assignment, producer substitution evidence and rejection
+of ambiguous uses. No native material conversion is enabled by this audit.

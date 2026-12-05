@@ -175,7 +175,9 @@ static class MaterialSourceGraphChecks {
   var ctx=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=1,handleWord=0x101001,typeCode=8,structure=new ShaderStructureRecord{members=new[]{new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticEmission"}}}}};
   var emission=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>(),statements=Array.Empty<ShaderAstStatement>()}}};
   var ast=new ShaderAstSourceGraph{objectSlots=new[]{1,2},tokens=new[]{new ShaderAstToken{typeCode=1},new ShaderAstToken{typeCode=11,recordSlot=1,memberIndex=0,operandCount=1,firstOperand=0},new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=0},new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2,firstOperand=1}},operandTokenIndices=new[]{1,2,3},statements=new[]{new ShaderAstStatement{typeCode=3,firstToken=0,tokenCount=4,expressionRoots=new[]{4}}}};
-  var pixel=new ShaderPackageRecord{name="SyntheticPS",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast}};
+  var ctxLocal=new ShaderNamedDescriptor{name="ctx",offset=200,declaredClass=5,declaredStructureSlot=1};
+  ast.tokens[0]=new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=200,sourceStructureSlot=1};
+  var pixel=new ShaderPackageRecord{name="SyntheticPS",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,descriptors=new[]{ctxLocal}}};
   var package=new ShaderPackageSourceGraph{records=new[]{ctx,emission,pixel}};
   var edge=new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=2,effectiveSlot=2};
   var pass=new MaterialShaderPassReference{name="Synthetic",originalHandles=new[]{0,pixel.handleWord,0,0,0,0},effectiveSlots=new[]{0,3,0,0,0,0},reachableSlots=new[]{1,2,3}};
@@ -183,8 +185,16 @@ static class MaterialSourceGraphChecks {
   var source=new MaterialSourceGraph{records=new[]{r},shaderPackageSha256=sha};
   MaterialSurfacePass Scan()=>MaterialSurfaceAudit.Build(source,r,package,sha).Single();
   var s=Scan();var c=s.calls.Single();Check(s.visitedFunctions==2&&c.roleCandidate=="Emission candidate"&&c.effectiveHandle==emission.handleWord&&c.destinationStructure=="MATERIAL_CONTEXT"&&c.destinationMember=="syntheticEmission"&&c.consumerOperand==1,"Pixel call and immediate assignment provenance");
+  var write=s.contextAccesses.Single();Check(write.access=="Write"&&write.receiverLocalIndex==0&&write.receiverDeclarationOffset==200&&write.producerTokenIndex==3&&write.producerEffectiveHandle==emission.handleWord,"Context write and exact producer");
+  ctxLocal.declaredStructureSlot=2;Check(Scan().contextAccesses.Single().access=="Unclassified","Wrong receiver declaration not conflated");ctxLocal.declaredStructureSlot=1;
+  ast.statements[0].expressionRoots=new[]{3};Check(Scan().contextAccesses.Single().access=="Unclassified","Non-root assignment not classified");ast.statements[0].expressionRoots=new[]{4};
   edge.effectiveSlot=3;Check(Scan().unresolvedCalls==1&&Scan().calls.Single().effectiveHandle==0,"Contradictory pass closure rejected");edge.effectiveSlot=2;
   ast.operandTokenIndices[2]=1;Check(Scan().calls.Single().destinationMember==null,"Unrelated assignment not attributed");ast.operandTokenIndices[2]=3;
+  // Direct read on an arithmetic RHS, and call argument of unknown direction.
+  ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1};
+  Check(Scan().contextAccesses.Single().access=="Read","Arithmetic context read");
+  ast.tokens[3]=new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=2,operandCount=2,firstOperand=1};
+  Check(Scan().contextAccesses.Single().access=="Unclassified","Unknown argument direction not inferred");
   pass.originalHandles[1]=0;Check(Scan().calls.Length==0,"Absent pixel entry not traversed");pass.originalHandles[1]=pixel.handleWord;
   Check(MaterialSurfaceAudit.Build(source,r,package,new string('0',64)).Length==0,"Surface package guard");
  }
