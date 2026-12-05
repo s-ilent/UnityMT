@@ -138,3 +138,7 @@ package.
 UnityMT distributes tools, not content. It ships no game assets, and it neither contains
 nor requires original data to build. Imported assets remain the property of their owners;
 keep them out of repositories and distributions.
+
+## Licence
+
+GNU General Public License v3.0. See [LICENSE](LICENSE).
