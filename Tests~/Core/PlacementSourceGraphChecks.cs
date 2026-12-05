@@ -41,6 +41,10 @@ static class PlacementSourceGraphChecks {
   void W(byte[] b,int o,uint v){for(int j=0;j<4;j++)b[o+j]=(byte)(v>>(j*8));}
   var obj=new byte[406];Encoding.ASCII.GetBytes("OMPP").CopyTo(obj,0);W(obj,4,69);W(obj,8,0);W(obj,28,0xdeadbeef);W(obj,32,0x76820d81);W(obj,337,0x80000000);W(obj,341,0x51fc779f);
   var og=ObjectSourceGraph.Build(obj);Check(og.references.Length==13&&og.references[2].hashWord==unchecked((int)0xdeadbeef)&&og.references[11].offset==337,"Unaligned and invalid-ID source references");Check(OtherResources.Build(obj).Nodes.Count(n=>n.kind=="resource hash pair")==13,"Invalid ID remains inspectable");
+  W(obj,120,0x11111111);W(obj,124,0x69a5c538);W(obj,168,0x22222222);W(obj,172,0x1b520b68);
+  og=ObjectSourceGraph.Build(obj);
+  Check(og.candidateReferences.Length==5&&og.candidateReferences[0].typeMatchesCandidate&&og.candidateReferences[2].typeMatchesCandidate&&og.references.Length==13,"Candidate OMPP pairs do not enter canonical slots");
+  Check(OtherResources.Build(obj).Nodes.Count(n=>n.kind=="candidate hash pair")==5,"Candidate pair source nodes");
   bool reject=false;try{new ObjectParameters(obj);}catch(InvalidDataException){reject=true;}Check(reject,"Strict object ID unchanged");
   var b=new byte[300];Encoding.ASCII.GetBytes("lot\0").CopyTo(b,0);W(b,4,138);W(b,20,2);W(b,96,2);
   for(int i=0;i<2;i++){int p=100+i*100;W(b,p,(uint)i);W(b,p+4,40);b[p+35]=3;Encoding.ASCII.GetBytes("om123456\0").CopyTo(b,p+47);W(b,p+56,123456);W(b,p+96,uint.MaxValue);}
