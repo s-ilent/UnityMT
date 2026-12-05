@@ -24,14 +24,14 @@ namespace UnityMT {
     if(!byGroup.TryGetValue(mesh.name,out var list))byGroup[mesh.name]=list=new List<MeshFilter>();list.Add(f);
    }
    var report=new StringBuilder();report.AppendLine($"MOD projection audit: {sourcePath}; root={root.name}; scale={settings.scale}; mirrorZ={settings.mirrorZ}; reverseWinding={settings.reverseWinding}");
-   int missing=0,instances=0,geometryMismatch=0,visibleCandidates=0,uvMismatch=0,uvUnverified=0,namedGroups=0,namedDisagreement=0;
+   int missing=0,instances=0,geometryMismatch=0,visibleCandidates=0,uvMismatch=0,uvUnverified=0,namedGroups=0,namedDisagreement=0,legacyUnavailable=0;
    report.AppendLine("Named UV preview="+settings.experimentalNamedPrimaryUV+"; comparison against bound CPU-reader views is not GPU or visual parity.");
    for(int i=0;i<d.Groups.Length;i++){
     var g=d.Groups[i];var sg=sourceGroups!=null&&i<sourceGroups.Length?sourceGroups[i]:null;
     bool named=ModImporter.TryNamedPrimaryUV(bytes,sg,settings.flipV,out var namedUv,out var namedStatus,out _)&&namedUv.Length==g.Count;
     var selectedUv=new Vector2[g.Count];var legacyUv=g.SelectedUVOffset==g.UVOffset||sg?.uv0?.Length==g.Count*2?new Vector2[g.Count]:null;var secondary=g.SecondaryUVOffset>=0?new Vector2[g.Count]:null;
     for(int j=0;j<g.Count;j++){int k=(g.First+j)*2;selectedUv[j]=new Vector2(d.UV[k],settings.flipV?1-d.UV[k+1]:d.UV[k+1]);if(legacyUv!=null){if(g.SelectedUVOffset==g.UVOffset)legacyUv[j]=selectedUv[j];else legacyUv[j]=new Vector2(sg.uv0[j*2],settings.flipV?1-sg.uv0[j*2+1]:sg.uv0[j*2+1]);}if(secondary!=null)secondary[j]=new Vector2(d.SecondaryUV[k],settings.flipV?1-d.SecondaryUV[k+1]:d.SecondaryUV[k+1]);}
-    if(named){namedGroups++;if(legacyUv!=null&&!CompareUV(namedUv,legacyUv,out _))namedDisagreement++;}
+    if(named){namedGroups++;if(legacyUv==null)legacyUnavailable++;else if(!CompareUV(namedUv,legacyUv,out _))namedDisagreement++;}
     var expectedUV=selectedUv;
     report.AppendLine($"group {i}: layout=0x{g.LayoutHash:X8}; stride={g.Stride}; legacyUV0=+{g.UVOffset}; selectedUV0=+{g.SelectedUVOffset}; namedUV0={namedStatus}; views={sg?.pcAttributeViews?.Length??0}; layoutStatus={sg?.pcInputLayoutStatus??"unavailable"}");
     if(sg?.pcAttributeViews!=null)foreach(var view in sg.pcAttributeViews)report.AppendLine($"  source attribute {view.name}: +{view.offset}, {view.encoding}, count={view.componentCount}, member={view.originalMemberName}; only named primary F16 UV is a new projection candidate");
@@ -63,7 +63,7 @@ namespace UnityMT {
      report.AppendLine($"{id}: {f.name}; sourceMaterial={d.Names[g.Material]}; geometry={(geometry?"match":"unverified/mismatch")}; maxPositionError={maxError:R}; vertices={mesh.vertexCount}; active={f.gameObject.activeInHierarchy}; enabled={(r&&r.enabled)}; forceOff={(r&&r.forceRenderingOff)}; layer={f.gameObject.layer}; material={material}; worldBounds={(r?r.bounds.ToString():"n/a")}; worldMatrix={f.transform.localToWorldMatrix.ToString()}");
     }
    }
-   report.AppendLine($"Groups={d.Groups.Length}; missing={missing}; instances={instances}; geometryMismatchOrUnreadable={geometryMismatch}; UVMismatchInstances={uvMismatch}; UVUnverifiedInstances={uvUnverified}; namedUVGroups={namedGroups}; namedVsLegacyDisagreementGroups={namedDisagreement}; enabledActiveCandidates={visibleCandidates}. Candidate does not imply camera visibility.");return report.ToString();
+   report.AppendLine($"Groups={d.Groups.Length}; missing={missing}; instances={instances}; geometryMismatchOrUnreadable={geometryMismatch}; UVMismatchInstances={uvMismatch}; UVUnverifiedInstances={uvUnverified}; namedUVGroups={namedGroups}; namedVsLegacyDisagreementGroups={namedDisagreement}; namedWithLegacyUnavailableGroups={legacyUnavailable}; enabledActiveCandidates={visibleCandidates}. Candidate does not imply camera visibility.");return report.ToString();
   }
   static bool Finite(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value);
   static bool CompareUV(Vector2[] a,Vector2[] b,out float maxError){maxError=0;if(a.Length!=b.Length){maxError=float.PositiveInfinity;return false;}for(int i=0;i<a.Length;i++){float e=(a[i]-b[i]).magnitude;if(!Finite(e)){maxError=float.PositiveInfinity;return false;}maxError=Mathf.Max(maxError,e);}return maxError<=1e-5f;}
