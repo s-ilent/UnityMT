@@ -179,6 +179,10 @@ namespace UnityMT {
      int input=Resolve(p.inputProducer);
      Check(SwizzleValid(p.swizzle,operations[input].components),"Invalid explicit component selection");
      root=Add(new MaterialOperation{kind="Swizzle",components=p.swizzle.Length,inputs=new[]{input},swizzle=p.swizzle},id);
+    }else if(p.kind=="SourceUV1"){
+     Check(lighting=="ModernLit","Logical secondary coordinates require the Lit target");
+     Check(p.uvChannel==-1&&string.IsNullOrEmpty(p.uvPair),"Logical source UV1 must not specify physical channels");
+     root=Add(new MaterialOperation{kind="SourceUV1",components=2},id);
     }else if(p.kind=="UV"){
      Check(p.uvChannel>=0&&p.uvChannel<=3,"Explicit Unity UV channel required");
      Check(string.IsNullOrEmpty(p.uvPair)||p.uvPair=="xy"||p.uvPair=="zw","Explicit UV pair must be xy or zw");
