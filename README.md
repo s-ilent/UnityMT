@@ -96,6 +96,8 @@ only the resources a stage references.
 
 [Documentation~/index.md](Documentation~/index.md) is a reading guide for the whole set, including the vocabulary used for status and evidence.
 
+[AGENTS.md](AGENTS.md) states the engineering rules that agents and tooling must follow when changing this repository.
+
 ## Tests
 
 The reference fixtures contain metadata and digests, not payloads. They are generated from
