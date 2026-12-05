@@ -48,7 +48,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -170,6 +170,28 @@ static class MaterialSourceGraphChecks {
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 
+ static void CheckSamplingBindings(){
+  const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  var tex=new ShaderPackageRecord{name="SyntheticTexture",slot=1,handleWord=0x101001,typeCode=1,offset=100,texture=new ShaderTextureRecord{typeCode=2}};
+  var sampler=new ShaderPackageRecord{name="SyntheticSampler",slot=2,handleWord=0x102002,typeCode=3,offset=200,renderState=new ShaderRenderState{words=new[]{7,0,0,0,0,0,0,0}}};
+  var ast=new ShaderAstSourceGraph{tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=1,recordSlot=2,memberIndex=0},new ShaderAstToken{typeCode=1,localIndex=0,sourceDeclarationKind=1,sourceColumns=2,sourceRows=1},new ShaderAstToken{typeCode=6,methodCode=96,argumentCount=2,operandCount=3,functionTypeName="FT_SAMPLE"}},operandTokenIndices=new[]{1,2,3}};
+  var fn=new ShaderPackageRecord{name="SyntheticSample",slot=3,handleWord=0x103003,typeCode=2,offset=300,function=new ShaderFunctionRecord{ast=ast}};
+  var p=new ShaderPackageSourceGraph{records=new[]{tex,sampler,fn}};
+  var tc=new MaterialSourceCommand{kind=3,index=0,slot=1,thirdWord=tex.handleWord,pcShaderObjectName=tex.name,pcShaderObjectRecordOffset=tex.offset,textureIndex=0,valueWord=1};
+  var sc=new MaterialSourceCommand{kind=2,index=1,slot=2,thirdWord=sampler.handleWord,pcShaderObjectName=sampler.name,pcShaderObjectRecordOffset=sampler.offset,valueWord=42};
+  var node=new MaterialShaderClosureNode{typeCode=2,packageSlot=3,handleWord=fn.handleWord,packageOffset=fn.offset};
+  var r=new MaterialSourceRecord{index=0,declaredCommandCount=2,commands=new[]{tc,sc},shaderSelectionGraph=new MaterialShaderSelectionGraph{nodes=new[]{node}}};
+  var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{r},textures=new[]{new MaterialSourceTexture{index=0,path="synthetic/texture"}}};
+  MaterialSamplingSite Site()=>MaterialSamplingBindings.Build(source,r,p,sha).Single();
+  var s=Site();Check(s.texturePath=="synthetic/texture"&&s.textureCommandIndex==0&&s.samplerCommandIndex==1&&s.samplerCommandWord==42&&s.samplerRecordWords[0]==7&&s.uvDeclaredColumns==2&&s.operands.SequenceEqual(new[]{1,2,3}),"Sampling binding and UV declaration provenance");
+  tc.valueWord=2;Check(Site().textureIndex==-1,"Wrong texture index rejected");tc.valueWord=1;
+  sc.pcShaderObjectRecordOffset=0;Check(Site().samplerCommandIndex==-1,"Wrong sampler record identity rejected");sc.pcShaderObjectRecordOffset=sampler.offset;
+  r.commands=new[]{tc};r.declaredCommandCount=1;Check(Site().status.Contains("No explicit sampler"),"Absent sampler not defaulted");
+  r.commands=new[]{tc,sc,sc};r.declaredCommandCount=3;Check(Site().samplerCommandIndex==-1,"Duplicate sampler rejected");
+  r.commands=new[]{tc,sc};r.declaredCommandCount=2;
+  ast.operandTokenIndices[0]=4;Check(Site().textureIndex==-1,"Forward operand rejected");ast.operandTokenIndices[0]=1;
+  Check(MaterialSamplingBindings.Build(source,r,p,new string('0',64)).Length==0,"Sampling package identity guard");
+ }
  static void CheckPreviewPolicy(){
   var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));
   Check(MaterialPreviewPolicy.SelectAlpha(d,out float cutoff)==MaterialPreviewPolicy.AlphaMode.Cutout&&Math.Abs(cutoff-128f/255f)<1e-7f,"Authored cutout reference");

@@ -154,3 +154,20 @@ The original numeric intrinsic code is retained in the IR and expression key.
 This graph exercises all fifteen native intrinsic nodes and the scalar dot output.
 It is a synthetic IR probe; source dispatch and rejection tests run in the native
 harness. Compilation and rendering are separate validation gates.
+
+## Texture/sampler binding survey
+
+The coverage command also inventories sampling member-call sites (FT_SAMPLE through
+FT_SAMPLE_LEVEL) in the material's candidate selection and technique closure, once per
+function per material. A direct texture receiver and direct ordinary sampler argument
+are checked against exact package object identity and original material commands. The
+binding record retains ordered operand token indices, original texture declaration and
+MRL texture-table index/path, sampler record words and authored sampler command value,
+and coordinate token identity/declaration shape when available. Unresolved sites remain
+in the survey. A missing sampler command does not imply a default sampler, and a named
+sampler does not imply a known PC filter/address/LOD mapping. The PC sampler tail and
+runtime command application are not established. No texture-sampling nodes are emitted
+by the material translator yet. Graphlit's pinned SampleTexture2DNode exposes explicit
+texture (1), sampler (8), UV (0), RGBA (3), RGB (2), and channel outputs; LOD and bias
+variants expose ports 9 and 10. Its UVNode selects Unity UV0–3, not an original MT
+semantic. Mapping original coordinate expressions and sampler behavior remains required.
