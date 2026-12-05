@@ -48,8 +48,30 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();
+  CheckPreviewPolicy();CheckDirectRgb();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
+ }
+ static void CheckDirectRgb(){
+  // Synthetic PC graph, not a claim that a retail function has this body.
+  var buffer=new ShaderPackageRecord{name="CBLocal",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="fEmissionColor",shapeCandidate=true,wordCount=3,wordOffset=0,typeWord=0x131}}};
+  var obj=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2};
+  var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}}},tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0}}};
+  var fn=new ShaderPackageRecord{name="SyntheticDirectEmission",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast}};
+  var package=new ShaderPackageSourceGraph{records=new[]{buffer,obj,fn}};
+  var selection=new MaterialShaderSelection{objectName=obj.name,selectionName=fn.name,objectHandle=obj.handleWord,selectionHandle=fn.handleWord,objectSlot=2,selectionSlot=3,commandIndex=0,status="Exact object and selection handles"};
+  var command=new MaterialSourceCommand{kind=0,thirdWord=obj.handleWord,valueWord=fn.handleWord};
+  var binding=new MaterialSourceCommand{kind=1,thirdWord=buffer.handleWord,pcShaderObjectName=buffer.name,constantSpanIndex=0};
+  var words=new[]{0x3f800000,0x40000000,0};var value=new MaterialSourceMember{name="fEmissionColor",componentCount=3,words=(int[])words.Clone(),finiteFloats=new[]{1f,2f,0f}};
+  var span=new MaterialSourceSpan{length=12,words=words,pcMembers=new[]{value}};
+  var r=new MaterialSourceRecord{commands=new[]{command,binding},candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{selection}}};
+  bool Try()=>MaterialPreviewPolicy.TryDirectRgb(r,package,"FEmission","fEmissionColor",out _,out _);
+  Check(MaterialPreviewPolicy.TryDirectRgb(r,package,"FEmission","fEmissionColor",out var rgb,out _)&&rgb.SequenceEqual(new[]{1f,2f,0f}),"Direct authored RGB");
+  ast.tokens[0].memberIndex=1;Check(!Try(),"Wrong member rejected");ast.tokens[0].memberIndex=0;
+  ast.statements[1].typeCode=4;Check(!Try(),"Non-return body rejected");ast.statements[1].typeCode=11;
+  value.finiteFloats[0]=0;Check(!Try(),"Inconsistent raw value rejected");value.finiteFloats[0]=1;
+  r.commands=new[]{command,binding,new MaterialSourceCommand{kind=1,constantSpanIndex=0}};Check(!Try(),"Aliased binding rejected");r.commands=new[]{command,binding};
+  selection.status="Unresolved selection handle";Check(!Try(),"Unresolved selection rejected");selection.status="Exact object and selection handles";
+  r.shaderSelectionGraph.selections=new[]{selection,selection};Check(!Try(),"Duplicate selection rejected");
  }
  static void CheckPreviewPolicy(){
   var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));

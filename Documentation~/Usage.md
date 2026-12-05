@@ -127,8 +127,10 @@ not just a slot. Supported authored solid and alpha-mask states select opaque or
 the cutout reference is divided by 255. Standard clip is an approximation of the original
 strict greater comparison. Unknown passes/comparisons retain the legacy alpha heuristic;
 conflicting or unresolved relevant bindings retain the full legacy preview. The material
-library records a per-entry Projection Status including external overrides. No transparency,
-lighting equation, shader variant, blend/depth/cull or constant-member conversion is inferred.
+library records a per-entry Projection Status including external overrides. An explicit PC function selection returning a single authored float3 `fEmissionColor`
+can additionally set Standard emission for supported solid/mask materials. All other
+constant functions remain unprojected. This is an approximation, not original GI or
+shader execution. No transparency, lighting equation, blend/depth/cull is inferred.
 Custom shaders, material IDs and external remaps are unchanged. Off by default.
 
 **UV orientation.** New model imports preserve the source V coordinate. Two commands

@@ -29,6 +29,35 @@ namespace UnityMT {
    }
    return found;
   }
+  // Only an explicit exact function replacement with a single direct return of a
+  // PC constant-buffer float3 member is eligible. This is not a general evaluator.
+  internal static bool TryDirectRgb(MaterialSourceRecord r,ShaderPackageSourceGraph package,string objectName,string memberName,out float[] rgb,out string status){
+   rgb=null;status=objectName+": no exact PC selection";
+   if(r?.commands==null||package==null||r.shaderSelectionGraph?.selections==null)return false;
+   MaterialShaderSelection selection=null;
+   foreach(var s in r.shaderSelectionGraph.selections){if(s==null||s.objectName!=objectName)continue;if(selection!=null){status=objectName+": duplicate selections";return false;}selection=s;}
+   if(selection==null||selection.status!="Exact object and selection handles"||selection.commandIndex<0||selection.commandIndex>=r.commands.Length)return false;
+   var command=r.commands[selection.commandIndex];if(command==null||command.kind!=0||command.thirdWord!=selection.objectHandle||command.valueWord!=selection.selectionHandle)return false;
+   var obj=package.Resolve(selection.objectHandle,2);var fn=package.Resolve(selection.selectionHandle,2);
+   if(obj==null||obj.name!=objectName||obj.slot!=selection.objectSlot||fn==null||fn.slot!=selection.selectionSlot||fn.name!=selection.selectionName)return false;
+   status=objectName+" -> "+fn.name+": not a direct constant return";
+   var a=fn.function?.ast;
+   if(a?.statements==null||a.tokens==null||a.statements.Length!=3||a.tokens.Length!=1)return false;
+   var block=a.statements[0];var ret=a.statements[1];var expr=a.statements[2];var token=a.tokens[0];
+   if(block.typeCode!=1||block.parentIndex!=0||block.childIndices==null||block.childIndices.Length!=1||block.childIndices[0]!=2||ret.typeCode!=11||ret.parentIndex!=1||ret.childIndices==null||ret.childIndices.Length!=1||ret.childIndices[0]!=3||expr.typeCode!=3||expr.parentIndex!=2||expr.firstToken!=0||expr.tokenCount!=1||expr.expressionRoots==null||expr.expressionRoots.Length!=1||expr.expressionRoots[0]!=1||token.typeCode!=1||token.recordSlot<=0||token.recordSlot>package.records.Length||token.memberIndex<0)return false;
+   var buffer=package.records[token.recordSlot-1];if(buffer==null||buffer.typeCode!=0||buffer.members==null||token.memberIndex>=buffer.members.Length)return false;
+   var member=buffer.members[token.memberIndex];if(member==null||member.name!=memberName||!member.shapeCandidate||member.wordCount!=3||(member.typeWord&15)!=1||((member.typeWord>>4)&15)!=3||((member.typeWord>>8)&15)!=1)return false;
+   status=objectName+" -> "+fn.name+": missing or ambiguous authored PC member "+buffer.name+"."+memberName;
+   MaterialSourceCommand binding=null;
+   foreach(var c in r.commands){if(c==null)return false;if(c.kind!=1||c.thirdWord!=buffer.handleWord)continue;if(binding!=null)return false;binding=c;}
+   if(binding==null||binding.pcShaderObjectName!=buffer.name||binding.constantSpanIndex<0||r.candidateConstants==null||binding.constantSpanIndex>=r.candidateConstants.Length)return false;
+   var span=r.candidateConstants[binding.constantSpanIndex];if(span==null||span.pcMembers==null||span.words==null||span.words.Length!=buffer.constantWordCount||span.length!=4*buffer.constantWordCount||member.wordOffset<0||member.wordOffset>span.words.Length-3)return false;
+   foreach(var c in r.commands)if(c!=binding&&c.constantSpanIndex==binding.constantSpanIndex)return false;
+   MaterialSourceMember value=null;foreach(var x in span.pcMembers){if(x==null||x.name!=memberName)continue;if(value!=null)return false;value=x;}
+   if(value==null||value.relativeOffset!=4*member.wordOffset||value.componentCount!=3||value.words==null||value.words.Length!=3||value.finiteFloats==null||value.finiteFloats.Length!=3)return false;
+   for(int i=0;i<3;i++){float f=BitConverter.Int32BitsToSingle(span.words[member.wordOffset+i]);if(value.words[i]!=span.words[member.wordOffset+i]||float.IsNaN(f)||float.IsInfinity(f)||f<0||f!=value.finiteFloats[i])return false;}
+   rgb=(float[])value.finiteFloats.Clone();status=objectName+" -> "+fn.name+" returns "+buffer.name+"."+memberName;return true;
+  }
   internal static bool Matches(MaterialSourceRecord source,MaterialData.Record strict,int index){
    if(source==null||strict==null||source.index!=index||unchecked((uint)source.hashWord)!=strict.Hash||source.headerWords==null||source.headerWords.Length!=strict.Header.Length||source.commands==null||source.commands.Length*3!=strict.Commands.Length||source.declaredCommandCount!=source.commands.Length)return false;
    for(int i=0;i<strict.Header.Length;i++)if(unchecked((uint)source.headerWords[i])!=strict.Header[i])return false;

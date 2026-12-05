@@ -170,6 +170,10 @@ reference fixtures; they require a Unity Editor.
 `dotnet run --project Tests~/Core -- --material-source-graph` also checks the pure preview
 policy: authored alpha reference, opaque, unsupported comparison/pass, source-record identity,
 exact named bindings, missing bindings, invalid indices and conflicting names/duplicates.
+Synthetic direct-return checks also cover member identity, branch rejection, original word
+agreement, alias and selection guards. A bound PC MFX is required for the emission candidate;
+measure eligible retail materials before claiming coverage. Compare the original selected
+function and member values, emission keyword and RGB on the generated Standard material.
 For Unity acceptance, import representative MRLs with the option off/on, bind MFX where
 available, compare material properties and projection statuses for solid and masked materials,
 check authored cutoffs 128/255 and 120/255, verify custom shaders and remaps are unchanged,
