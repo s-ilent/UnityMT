@@ -3,7 +3,7 @@ using UnityEngine;
 namespace UnityMT {
  // Editor-only asset metadata. No component from this assembly is attached to model prefabs.
  public sealed class MaterialLibrary : ScriptableObject {
-  [Serializable] public sealed class Entry {public string hash;public string sourceName;public string[] headerWords;public string[] commandWords;public Material material;}
+  [Serializable] public sealed class Entry {public string hash;public string sourceName;public string[] headerWords;public string[] commandWords;public Material material;public string projectionStatus;}
   public string[] texturePaths;
   public Texture[] textures;
   public Entry[] entries;

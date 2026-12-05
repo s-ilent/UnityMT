@@ -124,6 +124,40 @@ zero-length arrays), and links to canonical value nodes. Object and property nod
 to their schema definitions. Markers and typed resource values are indexed separately; no
 marker is assumed to be an object reference.
 
+Already framed fixed-width value nodes carry their original property code. The inspector
+shows signed candidates for types 8, 9 and 10 alongside unchanged unsigned bits, and reads
+32-bit words from the retained snapshot for word-sized or larger fixed elements. Float
+bitcasts include nonfinite values and all original lanes. For types 19, 45, 47, 48, 49 and 57 these are
+candidate views of opaque payloads, not matrix, geometric or curve semantics. U64 values
+are read as unsigned 64-bit integers; the snapshot preserves all eight bytes.
+Fixed-width handling for types 7, 8, 19, 21, 45, 48 and 49 requires the exact descriptor
+width observed in the PC corpus (8, 1, 64, 16, 16, 80 and 48 respectively). These widths
+are candidate codecs pending independent retail frame validation. Do not infer arbitrary
+widths from descriptor defaults. To validate these candidate rules independently, select
+original extracted standalone XFS samples exercising all seven codes, then run:
+
+```powershell
+python Tests~/Reference/check_xfs_fixed_candidates.py --root <sample-dir> --out <manifest.json>
+dotnet run --project Tests~/Core -- --xfs-retail-fixed <sample-dir> <manifest.json>
+```
+
+The reference manifest records source digests and exact object/property spans, not payload
+bytes. A successful run requires every candidate code to occur in complete retail streams.
+Keep the samples and generated manifest local until reviewed.
+
+XFS field names are bounded NUL-terminated byte ranges. Valid UTF-8 is exposed as text;
+other byte sequences remain opaque with a deterministic display label. The original name
+offset and NUL-inclusive length are retained on field metadata and the name node. Names
+with unknown encoding do not stop object traversal, and display labels do not establish
+field identity (class and ordinal links do). No legacy encoding is guessed. Empty,
+unterminated, overlapping or out-of-schema name ranges remain invalid. To validate against
+retail files with previously rejected names, run:
+
+```powershell
+python Tests~/Reference/check_xfs_name_ranges.py --root <sample-dir> --out <manifest.json>
+dotnet run --project Tests~/Core -- --xfs-retail-names <sample-dir> <manifest.json>
+```
+
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 

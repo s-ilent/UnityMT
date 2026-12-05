@@ -48,6 +48,46 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links and round trip");return 0;
+  CheckPreviewPolicy();CheckDirectRgb();
+  Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
+ }
+ static void CheckDirectRgb(){
+  // Synthetic PC graph, not a claim that a retail function has this body.
+  var buffer=new ShaderPackageRecord{name="CBLocal",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="fEmissionColor",shapeCandidate=true,wordCount=3,wordOffset=0,typeWord=0x131}}};
+  var obj=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2};
+  var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}}},tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0}}};
+  var fn=new ShaderPackageRecord{name="SyntheticDirectEmission",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast}};
+  var package=new ShaderPackageSourceGraph{records=new[]{buffer,obj,fn}};
+  var selection=new MaterialShaderSelection{objectName=obj.name,selectionName=fn.name,objectHandle=obj.handleWord,selectionHandle=fn.handleWord,objectSlot=2,selectionSlot=3,commandIndex=0,status="Exact object and selection handles"};
+  var command=new MaterialSourceCommand{kind=0,thirdWord=obj.handleWord,valueWord=fn.handleWord};
+  var binding=new MaterialSourceCommand{kind=1,thirdWord=buffer.handleWord,pcShaderObjectName=buffer.name,constantSpanIndex=0};
+  var words=new[]{0x3f800000,0x40000000,0};var value=new MaterialSourceMember{name="fEmissionColor",componentCount=3,words=(int[])words.Clone(),finiteFloats=new[]{1f,2f,0f}};
+  var span=new MaterialSourceSpan{length=12,words=words,pcMembers=new[]{value}};
+  var r=new MaterialSourceRecord{commands=new[]{command,binding},candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{selection}}};
+  bool Try()=>MaterialPreviewPolicy.TryDirectRgb(r,package,"FEmission","fEmissionColor",out _,out _);
+  Check(MaterialPreviewPolicy.TryDirectRgb(r,package,"FEmission","fEmissionColor",out var rgb,out _)&&rgb.SequenceEqual(new[]{1f,2f,0f}),"Direct authored RGB");
+  ast.tokens[0].memberIndex=1;Check(!Try(),"Wrong member rejected");ast.tokens[0].memberIndex=0;
+  ast.statements[1].typeCode=4;Check(!Try(),"Non-return body rejected");ast.statements[1].typeCode=11;
+  value.finiteFloats[0]=0;Check(!Try(),"Inconsistent raw value rejected");value.finiteFloats[0]=1;
+  r.commands=new[]{command,binding,new MaterialSourceCommand{kind=1,constantSpanIndex=0}};Check(!Try(),"Aliased binding rejected");r.commands=new[]{command,binding};
+  selection.status="Unresolved selection handle";Check(!Try(),"Unresolved selection rejected");selection.status="Exact object and selection handles";
+  r.shaderSelectionGraph.selections=new[]{selection,selection};Check(!Try(),"Duplicate selection rejected");
+ }
+ static void CheckPreviewPolicy(){
+  var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));
+  Check(MaterialPreviewPolicy.SelectAlpha(d,out float cutoff)==MaterialPreviewPolicy.AlphaMode.Cutout&&Math.Abs(cutoff-128f/255f)<1e-7f,"Authored cutout reference");
+  d.drawPass=12;d.alphaTest=false;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Opaque,"Solid without alpha test");
+  d.drawPass=13;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Mask without test remains unresolved");
+  d.alphaTest=true;d.alphaTestFunc=3;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Unsupported comparison");
+  d.alphaTestFunc=4;d.drawPass=17;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Transparent pass not inferred");
+  var c=new MaterialSourceCommand{index=0,kind=3,slot=0x36d,tagWord=0x36d00003,thirdWord=unchecked((int)0xcd06f36du),valueWord=1,textureIndex=0};MaterialSourceGraph.IdentifyShaderObject(c);
+  var r=new MaterialSourceRecord{index=0,hashWord=42,headerWords=new int[15],commands=new[]{c},declaredCommandCount=1};
+  var strict=new MaterialData.Record{Hash=42,Header=new uint[15],Commands=new[]{unchecked((uint)c.tagWord),1u,unchecked((uint)c.thirdWord)}};
+  Check(MaterialPreviewPolicy.Matches(r,strict,0),"Matching strict command record");Check(!MaterialPreviewPolicy.Matches(r,strict,1),"Wrong record identity");
+  Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==0,"Exact named texture");Check(MaterialPreviewPolicy.FindTexture(r,"tNormalMap",0x370,2)==-1,"Absent named texture");
+  c.pcShaderObjectName="Different";Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Conflicting names");c.pcShaderObjectName=null;
+  c.textureIndex=2;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Invalid texture index");c.textureIndex=0;
+  c.shaderObjectName=null;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Slot alone not accepted");c.shaderObjectName="tAlbedoMap";
+  var other=new MaterialSourceCommand{kind=3,slot=0x36d,thirdWord=c.thirdWord,shaderObjectName=c.shaderObjectName,valueWord=2,textureIndex=1};r.commands=new[]{c,other};r.declaredCommandCount=2;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Conflicting duplicate binding");
  }
 }
