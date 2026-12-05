@@ -69,7 +69,7 @@ namespace UnityMT {
   internal static NavigationSourceGraph Build(SourceTree tree){
    var g=new NavigationSourceGraph();var b=new Bin(tree.Bytes);
    if(tree.Bytes.Length<16||b.U32(0)!=0x0056414eu||b.U32(4)!=33)return g;
-   g.version=33;g.headerWords=new int[4];for(int i=0;i<4;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
+   g.version=33;g.sourceEnd=16;g.headerWords=new int[4];for(int i=0;i<4;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
    var triangles=new List<NavigationSourceTriangle>();
    var byParent=new Dictionary<int,NavigationSourceTriangle>();
    var attrs=new Dictionary<int,List<int>>();var areas=new Dictionary<int,List<int>>();
@@ -81,7 +81,7 @@ namespace UnityMT {
     else if(n.name=="Vertices"&&n.kind=="table"){g.vertexOffset=n.offset;g.vertexStride=12+3*g.vertexExtras;g.vertexCount=n.length/g.vertexStride;}
     else if(n.name=="Triangles"&&n.kind=="table"){g.sourceEnd=n.offset+n.length;g.geometryFramed=true;}
     else if(n.kind=="triangle"){
-     var t=new NavigationSourceTriangle{node=i+1,index=b.I(n.offset),offset=n.offset,length=n.length};triangles.Add(t);byParent.Add(i,t);
+     var tri=new NavigationSourceTriangle{node=i+1,index=b.I(n.offset),offset=n.offset,length=n.length};triangles.Add(tri);byParent.Add(i,tri);
      attrs.Add(i,new List<int>());areas.Add(i,new List<int>());corners.Add(i,new List<int>());links.Add(i,new List<NavigationSourceLink>());
     }else if(byParent.TryGetValue(n.parent,out var t)){
      int p=n.offset;
