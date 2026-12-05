@@ -138,6 +138,51 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Experimental XFS serializer profiles
+
+```powershell
+python Tests~/Reference/check_xfs_serializer_profiles.py --selftest
+python Tests~/Reference/check_xfs_serializer_profiles.py --root <extracted-xfs-dir> --out <new-report.jsonl>
+```
+
+The independent strict walker compares seven cumulative hypotheses on identical
+standalone PC XFS v15 samples:
+
+| Profile | Additional hypothesis |
+|---|---|
+| baseline | Existing opaque markers and raw fixed widths |
+| identity | In-range even tags are reference-only; zero may be ID zero |
+| descriptor | Mask descriptor width's high bit |
+| extended-fixed | 35 additional fixed-width codes corroborated by earlier PC and DDON PS4 dynamic readers |
+| dynamic-special | Oscillator 62 (48 bytes), variable 63 (8 bytes), both with PC descriptor width 4; CSTRING 32 |
+| custom-list | Counted NUL-terminated parameter strings for type 128 beyond the existing 0/2 subset |
+| property-writer | Type 23/30 owner tag, target type byte and NUL-terminated name, including tail on null-owner candidate |
+
+The last profile models the observed PS4 writer framing, not the asymmetric
+native reader. No binary target element index is invented. Candidate owner
+and descriptor lookups retain missing and ambiguous outcomes. Reference-only
+class tags are not followed recursively. All profiles use PC 32-bit labels;
+none skips disabled properties, changes class-count masks or accepts unknown
+widths. Baseline is an independent strict comparison, not the production
+reader's partial recovery. These are experimental hypotheses, not imported
+codecs.
+
+The JSONL contains digests, first failure offsets, framing/declared-count
+agreement, class identity consistency, candidate spans, reference sites and
+custom parameter ranges. Identity consistency is a class-tag consistency
+check, not proof of property reference resolution or native assignment.
+Gain/loss counts compare adjacent cumulative hypotheses; inspect individual
+samples before attributing a gain to one feature. Partial walks retain
+metadata but cannot count as complete. No original bytes exported. The last
+row is a summary. A successful nonempty report does not mean every profile
+passed. Output must be a new file outside the input directory. Unsupported
+ZON envelopes and other platform layouts are not searched speculatively.
+
+To accept a new production codec, reproduce exact spans on original PC inputs
+and add an independently generated metadata fixture plus C# parity assertions.
+Use the corpus census to select representatives of each newly observed type
+and keep the reports private.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
