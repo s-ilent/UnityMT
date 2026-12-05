@@ -26,15 +26,20 @@ Three levels are distinguished throughout:
 | GRS | 0x0fd0 | Inspectable, opt-in preview | Grass tiles with preview shader |
 | XFS | v15 | Inspectable | Schema, object frames, value stream |
 | ZON | — | Inspectable | Category, first embedded schema, sound index |
-| EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source trees, atlas rectangles, single-entry preview |
+| EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source records, atlas rectangles, single-entry preview |
+| E2D | 0x20120306 candidate | Inspectable candidate | Earlier-source unit/index, shared spans and eight field layouts |
+| GPT | 0x90428 candidate | Inspectable candidate | Explicit PS3/PS4 writer profiles; PC unresolved |
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
-| SBC-adjacent: COL/RBD | — | Unsupported | Opaque payload retained |
+| COL | v110 candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
+| RBD | — | Unsupported | Opaque payload retained |
+| FMD/MSD/MSL/STS/WAL/LCD/NMP/NCI/NCS/NSP/STA/OMP/OCC/ALI/ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; retail PC parity pending |
 | NAV | v33 | Inspectable | Framed geometry and links, no NavMesh |
 | GPL | v70 | Inspectable (partial) | Group framing, no composition |
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
 | MFX/SPKG | — | Inspectable | Shader and compiled-program source data |
 | SKY/WTF/WTL | — | Unsupported | Not sampled |
+| GMD | PC v0x10302 candidate | Inspectable | Message/name pools and index words; retail validation pending |
 | Unknown signatures | — | Unsupported | `.res_<type>.mtres` opaque asset |
 
 ## Container — ARC
@@ -80,6 +85,11 @@ and rebuilt as single-weight `SkinnedMeshRenderer`s. Large static models with 16
 windows are supported.
 
 ## Materials — MRL v34
+
+Generated LUT, shader-default texture and procedural command distinctions
+are native-derived source candidates, not newly supported projection paths.
+MFX annotations and SPK packed parameter views preserve original metadata;
+native texture names do not change TEX conversion policy.
 
 Texture records, material descriptors and bounded command words are exposed on an
 editor-only `MaterialLibrary`, and generated materials carry the original name hash as
@@ -211,10 +221,41 @@ Child words resolve to stage LOT filenames, which supports group references but 
 independent wall meshes or visibility semantics. Three files with additional counters remain
 opaque, and no scene composition is projected.
 
+## World source candidate profiles
+
+Exact type IDs and compatible headers recognize these earlier Season 2 source
+profiles; only exact count/EOF matches expose typed candidate row windows.
+
+| Profile | Revision | Candidate row bytes |
+|---|---:|---:|
+| FMD | 18 | 41 |
+| MSD / MSL | 0 / 0 | 25 / 4 |
+| STS / WAL | 0 / 352 | 9 / 29 |
+| LCD | 16 | 33 |
+| NMP / NCI / NCS / NSP / STA | 0 / 2 / 5 / 1 / 0 | 12 / 8 / 22 / 9 / 4 |
+| OMP | 56 | 351 |
+| OCC | 3411 | 65 |
+| ALI / ELI | 1 / 3 | 44 / 32 |
+
+COL candidate v110 has nested 7-byte index, 73-byte geometry and 16-byte
+node suffix records, plus 275-byte opaque attack row candidates. A size match
+is not proof of field semantics, resource-path encoding, runtime ownership or
+PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
+require the full 32-bit revision word to match; this is a conservative candidate
+header assumption, not proof of a native field width.
+
 ## Effect, weather, motion and shader formats
 
 These have dedicated research documents: `Documentation~/Effects.md`,
 `Documentation~/Motion.md`, `Documentation~/Sound.md` and `Documentation~/Shaders.md`.
+
+## Character and secondary-motion formats
+
+JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, EDT_MUSCLE, CAIP,
+EDT_COLOR_DEF, EDT_VOICE_PAL, EDT_MOD_PAL, EDT_TEX_PAL, EDT_PSET_PAL, SWM
+and DWM have guarded earlier-source candidate profiles. EDT is header-only.
+These are inspectable candidates, not verified retail PC format support.
+See [Motion](Motion.md) for revisions, row widths and limitations.
 
 ## Reproduce the corpus audit
 
