@@ -14,7 +14,8 @@ namespace UnityMT {
    var settings=AssetImporter.GetAtPath(sourcePath) as ModImporter;
    if(settings==null)throw new InvalidDataException("Expected an imported static MOD asset: "+sourcePath);
    var bytes=File.ReadAllBytes(sourcePath);var d=new Model(bytes);
-   var sourceAsset=AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<SourceDataAsset>().FirstOrDefault(a=>a.sourceFormat=="MOD"&&a.sourceSha256==SourceDataAsset.Hash(bytes));
+   var hash=SourceDataAsset.Hash(bytes);
+   var sourceAsset=AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<SourceDataAsset>().FirstOrDefault(a=>a.sourceFormat=="MOD"&&a.sourceSha256==hash);
    var sourceGroups=sourceAsset?sourceAsset.modelGraph?.groups:null;
    var byGroup=new Dictionary<string,List<MeshFilter>>(StringComparer.Ordinal);
    foreach(var f in root.GetComponentsInChildren<MeshFilter>(true)){
@@ -31,14 +32,14 @@ namespace UnityMT {
     for(int j=0;j<g.Count;j++){int k=(g.First+j)*2;legacyUv[j]=new Vector2(d.UV[k],settings.flipV?1-d.UV[k+1]:d.UV[k+1]);if(secondary!=null)secondary[j]=new Vector2(d.SecondaryUV[k],settings.flipV?1-d.SecondaryUV[k+1]:d.SecondaryUV[k+1]);}
     if(named){namedGroups++;if(!CompareUV(namedUv,legacyUv,out _))namedDisagreement++;}
     var expectedUV=settings.experimentalNamedPrimaryUV&&named?namedUv:legacyUv;
-    report.AppendLine($"group {i}: layout=0x{g.LayoutHash:X8}; stride={g.Stride}; legacyUV0=+{g.UVOffset}; namedUV0={namedStatus}; views={sg?.pcAttributeViews?.Length??0}; layoutStatus={sg?.pcInputLayoutStatus??\"unavailable\"}");
+    report.AppendLine($"group {i}: layout=0x{g.LayoutHash:X8}; stride={g.Stride}; legacyUV0=+{g.UVOffset}; namedUV0={namedStatus}; views={sg?.pcAttributeViews?.Length??0}; layoutStatus={sg?.pcInputLayoutStatus??"unavailable"}");
     if(sg?.pcAttributeViews!=null)foreach(var view in sg.pcAttributeViews)report.AppendLine($"  source attribute {view.name}: +{view.offset}, {view.encoding}, count={view.componentCount}, member={view.originalMemberName}; only named primary F16 UV is a new projection candidate");
     string id="mesh_"+i.ToString("D4");
     if(!byGroup.TryGetValue(id,out var found)){missing++;report.AppendLine($"{id}: MISSING source mesh reference; material={d.Names[g.Material]}; vertices={g.Count}; triangles={g.IndexCount/3}");continue;}
     foreach(var f in found){instances++;var mesh=f.sharedMesh;var r=f.GetComponent<MeshRenderer>();bool geometry=false;float maxError=0;
      if(mesh.isReadable&&mesh.vertexCount==g.Count&&mesh.subMeshCount==1&&mesh.GetTopology(0)==MeshTopology.Triangles){
       var vertices=mesh.vertices;var indices=mesh.GetIndices(0);geometry=indices.Length==g.IndexCount;
-      for(int j=0;j<vertices.Length;j++){int k=(g.First+j)*3;var p=new Vector3(d.Positions[k],d.Positions[k+1],d.Positions[k+2]*(settings.mirrorZ?-1:1))*settings.scale;maxError=Mathf.Max(maxError,(vertices[j]-p).magnitude);}
+      for(int j=0;j<vertices.Length;j++){int k=(g.First+j)*3;var p=new Vector3(d.Positions[k],d.Positions[k+1],d.Positions[k+2]*(settings.mirrorZ?-1:1))*settings.scale;float error=(vertices[j]-p).magnitude;if(!Finite(error)){geometry=false;maxError=float.PositiveInfinity;}else maxError=Mathf.Max(maxError,error);}
       geometry&=maxError<=1e-5f;
       if(geometry)for(int j=0;j<indices.Length;j++){int source=j;if(settings.mirrorZ^settings.reverseWinding){int rem=j%3;if(rem==1)source=j+1;else if(rem==2)source=j-1;}if(indices[j]!=d.Indices[g.Start+source]-g.First){geometry=false;break;}}
      }
@@ -48,7 +49,7 @@ namespace UnityMT {
       var actual=mesh.uv;bool uvOk=CompareUV(actual,expectedUV,out float uvError);bool legacyOk=CompareUV(actual,legacyUv,out float legacyError);float namedError=0;bool namedOk=named&&CompareUV(actual,namedUv,out namedError);
       bool secondaryOk=CompareUV(mesh.uv2,secondary??Array.Empty<Vector2>(),out float secondaryError);
       if(!uvOk||!secondaryOk)uvMismatch++;
-      report.AppendLine($"  UV0 selected match={uvOk}, maxError={uvError:R}; legacy match={legacyOk}, maxError={legacyError:R}; named match={(named?namedOk.ToString():\"unavailable\")}, maxError={(named?namedError.ToString(\"R\"):\"n/a\")}; UV1 match={secondaryOk}, maxError={secondaryError:R}");
+      report.AppendLine($"  UV0 selected match={uvOk}, maxError={uvError:R}; legacy match={legacyOk}, maxError={legacyError:R}; named match={(named?namedOk.ToString():"unavailable")}, maxError={(named?namedError.ToString("R"):"n/a")}; UV1 match={secondaryOk}, maxError={secondaryError:R}");
       var normals=mesh.normals;var tangents=mesh.tangents;int normalNonfinite=0,tangentNonfinite=0,sourceNormalEligible=0,sourceNormalMismatch=0,sourceTangentEligible=0,sourceTangentMismatch=0;float normalError=0,tangentError=0;
       foreach(var n in normals)if(!Finite(n.x)||!Finite(n.y)||!Finite(n.z))normalNonfinite++;
       foreach(var t in tangents)if(!Finite(t.x)||!Finite(t.y)||!Finite(t.z)||!Finite(t.w))tangentNonfinite++;
