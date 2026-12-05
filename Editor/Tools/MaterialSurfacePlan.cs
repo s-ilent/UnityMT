@@ -143,6 +143,29 @@ namespace UnityMT {
     }else if(p.kind=="VertexColor"){
      // Explicit Unity vertex-color semantic; not an inferred MT context mapping.
      root=Add(new MaterialOperation{kind="VertexColor",components=4},id);
+    }else if(p.kind=="AlbedoLayer"){
+     // Audit 22: different source functions have different transparency
+     // accumulation. Inputs are explicit context transparency and already
+     // prepared layer RGBA values, not inferred texture/vertex semantics.
+     bool vertex=p.operation=="FAlbedoMapBlendVertexAlpha",mapBlend=p.operation=="FAlbedoMapBlendTransparencyMap",maxAlpha=p.operation=="FAlbedoMapBlendMaxAlpha";
+     Check(vertex||mapBlend||maxAlpha,"Unsupported audited albedo layer equation");
+     Check(p.operands?.Length==(vertex?3:mapBlend?5:4),"AlbedoLayer operand count");
+     int[] args=p.operands.Select(Resolve).ToArray();
+     Check(operations[args[0]].components==4&&operations[args[1]].components==4&&args.Skip(2).All(a=>operations[a].components==1),"AlbedoLayer needs RGBA layers and scalar context/weight inputs");
+     int Swizzle(int input,string channels)=>Add(new MaterialOperation{kind="Swizzle",components=channels.Length,inputs=new[]{input},swizzle=channels},id);
+     int Multiply(int a,int b)=>Add(new MaterialOperation{kind="Multiply",components=1,inputs=new[]{a,b}},id);
+     int weight=vertex?args[2]:mapBlend?Multiply(args[3],args[4]):Multiply(Swizzle(args[1],"w"),args[3]);
+     // Only vertex-alpha uses the blended alpha. For the other modes,
+     // blend RGB independently and accumulate the separately evidenced alpha.
+     int width=vertex?4:3;
+     int left=vertex?args[0]:Swizzle(args[0],"xyz"),right=vertex?args[1]:Swizzle(args[1],"xyz");
+     int vectorWeight=Add(new MaterialOperation{kind="Construct",components=width,inputs=Enumerable.Repeat(weight,width).ToArray()},id);
+     int blend=Add(new MaterialOperation{kind="Lerp",components=width,intrinsicCode=40,inputs=new[]{left,right,vectorWeight}},id);
+     int rgb=vertex?Swizzle(blend,"xyz"):blend;
+     int alpha=vertex?Swizzle(blend,"w"):Swizzle(args[0],"w");
+     if(maxAlpha)alpha=Add(new MaterialOperation{kind="Max",components=1,intrinsicCode=45,inputs=new[]{alpha,Swizzle(args[1],"w")}},id);
+     int transparency=Multiply(args[2],alpha);
+     root=Add(new MaterialOperation{kind="Construct",components=4,inputs=new[]{rgb,transparency}},id);
     }else if(p.kind=="LayerBlend"){
      Check(p.operands?.Length==3,"LayerBlend requires base, overlay and scalar weight");
      int[] args=p.operands.Select(Resolve).ToArray();

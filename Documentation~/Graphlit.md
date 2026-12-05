@@ -799,3 +799,28 @@ The node can consume additional interpolators, so do not use it for primary-only
 materials. Automatic source semantic selection for secondary UVs remains separate:
 an explicit physical UV or logical secondary producer is not a decoded FUVSecondary
 mapping.
+
+### Audited albedo-layer composition
+
+An AlbedoLayer producer takes an explicit function name in operation and ordered
+producer IDs in operands. It returns float4: blended RGB and updated context
+transparency. The two layer inputs are already-prepared RGBA values; the caller
+must establish original modulation and alpha sources before supplying them.
+There is no implicit vertex-color, UV semantic, tint or transparency initialization.
+
+| operation | operands | RGB weight | Output alpha |
+|---|---|---|---|
+| FAlbedoMapBlendVertexAlpha | base, overlay, contextTransparency | contextTransparency | contextTransparency * lerped alpha |
+| FAlbedoMapBlendTransparencyMap | base, overlay, contextTransparency, mapScalar, blendColorAlpha | mapScalar * blendColorAlpha | contextTransparency * base alpha |
+| FAlbedoMapBlendMaxAlpha | base, overlay, contextTransparency, blendFactor | overlay alpha * blendFactor | contextTransparency * max(base alpha, overlay alpha) |
+
+These are the specific composition equations described in vegetation audit 22.
+The macro expands to native swizzle, multiply, max, append and lerp operations;
+no additional custom code, shader backend or material lighting model is required.
+Alpha is not the final framebuffer alpha: global transparency, later context
+operations and final combiner gates remain separate. Weight is not clamped.
+FAlbedoMapBlend is not included because this audit does not establish its complete
+transparency equation. Use an explicit LayerBlend if a generic lerp is desired.
+Automatic selection of these macros for retail materials still requires original
+sampling-site, context initialization and UV correspondence evidence. Synthetic
+arithmetic tests distinguish all three output-alpha rules and rejection cases.

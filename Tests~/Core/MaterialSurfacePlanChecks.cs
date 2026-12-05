@@ -158,6 +158,48 @@ internal static class MaterialSurfacePlanChecks {
   Check(layer.kind=="Lerp"&&layer.intrinsicCode==40&&weight.kind=="Construct"&&weight.inputs.Length==3&&weight.inputs.Distinct().Count()==1&&layerPlan.operations.Count(o=>o.kind=="VertexColor")==1,"Scalar layer blend and shared vertex input");
   layers.producers[4].operands=new[]{1,3,2};Check(MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers).key!=layerPlan.key,"Layer order participates in key");
   layers.producers[4].operands=new[]{3,1,1};Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers),"Vector blend weight not accepted by scalar layer policy");
+  // Test the material equation expansion against independent hand-calculated
+  // RGBA cases. Evaluate only the small arithmetic subset produced by this macro.
+  MaterialSurfacePlan AuditedLayer(string mode,int[] operandIds){
+   var input=new[]{
+    new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f800000,0,0,0x3e800000}},
+    new MaterialSurfaceProducer{id=1,kind="Constant",words=new[]{0,0,0x3f800000,0x3f400000}},
+    new MaterialSurfaceProducer{id=2,kind="Constant",words=new[]{0x3f000000}},
+    new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f000000}},
+    new MaterialSurfaceProducer{id=4,kind="Constant",words=new[]{0x3f000000}}};
+   return MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),new MaterialSurfaceRecipe{surfaceMode="TransparentAlpha",
+    producers=input.Where(p=>operandIds.Contains(p.id)).Concat(new[]{
+     new MaterialSurfaceProducer{id=5,kind="AlbedoLayer",operation=mode,operands=operandIds},
+     new MaterialSurfaceProducer{id=6,kind="Swizzle",inputProducer=5,swizzle="xyz"},
+     new MaterialSurfaceProducer{id=7,kind="Swizzle",inputProducer=5,swizzle="w"}}).ToArray(),
+    outputs=new[]{new MaterialSurfaceOutput{port=3,producer=6},new MaterialSurfaceOutput{port=4,producer=7}}});
+  }
+  float[] EvalLayer(MaterialSurfacePlan plan){
+   var values=new float[plan.operations.Length][];
+   for(int i=0;i<values.Length;i++){
+    var op=plan.operations[i];var args=op.inputs.Select(x=>values[x]).ToArray();
+    switch(op.kind){
+     case "Literal":values[i]=op.words.Select(BitConverter.Int32BitsToSingle).ToArray();break;
+     case "Swizzle":values[i]=op.swizzle.Select(c=>args[0]["xyzw".IndexOf(c)]).ToArray();break;
+     case "Construct":values[i]=args.SelectMany(x=>x).ToArray();break;
+     case "Multiply":values[i]=new[]{args[0][0]*args[1][0]};break;
+     case "Max":values[i]=new[]{Math.Max(args[0][0],args[1][0])};break;
+     case "Lerp":values[i]=args[0].Select((v,j)=>v+(args[1][j]-v)*args[2][j]).ToArray();break;
+     default:throw new InvalidDataException("Unexpected layer macro operation "+op.kind);
+    }
+   }
+   return plan.outputs.SelectMany(o=>values[o.operation]).ToArray();
+  }
+  var vertexBlend=AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,2});
+  var transparencyBlend=AuditedLayer("FAlbedoMapBlendTransparencyMap",new[]{0,1,2,3,4});
+  var maxBlend=AuditedLayer("FAlbedoMapBlendMaxAlpha",new[]{0,1,2,3});
+  Check(EvalLayer(vertexBlend).SequenceEqual(new[]{.5f,0,.5f,.25f}),"Vertex-alpha layer uses blended alpha");
+  Check(EvalLayer(transparencyBlend).SequenceEqual(new[]{.75f,0,.25f,.125f}),"Transparency-map layer uses base alpha");
+  Check(EvalLayer(maxBlend).SequenceEqual(new[]{.625f,0,.375f,.375f}),"Max-alpha layer uses maximum alpha");
+  Check(new[]{vertexBlend.key,transparencyBlend.key,maxBlend.key}.Distinct().Count()==3,"Different layer equations have distinct graph identity");
+  Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,3,4}),"Incorrect blend arity");
+  Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,0}),"Vector context transparency");
+  Reject(()=>AuditedLayer("FAlbedoMapBlend",new[]{0,1,2}),"Unaudited constant-blend transparency");
   // Recovered scalar equations: controlled analytical cases, not retail rendering.
   void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
   Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");
