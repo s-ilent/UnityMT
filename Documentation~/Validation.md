@@ -213,6 +213,32 @@ before claiming retail validation. The signature census includes only top-level
 archive payloads, not loose files or nested archives. Synthetic selftest covers
 dispatch and selected guard paths; it is not retail evidence.
 
+## Targeted ARC type census
+
+Use the exact ARC type IDs when acquiring samples for an unrecognised resource
+family. The census reads archive indices across the selected section, opens
+only archives with matching entries, and decompresses only matching entries.
+It does not recurse into nested archives or scan loose files. An archive with
+matching entries is still read into memory by the existing ARC reader.
+
+```powershell
+dotnet run --project Validation~/Harness -- type-census-selftest
+dotnet run --project Validation~/Harness -- type-census --root <install> --out <report-dir> --types 133917ba 7d8f00bd
+```
+
+The command accepts eight-digit hexadecimal IDs, optionally prefixed with
+`0x`. The per-occurrence JSONL reports relative archive/path, ordinal, type,
+payload size, SHA-256, the first two little-endian header words (when present),
+and the existing dispatch and audit recognition. Raw header words are not a
+format or version interpretation. The summary retains zero-count requested
+IDs, archive/index errors, payload errors and budget exclusions separately.
+Use `--limit` for a bounded archive scan and `--max-bytes` to set the per-entry
+compressed/decompressed byte cap (default 64 MiB each; not an archive memory
+cap). Duplicate occurrences are not deduplicated. No payload is exported.
+A successful scan of a limited section is not evidence of full-client absence.
+Reports belong outside the repository. Synthetic selftest covers argument and
+header metadata handling; a retail scan is necessary for format evidence.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
