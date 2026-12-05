@@ -223,6 +223,10 @@ opaque, and no scene composition is projected.
 
 ## Retail source evidence
 
+The opaque ARC importer exposes a 333-ID metadata catalogue reconciled by exact IDs:
+269 existing PC catalogue entries, 61 cross-version native candidates and three
+unidentified observed IDs. These are identities only, not additional decoded formats.
+
 A full Season 3 PC acquisition indexed 33,698 readable archives (119 empty
 placeholders), 557,649 resource occurrences, 139,100 unique payloads and 333
 ARC type IDs. Two scanners agreed. The original acquisition report found

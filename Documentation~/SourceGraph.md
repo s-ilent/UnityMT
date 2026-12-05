@@ -38,6 +38,17 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
+## Opaque ARC resources
+
+Opaque extraction filenames retain the exact eight-digit ARC type ID immediately before
+`.mtres`. Both the standalone ARC extractor and stage collector use this convention.
+The source asset stores the numeric ID, catalogue class/extension candidates and evidence
+status independently of payload parsing, together with its original byte snapshot. The
+catalogue covers 333 observed PC IDs: 269 existing PC catalogue entries, 61 exact native-ID
+candidates and three unidentified observed IDs. An unlisted ID stays unlisted; a catalogue
+match does not activate a decoder or imply PC layout compatibility. Other opaque filenames
+(such as an unsupported STI fallback) are not assigned a fabricated type ID.
+
 ## Models — MOD v210
 
 `SourceDataAsset.modelGraph` retains header words, table offsets, material names, per-group

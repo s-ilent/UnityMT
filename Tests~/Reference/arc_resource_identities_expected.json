@@ -1,0 +1,2003 @@
+{
+  "source_git_blob": "3f5002c2182855034dabc5c0945c2ded31004578",
+  "entries": [
+    {
+      "id": "006fd872",
+      "name": "rEndContentsSortieInfo",
+      "extension": "esi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "00d156c3",
+      "name": "rJumpParamTbl",
+      "extension": "jmp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "00e36e23",
+      "name": "rLandInfo",
+      "extension": "lai",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "02358e1a",
+      "name": "rShaderPackage",
+      "extension": "spkg",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "027bc061",
+      "name": "rFurnitureItem",
+      "extension": "fni",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "02833703",
+      "name": "rEffectStrip",
+      "extension": "efs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "02c13f1d",
+      "name": "rCharacterEditTexturePalette",
+      "extension": "edt_tex_pal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0303719b",
+      "name": "rEnemyReactResEx",
+      "extension": "era",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "0315e81f",
+      "name": "rSoundDirectionalSet",
+      "extension": "sds",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "032417b3",
+      "name": "rFurnitureLayout",
+      "extension": "fnl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "03576e7e",
+      "name": "rTutorialQuestGroup",
+      "extension": "tqg",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "03993372",
+      "name": "rMandraReaction",
+      "extension": "mdr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "03c9db4e",
+      "name": "rCharParamEnemy",
+      "extension": "cpe",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0437bcf2",
+      "name": "rGrassWind",
+      "extension": "grw",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "04640630",
+      "name": "rArchiveListArray",
+      "extension": "ala",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "04fc5716",
+      "name": "rEmStatusAdj",
+      "extension": "esa",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "05092448",
+      "name": "rEmblemColorTable",
+      "extension": "ect",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "05bcdc9d",
+      "name": "rMagicChantParam",
+      "extension": "chant",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "069a1911",
+      "name": "rOutlineParamList",
+      "extension": "olp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "06b6711a",
+      "name": "rFacialEditJointPreset",
+      "extension": "fedt_jntpreset",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "06fabcc0",
+      "name": "rOcdElectricParam",
+      "extension": "eoc",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "07437cce",
+      "name": "rSoundAttributeSe",
+      "extension": "ase",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "077c9d9a",
+      "name": "rLegCtrl",
+      "extension": "leg_ctrl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "07f768af",
+      "name": "rGUIIconInfo",
+      "extension": "gii",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "084a77d5",
+      "name": "rErosionRegion",
+      "extension": "reg_ersion",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "0875d1c5",
+      "name": "rPartnerReactParam",
+      "extension": "ppr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "09ec0f2e",
+      "name": "rStageAdjoinList",
+      "extension": "sal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0ae885c2",
+      "name": "rWaypoint2",
+      "extension": "wp2",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0c151dd8",
+      "name": "rReplaceWardGmdList",
+      "extension": "repgmdlist",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "0e0b53b4",
+      "name": "rNPCMotionSet",
+      "extension": "nms",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0e17edeb",
+      "name": "rDmLvPawnAdjParam",
+      "extension": "cdl_pawn",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0e3c5cfa",
+      "name": "rAIPawnCulPrioThinkCategory",
+      "extension": "pc_ptkc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0ecd7df4",
+      "name": "rSoundCurveSet",
+      "extension": "scs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0ee4abcd",
+      "name": "rPlPartsInfo",
+      "extension": "psi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "0f985e6b",
+      "name": "rStaminaDecTbl",
+      "extension": "sdt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1001dc34",
+      "name": "rPawnThinkControl",
+      "extension": "ptc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "11349ea6",
+      "name": "rSituationMsgCtrl",
+      "extension": "smc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "11e53b6b",
+      "name": "rHumanEnemyPreset",
+      "extension": "hmpre",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "12191ba1",
+      "name": "rEffectProvider",
+      "extension": "epv",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "12c3bfa7",
+      "name": "rCameraParamList",
+      "extension": "cpl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "133917ba",
+      "name": "rMsgSet",
+      "extension": "mss",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1346ab64",
+      "name": "rQuestTextData",
+      "extension": "qtd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1408b040",
+      "name": "rStageAdjoinList2",
+      "extension": "sal2",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1424c8ef",
+      "name": "rEmDamageDirInfo",
+      "extension": "edv",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1484a7fb",
+      "name": "rPartnerPawnTalk",
+      "extension": "ppt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "14a7b5c9",
+      "name": "rWeatherStageInfo",
+      "extension": "wsi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "14c27357",
+      "name": "rSimpleCom::rChatComData",
+      "extension": "ccd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "151b711a",
+      "name": "rOccluderEx",
+      "extension": "oce",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "15302ef4",
+      "name": "rLayout",
+      "extension": "lot",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "157388d3",
+      "name": "rItemList",
+      "extension": "itl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "15ccaa0c",
+      "name": "rEmSoundTable",
+      "extension": "esn",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "15cefec6",
+      "name": "rAIPawnSpecialityInfo",
+      "extension": "ps_info",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "15d782fb",
+      "name": "rSoundBank",
+      "extension": "sbkr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1668faf1",
+      "name": "rDmVecWeightParam",
+      "extension": "dvw",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "167dbbff",
+      "name": "rSoundStreamRequest",
+      "extension": "stq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "16e3f85f",
+      "name": "rEmWarpParam",
+      "extension": "ewp",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "170feb3e",
+      "name": "rStageConnect",
+      "extension": "scc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "17cc6507",
+      "name": "rAIPawnAutoWordTbl",
+      "extension": "paw",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "184c83f1",
+      "name": "rDamageCounterInfo",
+      "extension": "counter_adj",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1855d631",
+      "name": "rNpcIsNoSetPS3",
+      "extension": "nsp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "18aaf296",
+      "name": "rDmJobAdjParam",
+      "extension": "dja",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "18b8fb84",
+      "name": "rTblMenuOption",
+      "extension": "tmo",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "19054795",
+      "name": "rNpcLedgerList",
+      "extension": "nnl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "19581ab6",
+      "name": "rCharacterEditColorDef",
+      "extension": "edt_color_def",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "199c56c0",
+      "name": "rObjCollision",
+      "extension": "ocl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1aa9cd93",
+      "name": "rFieldAreaMarkerInfo",
+      "extension": "fmi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1b520b68",
+      "name": "rZone",
+      "extension": "zon",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1b5d77fd",
+      "name": "rMandraCharaMake",
+      "extension": "mcm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1bcc4966",
+      "name": "rSoundRequest",
+      "extension": "srq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1c8557a3",
+      "name": "rWeaponResTable",
+      "extension": "wrt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1d44d227",
+      "name": "rIKCtrl",
+      "extension": "ikctrl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "1d572fed",
+      "name": "rNpcConstItem",
+      "extension": "nci",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1da085fe",
+      "name": "rVfxLightInfluence",
+      "extension": "eli",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1f296ec9",
+      "name": "rPriorityThink",
+      "extension": "pkt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1f533df3",
+      "name": "rHumanEnemyEquip",
+      "extension": "hmeq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "1f789eec",
+      "name": "rDDOModelMontageEm",
+      "extension": "dme",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "20ba8e3c",
+      "name": "rEditStageParam",
+      "extension": "esp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "21502841",
+      "name": "rStageList",
+      "extension": "slt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2243c1dc",
+      "name": "rSoundAreaInfo",
+      "extension": "sar",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "22948394",
+      "name": "rGUI",
+      "extension": "gui",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "231009fd",
+      "name": "rShlLimit",
+      "extension": "slm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "232e228c",
+      "name": "rSoundReverb",
+      "extension": "rev_win",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "239a4d3f",
+      "name": "rFreeF32Tbl",
+      "extension": "f2p",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "241f5deb",
+      "name": "rTexture",
+      "extension": "tex",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "242bb29a",
+      "name": "rGUIMessage",
+      "extension": "gmd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "24a96715",
+      "name": "rEmEffectTable",
+      "extension": "eef",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "24edcc30",
+      "name": "rAreaMasterSpotDetailData",
+      "extension": "amsd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "25169b11",
+      "name": "rDungeonMarker",
+      "extension": "dmi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "257d2f7c",
+      "name": "rSwingModel",
+      "extension": "swm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "25a425ff",
+      "name": "rPawnSpSkillLevelUI",
+      "extension": "pssl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "25f75acf",
+      "name": "rParentRegionStatusParam",
+      "extension": "prs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "26c9e638",
+      "name": "rShotReqInfo",
+      "extension": "sri",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "271d08fe",
+      "name": "rSoundSequenceSe",
+      "extension": "ssq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2739b57c",
+      "name": "rGrass",
+      "extension": "grs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2749c8a8",
+      "name": "rMaterial",
+      "extension": "mrl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "276de8b7",
+      "name": "rEffect2D",
+      "extension": "e2d",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "278f97c6",
+      "name": "rCycleQuestInfo",
+      "extension": "cqi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "28616a34",
+      "name": null,
+      "extension": null,
+      "status": "unresolved"
+    },
+    {
+      "id": "2979ff46",
+      "name": "rShrinkBlowValue",
+      "extension": "sbv",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2a37242d",
+      "name": "rLayoutGroupParamList",
+      "extension": "gpl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2a4169e6",
+      "name": "rErosionShakeConvert",
+      "extension": "ero_addtime",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2a4f96a8",
+      "name": "rRigidBody",
+      "extension": "rbd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2a8e3f37",
+      "name": "rCraftElementExp",
+      "extension": "cee",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2ad9e88a",
+      "name": "rTblMenuComm",
+      "extension": "tmc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2af779f8",
+      "name": "rOcdIrAdjPL",
+      "extension": "ir_adj_pl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2b40ae8f",
+      "name": "rSoundEQ",
+      "extension": "equ",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2c526da6",
+      "name": "rOcdPriorityParam",
+      "extension": "opp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2c7463b8",
+      "name": "rDragonSkillColorParam",
+      "extension": "dscp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2ccce2fb",
+      "name": "rJobBaseParam",
+      "extension": "jobbase",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "2ce192e3",
+      "name": null,
+      "extension": null,
+      "status": "unresolved"
+    },
+    {
+      "id": "2d462600",
+      "name": "rGUIFont",
+      "extension": "gfd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2d9c1b10",
+      "name": "rKeyCommand",
+      "extension": "kcm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2dcfba48",
+      "name": "rGUIMapSetting",
+      "extension": "gmp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2de19f3e",
+      "name": "rDDOModelMontage",
+      "extension": "dmt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2e11e10e",
+      "name": "rStageInfo",
+      "extension": "sti",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2e244717",
+      "name": "rStageToSpot",
+      "extension": "sts",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2ec2e88a",
+      "name": "rCaughtDamageRateRefTbl",
+      "extension": "cdrr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "2fc59f45",
+      "name": "rWeatherFogInfo",
+      "extension": "wtf",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "30770b3d",
+      "name": "rPlanetariumItem",
+      "extension": "planet",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3093161c",
+      "name": "rFurnitureData",
+      "extension": "fnd",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "30e3be3a",
+      "name": "rWeaponOffset",
+      "extension": "wpn_ofs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "30fc745f",
+      "name": "rSoundSubMixer",
+      "extension": "smx",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "317ba376",
+      "name": "rQuestSequenceList",
+      "extension": "qsq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "31a95c86",
+      "name": "rAIPawnAutoMotionTbl",
+      "extension": "pam",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "32328d7f",
+      "name": "rJobMasterCtrl",
+      "extension": "jmc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "325aaca5",
+      "name": "rShlParamList",
+      "extension": "shl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "331f8048",
+      "name": "rEvaluationTable",
+      "extension": "evl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "334f284d",
+      "name": "rWarpLocation",
+      "extension": "wal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "34297bb5",
+      "name": "rEmparam",
+      "extension": "emparam",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "346dc495",
+      "name": "rEquipPartsInfo",
+      "extension": "epi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "34ce45c5",
+      "name": "rStageMap",
+      "extension": "smp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "34ff7212",
+      "name": "rFieldMapData",
+      "extension": "fmd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "353bb82b",
+      "name": "rDamageSpecialAdj",
+      "extension": "damage_spadj",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "357c803f",
+      "name": "rNavConnect",
+      "extension": "nvc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "358012e8",
+      "name": "rVibration",
+      "extension": "vib",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3642de00",
+      "name": "rCharacterEditVoicePalette",
+      "extension": "edt_voice_pal",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "369bc4b5",
+      "name": "rAIPawnSkillParamTbl",
+      "extension": "aps",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "36c4af0b",
+      "name": "rJointEx2",
+      "extension": "jex2",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "37336731",
+      "name": "rAchievement",
+      "extension": "acv",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "376aa0c6",
+      "name": "rRoomWearParam",
+      "extension": "rwr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "37a666ed",
+      "name": "rMandraMotCombine",
+      "extension": "mmc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "37dbf969",
+      "name": "rCharacterEditCameraParam",
+      "extension": "cecp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3886a3ed",
+      "name": "rDragonSkillLevelParam",
+      "extension": "dsl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "39283cc0",
+      "name": "rEquipPresetPalette",
+      "extension": "epp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "392c4658",
+      "name": "rStatusCheck",
+      "extension": "sck",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "3934a1ba",
+      "name": "rEventParam",
+      "extension": "evp",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "39a0d1d6",
+      "name": "rSoundSubMixerSet",
+      "extension": "sms",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "39c52040",
+      "name": "rCameraList",
+      "extension": "lcm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "39c5f515",
+      "name": "rJobTutorialQuestList",
+      "extension": "jtq",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3a2f1717",
+      "name": "rStatusGainTable",
+      "extension": "sg_tbl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3a4ac634",
+      "name": "rFatAdjust",
+      "extension": "fat_adjust",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "3a947ac1",
+      "name": "rCameraQuakeList",
+      "extension": "cql",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3ab280a4",
+      "name": "rAcquirement::rAbilityAddData",
+      "extension": "aad",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "3b5b24bb",
+      "name": "rCalcDamageLvAdj",
+      "extension": "cdl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3b6c453c",
+      "name": "rShakeCtrl",
+      "extension": "shake_ctrl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "3ba9e8ca",
+      "name": "rGatheringItem",
+      "extension": "gat",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3bb3a92a",
+      "name": "rDragonSkillParam",
+      "extension": "dsd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3bc876c1",
+      "name": "rHideNpcNameInfo",
+      "extension": "hni",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3c987d87",
+      "name": "rOcdImmuneParamRes",
+      "extension": "oIp",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "3e356f93",
+      "name": "rStarCatalog",
+      "extension": "stc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3e6000f2",
+      "name": "rQuestHistoryData",
+      "extension": "qhd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3e894fe7",
+      "name": "rCharacterEdit",
+      "extension": "edt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3edae6e3",
+      "name": "rAIPawnOrder",
+      "extension": "pao",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3efa7724",
+      "name": "rPlantTree",
+      "extension": "plt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3f83d4d5",
+      "name": "rEventResTable",
+      "extension": "evtr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "3fbb86cc",
+      "name": "rMyRoomActParam",
+      "extension": "mra",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4046f1e1",
+      "name": "rAdjustParam",
+      "extension": "ajp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4083fa81",
+      "name": "rChildRegionStatusParam",
+      "extension": "crs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "40aea00f",
+      "name": "rPawnQuestTalk",
+      "extension": "pqt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "41094081",
+      "name": "rLoadingParam",
+      "extension": "ldp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "410aa0f7",
+      "name": "rWepCateResTbl",
+      "extension": "wcrt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4114ac4c",
+      "name": "rFieldAreaList",
+      "extension": "fal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "418c2ff7",
+      "name": "rCatchInfoParam",
+      "extension": "cip",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "418ee289",
+      "name": "rWeatherParamEfcInfo",
+      "extension": "wte",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "41c5c0ce",
+      "name": "rAnimalData",
+      "extension": "aml",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "42307d4f",
+      "name": "rPawnAIAction",
+      "extension": "paa",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "425874e8",
+      "name": "rPackageQuestInfo",
+      "extension": "pqi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "44121bd3",
+      "name": "rEmLvUpParam",
+      "extension": "lup",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "447f4b2c",
+      "name": "rEmoteGroup",
+      "extension": "peg",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "46c399c4",
+      "name": "rJointInfo",
+      "extension": "jnt_info",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "46eafaf7",
+      "name": "rAbilityList",
+      "extension": "abl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4758ba86",
+      "name": "rNpcCustomSkill",
+      "extension": "ncs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "481bb632",
+      "name": "rHeadCtrl",
+      "extension": "head_ctrl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "48c6b0f2",
+      "name": "rEmBaseInfoSv",
+      "extension": "ebi_sv",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "48dd2e14",
+      "name": "rKeyConfigTextTable",
+      "extension": "kctt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "49726b60",
+      "name": "rBakeJoint",
+      "extension": "bjt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "49ceb024",
+      "name": "rRageTable",
+      "extension": "rag",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "49da82ca",
+      "name": "rHumanEnemyParam",
+      "extension": "hmeparam",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4a6a1348",
+      "name": "rNpcEditData",
+      "extension": "ned",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4a93202c",
+      "name": "rQuestMarkerInfo",
+      "extension": "qmi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4aa35586",
+      "name": "rErosionRegionScaleChange",
+      "extension": "scl_change",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4aefaf35",
+      "name": "rRecommendDragonSkill",
+      "extension": "rds",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4af114b6",
+      "name": "rEnemyStatusChange",
+      "extension": "est",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4b0c7373",
+      "name": "rCharacterEditMuscle",
+      "extension": "edt_muscle",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4b214954",
+      "name": "rAreaMasterSpotData",
+      "extension": "ams",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4c0db839",
+      "name": "rScheduler",
+      "extension": "sdl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4c801568",
+      "name": "rFieldAreaAdjoinList",
+      "extension": "faa",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4ca26828",
+      "name": "rSoundMotionSe",
+      "extension": "mse",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4cdcd5b5",
+      "name": "rTutorialList",
+      "extension": "tlt",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4d27f337",
+      "name": null,
+      "extension": null,
+      "status": "unresolved"
+    },
+    {
+      "id": "4e20f443",
+      "name": "rJointOrder",
+      "extension": "jnt_order",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4e397417",
+      "name": "rEffectAnim",
+      "extension": "ean",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4e5da7ff",
+      "name": "rAdjLimitParam",
+      "extension": "alp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4e7a257a",
+      "name": "rChildRegionStatusParamList",
+      "extension": "rsl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4e99c0cb",
+      "name": "rOutfitInfo",
+      "extension": "ofi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "4ee7b155",
+      "name": "rAcquirement::rCustomSkillData",
+      "extension": "csd",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "4ef19843",
+      "name": "rNavigationMesh",
+      "extension": "nav",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "51fc779f",
+      "name": "rCollision",
+      "extension": "sbc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "52445468",
+      "name": "rShopGoods",
+      "extension": "spg_tbl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "52637ee3",
+      "name": "rCharacterEditModelPalette",
+      "extension": "edt_mod_pal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "52650ba4",
+      "name": "rOmParamPart",
+      "extension": "ompp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "527c54a5",
+      "name": "rEmWeakSafe",
+      "extension": "wallmaria",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "52b0ad9a",
+      "name": "rNpcMeetingPlace",
+      "extension": "nmp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5318bf07",
+      "name": "rJukeBoxItem",
+      "extension": "jbi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "531bbe21",
+      "name": "rMapSpotStageList",
+      "extension": "msl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5349c868",
+      "name": "rMotionFilter",
+      "extension": "mot_filter",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "534cd42c",
+      "name": "rBitTable",
+      "extension": "btb",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "535d969f",
+      "name": "rCnsTinyChain",
+      "extension": "ctc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5362a636",
+      "name": "rPartsCtrlTable",
+      "extension": "ptc",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "53dec7d3",
+      "name": "rLinkageEnemy",
+      "extension": "lae",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5495ecfb",
+      "name": "rCraftUpGradeExp",
+      "extension": "cuex",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "55b04125",
+      "name": "rStartPosArea",
+      "extension": "sta",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "55ed64fa",
+      "name": "rSitePack",
+      "extension": "sit",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "565490c9",
+      "name": "rCraftSkillSpd",
+      "extension": "cks",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "56a4268b",
+      "name": "rOmKey",
+      "extension": "omk",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "56bb00b0",
+      "name": "rPushRate",
+      "extension": "push_rate",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "56d164d4",
+      "name": "rPrologueHmStatus",
+      "extension": "phs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5726b72c",
+      "name": "rOmParamEx",
+      "extension": "ompe",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "575e584a",
+      "name": "rOcdIrAdj",
+      "extension": "ir_adj",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "578ccc09",
+      "name": "rEventViewerList",
+      "extension": "evlst",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "57caa445",
+      "name": "rEmScaleTable",
+      "extension": "esl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "5810eb18",
+      "name": "rEnhancedParamList",
+      "extension": "epl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "58690ce8",
+      "name": "rSoundParamOfs",
+      "extension": "spo",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "58a15856",
+      "name": "rModel",
+      "extension": "mod",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "58f76f4e",
+      "name": "rPawnThinkLevelUp",
+      "extension": "plu",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "593653d3",
+      "name": "rkThinkData",
+      "extension": "pen",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5957ff9c",
+      "name": "rActorLight",
+      "extension": "ali",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "599e3aea",
+      "name": "rEmWorkRateTable",
+      "extension": "ewk",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "59c3614e",
+      "name": "rNpcIsUseJobParamEx",
+      "extension": "ujp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "59f75535",
+      "name": "rStageCustom",
+      "extension": "sca",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5a266dd0",
+      "name": "rEmDmgTimerTbl",
+      "extension": "dtt",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "5a64b2bf",
+      "name": "rMagicCommandList",
+      "extension": "mgcc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5a7fea62",
+      "name": "rCnsIK",
+      "extension": "ik",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5ac4b200",
+      "name": "rCalcDamageAtdmAdjRate",
+      "extension": "cdarate",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5b334013",
+      "name": "rBowActParamList",
+      "extension": "bap",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5b413821",
+      "name": "rNamedParam",
+      "extension": "ndp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5b5257e6",
+      "name": "rCharacterEditPresetPalette",
+      "extension": "edt_pset_pal",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5b8e2bc2",
+      "name": "rFurnitureAccessories",
+      "extension": "fad",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5c7c2df7",
+      "name": "rEmScrAdjust",
+      "extension": "em_scr_adj",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "5c82a29c",
+      "name": "rPawnSpSkillCategoryUI",
+      "extension": "pssc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5cb51b78",
+      "name": "rCraftQuality",
+      "extension": "cqr",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "5d25e20a",
+      "name": "rStageJoint",
+      "extension": "sja",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5d5d3fb6",
+      "name": "rMagicCommandWord",
+      "extension": "mcw",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5dad3f79",
+      "name": "rDragonSkillEnhanceParam",
+      "extension": "dse",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5e708c5e",
+      "name": "rEnemyBloodStain",
+      "extension": "ebs",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "5e9971c1",
+      "name": "rBlowSaveEmLvParam",
+      "extension": "blow_save",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5ea7a3e9",
+      "name": "rSky",
+      "extension": "sky",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "5fc0f1e5",
+      "name": "rTargetCursorOffset",
+      "extension": "tco",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "603bfc6d",
+      "name": "rEnemyLocalEst",
+      "extension": "ele",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "607320f8",
+      "name": "rShotReqInfo2",
+      "extension": "sri2",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "61300877",
+      "name": "rLayoutPreset",
+      "extension": "lop",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "6186627d",
+      "name": "rWeatherEffectParam",
+      "extension": "wep",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "61874364",
+      "name": "rEvidenceList",
+      "extension": "evd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "61f41287",
+      "name": "rAreaInfoJointArea",
+      "extension": "arj",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "639f3ad8",
+      "name": "rLargeCameraParam",
+      "extension": "lcp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "65b275e5",
+      "name": "rScenario",
+      "extension": "sce",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "65b7b85b",
+      "name": "rCustimShlLimit",
+      "extension": "csl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "66b45610",
+      "name": "rAIFSM",
+      "extension": "fsm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "670d0cda",
+      "name": "rEnemyLocalShelTable",
+      "extension": "esh",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "671f21da",
+      "name": "rStartPos",
+      "extension": "stp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "67c828fe",
+      "name": "rAcquirement::rAbilityData",
+      "extension": "abd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "67efad39",
+      "name": "rErosionInfoRes",
+      "extension": "reg_info",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "682be5bc",
+      "name": "rWaypoint",
+      "extension": "wpt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "685cfabf",
+      "name": "rStageCustomPartsEx",
+      "extension": "scpx",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "68b68e59",
+      "name": "rErosionSmallInfoRes",
+      "extension": "eroSmall_info",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "68ba0040",
+      "name": "rNPCEmoMyRoom",
+      "extension": "nem",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "68bfa317",
+      "name": "rLocationData",
+      "extension": "lcd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "69a5c538",
+      "name": "rDeformWeightMap",
+      "extension": "dwm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6a5cdd23",
+      "name": "rOccluder",
+      "extension": "occ",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6a6070dc",
+      "name": "rEnemyGroup",
+      "extension": "emg",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6aff2211",
+      "name": "rCaughtInfoParam",
+      "extension": "caip",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6b3ced04",
+      "name": "rSoundOptData",
+      "extension": "sot",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "6c3842ed",
+      "name": "rSoundHitInfo",
+      "extension": "shi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6c98b385",
+      "name": "rHumanEnemyCustomSkill",
+      "extension": "hmcs",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6d5ae854",
+      "name": "rEffectList",
+      "extension": "efl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6e45fabb",
+      "name": "rAttackParam",
+      "extension": "atk",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6e931118",
+      "name": "rFullbodyIKHuman2",
+      "extension": "fbik_human2",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6ea2e537",
+      "name": "rDmJobPawnAdjParam",
+      "extension": "dja_pawn",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6ed89a4a",
+      "name": "rTbl2ChatMacro",
+      "extension": "tcm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6f62d575",
+      "name": "rTexDetailEdit",
+      "extension": "tde",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6f98baa5",
+      "name": "rJobLevelUpTbl2",
+      "extension": "jlt2",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "6fae86b8",
+      "name": "rItemEquipJobInfoList",
+      "extension": "eir",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6fce0d46",
+      "name": "rAreaMasterRankData",
+      "extension": "amr",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "6ff78212",
+      "name": "rAreaInfo",
+      "extension": "ari",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7106d076",
+      "name": "rEquipPreset",
+      "extension": "equip_preset",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "717dd443",
+      "name": "rErosionSuperInfoRes",
+      "extension": "eroSuper_info",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "71827b54",
+      "name": "rAreaInfoStage",
+      "extension": "ars",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "71b58247",
+      "name": "rMapSpotData",
+      "extension": "msd",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "72490158",
+      "name": "rCraftCapPass",
+      "extension": "ccp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "724df879",
+      "name": "rSoundSourceMSADPCM",
+      "extension": "xsew",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7284daf5",
+      "name": "rQuestList",
+      "extension": "list",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "735d81fa",
+      "name": "rWeatherParamInfoTbl",
+      "extension": "wtl",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "73850d05",
+      "name": "rArchive",
+      "extension": "arc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "749e6d11",
+      "name": "rNPCMotMyRoom",
+      "extension": "nmm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "75e5d582",
+      "name": "rSoundBossBgm",
+      "extension": "sbb",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "763b5c41",
+      "name": "rKeyCustomParam",
+      "extension": "kcp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7646eae3",
+      "name": "rEventViewerSetInfo",
+      "extension": "evsi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "76820d81",
+      "name": "rMotionList",
+      "extension": "lmt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "77293528",
+      "name": "rSndPitchLimit",
+      "extension": "spl",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7766ace5",
+      "name": "rCraftSkillCost",
+      "extension": "ckc",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "77ff6b7e",
+      "name": "rAcquirement::rNormalSkillData",
+      "extension": "nsd",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "7808ea10",
+      "name": "rRenderTargetTexture",
+      "extension": "rtex",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "79baebba",
+      "name": "rDarkSkyParam",
+      "extension": "dsp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "79daf969",
+      "name": "rActionParamList",
+      "extension": "acp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "79ef41fe",
+      "name": "rAISensor",
+      "extension": "sn2",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7a1069c8",
+      "name": "rCycleContentsSortieInfo",
+      "extension": "csi",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7a201f35",
+      "name": "rDamageSaveEmLvParam",
+      "extension": "damage_save",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7bea8828",
+      "name": "rCalcDamageAtdmAdj",
+      "extension": "cda",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7c0e0726",
+      "name": "rMandraActionParam",
+      "extension": "map",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7c253e96",
+      "name": "rAIPawnActNoSwitch",
+      "extension": "pas",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "7cb7ef59",
+      "name": "rGUIDogmaOrb",
+      "extension": "dgm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7d0a5aaf",
+      "name": "rActivateDragonSkill",
+      "extension": "ads",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7d8f00bd",
+      "name": "rTutorialDialogMessage",
+      "extension": "tdm",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7daa553d",
+      "name": "rCaughtDamageRateTbl",
+      "extension": "cdrt",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7e7111a3",
+      "name": "rWeatherInfoTbl",
+      "extension": "wta",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7e85b428",
+      "name": "rEnemyMaterialTable",
+      "extension": "ema",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "7eec78aa",
+      "name": "rAIPawnEmParam",
+      "extension": "pep",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7f20baca",
+      "name": "rReaction",
+      "extension": "rac",
+      "status": "unique_native_id_candidate"
+    },
+    {
+      "id": "7f65a700",
+      "name": "rFurnitureGroup",
+      "extension": "fng",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7f92d75b",
+      "name": "rAchievementHeader",
+      "extension": "ach",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7f99f211",
+      "name": "rMotionParam",
+      "extension": "motparam",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7f9fe4e7",
+      "name": "rOcdStatusParamRes",
+      "extension": "osp",
+      "status": "existing_pc_catalogue"
+    },
+    {
+      "id": "7fd7959f",
+      "name": "rLanguageResIDConverter",
+      "extension": "lrc",
+      "status": "unique_native_id_candidate"
+    }
+  ]
+}
