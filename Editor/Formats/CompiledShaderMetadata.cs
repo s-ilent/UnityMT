@@ -6,6 +6,7 @@ namespace UnityMT {
  [Serializable] public sealed class CompiledShaderVariant {
   public int offset,parameterWordIndex,parameterCandidateCount,vertexProgramIndex,pixelProgramIndex,inputIndex,resourceIndex,resourceCount;
   public int[] words;
+  public ShaderParameterInfoCandidate word2Candidate,word3Candidate;
  }
  [Serializable] public sealed class CompiledShaderInput {
   public int offset;public int[] words;
@@ -19,6 +20,7 @@ namespace UnityMT {
   public int variantOffset,parameterOffset,resourceOffset,inputOffset,vertexOffset,pixelOffset,keyOffset;
   public int[] directoryWords,buckets,parameterWords,resourceSlots,vertexWords,pixelWords;
   public string[] resourceNames;
+  public ShaderParameterWordCandidate[] parameterCandidates=Array.Empty<ShaderParameterWordCandidate>();
   public CompiledShaderVariant[] variants;public CompiledShaderInput[] inputs;public CompiledShaderKey[] keys;
   static int[] Words(Bin b,int p,int n){var w=new int[n];for(int i=0;i<n;i++)w[i]=unchecked((int)b.U32(p+4*i));return w;}
   static int Offset(Bin b,int p)=>checked(36+b.I(p));
@@ -27,11 +29,12 @@ namespace UnityMT {
    m.variantOffset=0x4040;m.parameterOffset=Offset(b,36);m.resourceOffset=Offset(b,40);m.inputOffset=Offset(b,44);m.vertexOffset=Offset(b,48);m.pixelOffset=Offset(b,52);m.keyOffset=Offset(b,56);
    Bin.Require(m.parameterOffset==m.variantOffset+36L*nv&&m.resourceOffset>=m.parameterOffset&&(m.resourceOffset-m.parameterOffset)%4==0&&m.inputOffset==m.resourceOffset+4L*nr&&m.vertexOffset==m.inputOffset+24L*ni&&m.pixelOffset==m.vertexOffset+12L*g.vertexCount&&m.keyOffset==m.pixelOffset+12L*g.pixelCount&&Offset(b,60)==m.keyOffset&&g.codeOffset==m.keyOffset+16L*nk,"SPK PC metadata section boundaries");
    b.Range(0,g.codeOffset);m.directoryWords=Words(b,36,7);m.buckets=Words(b,64,4096);m.parameterWords=Words(b,m.parameterOffset,(m.resourceOffset-m.parameterOffset)/4);m.resourceSlots=Words(b,m.resourceOffset,nr);m.resourceNames=new string[nr];
+   m.parameterCandidates=new ShaderParameterWordCandidate[m.parameterWords.Length];for(int i=0;i<m.parameterWords.Length;i++)m.parameterCandidates[i]=ShaderParameterWordCandidate.Read(m.parameterOffset+4*i,m.parameterWords[i]);
    foreach(int slot in m.resourceSlots)Bin.Require(slot>0&&slot<=4095,"SPK resource slot range");
    m.vertexWords=Words(b,m.vertexOffset,3*g.vertexCount);m.pixelWords=Words(b,m.pixelOffset,3*g.pixelCount);
    for(int i=0;i<g.programs.Length;i++){var words=i<g.vertexCount?m.vertexWords:m.pixelWords;int j=i<g.vertexCount?i:i-g.vertexCount;Bin.Require(words[j*3+1]==0&&words[j*3+2]==g.programs[i].offset-g.codeOffset,"SPK program directory mismatch");}
    m.inputs=new CompiledShaderInput[ni];for(int i=0;i<ni;i++){int p=m.inputOffset+24*i;var w=Words(b,p,6);for(int j=0;j<4;j++)Bin.Require((w[j]&4095)==0,"SPK input hash packing");m.inputs[i]=new CompiledShaderInput{offset=p,words=w};}
-   var starts=new SortedSet<int>();m.variants=new CompiledShaderVariant[nv];for(int i=0;i<nv;i++){int p=m.variantOffset+36*i;var w=Words(b,p,9);Bin.Require(w[1]>=0&&w[1]<m.parameterWords.Length&&w[4]>=0&&w[4]<g.vertexCount&&w[5]>=0&&w[5]<g.pixelCount&&w[6]>=0&&w[6]<ni&&w[7]>=0&&w[8]>0&&w[7]+(long)w[8]<=nr,"SPK variant index bounds");starts.Add(w[1]);m.variants[i]=new CompiledShaderVariant{offset=p,words=w,parameterWordIndex=w[1],vertexProgramIndex=w[4],pixelProgramIndex=g.vertexCount+w[5],inputIndex=w[6],resourceIndex=w[7],resourceCount=w[8]};}
+   var starts=new SortedSet<int>();m.variants=new CompiledShaderVariant[nv];for(int i=0;i<nv;i++){int p=m.variantOffset+36*i;var w=Words(b,p,9);Bin.Require(w[1]>=0&&w[1]<m.parameterWords.Length&&w[4]>=0&&w[4]<g.vertexCount&&w[5]>=0&&w[5]<g.pixelCount&&w[6]>=0&&w[6]<ni&&w[7]>=0&&w[8]>0&&w[7]+(long)w[8]<=nr,"SPK variant index bounds");starts.Add(w[1]);m.variants[i]=new CompiledShaderVariant{offset=p,words=w,word2Candidate=ShaderParameterInfoCandidate.Read(w[2]),word3Candidate=ShaderParameterInfoCandidate.Read(w[3]),parameterWordIndex=w[1],vertexProgramIndex=w[4],pixelProgramIndex=g.vertexCount+w[5],inputIndex=w[6],resourceIndex=w[7],resourceCount=w[8]};}
    // Bound a candidate window by the next distinct referenced start; not a proven parameter count.
    var ends=new Dictionary<int,int>();int last=-1;foreach(int start in starts){if(last>=0)ends[last]=start;last=start;}ends[last]=m.parameterWords.Length;foreach(var v in m.variants)v.parameterCandidateCount=ends[v.parameterWordIndex]-v.parameterWordIndex;
    m.keys=new CompiledShaderKey[nk];for(int i=0;i<nk;i++){int p=m.keyOffset+16*i;var w=Words(b,p,4);Bin.Require(w[2]>=0&&w[2]<nk&&w[3]>=0&&w[3]<nv,"SPK key link or variant bounds");m.keys[i]=new CompiledShaderKey{offset=p,keyLow=w[0],keyHigh=w[1],nextIndex=w[2],variantIndex=w[3]};}
@@ -49,7 +52,7 @@ namespace UnityMT {
   }
   internal void AddTree(SourceTree t,int parent,int[] programNodes){int root=t.Add(parent,"PC variant metadata","SPK metadata",36,keyOffset+16*keys.Length-36,"Framed",status+"; "+bindingStatus);
    t.Add(root,"Relative table directory","SPK directory",36,28);t.Add(root,"4096 key buckets","SPK buckets",64,16384,"Framed","Bucket zero starts at the zero-key sentinel; chains retain original indices");
-   t.Add(root,"Packed parameter words","SPK parameter table",parameterOffset,4*parameterWords.Length,"Partial","Original words; individual bit semantics unresolved");
+   t.Add(root,"Packed parameter words","SPK parameter table",parameterOffset,4*parameterWords.Length,"Partial","Original words; native slot/index/size-or-reserved candidate bitfields; stage association unresolved");
    int resources=t.Add(root,"Resource slot table","SPK resource table",resourceOffset,4*resourceSlots.Length,"Framed",bindingStatus);
    for(int i=0;i<resourceSlots.Length;i++){int n=t.Add(resources,resourceNames[i]??("Slot "+resourceSlots[i]),"SPK resource slot",resourceOffset+4*i,4,"Decoded");t.Nodes[n].integer=resourceSlots[i];}
    int inputRoot=t.Add(root,"Input combinations","SPK input table",inputOffset,24*inputs.Length);var inodes=new int[inputs.Length];for(int i=0;i<inputs.Length;i++){var s=inputs[i];inodes[i]=t.Add(inputRoot,"Input "+i,"SPK input",s.offset,24,"Partial",string.Join(", ",s.layoutNames));}
