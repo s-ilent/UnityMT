@@ -67,11 +67,13 @@ def walk(data, profile):
                 row.append((q, code, raw, 24+name))
             schema.append(row)
         # Exact aliases are allowed; pointers into another name are not.
+        name_bytes = {}
         for name in sorted(set(names)):
             require(previous <= name < end, 'name-offset', name)
             stop = string(name, end)
             require(stop > name+1, 'empty-name', name)
             previous = stop
+            name_bytes[name] = data[name:stop]
         def obj(p, limit, depth, code=None):
             nonlocal properties, elements
             require(depth < 128, 'nesting-budget', p)
@@ -138,6 +140,7 @@ def walk(data, profile):
                         elif level >= 6 and kind in (23, 30):
                             start_ref = p
                             owner = word(p, stop)
+                            require(not owner & 1, 'property-owner-instance-tag', p, tag=owner)
                             p += 4
                             require(p < stop, 'property-reference-type', p)
                             target_code = data[p]
@@ -167,21 +170,27 @@ def walk(data, profile):
         if ref['status'] == 'matching-definition':
             ref['definition_offset'] = target['offset']
             ref['direction'] = 'forward' if target['offset'] > ref['offset'] else 'backward'
+    descriptor_indices = {}
     for ref in property_refs:
         target = definitions.get(ref['owner_id'])
         if ref['owner_type'] == 0x7fff:
-            ref['status'] = 'null-owner-candidate'
+            ref['status'] = 'null-owner-candidate' if ref['owner_tag'] == 0xfffe else 'null-schema-candidate'
         elif target is None:
             ref['status'] = 'missing-owner'
         elif target['type'] != ref['owner_type']:
             ref['status'] = 'owner-type-mismatch'
         else:
             raw_name = data[ref['name_offset']:ref['name_offset']+ref['name_length']]
-            candidates = [d for d, code, _, name in schema[target['type']]
-                          if code == ref['target_code'] and data[name:name+len(raw_name)] == raw_name]
+            if target['type'] not in descriptor_indices:
+                lookup = {}
+                for d, code, _, name in schema[target['type']]:
+                    lookup.setdefault((code, name_bytes[name]), []).append(d)
+                descriptor_indices[target['type']] = lookup
+            candidates = descriptor_indices[target['type']].get((ref['target_code'], raw_name), ())
             ref['status'] = ('matching-descriptor-candidate' if len(candidates) == 1 else
                              'ambiguous-descriptor' if candidates else 'missing-descriptor')
-            ref['descriptor_candidates'] = candidates
+            ref['descriptor_candidate_count'] = len(candidates)
+            ref['descriptor_candidates'] = list(candidates[:8])
             ref['owner_defined_before_site'] = target['offset'] < ref['offset']
     if result['complete']:
         result['count_agrees'] = len(definitions) == declared
