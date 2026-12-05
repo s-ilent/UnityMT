@@ -202,7 +202,10 @@ are preserved independently. No new custom count is accepted.
 Zero parameters is not equivalent to a proven null resource; the explicit null/empty
 pair is a separate candidate. Native property attribute names annotate the serialized
 low byte only, not full native flags or mode eligibility. None of these views changes
-PC traversal, canonical node status or resource loading. Unsupported custom counts,
+PC traversal, canonical node status or resource loading. Already framed 64-byte
+type-57 values additionally preserve both eight-word Hermite banks with an X/Y
+candidate view from the native declarations. No sorting, clamping, evaluation or
+discard of unused slots is performed. Unsupported custom counts,
 nonzero reference tags and other unverified codecs still stop the walk.
 
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
