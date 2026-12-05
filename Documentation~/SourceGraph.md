@@ -124,6 +124,13 @@ zero-length arrays), and links to canonical value nodes. Object and property nod
 to their schema definitions. Markers and typed resource values are indexed separately; no
 marker is assumed to be an object reference.
 
+Already framed fixed-width value nodes carry their original property code. The inspector
+shows signed candidates for type 9 and 10 alongside unchanged unsigned bits, and reads
+32-bit words from the retained snapshot for word-sized or larger fixed elements. Float
+bitcasts include nonfinite values and all original lanes. For types 47 and 57 these are
+candidate views of opaque payloads, not geometric or curve semantics. The views add no
+new wire codecs and do not change frame boundaries.
+
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 
