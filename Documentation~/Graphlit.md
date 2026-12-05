@@ -94,3 +94,19 @@ constructor and explicit scalar broadcast via native Append nodes, including the
 left scalar in noncommutative division. The existing import, identity and property
 gates apply. Unequal non-scalar vector widths, casts, swizzles and arbitrary vector
 constructor arguments remain unsupported. No GPU arithmetic parity is claimed.
+
+## Retail expression coverage (read-only)
+
+```powershell
+dotnet run --project Tests~/Core -- --material-operation-coverage <PC MFX file> <extracted MRL directory>
+```
+
+The native harness reads the specified MFX and recursively inventories extracted MRL
+files. The JSON report separates file framing, declared/framed materials, selection
+accounting, translated/rejected selection occurrences, distinct selected functions,
+expression keys, rejection reasons and token kinds in rejected functions. A function
+can translate for one material but not another. Counts are occurrences, not unique
+functions unless explicitly labelled; token counts inventory the whole rejected
+function and are not counts of first blockers. No source file is modified. The command
+requires one matching PC shader package; do not aggregate across package revisions.
+The output is a coverage survey, not evidence of native rendering or active passes.

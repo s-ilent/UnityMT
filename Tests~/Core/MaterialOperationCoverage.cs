@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
+using UnityMT;
+
+internal static class MaterialOperationCoverage {
+ // Read-only survey of an extracted PC corpus, not a renderer acceptance gate.
+ static void Add(Dictionary<string,long> counts,string key,long n=1){counts.TryGetValue(key,out long old);counts[key]=old+n;}
+ static string Category(string status){
+  if(string.IsNullOrEmpty(status))return "Unknown";
+  int offset=status.IndexOf(" at ",StringComparison.Ordinal);
+  return offset>=0?status.Substring(0,offset):status;
+ }
+ static SortedDictionary<string,long> Sorted(Dictionary<string,long> counts)=>new SortedDictionary<string,long>(counts,StringComparer.Ordinal);
+ internal static int Run(string mfxPath,string root){
+  if(!File.Exists(mfxPath)||!Directory.Exists(root))throw new InvalidDataException("Specify an extracted PC MFX file and extracted MRL root directory");
+  byte[] bytes=File.ReadAllBytes(mfxPath);string sha=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+  var package=ShaderPackageSourceGraph.Build(bytes);
+  if(package.records==null||package.records.Length==0)throw new InvalidDataException("MFX package framing unavailable");
+  var counts=new Dictionary<string,long>(StringComparer.Ordinal);
+  var reasons=new Dictionary<string,long>(StringComparer.Ordinal);
+  var selections=new Dictionary<string,long>(StringComparer.Ordinal);
+  var blocked=new Dictionary<string,long>(StringComparer.Ordinal);
+  var tokens=new Dictionary<string,long>(StringComparer.Ordinal);
+  var keys=new HashSet<string>(StringComparer.Ordinal);
+  var functions=new HashSet<int>();var translatedFunctions=new HashSet<int>();
+  foreach(var path in Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).Where(p=>string.Equals(Path.GetExtension(p),".mrl",StringComparison.OrdinalIgnoreCase))){
+   Add(counts,"filesSeen");
+   try{
+    var source=MaterialSourceGraph.Build(File.ReadAllBytes(path));
+    if(source.version!=34||source.records==null||source.records.Length==0){Add(counts,"filesUnframedOrEmpty");continue;}
+    Add(counts,"declaredMaterials",source.materialCount);Add(counts,"framedMaterials",source.records.Length);
+    source.BindShaderPackage(package,sha);Add(counts,"filesBound");
+    foreach(var record in source.records){
+     if(record==null){Add(counts,"nullMaterialRecords");continue;}
+     int expected=record.commands?.Count(c=>c!=null&&c.kind==0)??0;
+     Add(counts,"framedSelectionCommands",expected);
+     var ir=MaterialOperationGraph.Build(source,record,package,sha);
+     Add(counts,"representedSelections",ir.expressions.Length);
+     if(ir.expressions.Length!=expected){Add(counts,"materialsWithSelectionAccountingGap");Add(reasons,Category(ir.status));}
+     if(expected==0)Add(counts,"materialsWithoutFramedSelections");
+     if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0))Add(counts,"materialsWithAllFramedSelectionsTranslated");
+     foreach(var e in ir.expressions){
+      bool ok=e.root>=0;
+      Add(counts,ok?"translatedSelections":"untranslatedSelections");
+      var fn=package.Resolve(e.selectionHandle,2);
+      string identity=(e.objectName??"<unresolved>")+" -> "+(e.selectionName??"<unresolved>")+" ["+unchecked((uint)e.selectionHandle).ToString("x8")+"]";
+      Add(selections,identity);
+      if(fn!=null){functions.Add(fn.handleWord);if(ok)translatedFunctions.Add(fn.handleWord);}
+      if(ok){keys.Add(e.expressionKey);continue;}
+      Add(reasons,Category(e.status));Add(blocked,identity+" | "+Category(e.status));
+      // Inventory the entire rejected function, not just its first blocker.
+      if(fn?.function?.ast?.tokens!=null)foreach(var token in fn.function.ast.tokens)Add(tokens,"kind "+token.typeCode+(token.typeCode==2?" operator "+token.operatorCode:token.typeCode==7?" intrinsic "+token.intrinsicCode:""));
+     }
+    }
+   }catch(Exception ex) when(ex is IOException||ex is UnauthorizedAccessException||ex is OverflowException||ex is ArgumentException){
+    Add(counts,"fileErrors");Add(reasons,"File error: "+ex.GetType().Name);
+   }
+  }
+  counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens)};
+  Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
+  return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
+ }
+}
