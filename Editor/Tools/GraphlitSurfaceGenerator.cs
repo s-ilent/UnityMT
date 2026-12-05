@@ -15,7 +15,7 @@ namespace UnityMT {
   // recipe is a modern Lit approximation chosen by the caller; no claim of
   // original active pass, color-space conversion or sampler parity is made.
   static string Hash(byte[] bytes){using(var sha=SHA256.Create())return string.Concat(sha.ComputeHash(bytes).Select(b=>b.ToString("x2",CultureInfo.InvariantCulture)));}
-  static LoweredExpression LowerSurface(MaterialSurfacePlan plan)=>LowerOperations(plan.operations,plan.outputs,plan.key,"UnityMT/Generated/Surface_"+plan.key);
+  static LoweredExpression LowerSurface(MaterialSurfacePlan plan)=>LowerOperations(plan.operations,plan.outputs,plan.key,"UnityMT/Generated/Surface_"+plan.key,plan.lightingModel);
   static Dictionary<string,Texture2D> ResolveTextures(LoweredExpression lowered,SurfaceTextureAssignment[] requests){
    Require(requests!=null&&requests.All(x=>x!=null)&&requests.Select(x=>x.textureIndex).Distinct().Count()==requests.Length,"Duplicate or invalid texture assignments");
    var result=new Dictionary<string,Texture2D>(StringComparer.Ordinal);var used=new HashSet<int>();

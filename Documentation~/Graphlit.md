@@ -484,3 +484,31 @@ The corpus report also includes selectedFunctionProfiles and selectedFunctionOut
 for prioritizing actual distinct functions rather than treating repeated material
 selection occurrences as independent bodies. Return declaration rejection is now
 separate from body framing, unsupported control flow and assignment failures.
+
+## Original-lighting equation primitives and controlled direct preview
+
+The PC MFX rendering equation audit in the research repository
+(native/ddon-season2/serialization-v0.1/RENDER-SHADER-EQUATIONS-AUDIT-20.md,
+commit b944c87) establishes the numerical forms of distance/angle attenuation,
+half-Lambert diffuse and exponent specular, five distance fog variants, tone curves
+and logarithmic light accumulation. LegacyLightingEquations exposes these scalar
+primitives separately from the modern material path. No assumed runtime pass,
+light conversion, exposure or default parameter value is attached to them.
+
+An explicit surface recipe can set lightingModel to LegacyDirectPreview (omitted
+or ModernLit keeps the existing Lit path and keys). This uses a native Graphlit
+CustomFunctionNode connected to an Unlit target, avoiding a second BRDF. It accepts
+explicit output producers: 3 albedo float3, 9 emission float3, 10 tangent-space normal
+float3, 14 specular color float3, 100 shininess float, 101 half-Lambert blend float,
+102 ambient float3, 103 world-space direction toward a controlled light float3,
+104 light RGB float3. All nine are mandatory. Alpha/cutoff ports 4/5 retain the existing
+mode requirements. Geometry normal/tangent/bitangent and view direction use Graphlit
+world-space bindings; the caller supplies valid normalized lighting inputs and
+nondegenerate half vector. The recovered diffuse and specular weights feed an
+explicit direct RGB sum. That composition, dot clamp for numerical robustness and
+normalization are preview choices, not original FLighting or forward gate behavior.
+No Unity light enumeration, shadows, actual MT light accumulation, ambient SH,
+reflection, fog, tone mapping, layer gating or half-Lambert flag mapping is enabled.
+Use a controlled comparison recipe; do not automatically apply it to retail stages.
+The other equation primitives are numerical reference functions for subsequent
+lighting/post-process implementation, not automatically applied rendering effects.

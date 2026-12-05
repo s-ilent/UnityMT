@@ -11,6 +11,7 @@ namespace UnityMT {
   // Only an explicitly selected float3 Lit input, not automatic original surface mapping.
   sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;public Dictionary<string,MaterialOperation> textures;}
   [Serializable] sealed class ScalarLiteral {public float _value;}
+  [Serializable] sealed class LegacyFunctionSettings {public string _code;public bool _useFile=false;}
   [Serializable] sealed class SwizzleSettings {public string swizzle;}
   static string StableId(string key,string role){
    using(var sha=SHA256.Create()){var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("UnityMT.Graphlit.v1|"+key+"|"+role));var id=new byte[16];Array.Copy(bytes,id,16);return new Guid(id).ToString();}
@@ -24,7 +25,7 @@ namespace UnityMT {
    Require((litPort==3||litPort==9)&&e.operations[e.root]?.components==3,"Only explicit float3 albedo/emission inputs supported");
    return LowerOperations(e.operations,new[]{new MaterialSurfaceRoot{port=litPort,operation=e.root}},e.expressionKey+"|"+litPort.ToString(CultureInfo.InvariantCulture),shaderName);
   }
-  static LoweredExpression LowerOperations(MaterialOperation[] operations,MaterialSurfaceRoot[] roots,string key,string shaderName){
+  static LoweredExpression LowerOperations(MaterialOperation[] operations,MaterialSurfaceRoot[] roots,string key,string shaderName,string lighting="ModernLit"){
    Require(operations!=null&&operations.Length>0&&operations.Length<=4096&&roots!=null&&roots.Length>0&&roots.Select(r=>r.port).Distinct().Count()==roots.Length,"Invalid composed graph");
    var nodes=new List<Node>();var props=new List<Property>();var assignments=new Dictionary<string,int[]>(StringComparer.Ordinal);
    var textures=new Dictionary<string,MaterialOperation>(StringComparer.Ordinal);
@@ -137,10 +138,21 @@ namespace UnityMT {
     }
     nodes.Add(node);outputs[i]=(node.guid,output);
    }
-   Require(roots.All(r=>r.operation>=0&&r.operation<operations.Length&&MaterialSurfacePlan.PortWidth(r.port)==widths[r.operation]),"Invalid surface roots");
+   Require(roots.All(r=>r.operation>=0&&r.operation<operations.Length&&MaterialSurfacePlan.OutputWidth(lighting,r.port)==widths[r.operation]),"Invalid surface roots");
    var reachable=new HashSet<int>();var todo=new Stack<int>(roots.Select(r=>r.operation));while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in operations[i].inputs)todo.Push(x);}
    Require(reachable.Count==operations.Length,"Disconnected operations");
-   nodes.Add(Make("output","LitTemplate",-900+(roots.Max(r=>depths[r.operation])+1)*270,roots.Max(r=>r.operation)*160,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
+   int endX=-900+(roots.Max(r=>depths[r.operation])+1)*270,endY=roots.Max(r=>r.operation)*160;
+   if(lighting=="LegacyDirectPreview"){
+    var ids=new[]{3,10,14,100,101,102,9,103,104};
+    var links=ids.Select((port,j)=>Link(outputs[roots.Single(r=>r.port==port).operation],j)).ToArray();
+    var light=Make("legacy:direct","CustomFunctionNode",endX,endY,JsonUtility.ToJson(new LegacyFunctionSettings{_code=LegacyLightingEquations.DirectPreviewHlsl}),links);
+    nodes.Add(light);
+    var targetLinks=new List<Edge>{Link((light.guid,99),3)};
+    targetLinks.AddRange(roots.Where(r=>r.port==4||r.port==5).Select(r=>Link(outputs[r.operation],r.port)));
+    // Controlled direct light input, not Unity/MT light traversal. Unlit avoids
+    // applying a second BRDF. Graphlit's normal/tangent/view bindings feed the node.
+    nodes.Add(Make("output","UnlitTemplate",endX+330,endY,"{}",targetLinks.ToArray()));
+   }else nodes.Add(Make("output","LitTemplate",endX,endY,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
    return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments,textures=textures};
   }
 
