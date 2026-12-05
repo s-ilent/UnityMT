@@ -120,6 +120,13 @@ To override one material:
 Remaps are keyed by the stable material hash, and original materials remain as fallbacks
 for anything unmapped.
 
+**Named primary UV (experimental).** Assign an imported MFX Source data asset to a MOD
+importer's Shader Package field and enable Experimental Named Primary UV to preview
+its named `UV_Primary` half-float pair. The option is off by default. Only groups already
+accepted by the strict static reader are eligible; absent, ambiguous or nonfinite views
+retain legacy UVs with a warning. Secondary UV and packed channels are unchanged.
+This does not establish PC GPU input parity or resolve unknown layouts.
+
 **UV orientation.** New model imports preserve the source V coordinate. Two commands
 change the setting on existing models without touching texture bytes: **Tools > UnityMT >
 Use source UV orientation on DDON models…** and **Tools > UnityMT > Flip V on DDON

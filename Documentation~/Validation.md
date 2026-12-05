@@ -165,6 +165,16 @@ reference fixtures; they require a Unity Editor.
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
   level at the third level.
 
+## Model projection diagnostic
+
+`ValidationBatch --projection-audit 1` runs `ModelProjectionAudit` for static MOD meshes.
+It checks source positions, index winding, selected UV0 policy and legacy UV1, and reports
+named primary-UV versus legacy discrepancies, available MFX attribute views, finite normal
+and tangent values, and correspondence for vertices eligible for the legacy source normal
+or tangent override. Recalculated channels are not considered source parity. Unreadable
+meshes and absent/ambiguous named views are reported separately. Matching a CPU-reader
+interpretation is not proof of PC GPU input conversion or visual fidelity.
+
 ## Limits
 
 - Rendered images are diagnostic: fixed camera from prefab bounds, one sun, flat ambient,

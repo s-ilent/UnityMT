@@ -5,10 +5,30 @@ using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 using UnityEditor;
 namespace UnityMT {
- [ScriptedImporter(25,Arc.ModelExtension,-100)]
+ [ScriptedImporter(26,Arc.ModelExtension,-100)]
  public sealed partial class ModImporter : ScriptedImporter {
   public bool experimentalRigidSkinPreview=false;
   public SourceDataAsset shaderPackage;
+  [Tooltip("Experimental: use the bound MFX UV_Primary F16 pair on strictly supported static groups. Missing or ambiguous views keep legacy UVs.")]
+  public bool experimentalNamedPrimaryUV=false;
+
+  // Source reader owns storage decoding; this is only a Unity projection policy.
+  internal static bool TryNamedPrimaryUV(byte[] bytes,ModelSourceGroup group,bool flipV,out Vector2[] uv,out string status){
+   uv=null;status="No bound primary UV view";
+   if(group==null||group.pcAttributeViews==null)return false;
+   ModelVertexAttribute primary=null;
+   foreach(var view in group.pcAttributeViews){
+    if(view==null||(view.name!="UV_Primary"&&view.originalMemberName!="UV_Primary"))continue;
+    if(view.storageFormatCode!=2||view.componentBytes!=2||view.componentCount!=2||view.decodedComponentsPerElement!=1||view.destinationStart!=0){status="Unsupported primary UV storage";return false;}
+    if(primary!=null&&primary.offset!=view.offset){status="Ambiguous primary UV offsets";return false;}primary=view;
+   }
+   if(primary==null)return false;
+   if(group.vertexCount<=0||group.vertexCount>65535){status="Invalid vertex count";return false;}
+   var values=new Vector2[group.vertexCount];
+   try{for(int j=0;j<values.Length;j++){var pair=primary.ReadFiniteValues(bytes,group,j);if(pair==null||pair.Length!=2){status="Nonfinite or unsupported primary UV";return false;}values[j]=new Vector2(pair[0],flipV?1-pair[1]:pair[1]);}}
+   catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){status="Invalid primary UV window: "+ex.Message;return false;}
+   uv=values;status="MFX UV_Primary F16 at +"+primary.offset;return true;
+  }
   SourceDataAsset AttachModelSource(AssetImportContext ctx,SourceTree tree,bool main=false){
    var source=SourceDataAsset.Attach(ctx,tree,"MOD",main);
    if(shaderPackage&&shaderPackage.shaderPackageGraph!=null&&source.modelGraph!=null){string path=AssetDatabase.GetAssetPath(shaderPackage);if(!string.IsNullOrEmpty(path)){ctx.DependsOnArtifact(path);source.modelGraph.BindShaderPackage(shaderPackage.shaderPackageGraph,shaderPackage.sourceSha256);}}
@@ -18,9 +38,10 @@ namespace UnityMT {
   public bool mirrorZ=false,reverseWinding=false,flipV=false;
   public bool recalculateNormals=true,recalculateTangents=true;
   public bool useSourceNormals=true, useSourceTangents=false, preservePackedChannels=true;
-  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);Model d;try{d=new Model(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){if(experimentalRigidSkinPreview&&TryRigidPreview(ctx,bytes,e.Message))return;AttachModelSource(ctx,ModelSourceTree.Build(bytes,e.Message),true);ctx.LogImportWarning("MOD source inspection only: "+e.Message);return;}var tree=ModelSourceTree.Build(bytes,"Static projection supported");AttachModelSource(ctx,tree);if(!(scale>0)||float.IsInfinity(scale))throw new InvalidDataException("Scale must be finite and positive");string name=Path.GetFileNameWithoutExtension(ctx.assetPath);var lib=ImportPaths.Resolve<MaterialLibrary>(ctx,Path.ChangeExtension(ctx.assetPath,".mrl"));var root=new GameObject(name);var materials=new Material[d.Names.Length];for(int i=0;i<materials.Length;i++){materials[i]=lib?lib.Find(Bin.NameHash(d.Names[i])):null;if(!materials[i]){ctx.LogImportWarning("Unresolved material: "+d.Names[i]);var shader=Shader.Find("Standard");if(!shader)throw new InvalidDataException("Missing Standard shader");materials[i]=new Material(shader){name=d.Names[i]};ctx.AddObjectToAsset("fallback_"+i,materials[i]);}}
+  public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);Model d;try{d=new Model(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException){if(experimentalRigidSkinPreview&&TryRigidPreview(ctx,bytes,e.Message))return;AttachModelSource(ctx,ModelSourceTree.Build(bytes,e.Message),true);ctx.LogImportWarning("MOD source inspection only: "+e.Message);return;}var tree=ModelSourceTree.Build(bytes,"Static projection supported");var sourceAsset=AttachModelSource(ctx,tree);if(!(scale>0)||float.IsInfinity(scale))throw new InvalidDataException("Scale must be finite and positive");string name=Path.GetFileNameWithoutExtension(ctx.assetPath);var lib=ImportPaths.Resolve<MaterialLibrary>(ctx,Path.ChangeExtension(ctx.assetPath,".mrl"));var root=new GameObject(name);var materials=new Material[d.Names.Length];for(int i=0;i<materials.Length;i++){materials[i]=lib?lib.Find(Bin.NameHash(d.Names[i])):null;if(!materials[i]){ctx.LogImportWarning("Unresolved material: "+d.Names[i]);var shader=Shader.Find("Standard");if(!shader)throw new InvalidDataException("Missing Standard shader");materials[i]=new Material(shader){name=d.Names[i]};ctx.AddObjectToAsset("fallback_"+i,materials[i]);}}
    // Keep each source group independently inspectable; compact into its declared vertex range.
    for(int i=0;i<d.Groups.Length;i++){var g=d.Groups[i];string id="mesh_"+i.ToString("D4");var mesh=new Mesh{name=id,indexFormat=g.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};var v=new Vector3[g.Count];var uv=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=g.First+j;v[j]=new Vector3(d.Positions[3*k],d.Positions[3*k+1],d.Positions[3*k+2]*(mirrorZ?-1:1))*scale;uv[j]=new Vector2(d.UV[2*k],flipV?1-d.UV[2*k+1]:d.UV[2*k+1]);}var indices=new int[g.IndexCount];for(int j=0;j<indices.Length;j++)indices[j]=d.Indices[g.Start+j]-g.First;if(mirrorZ^reverseWinding)for(int j=0;j<indices.Length;j+=3){int x=indices[j+1];indices[j+1]=indices[j+2];indices[j+2]=x;}
+    if(experimentalNamedPrimaryUV){var groups=sourceAsset.modelGraph?.groups;var sourceGroup=groups!=null&&i<groups.Length?groups[i]:null;if(TryNamedPrimaryUV(bytes,sourceGroup,flipV,out var namedUv,out var status)&&namedUv.Length==g.Count){uv=namedUv;ctx.LogImportWarning(id+": experimental "+status+" (legacy +"+g.UVOffset+")");}else ctx.LogImportWarning(id+": named UV preview unavailable; legacy UV retained: "+status);}
     mesh.vertices=v;mesh.uv=uv;if(g.SecondaryUVOffset>=0){var second=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=(g.First+j)*2;second[j]=new Vector2(d.SecondaryUV[k],flipV?1-d.SecondaryUV[k+1]:d.SecondaryUV[k+1]);}mesh.uv2=second;}mesh.SetTriangles(indices,0,true);if(recalculateNormals||useSourceNormals)mesh.RecalculateNormals();
     if(useSourceNormals&&(g.Declaration==3||g.Declaration==0x43)){var normals=mesh.normals;for(int j=0;j<g.Count;j++){int k=g.First+j;var source=new Vector3(d.Normals[k*3],d.Normals[k*3+1],d.Normals[k*3+2]*(mirrorZ?-1:1));if(source.sqrMagnitude>0.8f&&source.sqrMagnitude<1.2f)normals[j]=source.normalized*(reverseWinding?-1:1);}mesh.normals=normals;}
     if((recalculateNormals||useSourceNormals)&&(recalculateTangents||useSourceTangents))mesh.RecalculateTangents();
