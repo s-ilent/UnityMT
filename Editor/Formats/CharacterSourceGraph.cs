@@ -29,7 +29,7 @@ namespace UnityMT {
   static CharacterFieldCandidate F(string n,string k,int o,int w,string target=null)=>new CharacterFieldCandidate{name=n,kind=k,offset=o,length=w,classCandidate=target};
   static CharacterLayoutCandidate L(string n,int s,params CharacterFieldCandidate[] f)=>new CharacterLayoutCandidate{name=n,stride=s,fields=f};
   static Profile P(string e,string c,uint t,uint v,CharacterLayoutCandidate l)=>new Profile{ext=e,cls=c,type=t,version=v,layout=l};
-  static Profile[] Profiles()=>new[]{
+  static readonly Profile[] Profiles={
    P("jex2","rJointEx2",0x36c4af0bu,3,L("rJointEx2",32,F("mJntNo","u8",0,1),F("mRefJntNo","u8",1,1),F("mAxis","u8",2,1),F("mLimitAxis","u8",3,1),F("mRate","f32",4,4),F("mTwistRate","f32",8,4),F("mRotAdd","v3",12,12),F("mLimitMin","f32",24,4),F("mLimitMax","f32",28,4))),
    P("jnt_info","rJointInfo",0x46c399c4u,259,L("rJointInfo",22,F("mJntNo","u16",0,2),F("mAttr","u16",2,2),F("mRadius","f32",4,4),F("mOfsPos","v3",8,12),F("mJointInfoID","u16",20,2))),
    P("mot_filter","rMotionFilter",0x5349c868u,2,L("rMotionFilter",12,F("mMin","f32",0,4),F("mMiddle","f32",4,4),F("mMax","f32",8,4))),
@@ -51,7 +51,7 @@ namespace UnityMT {
   }
   internal static string Extension(byte[] bytes,uint type){
    // Exact resource identity required for headerless tables.
-   foreach(var p in Profiles())if(type==p.type&&Header(bytes,p.ext,p.version))return ".mt"+p.ext;
+   foreach(var p in Profiles)if(type==p.type&&Header(bytes,p.ext,p.version))return ".mt"+p.ext;
    if(type==0x4e20f443u&&Header(bytes,"jnt_order",3))return ".mtjnt_order";
    if(type==0x1d44d227u&&Header(bytes,"ikctrl",2))return ".mtikctrl";
    if(type==0x69a5c538u&&Header(bytes,"dwm",53))return ".mtdwm";
@@ -61,7 +61,7 @@ namespace UnityMT {
   }
   internal static CharacterSourceGraph Build(byte[] bytes,string profile){
    var g=new CharacterSourceGraph{profile=profile,status="Unresolved candidate profile"};var b=new Bin(bytes);
-   var p=Array.Find(Profiles(),x=>x.ext==profile);
+   var p=Array.Find(Profiles,x=>x.ext==profile);
    int pos=0;var layouts=new List<CharacterLayoutCandidate>();var sections=new List<CharacterSourceSection>();
    int Layout(CharacterLayoutCandidate l){layouts.Add(l);return layouts.Count-1;}
    uint Read(){Bin.Require(pos<=bytes.Length-4,"Missing count or word");uint w=b.U32(pos);pos+=4;return w;}
@@ -77,7 +77,7 @@ namespace UnityMT {
     if(p!=null){
      g.classCandidate=p.cls;if(!Header(bytes,profile,p.version))return g;
      g.versionWord=unchecked((int)Read());int at=pos;uint count=Read();g.declaredCountWord=unchecked((int)count);
-     Rows("Rows",count,p.layout.stride,Layout(p.layout),countOffset:at);
+     var copy=L(p.layout.name,p.layout.stride,Array.ConvertAll(p.layout.fields,f=>F(f.name,f.kind,f.offset,f.length,f.classCandidate)));Rows("Rows",count,copy.stride,Layout(copy),countOffset:at);
     }else if(profile=="jnt_order"){
      g.classCandidate="rJointOrder";if(!Header(bytes,profile,3))return g;
      g.versionWord=unchecked((int)Read());uint count=Read();g.declaredCountWord=unchecked((int)count);
@@ -149,10 +149,10 @@ namespace UnityMT {
    if(!exactCandidateFraming){if(sourceEnd>0)t.Add(0,"Candidate header","header",0,sourceEnd,"Partial",status);
     t.Add(0,"Original unresolved bytes","opaque",sourceEnd,bytes.Length-sourceEnd,"Opaque",status);return t;}
    int p=0;
-   foreach(var s in sections){
+   for(int j=0;j<sections.Length;j++){var s=sections[j];
     if(s.offset>p)t.Add(0,"Original preceding words","opaque",p,s.offset-p,"Opaque");
     int node=t.Add(0,s.role+(s.owner>=0?" — "+s.owner:""),"character candidate section",s.offset,s.length,"Partial",s.count+" rows; stride "+s.stride);
-    s.node=node+1;t.Nodes[node].objectId=Array.IndexOf(sections,s);p=s.offset+s.length;
+    s.node=node+1;t.Nodes[node].objectId=j;p=s.offset+s.length;
    }
    return t;
   }
