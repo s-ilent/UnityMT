@@ -32,6 +32,26 @@ parsers live in it. There is no runtime assembly.
 lets the native harness compile those exact files into a plain `net8.0` executable
 (`Tests~/Core`) and test the shipped parsers without Unity.
 
+## Lighting and material reconstruction
+
+Unity-native lighting is a first-class target, not a fallback for incomplete MT
+Framework reverse engineering. Source records and reconstructed surface operations
+are independent of the lighting model. The same decoded textures, authored constants,
+UV operations, layering and geometry should be usable with Graphlit Lit (the primary
+Unity integration target) or an optional original-equation/custom-lighting target.
+Preserve original BRDF selection and parameters as source evidence; do not require
+a specific original BRDF before exposing reconstructed materials to native lighting.
+Baked lighting, directional lightmaps, light/shadow probes, reflection probes, Unity
+real-time lights and optional VRChat Light Volumes should use the host pipeline and
+Graphlit's existing integrations where supported. Do not bake original light
+accumulation into material colors or add a second ambient/BRDF pass to Lit.
+Do not require optional VRChat packages in UnityMT or alter project lighting settings.
+Native settings belong to explicit material generation/authoring, separate from
+source interpretation and shared shader identity. A bake-ready mesh needs a separately
+validated lightmap UV channel; original MT texture UVs must not be overwritten
+or confused with Unity's lightmap UV convention. Native lighting acceptance requires
+actual rendered baked and real-time tests, not merely shader compilation.
+
 ## Material translation
 
 The backend-neutral `MaterialOperationGraph` consumes an already bound PC MRL/MFX

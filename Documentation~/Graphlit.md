@@ -636,3 +636,37 @@ No automatic vertex-color/context-transparency or secondary UV mapping is enable
 The --legacy-scene-test gate includes a native vertex-color and scalar-weight layer
 blend in the synthetic scene graph. Actual original terrain recipes await exact
 material selection, vertex channel and context initialization evidence.
+
+## Unity-native lighting as the primary integration target
+
+Original shading functions are preserved as evidence and optional comparison targets,
+not a requirement for reconstruction. ModernLit delegates lighting to the pinned
+Graphlit Lit target, including its Meta pass, lightmap variants, probes and optional
+VRC Light Volumes integration (when its compatible package is installed). The original
+material operations remain independent of host lighting; legacy forward and direct
+previews do not have equivalent native GI coverage. Do not automatically translate
+original ambient or specular accumulation into Lit emission.
+
+The explicit generation request may include nativeLighting with vrcLightVolumes
+and/or bakedEmission set true. These are material assignment flags, not graph topology;
+identical graphs retain their existing key. VRC Light Volumes requires the Graphlit
+recognized include Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc, an actual
+shader property and a valid local keyword; the tool enables _VRC_LightVolumes and
+_VRC_LIGHTVOLUMES together. No package is installed automatically. Baked emission
+requires an explicit emission output, opaque/cutout mode and a Lit Meta pass; it sets
+MaterialGlobalIlluminationFlags.BakedEmissive. Neither option changes scene settings,
+initiates a bake or implies a valid lightmap unwrap. The library/stage batch accepts
+--vrc-light-volumes and --baked-emission with the Lit preview policies; the latter is
+applied only to entries with an explicit emission output. Existing remaps are still
+preserved and output material filenames distinguish opt-in flags. Existing assets
+with different requested settings are not overwritten. The native options are
+rejected for legacy custom-lighting targets.
+
+Run the consolidated gate with --native-lighting-test, optionally adding
+--vrc-light-volumes in a project with the compatible integration installed. This
+checks the native flag persistence and reuse of the existing opaque Lit graph, not
+lighting output. Validate baked indirect, directional lightmaps, mixed shadows,
+light probes, reflection probes and optional Light Volumes on a named scene. Preserve
+original UV channels; establish bake UV availability and non-overlapping charts
+before baking. No original BRDF selection should prevent a native Lit conversion
+solely because the original lighting equation is unsupported.

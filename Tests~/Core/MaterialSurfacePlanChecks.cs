@@ -181,6 +181,9 @@ internal static class MaterialSurfacePlanChecks {
   legacy.lightingModel="LegacyForwardPreview";Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Controlled inputs accepted as forward inputs");
   legacy.outputs=legacyOutputs.Where(x=>x.port!=103&&x.port!=104).Concat(new[]{new MaterialSurfaceOutput{port=105,producer=3},new MaterialSurfaceOutput{port=106,producer=3},new MaterialSurfaceOutput{port=107,producer=1},new MaterialSurfaceOutput{port=108,producer=0}}).ToArray();
   var forwardPlan=MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy);
+  Reject(()=>NativeLightingOptions.Validate(forwardPlan,new NativeLightingOptions{vrcLightVolumes=true}),"Native Lit feature on legacy forward target");
+  NativeLightingOptions.Validate(modPlan,new NativeLightingOptions{vrcLightVolumes=true});
+  Reject(()=>NativeLightingOptions.Validate(modPlan,new NativeLightingOptions{bakedEmission=true}),"Baked emission without an emission output");
   Check(forwardPlan.outputs.Length==11&&forwardPlan.key!=legacyPlan.key,"Forward preview inputs and distinct target identity");
   Console.WriteLine("PASS explicit composed surface plans, context binding, texture reuse, assignment-independent keys, legacy lighting equations and rejection guards (synthetic)");
  }

@@ -36,10 +36,22 @@ namespace UnityMT {
  [Serializable] public sealed class SurfaceTextureAssignment {
   public int textureIndex;public string sourcePath,assetPath;
  }
+ // Target-side material settings, not source material semantics or graph topology.
+ [Serializable] public sealed class NativeLightingOptions {
+  public bool vrcLightVolumes,bakedEmission;
+  public bool Enabled=>vrcLightVolumes||bakedEmission;
+  public string Suffix=>(vrcLightVolumes?"_LV":"")+(bakedEmission?"_BakeEmission":"");
+  public static void Validate(MaterialSurfacePlan plan,NativeLightingOptions options){
+   if(options==null||!options.Enabled)return;
+   if(plan==null||plan.lightingModel!="ModernLit")throw new InvalidDataException("Native lighting options require the Graphlit Lit target");
+   if(options.bakedEmission&&(plan.surfaceMode=="TransparentAlpha"||!plan.outputs.Any(o=>o.port==9)))throw new InvalidDataException("Baked emission requires opaque/cutout and an explicit emission output");
+  }
+ }
  [Serializable] public sealed class SurfaceGenerationRequest {
   public int materialIndex;
   public string packageSha256,materialSha256;
   public MaterialSurfaceRecipe recipe;
+  public NativeLightingOptions nativeLighting;
   public SurfaceTextureAssignment[] textures=Array.Empty<SurfaceTextureAssignment>();
  }
  [Serializable] public sealed class MaterialSurfaceRoot {public int port,operation;}

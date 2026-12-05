@@ -31,7 +31,7 @@ namespace UnityMT {
   static Vector4 VectorWords(int[] w){
    var v=Vector4.zero;for(int i=0;i<w.Length;i++)v[i]=FloatWord(w[i]);return v;
   }
-  static void ApplySurface(Material m,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode){
+  static void ApplySurface(Material m,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode,NativeLightingOptions native=null){
    foreach(var p in lowered.assignments){
     Require(m.HasProperty(p.Key),"Missing authored property "+p.Key);
     if(p.Value.Length==1)m.SetFloat(p.Key,FloatWord(p.Value[0]));else m.SetVector(p.Key,VectorWords(p.Value));
@@ -44,9 +44,10 @@ namespace UnityMT {
    var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("Graphlit.ShaderInspector",false)).FirstOrDefault(x=>x!=null);
    var setup=type?.GetMethod("SetupSurfaceType",BindingFlags.Public|BindingFlags.Static,null,new[]{typeof(Material)},null);
    Require(setup!=null,"Graphlit material state setup missing");setup.Invoke(null,new object[]{m});
-   CheckSurface(m,lowered,textures,mode);
+   ApplyNativeLighting(m,native);
+   CheckSurface(m,lowered,textures,mode,native);
   }
-  static void CheckSurface(Material m,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode){
+  static void CheckSurface(Material m,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode,NativeLightingOptions native=null){
    bool transparent=mode=="TransparentAlpha",cutout=mode=="Cutout";
    foreach(var p in lowered.assignments){
     Require(m.HasProperty(p.Key),"Missing authored property "+p.Key);
@@ -58,20 +59,39 @@ namespace UnityMT {
    Require(m.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")==transparent&&m.IsKeywordEnabled("_ALPHATEST_ON")==cutout&&m.GetFloat("_ZWrite")== (transparent?0:1)&&m.GetFloat("_AlphaToMask")== (cutout?1:0),"Graphlit surface keyword/depth mismatch");
    Require(m.GetFloat("_SrcBlend")== (float)(transparent?UnityEngine.Rendering.BlendMode.SrcAlpha:UnityEngine.Rendering.BlendMode.One)&&m.GetFloat("_DstBlend")== (float)(transparent?UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha:UnityEngine.Rendering.BlendMode.Zero),"Graphlit blend state mismatch");
    Require(m.renderQueue==(int)(transparent?RenderQueue.Transparent:cutout?RenderQueue.AlphaTest:RenderQueue.Geometry)&&m.GetTag("RenderType",false)==(transparent?"Transparent":cutout?"TransparentCutout":"Opaque"),"Graphlit render queue/tag mismatch");
+   CheckNativeLighting(m,native);
   }
-  static void WriteSurfaceMaterial(string path,Shader shader,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode){
+  const string LightVolumesInclude="Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc";
+  static void RequireNativeLighting(Material m,NativeLightingOptions options){
+   if(options==null||!options.Enabled)return;
+   if(options.vrcLightVolumes)Require(File.Exists(LightVolumesInclude)&&m.HasProperty("_VRC_LightVolumes")&&m.shader.keywordSpace.FindKeyword("_VRC_LIGHTVOLUMES").isValid,"Install a Graphlit-compatible VRC Light Volumes package and reimport the graph");
+   if(options.bakedEmission)Require(m.FindPass("Meta")>=0,"Graphlit Lit Meta pass unavailable");
+  }
+  static void ApplyNativeLighting(Material m,NativeLightingOptions options){
+   RequireNativeLighting(m,options);
+   if(options==null)return;
+   if(options.vrcLightVolumes){m.SetFloat("_VRC_LightVolumes",1);m.EnableKeyword("_VRC_LIGHTVOLUMES");}
+   if(options.bakedEmission)m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;
+  }
+  static void CheckNativeLighting(Material m,NativeLightingOptions options){
+   RequireNativeLighting(m,options);
+   if(options==null)return;
+   if(options.vrcLightVolumes)Require(m.GetFloat("_VRC_LightVolumes")==1&&m.IsKeywordEnabled("_VRC_LIGHTVOLUMES"),"VRC Light Volumes material opt-in not retained");
+   if(options.bakedEmission)Require(m.globalIlluminationFlags==MaterialGlobalIlluminationFlags.BakedEmissive,"Baked emission flag not retained");
+  }
+  static void WriteSurfaceMaterial(string path,Shader shader,LoweredExpression lowered,Dictionary<string,Texture2D> textures,string mode,NativeLightingOptions native=null){
    Require(path.EndsWith(".mat",StringComparison.Ordinal),"Explicit .mat destination required");string full=CheckPath(path,Path.GetFileName(path));
    if(File.Exists(full)){
     var existing=AssetDatabase.LoadAssetAtPath<Material>(path);Require(existing!=null&&existing.shader==shader,"Existing material differs; refusing overwrite");
-    CheckSurface(existing,lowered,textures,mode);return; // never edit an existing asset
+    CheckSurface(existing,lowered,textures,mode,native);return; // never edit an existing asset
    }
    Require(AssetDatabase.LoadMainAssetAtPath(path)==null,"Destination already registered");
    var m=new Material(shader);
    try{
-    m.name=Path.GetFileNameWithoutExtension(path);ApplySurface(m,lowered,textures,mode);
+    m.name=Path.GetFileNameWithoutExtension(path);ApplySurface(m,lowered,textures,mode,native);
     AssetDatabase.CreateAsset(m,path);AssetDatabase.SaveAssetIfDirty(m);
     Require(AssetDatabase.LoadAssetAtPath<Material>(path)==m&&EditorUtility.IsPersistent(m),"Material asset creation failed");
-    CheckSurface(m,lowered,textures,mode);
+    CheckSurface(m,lowered,textures,mode,native);
    }finally{if(!EditorUtility.IsPersistent(m))UnityEngine.Object.DestroyImmediate(m);}
   }
   public static void GenerateSurface(string mfxFile,string mrlFile,string requestFile,string outputFolder,string materialPath){
@@ -83,13 +103,13 @@ namespace UnityMT {
    source.BindShaderPackage(package,sha);var record=source.records[request.materialIndex];
    var graph=MaterialOperationGraph.Build(source,record,package,sha,true);
    var sampling=MaterialSamplingBindings.Build(source,record,package,sha);
-   var plan=MaterialSurfacePlan.Compose(graph,sampling,request.recipe);var lowered=LowerSurface(plan);
+   var plan=MaterialSurfacePlan.Compose(graph,sampling,request.recipe);NativeLightingOptions.Validate(plan,request.nativeLighting);var lowered=LowerSurface(plan);
    var textures=ResolveTextures(lowered,request.textures);ValidateNormalInputs(plan,lowered,textures,request.textures);
    string filename="Surface_"+plan.key+".graphlit",graphPath=outputFolder.TrimEnd('/')+"/"+filename;
    // Preflight both outputs before graph generation; external inputs are never modified.
    CheckPath(graphPath,filename);Require(materialPath.EndsWith(".mat",StringComparison.Ordinal),"Explicit .mat destination required");CheckPath(materialPath,Path.GetFileName(materialPath));
-   var shader=ValidateGenerated(graphPath,filename,lowered.graph,m=>ApplySurface(m,lowered,textures,plan.surfaceMode));
-   WriteSurfaceMaterial(materialPath,shader,lowered,textures,plan.surfaceMode);
+   var shader=ValidateGenerated(graphPath,filename,lowered.graph,m=>ApplySurface(m,lowered,textures,plan.surfaceMode,request.nativeLighting));
+   WriteSurfaceMaterial(materialPath,shader,lowered,textures,plan.surfaceMode,request.nativeLighting);
    Debug.Log("UnityMT explicit modern surface generated: "+graphPath+"; "+materialPath+"; "+plan.operations.Length+" operations. Original lighting/sampler parity not asserted.");
   }
   // Consolidated backend gate: one material recipe exercises context composition,
@@ -126,6 +146,19 @@ namespace UnityMT {
     Require(second.key==plan.key&&JsonUtility.ToJson(lowered.graph)==JsonUtility.ToJson(lowered2.graph),"Authored value changes generated shader");
     WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+mode+"_B.mat",shader,lowered2,assignments,mode);
     graph.expressions[0].operations[1].words[0]=0x3f800000;
+   }
+   // Opt-in material flags do not change the graph or create a separate BRDF.
+   if(args.Contains("--native-lighting-test")){
+    recipe.surfaceMode="Opaque";recipe.producers=producers.Take(4).ToArray();recipe.outputs=outputs.Take(2).ToArray();
+    var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+    var assignments=ResolveTextures(lowered,request);
+    var native=new NativeLightingOptions{bakedEmission=true,vrcLightVolumes=args.Contains("--vrc-light-volumes")};
+    NativeLightingOptions.Validate(plan,native);
+    string filename="Surface_"+plan.key+".graphlit";
+    var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode,native));
+    Require(AssetDatabase.LoadAssetAtPath<Material>(folder+"/SurfaceIntegration_Opaque_A.mat").shader==shader,"Native options must reuse the existing Lit shader");
+    WriteSurfaceMaterial(folder+"/SurfaceIntegration_Native"+native.Suffix+".mat",shader,lowered,assignments,plan.surfaceMode,native);
+    Debug.Log("UnityMT native lighting material flags and shared Meta shader PASS; baking and Light Volumes rendering not measured.");
    }
    Debug.Log("UnityMT composed surface integration PASS: three modes, three shared shaders, six independent material assets; no rendered parity claim.");
    // Optional fourth shader in the same integration gate. Keep the validated

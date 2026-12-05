@@ -41,7 +41,7 @@ internal static class MaterialSurfaceCli {
   var expressions=MaterialOperationGraph.Build(source,record,package,packageSha,true);
   var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
   if(plan){
-   var result=MaterialSurfacePlan.Compose(expressions,sampling,request.recipe);
+   var result=MaterialSurfacePlan.Compose(expressions,sampling,request.recipe);NativeLightingOptions.Validate(result,request.nativeLighting);
    var used=result.operations.Where(o=>o.kind=="Sample2D").GroupBy(o=>o.textureIndex).ToArray();
    if(request.textures==null||request.textures.Any(t=>t==null)||request.textures.Select(t=>t.textureIndex).Distinct().Count()!=request.textures.Length||request.textures.Length!=used.Length)throw new InvalidDataException("Texture assignment count mismatch");
    foreach(var group in used){
