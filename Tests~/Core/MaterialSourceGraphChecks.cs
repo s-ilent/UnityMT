@@ -219,6 +219,16 @@ static class MaterialSourceGraphChecks {
   straight.tokens[4].sourceDeclarationOffset=1001;Check(Build().root==-1,"Wrong local declaration rejected");straight.tokens[4].sourceDeclarationOffset=1000;
   straight.statements[3].typeCode=4;Check(Build().root==-1,"Control flow not silently linearized");straight.statements[3].typeCode=3;
   straight.operandTokenIndices[0]=3;Check(Build().root==-1,"Assignment operand order checked");
+  // Declaration without an initializer is allowed only when assigned before use.
+  var uninitialized=new ShaderAstSourceGraph{statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,3,4}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,childIndices=new[]{0}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=0,tokenCount=3,expressionRoots=new[]{3}},
+   new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{5}},
+   new ShaderAstStatement{typeCode=3,parentIndex=4,firstToken=3,tokenCount=1,expressionRoots=new[]{4}}},
+   tokens=new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2},LocalToken()},immediateWords=new[]{0x3f800000,0x40000000,0x40400000},operandTokenIndices=new[]{1,2}};
+  fn.function.ast=uninitialized;Check(Build().root==2,"Uninitialized declaration followed by direct assignment");
+  uninitialized.tokens[2].operatorCode=129;Check(Build().root==-1,"Uninitialized compound assignment rejected");
   // An exact numeric root argument can be a symbolic producer input.
   var numeric=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
   foreach(var f in new[]{obj,fn}){f.function.descriptors=new[]{numeric};f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};}

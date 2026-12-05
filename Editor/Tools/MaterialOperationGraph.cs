@@ -165,9 +165,10 @@ namespace UnityMT {
    root=-1;e.status="Unsupported return declaration or body";
    if(depth>MaxCallDepth||!active.Add(fn.slot)){e.status="Recursive call or call depth budget";return false;}
    try{
-   int width=Shape(fn.function?.firstDescriptor);if(width==0||width!=Shape(obj.function?.firstDescriptor))return false;
+   int width=Shape(fn.function?.firstDescriptor);if(width==0||width!=Shape(obj.function?.firstDescriptor)){e.status="Unsupported or mismatched return declaration";return false;}
    var a=fn.function.ast;
-   if(a?.statements==null||a.tokens==null||a.statements.Length<3||a.statements.Length>MaxTokens*2||a.tokens.Length==0)return false;
+   if(a?.statements==null||a.tokens==null||a.statements.Length<3||a.statements.Length>MaxTokens*2||a.tokens.Length==0){e.status="Missing, empty or over-budget AST body";return false;}
+   e.status="Unsupported straight-line body framing";
    if(a.tokens.Length>budget){e.status="Expanded expression token budget";return false;}budget-=a.tokens.Length;
    // Only a flat, straight-line block with a single final return. Declaration
    // initializers and direct assignments become versioned numeric locals.
@@ -176,11 +177,20 @@ namespace UnityMT {
    var visited=new HashSet<int>{1};var locals=new Dictionary<int,int>();var declared=new HashSet<int>();
    int cursor=0;var mapped=new int[a.tokens.Length];
    for(int si=0;si<block.childIndices.Length;si++){
+    e.status="Unsupported straight-line body framing";
     int child=block.childIndices[si];if(child<=1||child>a.statements.Length||!visited.Add(child))return false;
     var st=a.statements[child-1];if(st.parentIndex!=1)return false;
     bool final=si==block.childIndices.Length-1;
     if(final?st.typeCode!=11:st.typeCode!=2&&st.typeCode!=3){e.status="Unsupported control flow or statement kind "+st.typeCode;return false;}
+    var descriptors=fn.function.descriptors;
+    int argumentCount=Math.Max(a.argumentCount,context!=null?1:numeric!=null?numeric.Length:arguments.Length);
+    bool Local(int index)=>index>=argumentCount&&descriptors!=null&&index<descriptors.Length&&descriptors[index]!=null&&descriptors[index].declaredAttributeBits==0&&Shape(descriptors[index])>0;
+    bool ExactLocal(ShaderAstToken t)=>t.typeCode==1&&t.recordSlot==0&&t.operandCount==0&&Local(t.localIndex)&&t.sourceDeclarationKind==1&&t.sourceDeclarationOffset==descriptors[t.localIndex].offset&&t.sourceClass==descriptors[t.localIndex].declaredClass&&t.sourceData==1&&t.sourceColumns==Shape(descriptors[t.localIndex])&&t.sourceRows==1&&t.sourceElements==1;
     var expr=st;
+    if(st.typeCode==2){
+     if(!Local(st.variableIndex)||!declared.Add(st.variableIndex)){e.status="Unsupported or repeated local declaration";return false;}
+     if(st.childIndices?.Length==1&&st.childIndices[0]==0)continue; // explicitly uninitialized until a direct assignment
+    }
     if(st.typeCode==2||st.typeCode==11){
      if(st.childIndices?.Length!=1)return false;
      int c=st.childIndices[0];if(c<=1||c>a.statements.Length||!visited.Add(c))return false;
@@ -188,14 +198,9 @@ namespace UnityMT {
     }
     if(expr.typeCode!=3||expr.firstToken!=cursor||expr.tokenCount<=0||expr.tokenCount>a.tokens.Length-cursor||expr.expressionRoots?.Length!=1||expr.expressionRoots[0]!=cursor+expr.tokenCount)return false;
     int end=cursor+expr.tokenCount,assignment=-1,assignmentCode=0;
-    var descriptors=fn.function.descriptors;
-    int argumentCount=Math.Max(a.argumentCount,context!=null?1:numeric!=null?numeric.Length:arguments.Length);
-    bool Local(int index)=>index>=argumentCount&&descriptors!=null&&index<descriptors.Length&&descriptors[index]!=null&&descriptors[index].declaredAttributeBits==0&&Shape(descriptors[index])>0;
-    bool ExactLocal(ShaderAstToken t)=>t.typeCode==1&&t.recordSlot==0&&t.operandCount==0&&Local(t.localIndex)&&t.sourceDeclarationKind==1&&t.sourceDeclarationOffset==descriptors[t.localIndex].offset&&t.sourceClass==descriptors[t.localIndex].declaredClass&&t.sourceData==1&&t.sourceColumns==Shape(descriptors[t.localIndex])&&t.sourceRows==1&&t.sourceElements==1;
     int start=cursor,stop=end;
     if(st.typeCode==2){
      assignment=st.variableIndex;
-     if(!Local(assignment)||!declared.Add(assignment)){e.status="Unsupported or repeated local declaration";return false;}
     }else if(st.typeCode==3){
      // Postfix direct local assignment: lhs variable, RHS subtree, assignment.
      // Never interpret compound/partial/parameter writes as plain assignments.

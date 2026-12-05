@@ -462,11 +462,11 @@ not an assertion of rendered parity. No stage file or prefab override is edited.
 
 ## Straight-line shader bodies
 
-The bounded expression translator accepts a flat block of initialized float scalar/vector
-local declarations, direct local assignments and arithmetic compound assignments, ending
+The bounded expression translator accepts a flat block of float scalar/vector
+local declarations (with or without an initializer), direct local assignments and arithmetic compound assignments, ending
 in one return. LocalRead/LocalWrite alias nodes retain original declaration and statement
 identity, and lower to earlier graph outputs. Parameter writes, partial writes, unknown
-flags, uninitialized locals, unsupported control flow and disconnected operations remain
+flags, reads of uninitialized locals, unsupported control flow and disconnected operations remain
 rejected. No branch or loop is linearized. The shared token and operation limits remain
 in force. This is a candidate pure numeric translation, not an interpreter for arbitrary
 shader side effects. Corpus coverage must establish the gain.
@@ -479,3 +479,8 @@ complete, acyclic, used bindings and aliases the bound values. The lowerer refus
 unbound numeric arguments. The coverage survey distinguishes symbolic argument and
 straight-line local selections from input-free expressions. No automatic mapping of
 original numeric arguments to Unity semantics is made.
+
+The corpus report also includes selectedFunctionProfiles and selectedFunctionOutcomes
+for prioritizing actual distinct functions rather than treating repeated material
+selection occurrences as independent bodies. Return declaration rejection is now
+separate from body framing, unsupported control flow and assignment failures.
