@@ -706,17 +706,17 @@ these candidate layouts, not verified bake eligibility.
 
 An explicit UV producer may specify uvPair: "xy" (the existing default and key)
 or "zw" (Graphlit float4 UV plus native swizzle). This is a physical Unity vertex
-binding and does not imply an original semantic. For a derived mesh whose source
-UV1 moved to UV0.zw, retarget only the original UV1 consumers to uvChannel: 0,
-uvPair: "zw". Original UV0 remains xy. Do not share an unretargeted UV1-dependent
-material with the derived geometry. The generator does not automatically retarget
-arbitrary existing materials or renderer references.
+binding and does not imply an original semantic. Original UV0 remains xy when
+UV1 is packed into UV0.zw. The explicit zw operation is available for separately
+validated coordinate layouts; it does not authorize relocating an existing
+material's source UV1 reads. The importer conservatively rejects a relocation
+that changes any currently read physical pair.
 
 The MOD importer exposes Lightmap Mode. Preserve (default) keeps the original
 projection and receiver behavior. GenerateIfFree unwraps only when source UV1 is
-absent. GenerateWithPackedUVs also allows the allocation above; select it only
-when the material UV1 consumers are configured for the corresponding packed or
-relocated binding. The original source graph stays intact. On import, the allocator checks actual
+absent and the material does not read it. GenerateWithPackedUVs also allows the
+allocation above when it preserves existing material reads. The original source
+graph stays intact. On import, the allocator checks actual
 material UV dependencies: the known generated Graphlit Lit subset is inspected
 from canonical serialized graph data, including explicit UV nodes and sampling
 coordinates. Unity's built-in Standard detail UV switch is also recognized.

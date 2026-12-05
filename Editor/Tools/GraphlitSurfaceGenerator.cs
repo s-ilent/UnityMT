@@ -137,6 +137,14 @@ namespace UnityMT {
    foreach(string mode in new[]{"Opaque","Cutout","TransparentAlpha"}){
     recipe.surfaceMode=mode;recipe.producers=producers.Take(mode=="Opaque"?4:mode=="Cutout"?6:5).ToArray();recipe.outputs=outputs.Take(mode=="Opaque"?2:mode=="Cutout"?4:3).ToArray();
     var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+    string graphJson=JsonUtility.ToJson(lowered.graph,true)+"\n";
+    Require(GraphUVReads(graphJson,lowered.graph.data.shaderName)==BakeUVLayout.PairMask(0,"xy"),"Generated material primary UV dependency");
+    var inspected=JsonUtility.FromJson<Graph>(graphJson);
+    var uvNode=inspected.nodes.Single(n=>n.type=="Graphlit.UVNode");
+    uvNode.data=JsonUtility.ToJson(new UVSettings{_uv=1});
+    Require(GraphUVReads(JsonUtility.ToJson(inspected,true)+"\n",inspected.data.shaderName)==BakeUVLayout.PairMask(1,"xy"),"Original UV1 consumer detected");
+    uvNode.type="Graphlit.CustomFunctionNode";
+    Require(GraphUVReads(JsonUtility.ToJson(inspected,true)+"\n",inspected.data.shaderName)==-1,"Unknown graph node not certified");
     var assignments=ResolveTextures(lowered,request);Require(assignments.Values.Single()==texture,"Texture resolution");
     string filename="Surface_"+plan.key+".graphlit",path=folder+"/"+filename;
     var shader=ValidateGenerated(path,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,mode));
@@ -153,6 +161,7 @@ namespace UnityMT {
     uv.uvPair="zw";
     try{
      var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+     Require(GraphUVReads(JsonUtility.ToJson(lowered.graph,true)+"\n",lowered.graph.data.shaderName)==(BakeUVLayout.PairMask(0,"xy")|BakeUVLayout.PairMask(0,"zw")),"Packed UV dependency conservatively reserves both pairs");
      Require(plan.key!=xyPlan.key&&lowered.graph.nodes.Count(n=>n.type=="Graphlit.UVNode"&&JsonUtility.FromJson<UVSettings>(n.data)._channels==4)==1&&lowered.graph.nodes.Count(n=>n.type=="Graphlit.SwizzleNode"&&JsonUtility.FromJson<SwizzleSettings>(n.data).swizzle=="zw")==1,"Packed UV graph binding");
      var assignments=ResolveTextures(lowered,request);
      string filename="Surface_"+plan.key+".graphlit";

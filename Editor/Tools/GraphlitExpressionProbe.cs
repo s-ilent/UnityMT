@@ -39,13 +39,15 @@ namespace UnityMT {
    if(string.IsNullOrEmpty(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||!path.EndsWith(".graphlit",StringComparison.Ordinal)||!shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal))return -1;
    ctx.DependsOnSourceAsset(path);ctx.DependsOnArtifact(path);
    try{
+    var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
+    if(package==null||package.name!="com.z3y.graphlit"||package.version!=Version)return -1;
     var info=new System.IO.FileInfo(path);if(!info.Exists||info.Length>8*1024*1024)return -1;
     return GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
    }catch(Exception e) when(e is System.IO.IOException||e is ArgumentException||e is UnauthorizedAccessException){return -1;}
   }
   static int GraphUVReads(string json,string shaderName){
    var graph=JsonUtility.FromJson<Graph>(json);
-   if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\\n"!=json)return -1;
+   if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\n"!=json)return -1;
    if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
    var ids=new HashSet<string>(graph.nodes.Select(n=>n.guid),StringComparer.Ordinal);
    if(graph.nodes.Any(n=>n.connections.Any(c=>c==null||!ids.Contains(c.node))))return -1;
