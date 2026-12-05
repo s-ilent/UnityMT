@@ -169,11 +169,16 @@ reference fixtures; they require a Unity Editor.
 
 `ValidationBatch --projection-audit 1` runs `ModelProjectionAudit` for static MOD meshes.
 It checks source positions, index winding, selected UV0 policy and legacy UV1, and reports
-named primary-UV versus legacy discrepancies, available MFX attribute views, finite normal
+named primary-UV versus legacy discrepancies (unavailable legacy values are not counted
+as matches), available MFX attribute views, finite normal
 and tangent values, and correspondence for vertices eligible for the legacy source normal
 or tangent override. Recalculated channels are not considered source parity. Unreadable
 meshes and absent/ambiguous named views are reported separately. Matching a CPU-reader
 interpretation is not proof of PC GPU input conversion or visual fidelity.
+
+Run the synthetic UV policy guard checks with `dotnet run --project Tests~/Core -- --model-source-graph`.
+They exercise legacy and selected channel reads, nonfinite rejection, out-of-stride
+selection, invalid indices and unknown layouts; they do not establish retail GPU semantics.
 
 ## Limits
 

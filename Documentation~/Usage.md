@@ -123,9 +123,13 @@ for anything unmapped.
 **Named primary UV (experimental).** Assign an imported MFX Source data asset to a MOD
 importer's Shader Package field and enable Experimental Named Primary UV to preview
 its named `UV_Primary` half-float pair. The option is off by default. Only groups already
-accepted by the strict static reader are eligible; absent, ambiguous or nonfinite views
-retain legacy UVs with a warning. Secondary UV and packed channels are unchanged.
-This does not establish PC GPU input parity or resolve unknown layouts.
+with strictly validated topology and known static layouts are eligible. Absent, ambiguous
+or nonfinite named views fall back to legacy UV selection; if the selected channel is
+nonfinite the import remains source-only. A finite named pair can be selected before
+legacy UV decoding, so invalid unselected UV0 values no longer block that preview.
+Secondary UV and packed channels are unchanged. This does not establish PC GPU input
+parity or resolve unknown layouts. Scene extraction and dependency preflight still use
+the strict legacy reader.
 
 **UV orientation.** New model imports preserve the source V coordinate. Two commands
 change the setting on existing models without touching texture bytes: **Tools > UnityMT >
