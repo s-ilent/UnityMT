@@ -113,6 +113,13 @@ namespace UnityMT {
      }
     }
    }
+   if(n.kind=="fixed-width payload"&&n.typeCode==57){
+    var curve=Array.Find(graph.hermiteValues??Array.Empty<XfsHermiteValue>(),v=>v.node==selected+1);
+    if(curve!=null){
+     Field("Hermite X candidate (8 slots)",SourceTree.Floats(Array.ConvertAll(curve.xWords,w=>BitConverter.Int32BitsToSingle(w))));
+     Field("Hermite Y candidate (8 slots)",SourceTree.Floats(Array.ConvertAll(curve.yWords,w=>BitConverter.Int32BitsToSingle(w))));
+    }
+   }
    if(n.kind=="resource"){
     var custom=Array.Find(graph.customValues??Array.Empty<XfsCustomValue>(),m=>m.node==selected+1);
     if(custom!=null){
