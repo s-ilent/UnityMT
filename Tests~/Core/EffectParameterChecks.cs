@@ -24,20 +24,20 @@ static class EffectParameterChecks {
    }
    // DD95: all source entries survive independently of preview support.
    var graph=EffectSourceGraph.Build(nodes.ToArray());var bin=new Bin(bytes);
-   var records=EffectRecordGraph.Build(bytes,nodes.ToArray(),"EFL",graph);
-   Eq(records.sourceTreeFramed&&records.indices.Length==graph.entries.Length&&records.blocks.Length==graph.blockNodes.Length,"Typed effect record coverage");
-   foreach(var row in records.indices){
+   var typedRecords=EffectRecordGraph.Build(bytes,nodes.ToArray(),"EFL",graph);
+   Eq(typedRecords.sourceTreeFramed&&typedRecords.indices.Length==graph.entries.Length&&typedRecords.blocks.Length==graph.blockNodes.Length,"Typed effect record coverage");
+   foreach(var row in typedRecords.indices){
     Eq(row.rawWords.Length==4&&row.offset==48+16*row.index,"Typed original descriptor");
     for(int j=0;j<4;j++)Eq(unchecked((uint)row.rawWords[j])==bin.U32(row.offset+4*j),"Descriptor word parity");
    }
-   foreach(var curve in records.curves){
+   foreach(var curve in typedRecords.curves){
     Eq(curve.count==curve.keys.Length&&curve.headerWord==unchecked((int)bin.U32(curve.offset)),"Typed curve header and count");
     foreach(var key in curve.keys){
      Eq(unchecked((uint)key.frameWord)==bin.U32(key.offset),"Typed frame bits");
      for(int j=0;j<key.payloadWords.Length;j++)Eq(unchecked((uint)key.payloadWords[j])==bin.U32(key.offset+4+4*j),"Typed key payload parity");
     }
    }
-   Eq(records.curves.Length==nodes.Count(n=>n.kind=="effect movement keyframes"||n.kind=="effect particle keyframes"||n.kind=="effect particle colour keyframes"||n.kind=="effect subclass keyframes"),"Typed curve coverage");
+   Eq(typedRecords.curves.Length==nodes.Count(n=>n.kind=="effect movement keyframes"||n.kind=="effect particle keyframes"||n.kind=="effect particle colour keyframes"||n.kind=="effect subclass keyframes"),"Typed curve coverage");
    Eq(graph.entries.Length==bin.U16(16)&&graph.jointNodes.Length==bin.U16(18),"DD95 complete entry and joint tables");
    Eq(graph.blockNodes.Distinct().Count()==graph.blockNodes.Length,"DD95 canonical blocks unique");
    for(int index=0;index<graph.entries.Length;index++){
