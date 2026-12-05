@@ -15,7 +15,14 @@ namespace UnityMT {
     case "epv":EffectWeatherTrees.Epv(t);ScanPaths(t,8);return t;
     case "wep":case "WSI_":t.WeatherGraph=WeatherSourceGraph.Build(data);WeatherSourceTree.Populate(t,t.WeatherGraph);if(magic=="WSI_")ScanPaths(t,8);return t;
     case "EFL":case "EFS":{int header=magic=="EFL"?48:32;uint rev=magic=="EFL"?0x20120306u:0x20080912u;Bin.Require(b.U32(4)==rev&&b.U32(8)==data.Length-header,"Unsupported effect envelope");Word(t,0,"Payload length",8,"Decoded");for(int p=12;p<header;p+=4)Word(t,0,"Header word +0x"+p.ToString("x2"),p);end=header;if(magic=="EFL"){EffectWeatherTrees.Efl(t);ScanPaths(t,end);return t;}break;}
-    case "OMPP":{var g=ObjectSourceGraph.Build(data);if(g.references.Length==0){Tail(t,8);return t;}Word(t,0,"Object ID",8,g.idWord>=100000&&g.idWord<=999999?"Decoded":"Partial");int p=12;foreach(var r in g.references){if(r.offset>p)t.Add(0,"Unresolved object parameters","opaque",p,r.offset-p,"Opaque");int n=t.Add(0,r.name,"resource hash pair",r.offset,8,"Partial",SourceTree.Hex(unchecked((uint)r.hashWord))+" / "+SourceTree.Hex(unchecked((uint)r.typeWord)));Word(t,n,"Path hash",r.offset,"Decoded");Word(t,n,"ARC resource type",r.offset+4,"Decoded");p=r.offset+8;}Tail(t,p);return t;}
+    case "OMPP":{var g=ObjectSourceGraph.Build(data);if(g.references.Length==0){Tail(t,8);return t;}Word(t,0,"Object ID",8,g.idWord>=100000&&g.idWord<=999999?"Decoded":"Partial");int p=12;foreach(var r in g.references){if(r.offset>p)t.Add(0,"Unresolved object parameters","opaque",p,r.offset-p,"Opaque");int n=t.Add(0,r.name,"resource hash pair",r.offset,8,"Partial",SourceTree.Hex(unchecked((uint)r.hashWord))+" / "+SourceTree.Hex(unchecked((uint)r.typeWord)));Word(t,n,"Path hash",r.offset,"Decoded");Word(t,n,"ARC resource type",r.offset+4,"Decoded");p=r.offset+8;}Tail(t,p);
+     foreach(var r in g.candidateReferences){
+      int n=t.Add(0,r.name+" (OMP alignment candidate)","candidate hash pair",r.offset,8,"Partial",
+       SourceTree.Hex(unchecked((uint)r.hashWord))+" / "+SourceTree.Hex(unchecked((uint)r.typeWord))+
+       "; expected "+r.expectedClassCandidate+" "+SourceTree.Hex(unchecked((uint)r.expectedTypeWordCandidate))+
+       (r.typeMatchesCandidate?" (type agrees)":" (type differs)"));
+      Word(t,n,"Path word",r.offset,"Partial");Word(t,n,"Type word",r.offset+4,"Partial");
+     }return t;}
     case "LMT":MotionGimmickTrees.Lmt(t);return t;
     case "gpl":MotionGimmickTrees.Gpl(t);return t;
     case "NAV":return NavigationTree.Build(data);
