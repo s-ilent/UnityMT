@@ -172,6 +172,22 @@ static class XfsSourceGraphChecks {
   Check(samples>0&&unknown>0,"No non-UTF-8 retail evidence");
   Console.WriteLine("PASS "+samples+" retail schemas; "+unknown+" unidentified name occurrences");return 0;
  }
+ static void ClassCatalogue(){
+  var catalogue=new XfsClassCatalogue{profile="Synthetic evidence profile",entries=new[]{
+   new XfsClassCatalogue.Entry{id="12345678",registeredName="ExampleClass",evidence="Synthetic"},
+   new XfsClassCatalogue.Entry{id="fedcba98",registeredName="ExampleClass",evidence="Synthetic second ID"}}};
+  var index=catalogue.BuildIndex();
+  Check(index.Count==2&&index[0x12345678].registeredName=="ExampleClass"&&!index.ContainsKey(0),"Exact class ID lookup");
+  var graph=new XfsSourceGraph{types=new[]{new XfsSourceType{descriptorNode=2,classHashWord=unchecked((int)0xfedcba98u)}}};
+  var obj=new SourceNode{kind="object",typeCode=0};
+  Check(XfsClassCatalogue.TryClassHash(graph,obj,4,out uint hash)&&hash==0xfedcba98u&&index.ContainsKey(hash),"Object class identity");
+  Check(XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="class descriptor"},1,out hash)&&hash==0xfedcba98u,"Descriptor class identity");
+  Check(!XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="property",typeCode=0},2,out hash),"Property code not class index");
+  Check(obj.name==null&&graph.types[0].classHashWord==unchecked((int)0xfedcba98u),"No source graph mutation");
+  catalogue.entries[1].id="12345678";
+  try{catalogue.BuildIndex();}catch(InvalidDataException){return;}
+  throw new InvalidDataException("Duplicate catalogue ID accepted");
+ }
  static void SerializerCandidates(){
   // Packed declarations are tested as bit arithmetic, not new PC codecs.
   Check(XfsSerializerEvidence.PropertyWidth(0x80040606u)==4&&XfsSerializerEvidence.PropertyDisable(0x80040606u),"Width and disable independent");
@@ -196,6 +212,7 @@ static class XfsSourceGraphChecks {
   NameBytes();
   FixedValues();
   SerializerCandidates();
+  ClassCatalogue();
   // One class: child object array, integer property, typed resource. The nested
   // object has zero children and values; the root has one child and one marker.
   var b=new byte[256];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
@@ -206,7 +223,11 @@ static class XfsSourceGraphChecks {
   W(120,1);W(128,2);W(132,0x10001);W(136,16);W(152,0xfffe);W(156,1);W(160,0xffffffff);W(164,1);b[168]=2;b[169]=82;b[171]=80;W(124,49);
   Array.Resize(ref b,173);
   XfsSourceGraph Build()=>XfsSourceGraph.Build(b,XfsValues.Build(b,new XfsSchema(b)).Nodes.ToArray());
-  var g=Build();Check(g.schemaFramed&&g.streamFramed&&g.objects.Length==2&&g.types.Length==1,"Framed graph");
+  var g=Build();
+  Check(g.markers.Length==1&&g.markers[0].statusCandidate=="null-candidate"&&g.markers[0].definitionNodeCandidate==0,"Persistent null marker candidate");
+  Check(g.customValues.Length==1&&g.customValues[0].count==2&&g.customValues[0].parameters[0].offset==169&&g.customValues[0].parameters[1].offset==171&&g.customValues[0].parameters[0].value=="R","Persistent custom parameter spans");
+  Check(g.types[0].fields[1].nativeTypeNameCandidate=="TYPE_U32"&&g.types[0].fields[1].sharedDynamicWidthCandidate==4,"Persistent native vocabulary candidate");
+  Check(g.schemaFramed&&g.streamFramed&&g.objects.Length==2&&g.types.Length==1,"Framed graph");
   var root=g.objects[0];var child=g.objects[1];Check(child.parentObjectNode==root.objectNode&&child.parentPropertyNode==root.properties[0].propertyNode&&child.objectId==1,"Original hierarchy");
   Check(root.properties.Length==3&&root.properties[0].valueNodes.Length==2&&g.markerNodes.Length==1&&g.resourceNodes.Length==1,"Property values and marker");
   Check(child.properties.All(p=>p.countAvailable&&p.countWord==0&&p.valueNodes.Length==0),"Empty properties retained");
@@ -218,6 +239,7 @@ static class XfsSourceGraphChecks {
   var marker=zeroNodes[zeroGraph.markerNodes.Single()-1];
   Check(zeroGraph.streamFramed&&marker.kind=="object marker"&&marker.status=="Opaque"&&marker.targetNode==0&&marker.integer==0,"Zero marker stays opaque without a canonical link");
   Check(XfsSerializerEvidence.ReferenceCandidate(0,zeroGraph.types.Length,XfsSerializerEvidence.DefinitionIndex(zeroGraph.objects),out var zeroTarget)=="matching-definition-candidate"&&zeroTarget.objectId==0,"Read-only zero reference candidate");
+  Check(zeroGraph.markers[0].definitionNodeCandidate==zeroGraph.objects[0].objectNode&&zeroGraph.markers[0].propertyCode==1,"Persistent candidate identity does not alter node link");
   W(152,0xfffe);
   b[168]=99;g=Build();Check(g.schemaFramed&&!g.streamFramed&&g.objects.Length==2&&g.objects[0].properties.Length==3&&!g.objects[0].properties[2].framed&&g.objects[0].properties[2].countWord==1,"Unresolved field retained without resync");
   var opaque=new SourceTree(b,"Unsupported");opaque.Add(0,"Raw","opaque",0,b.Length,"Opaque");g=XfsSourceGraph.Build(b,opaque.Nodes.ToArray());Check(!g.schemaFramed&&g.opaqueNodes.Length==1,"Opaque fallback");
