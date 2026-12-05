@@ -41,6 +41,10 @@ namespace UnityMT {
     if(op.kind=="VertexColor"){
      Require(op.components==4&&op.inputs.Length==0,"Invalid explicit vertex color");
      node=Make(role,"VertexColorNode",-900,i*160,"{}");
+    }else if(op.kind=="UVPackedZW"){
+     Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid packed UV binding");
+     var uv4=Make(role+":uv4","UVNode",-1160,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel,_channels=4}));nodes.Add(uv4);
+     node=Make(role,"SwizzleNode",-900,i*160,JsonUtility.ToJson(new SwizzleSettings{swizzle="zw"}),Link((uv4.guid,0),0));output=1;depths[i]=1;
     }else if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));

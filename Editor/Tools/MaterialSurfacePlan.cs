@@ -14,7 +14,7 @@ namespace UnityMT {
   public int[] operands;
   public string operation;
   public int id,commandIndex=-1,uvChannel=-1,samplingFunctionHandle,samplingTokenIndex,samplePort=-1,uvProducer=-1,levelProducer=-1;
-  public string kind,samplerPolicy,swizzle;
+  public string kind,samplerPolicy,swizzle,uvPair;
   public int inputProducer=-1;
   public int[] words;
  }
@@ -181,7 +181,10 @@ namespace UnityMT {
      root=Add(new MaterialOperation{kind="Swizzle",components=p.swizzle.Length,inputs=new[]{input},swizzle=p.swizzle},id);
     }else if(p.kind=="UV"){
      Check(p.uvChannel>=0&&p.uvChannel<=3,"Explicit Unity UV channel required");
-     root=Add(new MaterialOperation{kind="UV",components=2,uvChannel=p.uvChannel},id);
+     Check(string.IsNullOrEmpty(p.uvPair)||p.uvPair=="xy"||p.uvPair=="zw","Explicit UV pair must be xy or zw");
+     // Keep existing xy operation and key unchanged. Packed zw is a different
+     // physical vertex binding, not a change to original material semantics.
+     root=Add(new MaterialOperation{kind=p.uvPair=="zw"?"UVPackedZW":"UV",components=2,uvChannel=p.uvChannel},id);
     }else if(p.kind=="Sample2D"){
      Check(p.samplerPolicy=="TextureAssociatedApproximation","Explicit approximate sampler policy required");
      var sites=(sampling??Array.Empty<MaterialSamplingSite>()).Where(s=>s!=null&&s.functionHandle==p.samplingFunctionHandle&&s.tokenIndex==p.samplingTokenIndex).ToArray();
@@ -220,7 +223,7 @@ namespace UnityMT {
     if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}
     if(n.kind=="Literal"){Check(n.words?.Length==n.components,"Invalid literal");foreach(int w in n.words)I(w);}
     if(n.kind=="ContextBinding"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}
-    if(n.kind=="UV")I(n.uvChannel);
+    if(n.kind=="UV"||n.kind=="UVPackedZW")I(n.uvChannel);
     if(n.kind=="Swizzle")text.Append(n.swizzle).Append('|');
     if(n.kind=="Sample2D"){I(n.textureHandle);I(n.samplerHandle);I(n.sampleMethod);I(n.samplePort);}
    }
