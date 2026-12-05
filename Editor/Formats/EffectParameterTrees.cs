@@ -382,10 +382,20 @@ namespace UnityMT {
   struct SubRef { internal int Offset,Width; internal string Name; internal SubRef(int o,int w,string n){Offset=o;Width=w;Name=n;} }
   static SubRef S16(int o,string n)=>new SubRef(o,2,n);
   static SubRef S32(int o,string n)=>new SubRef(o,4,n);
+  // Derive the halfword addresses from the same LSB-relative field schema
+  // used for inspection. Original DWARF bit offsets are MSB-relative.
+  static SubRef[] PolylineRefs(){
+   var result=new System.Collections.Generic.List<SubRef>();
+   foreach(var f in SubPOLYLINE){
+    if(f.Kind!='b'||f.Bits!=16||!f.Name.EndsWith("ParamOffset",StringComparison.Ordinal))continue;
+    result.Add(S16(368+f.Offset+f.Shift/8,f.Name.Substring(0,f.Name.Length-"ParamOffset".Length)));
+   }
+   return result.ToArray();
+  }
   static SubRef[] SubRefs(int type){
    switch(type){
     case 0:return new[]{S32(408,"KeyframeAngle"),S32(412,"ShadeLight")};
-    case 1:return new[]{S16(424,"KeyframeHeadSize"),S16(426,"KeyframePlaceColor"),S16(428,"TexScroll"),S16(430,"KeyframePlaceSize")};
+    case 1:return PolylineRefs();
     case 2:case 23:return new[]{S32(424,"TexScroll"),S32(428,"KeyframeRot"),S32(432,"KeyframeWidth"),S32(436,"KeyframeHeight"),S32(444,"KeyframeModelScale")};
     case 4:return new[]{S16(86,"KeyframePlaceColor")};
     case 5:return new[]{S16(304,"KeyframeRot"),S16(306,"KeyframeModelScale"),S16(308,"TexScroll"),S16(310,"SubTexScroll"),S16(312,"PatAnim")};
@@ -419,12 +429,12 @@ namespace UnityMT {
     int at=p+off,len=end-off;int target=t.Add(parent,"Subclass target +0x"+off.ToString("x"),"effect subclass target",at,len,"Opaque","Bounded referenced span; original bytes retained");targets.Add(off,target);t.Nodes[link].targetNode=target+1;
     if(counts[off]!=1)continue; // Aliased targets have no unique schema evidence.
     if(type==5&&r.Name=="TexScroll"&&len==64){Add(t,target,at,64,"EFL_PARAM_TEX_SCROLL",TexScrollFields);t.Nodes[target].status="Partial";}
-    else if(type==1&&r.Name=="KeyframeHeadSize"&&len>=4){uint header=b.U32(at);int count=(int)(header&255),bytes=4+12*count;
+    else if(type==1&&r.Name=="KeyframePlaceColor"&&len>=4){uint header=b.U32(at);int count=(int)(header&255),bytes=4+12*count;
      if((header&0xffffff00u)!=0x40000200u||count==0||bytes>len)continue;
      // Source framing does not require finite or ordered values; original bits
      // remain available even when a later conversion would reject them.
-     int keys=t.Add(target,"KEYFRAME_F32 (head size)","effect subclass keyframes",at,bytes,"Partial","PS4 KEYFRAME_F32 stride and sampled PC header");Add(t,keys,at,4,"KEYFRAME_INDEX",KeyIndexFields);
-     for(int i=0;i<count;i++)Add(t,keys,at+4+12*i,12,"Key "+i,ScalarKeyFields);
+     int keys=t.Add(target,"Place colour keyframes","effect subclass keyframes",at,bytes,"Partial","Original PS4 member bit offsets and PC packed colour correspondence; channel order unresolved");Add(t,keys,at,4,"KEYFRAME_INDEX",KeyIndexFields);
+     for(int i=0;i<count;i++)Add(t,keys,at+4+12*i,12,"Key "+i,PackedColorKeyFields);
      if(bytes<len)t.Add(target,"Unresolved trailing bytes","opaque",at+bytes,len-bytes,"Opaque");t.Nodes[target].status="Partial";
     }
    }
