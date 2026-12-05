@@ -12,6 +12,7 @@ namespace UnityMT {
   // runtime components or preview settings participate in this representation.
   public EffectSourceGraph effectGraph;
   public MotionSourceGraph motionGraph;
+  public CharacterSourceGraph characterGraph;
   public ModelSourceGraph modelGraph;
   public MaterialSourceGraph materialGraph;
   public ShaderPackageSourceGraph shaderPackageGraph;
