@@ -470,3 +470,12 @@ flags, uninitialized locals, unsupported control flow and disconnected operation
 rejected. No branch or loop is linearized. The shared token and operation limits remain
 in force. This is a candidate pure numeric translation, not an interpreter for arbitrary
 shader side effects. Corpus coverage must establish the gain.
+
+Numeric root arguments with exact unflagged float signatures now become ArgumentInput
+leaves, preserving parameter ordinal and declaration offset. Recipes can bind them
+with `argumentBindings: [{"consumer":1,"parameterIndex":0,"producer":0}]` to an
+explicit producer of the same width (for example a UV node). Composition validates
+complete, acyclic, used bindings and aliases the bound values. The lowerer refuses
+unbound numeric arguments. The coverage survey distinguishes symbolic argument and
+straight-line local selections from input-free expressions. No automatic mapping of
+original numeric arguments to Unity semantics is made.

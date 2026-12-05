@@ -219,6 +219,16 @@ static class MaterialSourceGraphChecks {
   straight.tokens[4].sourceDeclarationOffset=1001;Check(Build().root==-1,"Wrong local declaration rejected");straight.tokens[4].sourceDeclarationOffset=1000;
   straight.statements[3].typeCode=4;Check(Build().root==-1,"Control flow not silently linearized");straight.statements[3].typeCode=3;
   straight.operandTokenIndices[0]=3;Check(Build().root==-1,"Assignment operand order checked");
+  // An exact numeric root argument can be a symbolic producer input.
+  var numeric=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
+  foreach(var f in new[]{obj,fn}){f.function.descriptors=new[]{numeric};f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};}
+  fn.function.ast=Body(new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2}},new[]{1,2},Array.Empty<int>(),new[]{0x3f800000,0x40000000,0x40400000});fn.function.ast.argumentCount=1;
+  e=Build();Check(e.root==2&&e.requiresArguments&&!e.requiresContext&&e.operations[0].kind=="ArgumentInput"&&e.operations[0].parameterIndex==0,"Symbolic numeric root parameter");
+  var plan=MaterialSurfacePlan.Compose(MaterialOperationGraph.Build(source,rec,package,sha),Array.Empty<MaterialSamplingSite>(),new MaterialSurfaceRecipe{surfaceMode="Opaque",
+   producers=new[]{new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f800000,0x3f800000,0x3f800000}},new MaterialSurfaceProducer{id=1,kind="Expression",commandIndex=0}},
+   argumentBindings=new[]{new MaterialArgumentBinding{consumer=1,parameterIndex=0,producer=0}},outputs=new[]{new MaterialSurfaceOutput{port=3,producer=1}}});
+  Check(plan.operations.Length==4&&plan.operations[1].kind=="ArgumentBinding"&&plan.operations[1].inputs.SequenceEqual(new[]{0}),"Numeric argument composition");
+  numeric.declaredAttributeBits=1;Check(Build().root==-1,"Flagged numeric root parameter rejected");numeric.declaredAttributeBits=0;
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

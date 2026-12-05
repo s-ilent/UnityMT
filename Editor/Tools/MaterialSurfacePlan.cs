@@ -19,6 +19,7 @@ namespace UnityMT {
  [Serializable] public sealed class MaterialContextBinding {
   public int consumer,structureHandle,parameterIndex,memberIndex,producer;
  }
+ [Serializable] public sealed class MaterialArgumentBinding {public int consumer,parameterIndex,producer;}
  [Serializable] public sealed class MaterialSurfaceOutput {
   public int port,producer;
  }
@@ -26,6 +27,7 @@ namespace UnityMT {
   public string surfaceMode; // Opaque, Cutout, TransparentAlpha (explicit modern approximation)
   public MaterialSurfaceProducer[] producers=Array.Empty<MaterialSurfaceProducer>();
   public MaterialContextBinding[] contextBindings=Array.Empty<MaterialContextBinding>();
+  public MaterialArgumentBinding[] argumentBindings=Array.Empty<MaterialArgumentBinding>();
   public MaterialSurfaceOutput[] outputs=Array.Empty<MaterialSurfaceOutput>();
  }
  [Serializable] public sealed class SurfaceTextureAssignment {
@@ -55,7 +57,7 @@ namespace UnityMT {
   public static bool SwizzleValid(string swizzle,int inputWidth)=>inputWidth>=2&&inputWidth<=4&&!string.IsNullOrEmpty(swizzle)&&swizzle.Length<=4&&swizzle.All(c=>"xyzw".IndexOf(c)>=0&&"xyzw".IndexOf(c)<inputWidth);
   public static bool ModeValid(string mode)=>mode=="Opaque"||mode=="Cutout"||mode=="TransparentAlpha";
   static MaterialOperation Copy(MaterialOperation n,int[] inputs)=>new MaterialOperation{
-   kind=n.kind,components=n.components,functionHandle=n.functionHandle,tokenOffset=n.tokenOffset,parameterIndex=n.parameterIndex,intrinsicCode=n.intrinsicCode,
+   kind=n.kind,components=n.components,functionHandle=n.functionHandle,tokenOffset=n.tokenOffset,parameterIndex=n.parameterIndex,intrinsicCode=n.intrinsicCode,localIndex=n.localIndex,localDeclarationOffset=n.localDeclarationOffset,
    bufferHandle=n.bufferHandle,bufferName=n.bufferName,memberIndex=n.memberIndex,memberName=n.memberName,memberDescriptorOffset=n.memberDescriptorOffset,
    commandIndex=n.commandIndex,materialOffset=n.materialOffset,words=n.words==null?null:(int[])n.words.Clone(),inputs=inputs,
    contextStructureHandle=n.contextStructureHandle,contextParameterIndex=n.contextParameterIndex,contextReceiverOffset=n.contextReceiverOffset,contextDeclarationOffset=n.contextDeclarationOffset
@@ -69,6 +71,9 @@ namespace UnityMT {
    Check(recipe.outputs.All(o=>o!=null&&PortWidth(o.port)>0)&&recipe.outputs.Select(o=>o.port).Distinct().Count()==recipe.outputs.Length,"Duplicate or unsupported surface port");
    Check(recipe.surfaceMode=="Opaque"?!recipe.outputs.Any(o=>o.port==4||o.port==5):recipe.outputs.Any(o=>o.port==4)&&(recipe.surfaceMode=="Cutout"?recipe.outputs.Any(o=>o.port==5):!recipe.outputs.Any(o=>o.port==5)),"Explicit alpha/cutoff outputs must match surface mode");
    Check(recipe.contextBindings.All(b=>b!=null&&b.parameterIndex>=0&&b.memberIndex>=0)&&recipe.contextBindings.Select(b=>(b.consumer,b.structureHandle,b.parameterIndex,b.memberIndex)).Distinct().Count()==recipe.contextBindings.Length,"Duplicate or invalid context binding");
+   var argumentBindings=recipe.argumentBindings??Array.Empty<MaterialArgumentBinding>();
+   Check(argumentBindings.Length<=MaxOperations&&argumentBindings.All(b=>b!=null&&b.parameterIndex>=0)&&argumentBindings.Select(b=>(b.consumer,b.parameterIndex)).Distinct().Count()==argumentBindings.Length,"Duplicate or invalid numeric argument binding");
+   var arguments=argumentBindings.ToDictionary(b=>(b.consumer,b.parameterIndex));var usedArguments=new HashSet<(int,int)>();
    var producers=recipe.producers.ToDictionary(p=>p.id);
    var bindings=recipe.contextBindings.ToDictionary(b=>(b.consumer,b.structureHandle,b.parameterIndex,b.memberIndex));
    var usedBindings=new HashSet<(int,int,int,int)>();
@@ -99,6 +104,11 @@ namespace UnityMT {
        Check(operations[input].components==n.components,"Context producer width mismatch");
        // Explicit alias preserves source identity without inventing a material property.
        var alias=Copy(n,new[]{input});alias.kind="ContextBinding";map[j]=Add(alias,id,e.commandIndex,j);
+      }else if(n.kind=="ArgumentInput"){
+       Check(n.inputs.Length==0&&n.words==null,"Invalid symbolic argument");
+       var k=(id,n.parameterIndex);Check(arguments.TryGetValue(k,out var binding),"Unbound numeric argument "+n.parameterIndex);
+       usedArguments.Add(k);int input=Resolve(binding.producer);Check(operations[input].components==n.components,"Argument producer width mismatch");
+       var alias=Copy(n,new[]{input});alias.kind="ArgumentBinding";map[j]=Add(alias,id,e.commandIndex,j);
       }else map[j]=Add(Copy(n,n.inputs.Select(x=>map[x]).ToArray()),id,e.commandIndex,j);
      }
      root=map[e.root];
@@ -134,7 +144,7 @@ namespace UnityMT {
    }
    var roots=new List<MaterialSurfaceRoot>();
    foreach(var o in recipe.outputs.OrderBy(o=>o.port)){int root=Resolve(o.producer);Check(operations[root].components==PortWidth(o.port),"Surface port width mismatch "+o.port);roots.Add(new MaterialSurfaceRoot{port=o.port,operation=root});}
-   Check(resolved.Count==producers.Count&&usedBindings.Count==bindings.Count,"Unused producers or context bindings");
+   Check(resolved.Count==producers.Count&&usedBindings.Count==bindings.Count&&usedArguments.Count==arguments.Count,"Unused producers or input bindings");
    var reachable=new HashSet<int>();var pending=new Stack<int>(roots.Select(o=>o.operation));
    while(pending.Count>0){int i=pending.Pop();if(reachable.Add(i))foreach(int x in operations[i].inputs)pending.Push(x);}
    Check(reachable.Count==operations.Count,"Disconnected composed operation");
@@ -148,7 +158,7 @@ namespace UnityMT {
    void I(int x){text.Append(x.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
    I(plan.operations.Length);foreach(var n in plan.operations){
     text.Append(n.kind).Append('|');I(n.components);I(n.inputs.Length);foreach(int x in n.inputs)I(x);
-    I(n.functionHandle);I(n.parameterIndex);I(n.intrinsicCode);
+    I(n.functionHandle);I(n.parameterIndex);I(n.intrinsicCode);if(n.localIndex>=0){I(n.localIndex);I(n.localDeclarationOffset);}
     if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}
     if(n.kind=="Literal"){Check(n.words?.Length==n.components,"Invalid literal");foreach(int w in n.words)I(w);}
     if(n.kind=="ContextBinding"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}

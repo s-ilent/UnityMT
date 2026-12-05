@@ -36,7 +36,7 @@ namespace UnityMT {
     var op=operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
     string role="op:"+i.ToString(CultureInfo.InvariantCulture);
     Node node;int output=0;
-    if(op.kind=="ContextInput")throw new InvalidOperationException("Original context input requires an explicit producer binding; no default is inferred");
+    if(op.kind=="ContextInput"||op.kind=="ArgumentInput")throw new InvalidOperationException("Original symbolic input requires an explicit producer binding; no default is inferred");
     if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
@@ -102,8 +102,8 @@ namespace UnityMT {
      node=Make(role,kind+"Node",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
      // Passthrough unary output=1; binary expression output=2; Clamp/Lerp output=3.
      output=op.inputs.Length;
-    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"||op.kind=="LocalRead"||op.kind=="LocalWrite"){
-     Require((op.kind=="Parameter"?op.parameterIndex>=0:op.kind=="ContextBinding"?op.contextParameterIndex>=0&&op.memberIndex>=0:op.localIndex>=0&&op.localDeclarationOffset>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
+    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"||op.kind=="ArgumentBinding"||op.kind=="LocalRead"||op.kind=="LocalWrite"){
+     Require((op.kind=="Parameter"||op.kind=="ArgumentBinding"?op.parameterIndex>=0:op.kind=="ContextBinding"?op.contextParameterIndex>=0&&op.memberIndex>=0:op.localIndex>=0&&op.localDeclarationOffset>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
      Require(op.components>=2&&op.inputs.Length>=1&&op.inputs.Length<=4&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.Sum(x=>widths[x])==op.components,"Invalid vector constructor operands");
