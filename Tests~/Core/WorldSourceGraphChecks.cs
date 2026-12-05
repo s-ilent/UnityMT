@@ -51,6 +51,15 @@ static class WorldSourceGraphChecks {
    Check(!ZoneHeaderSourceGraph.Build(b,schema-1).exactDescriptionCandidate,"ZON candidate must end at schema");
   }
  }
+ static void Windows(){
+  var b=Enumerable.Range(0,16).Select(x=>(byte)x).ToArray();
+  Check(SourceRecordWindow.TryLength(16,4,3,4,out int length)&&length==12,"Exact shared row range");
+  Check(SourceRecordWindow.TryLength(16,16,0,4,out length)&&length==0,"Empty table at EOF");
+  Check(!SourceRecordWindow.TryLength(16,4,long.MaxValue,4,out _)&&!SourceRecordWindow.TryLength(16,-1,1,4,out _)&&!SourceRecordWindow.TryLength(16,4,1,0,out _),"Overflow, negative start, zero stride");
+  Check(SourceRecordWindow.Field(b,4,3,4,1,1,2).SequenceEqual(new byte[]{9,10}),"Original field slice");
+  bool Reject(Action a){try{a();return false;}catch(Exception ex) when(ex is InvalidDataException||ex is ArgumentOutOfRangeException){return true;}}
+  Check(Reject(()=>SourceRecordWindow.Field(b,4,3,4,0,3,2))&&Reject(()=>SourceRecordWindow.Row(b,4,4,4,0))&&Reject(()=>SourceRecordWindow.Row(b,4,3,4,3)),"Cross-row, truncated section and invalid row rejected");
+ }
  static void Tables(){
   foreach(var f in new (string profile,uint id,uint magic,uint version,int stride,bool half)[]{
    ("fmd",0x34ff7212,0x00646d66,18,41,false),("msd",0x71b58247,0x0064736d,0,25,false),("msl",0x531bbe21,0x006c736d,0,4,false),
@@ -83,7 +92,7 @@ static class WorldSourceGraphChecks {
   var opts=new JsonSerializerOptions{IncludeFields=true};var restored=JsonSerializer.Deserialize<WorldTableSourceGraph>(JsonSerializer.Serialize(graph,opts),opts);
   Check(restored.sections[2].offset==graph.sections[2].offset&&restored.layouts[1].fields.Length==graph.layouts[1].fields.Length,"Candidate graph round trip");
  }
- internal static int Run(){Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and 16 table candidates");return 0;}
+ internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and 16 table candidates");return 0;}
  internal static int RunRetail(string root,string manifest){
   int samples=0,matched=0;
   foreach(string line in File.ReadLines(manifest)){

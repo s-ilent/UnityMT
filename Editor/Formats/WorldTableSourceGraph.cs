@@ -208,7 +208,7 @@ namespace UnityMT {
    if(!HeaderMatches(bytes,p))return g;
    int header=HeaderLength(p);g.sourceEnd=header;
    uint count=b.U32(header-4);
-   if(count>1000000||header+(long)count*p.layout.stride!=bytes.Length){g.status="Candidate row-count / EOF check failed";return g;}
+   if(count>1000000||!SourceRecordWindow.TryLength(bytes.Length,header,count,p.layout.stride,out int len)||len!=bytes.Length-header){g.status="Candidate row-count / EOF check failed";return g;}
    // Each asset owns its own serializable descriptors, not mutable shared records.
    var copy=L(p.layout.name,p.layout.stride,Array.ConvertAll(p.layout.fields,f=>F(f.name,f.kind,f.offset,f.width,f.resourceClassCandidate)));
    g.layouts=new[]{copy};g.sections=new[]{new WorldTableSection{layoutIndex=0,headerOffset=0,headerLength=header,offset=header,count=(int)count}};
@@ -254,8 +254,8 @@ namespace UnityMT {
     uint n=b.U32(pos+4);Bin.Require(n<=budget,"COL nested count budget");budget-=n;pos+=8;return (int)n;
    }
    void Rows(int layout,int count,int header,int owner){
-    int stride=layouts[layout].stride;Bin.Require(pos<=bytes.Length&&(long)count*stride<=bytes.Length-pos,"COL nested row boundary");
-    sections.Add(new WorldTableSection{layoutIndex=layout,ownerIndex=owner,headerOffset=header,headerLength=header>=0?8:0,offset=pos,count=count});pos+=count*stride;
+    int stride=layouts[layout].stride;int length=SourceRecordWindow.Length(bytes.Length,pos,count,stride);
+    sections.Add(new WorldTableSection{layoutIndex=layout,ownerIndex=owner,headerOffset=header,headerLength=header>=0?8:0,offset=pos,count=count});pos+=length;
    }
    try{
     int count=Root(out int h);Rows(0,count,h,-1);
@@ -272,8 +272,7 @@ namespace UnityMT {
    if(section<0||section>=sections.Length)throw new ArgumentOutOfRangeException(nameof(section));
    var s=sections[section];if(s.layoutIndex<0||s.layoutIndex>=layouts.Length||row<0||row>=s.count)throw new ArgumentOutOfRangeException(nameof(row));
    var l=layouts[s.layoutIndex];if(field<0||field>=l.fields.Length)throw new ArgumentOutOfRangeException(nameof(field));
-   var f=l.fields[field];Bin.Require(f.offset>=0&&f.width>0&&f.offset<=l.stride-f.width,"World candidate field boundary");
-   return new Bin(snapshot).Slice(checked(s.offset+row*l.stride+f.offset),f.width);
+   var f=l.fields[field];return SourceRecordWindow.Field(snapshot,s.offset,s.count,l.stride,row,f.offset,f.width);
   }
   internal SourceTree Tree(byte[] bytes){
    var t=new SourceTree(bytes,"World table candidate");t.WorldTableGraph=this;

@@ -63,8 +63,7 @@ namespace UnityMT {
    if(block<0||block>=blocks.Length)throw new ArgumentOutOfRangeException(nameof(block));
    var b=blocks[block];if(b.layoutIndex<0||b.layoutIndex>=layouts.Length)throw new ArgumentOutOfRangeException(nameof(block));
    var l=layouts[b.layoutIndex];if(field<0||field>=l.fields.Length)throw new ArgumentOutOfRangeException(nameof(field));
-   var f=l.fields[field];Bin.Require(f.relativeOffset>=0&&f.length>0&&f.relativeOffset<=b.length-f.length,"E2D candidate field outside block");
-   return new Bin(snapshot).Slice(checked(b.offset+f.relativeOffset),f.length);
+   var f=l.fields[field];return SourceRecordWindow.Field(snapshot,b.offset,1,b.length,0,f.relativeOffset,f.length);
   }
   // Candidate source layout from reconstructed Season 2 rEffect2D::load and
   // setupResourceInfo; E2D_INDEX follows 448 bytes of E2D_UNIT. Not PC parity.
