@@ -12,6 +12,9 @@ static class CompiledShaderPackageChecks {
   int cursor=g.codeOffset;foreach(var p in g.programs){Check(p.offset==cursor&&p.tokenOffsets.Length==p.instructionCount+2&&p.tokenOffsets[p.tokenOffsets.Length-1]==p.offset+p.length-4,"Program boundaries and token offsets");cursor+=p.length;}Check(cursor==bytes.Length,"Full code byte coverage");
   var m=g.metadata;Check(m!=null&&m.complete,m?.status??"Missing variant metadata");
   Check(m.variants.Length==4876&&m.keys.Length==5569&&m.buckets.Length==4096&&m.inputs.Length==76&&m.resourceSlots.Length==11419&&m.parameterWords.Length==24234,"Original metadata table counts");
+  Check(m.parameterCandidates.Length==m.parameterWords.Length,"Parameter candidate coverage");
+  for(int i=0;i<m.parameterCandidates.Length;i++){var p=m.parameterCandidates[i];Check(p.offset==m.parameterOffset+4*i&&p.rawWord==m.parameterWords[i]&&unchecked((uint)p.rawWord)==((uint)p.sizeOrReserved<<16|(uint)p.index<<6|(uint)p.slot),"Original packed parameter reconstruction");}
+  Check(m.variants.All(v=>v.word2Candidate.rawWord==v.words[2]&&v.word3Candidate.rawWord==v.words[3]),"Original count candidates");
   Check(m.variants.Select(v=>v.vertexProgramIndex).Distinct().Count()==1502&&m.variants.Select(v=>v.pixelProgramIndex).Distinct().Count()==1397&&m.variants.Select(v=>(v.vertexProgramIndex,v.pixelProgramIndex)).Distinct().Count()==4487,"Variant program pair coverage");
   Check(m.keys.Skip(1).Select(k=>k.variantIndex).Distinct().Count()==4876&&m.keys[0].nextIndex==1745,"Original key coverage and sentinel chain");
   foreach(var k in m.keys.Skip(1)){ulong key=((ulong)unchecked((uint)k.keyHigh)<<32)|unchecked((uint)k.keyLow);Check(m.TryResolveKey(key,out int variant)&&variant==k.variantIndex,"Original key lookup");}Check(!m.TryResolveKey(0,out _),"Zero key not a shader");
