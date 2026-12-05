@@ -98,6 +98,16 @@ static class MaterialSourceGraphChecks {
   ast.tokens[1].columnCount=2;Check(Build().root==-1,"Unsupported shape rejected");ast.tokens[1].columnCount=3;
   sel.status="Unresolved";Check(Build().root==-1,"Unresolved selection rejected");sel.status="Exact object and selection handles";
   Check(MaterialOperationGraph.Build(source,rec,package,new string('0',64)).expressions.Length==0,"Package identity guard");
+  // Replace the expression with scalar / (property + float3(a,b,c)).
+  ast.tokens=new[]{new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=0,immediateWordCount=1},new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},
+   new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=1,immediateWordCount=1},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=2,immediateWordCount=1},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=3,immediateWordCount=1},
+   new ShaderAstToken{typeCode=10,classType=3,dataType=1,columnCount=3,rowCount=1,argumentCount=3,operandCount=3,firstOperand=0},new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2,firstOperand=3},new ShaderAstToken{typeCode=2,operatorCode=47,operandCount=2,firstOperand=5}};
+  ast.immediateWords=new[]{0x40000000,0x3e000000,0x3f000000,0x3f400000};ast.operandTokenIndices=new[]{3,4,5,2,6,1,7};ast.statements[2].tokenCount=8;ast.statements[2].expressionRoots=new[]{8};
+  e=Build();Check(e.root==7&&e.operations[5].kind=="Construct"&&e.operations[5].inputs.SequenceEqual(new[]{2,3,4})&&e.operations[7].components==3&&e.operations[7].inputs.SequenceEqual(new[]{0,6}),"Scalar broadcast and constructor operand order");
+  ast.operandTokenIndices[0]=4;Check(Build().root==-1,"Constructor operand order guard");ast.operandTokenIndices[0]=3;
+  ast.tokens[5].dataType=4;Check(Build().root==-1,"Nonfloat constructor rejected");ast.tokens[5].dataType=1;
+  ast.tokens[5].columnCount=4;Check(Build().root==-1,"Constructor width mismatch rejected");ast.tokens[5].columnCount=3;
+  ast.tokens[0].classType=3;ast.tokens[0].columnCount=2;ast.tokens[0].immediateWordCount=2;Check(Build().root==-1,"Unequal non-scalar vector widths rejected");
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

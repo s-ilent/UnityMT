@@ -69,7 +69,8 @@ It contains a float3 property, scalar constants, Append nodes and native Multipl
 Subtract and Divide nodes. Scalar constants are used for vector components to avoid the
 vector constant node's formatted-vector text path. The scalar JSON round-trip must retain
 original bits; GPU precision and arithmetic results still require rendering checks.
-The generator supports float1–4 leaves and equal-width arithmetic; the probe uses float3.
+The generator supports float1–4 leaves, equal-width or scalar-broadcast arithmetic, and
+explicit float2–4 constructors from scalar arguments; the original probe uses float3.
 It also rejects unresolved expressions, forward/cyclic operands, nonfinite literals and
 unsupported surface ports. Graphlit vector property defaults use formatted vector text;
 the basic probe uses two-decimal-exact values, and expression graph defaults are zero.
@@ -80,3 +81,16 @@ and distinct property assignments on two temporary materials sharing the shader.
 probe entry points use the same file/reader/import/identity guards. Open the resulting
 graph and inspect arithmetic input order and the emission connection. No retail shader
 function, active pass, original BRDF, or complete material translation is claimed.
+
+## Expanded expression probe
+
+```text
+-batchmode -projectPath <isolated project> -executeMethod UnityMT.GraphlitProbe.RunExpandedExpressionBatch
+--graphlit-output Assets/UnityMTGenerated/GraphlitExpandedExpressionProbe.graphlit -quit
+```
+
+The synthetic expression is scalar / (property + float3(a,b,c)). It verifies the
+constructor and explicit scalar broadcast via native Append nodes, including the
+left scalar in noncommutative division. The existing import, identity and property
+gates apply. Unequal non-scalar vector widths, casts, swizzles and arbitrary vector
+constructor arguments remain unsupported. No GPU arithmetic parity is claimed.

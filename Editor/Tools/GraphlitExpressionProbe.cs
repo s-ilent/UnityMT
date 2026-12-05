@@ -48,11 +48,26 @@ namespace UnityMT {
      }
      if(op.components==1){outputs[i]=(scalar.guid,0);continue;}
      node=Make(role,"AppendNode",-900,i*160,"",links);output=op.components==2?6:op.components==3?5:4;
+    }else if(op.kind=="Construct"){
+     Require(op.components>=2&&op.inputs.Length==op.components&&op.inputs.All(x=>x>=0&&x<i&&widths[x]==1),"Invalid scalar constructor operands");
+     depths[i]=1+op.inputs.Max(x=>depths[x]);
+     node=Make(role,"AppendNode",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
+     output=op.components==2?6:op.components==3?5:4;
     }else{
      Require(op.kind=="Add"||op.kind=="Subtract"||op.kind=="Multiply"||op.kind=="Divide","Unsupported operation "+op.kind);
-     Require(op.inputs.Length==2&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.All(x=>widths[x]==op.components),"Invalid arithmetic operands");
+     Require(op.inputs.Length==2&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.All(x=>widths[x]==op.components||widths[x]==1)&&op.inputs.Max(x=>widths[x])==op.components,"Invalid arithmetic operands");
      depths[i]=1+Math.Max(depths[op.inputs[0]],depths[op.inputs[1]]);
-     node=Make(role,op.kind+"Node",-900+depths[i]*270,i*160,"",Link(outputs[op.inputs[0]],0),Link(outputs[op.inputs[1]],1));output=2;
+     // Explicit scalar broadcast avoids relying on Graphlit's implicit truncation.
+     var links=new Edge[2];
+     for(int j=0;j<2;j++){
+      int x=op.inputs[j];var src=outputs[x];
+      if(widths[x]==1&&op.components>1){
+       var splat=Make(role+":splat:"+j.ToString(CultureInfo.InvariantCulture),"AppendNode",-900+depths[i]*270-160,i*160+j*70,"",Enumerable.Range(0,op.components).Select(k=>Link(src,k)).ToArray());
+       nodes.Add(splat);src=(splat.guid,op.components==2?6:op.components==3?5:4);
+      }
+      links[j]=Link(src,j);
+     }
+     node=Make(role,op.kind+"Node",-900+depths[i]*270,i*160,"",links);output=2;
     }
     nodes.Add(node);outputs[i]=(node.guid,output);
    }
@@ -63,7 +78,7 @@ namespace UnityMT {
   }
 
   // Synthetic source/selection graph, no retail MFX claims. Exercise the actual G02 builder.
-  static MaterialOperationExpression SyntheticExpression(float first){
+  static MaterialOperationExpression SyntheticExpression(float first,bool expanded=false){
    const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
    var shape=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1};
    var buffer=new ShaderPackageRecord{name="SyntheticBuffer",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="SyntheticRGB",shapeCandidate=true,wordCount=3,typeWord=0x100131}}};
@@ -78,6 +93,18 @@ namespace UnityMT {
     immediate.AddRange(literals[i].Select(BitConverter.SingleToInt32Bits));
     tokens.Add(new ShaderAstToken{typeCode=2,operatorCode=operators[i],argumentCount=0,operandCount=2,firstOperand=operands.Count});
     operands.Add(2*i+1);operands.Add(2*i+2);
+   }
+   if(expanded){
+    // Replace the original chain with scalar / (property + float3(a,b,c)).
+    // Scalar on the left deliberately exercises noncommutative operand order.
+    tokens.Clear();immediate.Clear();operands.Clear();
+    void Scalar(float value){tokens.Add(new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=immediate.Count,immediateWordCount=1,operandCount=0});immediate.Add(BitConverter.SingleToInt32Bits(value));}
+    Scalar(2f);
+    tokens.Add(new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0,operandCount=0});
+    Scalar(.125f);Scalar(.5f);Scalar(.75f);
+    tokens.Add(new ShaderAstToken{typeCode=10,classType=3,dataType=1,columnCount=3,rowCount=1,argumentCount=3,operandCount=3,firstOperand=0});operands.AddRange(new[]{3,4,5});
+    tokens.Add(new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2,firstOperand=3});operands.AddRange(new[]{2,6});
+    tokens.Add(new ShaderAstToken{typeCode=2,operatorCode=47,operandCount=2,firstOperand=5});operands.AddRange(new[]{1,7});
    }
    var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=tokens.Count,expressionRoots=new[]{tokens.Count}}},tokens=tokens.ToArray(),immediateWords=immediate.ToArray(),operandTokenIndices=operands.ToArray()};
    var fn=new ShaderPackageRecord{name="SyntheticFunction",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,firstDescriptor=shape}};
@@ -112,6 +139,19 @@ namespace UnityMT {
     finally{UnityEngine.Object.DestroyImmediate(other);}
    });
    Debug.Log("UnityMT Graphlit expression probe PASS: original synthetic selection -> typed IR -> native nodes; two independent assignments share one graph. No render equivalence asserted.");
+  }
+  public static void RunExpandedExpressionBatch(){
+   var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");
+   const string name="UnityMT/Generated/GraphlitExpandedExpressionProbe";
+   var e=SyntheticExpression(1f,true);Require(e.root==7&&e.operations[5].kind=="Construct"&&e.operations[7].inputs.SequenceEqual(new[]{0,6}),"Expanded IR shape/order mismatch");
+   var lowered=Lower(e,9,name);var other=Lower(SyntheticExpression(4f,true),9,name);
+   Require(JsonUtility.ToJson(lowered.graph)==JsonUtility.ToJson(other.graph),"Expanded graph identity changed");
+   Require(lowered.graph.nodes.Length==10,"Expected four scalar nodes, property, constructor, Add, splat, Divide, output");
+   var divide=lowered.graph.nodes.Single(n=>n.type=="Graphlit.DivideNode");
+   var splat=lowered.graph.nodes.Single(n=>n.guid==divide.connections.Single(c=>c.b==0).node);
+   Require(splat.type=="Graphlit.AppendNode"&&splat.connections.Length==3&&splat.connections.Select(c=>c.node).Distinct().Count()==1,"Scalar left broadcast not explicit");
+   Require(lowered.graph.nodes.Single(n=>n.guid==divide.connections.Single(c=>c.b==1).node).type=="Graphlit.AddNode","Right operand order changed");
+   ValidateGenerated(args[i+1],"GraphlitExpandedExpressionProbe.graphlit",lowered.graph,null);
   }
   public static void RunExpressionBatch(){
    var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");

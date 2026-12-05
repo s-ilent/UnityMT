@@ -38,8 +38,9 @@ The backend-neutral `MaterialOperationGraph` consumes an already bound PC MRL/MF
 source graph. It retains one result per function-selection command, with exact source
 identity and explicit rejection status. The initial expression subset is a single return
 of a float scalar/vector expression: exact authored PC buffer members, finite literal
-words, and same-shape add/subtract/multiply/divide. Operands retain original order;
-property values and literal bits are separate. No calls, control flow, implicit casts,
+words, same-shape or scalar-broadcast add/subtract/multiply/divide, and explicit
+float vector constructors from scalar arguments. Operands retain original order;
+property values and literal bits are separate. No calls, control flow, implicit casts, swizzles,
 textures, UVs, pass activation or original lighting are evaluated. An expression key
 includes package identity, original selection identities, operation topology and literal
 words, but excludes authored property values. It is not a full shader-sharing key.

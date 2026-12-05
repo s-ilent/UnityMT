@@ -70,11 +70,19 @@ namespace UnityMT {
      switch(t.operatorCode){case 43:n.kind="Add";break;case 45:n.kind="Subtract";break;case 42:n.kind="Multiply";break;case 47:n.kind="Divide";break;default:return;}
      if(t.argumentCount!=0||t.operandCount!=2||stack.Count<2||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-2)return;
      int left=stack[stack.Count-2],right=stack[stack.Count-1];if(a.operandTokenIndices[t.firstOperand]!=left+1||a.operandTokenIndices[t.firstOperand+1]!=right+1)return;
-     // No implicit scalar splats, casts or matrix arithmetic.
-     if(nodes[left].components!=nodes[right].components)return;
-     n.components=nodes[left].components;n.inputs=new[]{left,right};stack.RemoveRange(stack.Count-2,2);
+     // Scalar broadcast only; unequal vector widths are not implicitly truncated.
+     int lw=nodes[left].components,rw=nodes[right].components;
+     if(lw!=rw&&lw!=1&&rw!=1)return;
+     n.components=Math.Max(lw,rw);n.inputs=new[]{left,right};stack.RemoveRange(stack.Count-2,2);
+    }else if(t.typeCode==10){
+     // Explicit float vector constructor from scalar arguments only. No casts or matrix assembly.
+     int count=t.columnCount;
+     if(t.classType!=3||t.dataType!=1||t.rowCount!=1||count<2||count>4||t.argumentCount!=count||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count)return;
+     var args=stack.GetRange(stack.Count-count,count).ToArray();
+     for(int j=0;j<count;j++)if(nodes[args[j]].components!=1||a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return;
+     n.kind="Construct";n.components=count;n.inputs=args;stack.RemoveRange(stack.Count-count,count);
     }else return;
-    if(t.typeCode!=2&&t.operandCount!=0)return;
+    if((t.typeCode==1||t.typeCode==4)&&t.operandCount!=0)return;
     nodes.Add(n);stack.Add(i);
    }
    if(stack.Count!=1||stack[0]!=nodes.Count-1||nodes[stack[0]].components!=width){e.status="Return expression shape mismatch";return;}
