@@ -670,3 +670,27 @@ light probes, reflection probes and optional Light Volumes on a named scene. Pre
 original UV channels; establish bake UV availability and non-overlapping charts
 before baking. No original BRDF selection should prevent a native Lit conversion
 solely because the original lighting equation is unsupported.
+
+### Bake geometry preflight
+
+ModImporter currently projects original secondary coordinates to mesh.uv2 (Unity
+UV1), retains packed data in channels 2–4 when enabled, and named extra views in
+channels 5–6. UV1 occupancy is therefore not evidence of a lightmap chart layout.
+Never call secondary unwrap in-place on an imported source mesh. A later explicit
+bake-ready derived mesh path must preserve source UVs, agree with the material UV
+bindings, and allocate/relocate original secondary coordinates without overwriting
+other occupied channels. Reversible geometry projection is independent of BRDF.
+
+Run the read-only stage audit before any bake:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunNativeLightingAuditBatch
+--stage-asset <imported prefab-like stage under Assets/>
+```
+
+It counts unique meshes and channel occupancy, imported MOD UV1 versus absent or
+other UV1, invalid/out-of-range coordinates, degenerate UV triangles, renderer GI
+flags and assigned lightmap indices, Meta passes and optional native material flags.
+It neither opens a scene nor changes assets or settings. Index and vertex scans are
+bounded. The audit does not certify chart overlap, padding, density, or a valid
+lightmap; those require real unwrap and bake validation on derived geometry.
