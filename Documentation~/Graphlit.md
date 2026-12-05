@@ -694,3 +694,47 @@ flags and assigned lightmap indices, Meta passes and optional native material fl
 It neither opens a scene nor changes assets or settings. Index and vertex scans are
 bounded. The audit does not certify chart overlap, padding, density, or a valid
 lightmap; those require real unwrap and bake validation on derived geometry.
+
+### Optional detached bake meshes and packed coordinates
+
+The allocation policy preserves source UV1 as follows: when absent, reserve UV1
+directly; when it is a float32 pair, prefer a float32 UV0.xy + original UV1.zw
+packing, alternatively pack into UV3.zw or move into vacant UV3.xy. It never
+clobbers occupied zw, packed channels, or UV2 (which may be used for dynamic
+lightmaps). Other cases are ProbeOnly candidates. The read-only stage audit reports
+these candidate layouts, not verified bake eligibility.
+
+An explicit UV producer may specify uvPair: "xy" (the existing default and key)
+or "zw" (Graphlit float4 UV plus native swizzle). This is a physical Unity vertex
+binding and does not imply an original semantic. For a derived mesh whose source
+UV1 moved to UV0.zw, retarget only the original UV1 consumers to uvChannel: 0,
+uvPair: "zw". Original UV0 remains xy. Do not share an unretargeted UV1-dependent
+material with the derived geometry. The generator does not automatically retarget
+arbitrary existing materials or renderer references.
+
+Select an imported MOD mesh subasset and use Assets > UnityMT > Create Bake-Ready
+Mesh Copy. The tool creates a new .asset containing a detached Mesh and mapping
+metadata referencing the source. It refuses existing outputs, skinned/blendshape
+meshes, unsupported channel layouts, nontriangle or over-budget meshes and any
+unwrap that fails conservative ordered triangle-corner preservation checks. Original
+position/normal/tangent/color and UV values are verified, including relocated UV1;
+Unity may duplicate vertices for charts. Generated UV1 is checked for finite in-range
+nondegenerate triangles, not overlap or packing density. Original assets and scene
+references remain unchanged. Use the copy only after matching every material UV
+binding. Source mesh regeneration requires explicit regeneration of the derived copy.
+
+For imported MOD renderer instances in a normal editable scene, GameObject > UnityMT
+> Mark Selected MOD Renderers Probe-Only explicitly sets ReceiveGI.LightProbes and
+scaleInLightmap=0 while leaving ContributeGI unchanged. Undo is supported; no scene
+is saved. This provides a valid alternative for materials using light probes or
+Light Volumes, without requiring a bake-ready mesh. Probe-only receiving does not
+certify the object can contribute to a bake with its original UVs; evaluate the
+lightmapper's actual behavior in the validation project.
+
+Batch geometry gate: -executeMethod UnityMT.GraphlitProbe.RunBakeUVIntegrationBatch
+uses synthetic geometry and Unity's actual unwrap. For a specific original mesh:
+-executeMethod UnityMT.GraphlitProbe.RunBakeMeshBatch --mesh-asset <MOD asset>
+--mesh-local-id <Mesh subasset local file ID> --mesh-output <new Assets/... .asset>.
+Validate real mesh/renderer associations, matching primary/secondary UV sampling,
+chart overlap and a rendered bake separately. Lightmaps are optional; probe/volume
+lighting remains first-class even when an unwrap is impossible.

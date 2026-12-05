@@ -52,8 +52,10 @@ validated lightmap UV channel; original MT texture UVs must not be overwritten
 or confused with Unity's lightmap UV convention. In particular the existing MOD
 projection uses mesh.uv2 (UV1) for original secondary texture coordinates. A future
 bake-ready derived projection must preserve and relocate source channels explicitly,
-with matching material UV bindings, rather than re-unwrap the original subasset. Native lighting acceptance requires
-actual rendered baked and real-time tests, not merely shader compilation.
+with matching material UV bindings, rather than re-unwrap the original subasset. Use probe/Light Volumes-only receivers where no safe unwrap is available or desired;
+lightmaps are optional, not a prerequisite for native lighting. Native lighting
+acceptance requires actual rendered baked and real-time tests, not merely shader
+compilation.
 
 ## Material translation
 
