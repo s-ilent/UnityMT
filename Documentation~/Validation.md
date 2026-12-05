@@ -193,6 +193,30 @@ reference fixtures; they require a Unity Editor.
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
   level at the third level.
 
+## Model projection diagnostic
+
+`ValidationBatch --projection-audit 1` runs `ModelProjectionAudit` for static MOD meshes.
+It checks source positions, index winding, selected UV0 policy and legacy UV1, and reports
+named primary-UV versus legacy discrepancies (unavailable legacy values are not counted
+as matches), available MFX attribute views, finite normal
+and tangent values, and correspondence for vertices eligible for the legacy source normal
+or tangent override. Recalculated channels are not considered source parity. Unreadable
+meshes and absent/ambiguous named views are reported separately. Matching a CPU-reader
+interpretation is not proof of PC GPU input conversion or visual fidelity.
+
+Run the synthetic UV policy guard checks with `dotnet run --project Tests~/Core -- --model-source-graph`.
+They exercise legacy and selected channel reads, nonfinite rejection, out-of-stride
+selection, invalid indices and unknown layouts; they do not establish retail GPU semantics.
+
+With the optional named extra channels enabled, the projection audit checks COLOR,
+TEXCOORD5 and TEXCOORD6 against the selected bounded CPU-reader candidates (including
+absence when unsupported). It also reports candidate position/normal XYZ differences
+from the legacy arrays and candidate normal/tangent vector lengths, not GPU parity.
+Test in Unity with the setting off/on, a missing MFX binding, finite and nonfinite extended
+UVs, and Flip V; verify legacy channels and mesh identities remain stable. Actual color and
+occlusion eligibility depends on the exact observed descriptor name/shape; no coverage
+count is asserted until the original corpus is run.
+
 ## Limits
 
 - Rendered images are diagnostic: fixed camera from prefab bounds, one sun, flat ambient,
