@@ -211,22 +211,22 @@ namespace UnityMT {
   }
   void DrawPackedShaderParameters(CompiledShaderMetadata m,SourceNode n){
    if(!m.complete)return;
-   if(n.kind=="SPK variant"){
-    int i=(n.offset-m.variantOffset)/36;if(i<0||i>=m.variants.Length||m.variants[i].offset!=n.offset)return;var v=m.variants[i];
-    foreach(var pair in new[]{(name:"+8",value:v.word2Candidate),(name:"+12",value:v.word3Candidate)}){
-     var a=pair.value;if(a!=null)Field("Count word candidate "+pair.name,$"Parameters {a.parameterCount}, samplers {a.samplerCount}, textures {a.textureCount}, CBuffers {a.constantBufferCount}; stage unresolved");
+   if(n.kind=="SPK variant"||n.kind=="SPK stage bindings"){
+    int index=n.objectId;if(index<0||index>=m.variants.Length)return;var v=m.variants[index];
+    Field("PC binding profile",m.pcBindingProfileStatus??"Unresolved");
+    foreach(var stage in new[]{v.vertexBindings,v.pixelBindings}){
+     if(stage==null||(n.kind=="SPK stage bindings"&&n.typeCode!=(stage==v.vertexBindings?0:1)))continue;
+     Field(stage==v.vertexBindings?"Vertex counts":"Pixel counts",$"Total {stage.total}, pairs {stage.pairCount}, constants {stage.constantCount}, generated {stage.specialCount}, unknown byte {stage.unknownByte}; "+stage.status);
+     if(n.kind!="SPK stage bindings"||!stage.framed||stage.bindings.Length==0)continue;
+     modelArrayPage=Mathf.Clamp(modelArrayPage,0,(stage.bindings.Length-1)/16);
+     using(new EditorGUILayout.HorizontalScope()){
+      if(GUILayout.Button("Previous binding page"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+      if(GUILayout.Button("Next binding page"))modelArrayPage=Math.Min((stage.bindings.Length-1)/16,modelArrayPage+1);
+     }
+     for(int j=modelArrayPage*16;j<Math.Min(stage.bindings.Length,modelArrayPage*16+16);j++){
+      var b=stage.bindings[j];Field(b.reflectionName,$"{b.kind}; 0x{unchecked((uint)b.rawWord):x8}; GPU register {b.registerIndex} x {b.registerCount}; list {b.resourceListIndex}, MFX slot {b.resourceSlot} {b.resourceName}; texture list {b.textureListIndex} {b.textureName}; source register {b.sourceRegister}, special {b.specialCode}, low bit {b.unknownLowBit}; {b.nameStatus}");
+     }
     }
-   }
-   if(n.kind!="SPK parameter view"&&n.kind!="SPK parameter table")return;
-   int first=(n.offset-m.parameterOffset)/4,count=n.length/4;
-   if(count<=0||first<0||first>m.parameterCandidates.Length-count)return;
-   modelArrayPage=Mathf.Clamp(modelArrayPage,0,(count-1)/16);
-   using(new EditorGUILayout.HorizontalScope()){
-    if(GUILayout.Button("Previous parameter page"))modelArrayPage=Math.Max(0,modelArrayPage-1);
-    if(GUILayout.Button("Next parameter page"))modelArrayPage=Math.Min((count-1)/16,modelArrayPage+1);
-   }
-   for(int j=modelArrayPage*16;j<Math.Min(count,modelArrayPage*16+16);j++){
-    var p=m.parameterCandidates[first+j];Field("Word "+(first+j),$"0x{unchecked((uint)p.rawWord):x8}; slot {p.slot}, index {p.index}, size/reserved {p.sizeOrReserved}");
    }
   }
   void DrawXfsValue(XfsSourceGraph graph,SourceNode n){
