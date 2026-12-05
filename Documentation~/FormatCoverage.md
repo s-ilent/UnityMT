@@ -216,6 +216,14 @@ opaque, and no scene composition is projected.
 These have dedicated research documents: `Documentation~/Effects.md`,
 `Documentation~/Motion.md`, `Documentation~/Sound.md` and `Documentation~/Shaders.md`.
 
+## Character and secondary-motion formats
+
+JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, EDT_MUSCLE, CAIP,
+EDT_COLOR_DEF, EDT_VOICE_PAL, EDT_MOD_PAL, EDT_TEX_PAL, EDT_PSET_PAL, SWM
+and DWM have guarded earlier-source candidate profiles. EDT is header-only.
+These are inspectable candidates, not verified retail PC format support.
+See [Motion](Motion.md) for revisions, row widths and limitations.
+
 ## Reproduce the corpus audit
 
 ```powershell
