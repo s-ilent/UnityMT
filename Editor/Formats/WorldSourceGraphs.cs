@@ -64,7 +64,7 @@ namespace UnityMT {
   public NavigationSourceTriangle[] triangles=Array.Empty<NavigationSourceTriangle>();
   public byte[] Vertex(byte[] snapshot,int index){
    if(index<0||index>=vertexCount)throw new ArgumentOutOfRangeException(nameof(index));
-   return SourceRecordWindow.Row(snapshot,vertexOffset,vertexCount,vertexStride,index);
+   return SourceRecordWindowRules.Row(snapshot,vertexOffset,vertexCount,vertexStride,index);
   }
   internal static NavigationSourceGraph Build(SourceTree tree){
    var g=new NavigationSourceGraph();var b=new Bin(tree.Bytes);

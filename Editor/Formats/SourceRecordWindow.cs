@@ -2,7 +2,7 @@ using System;
 namespace UnityMT {
  // Shared bounded row-window mechanics. Format-specific revision, count,
  // ownership and evidence policy remain the caller's responsibility.
- internal static class SourceRecordWindow {
+ internal static class SourceRecordWindowRules {
   internal static bool TryLength(int sourceLength,int offset,long count,int stride,out int length){
    length=0;
    if(sourceLength<0||offset<0||offset>sourceLength||count<0||stride<=0||count>(sourceLength-offset)/(long)stride)return false;

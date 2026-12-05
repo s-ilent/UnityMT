@@ -104,6 +104,18 @@ unpack a copy for art passes.
 The browser only reports success when the stage's render subtree contains active
 renderers. Props and collision alone do not qualify.
 
+## Optional model lightmap UVs
+
+Select an imported MOD and configure Lightmap Mode in its importer Inspector.
+Preserve leaves the original projection unchanged. GenerateIfFree creates
+lightmap UV1 only if no original secondary UV is present. GenerateWithPackedUVs
+may pack/relocate original UV1 when the current material UV reads are compatible.
+Unknown material layouts or reads of repurposed coordinates fall back to probes.
+ProbeOnly retains the original coordinates and marks the generated static
+renderers as probe receivers. Unwrap rejection also falls back to probes.
+Lightmap UV generation does not enable scene-wide baking or modify external
+materials. See [Graphlit](Graphlit.md) for the binding contract.
+
 ## Materials
 
 Each MRL produces a `MaterialLibrary` asset with generated `material_<hash>` sub-assets.

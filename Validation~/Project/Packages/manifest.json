@@ -1,5 +1,7 @@
 {
   "dependencies": {
-    "com.silent.unitymt": "file:../../../"
+    "com.silent.unitymt": "file:../../../",
+    "com.unity.render-pipelines.universal": "17.0.4",
+    "com.z3y.graphlit": "https://github.com/z3y/Graphlit.git#c6d709a6a80d6b4e29d3b0eaa43447c586fc6990"
   }
 }

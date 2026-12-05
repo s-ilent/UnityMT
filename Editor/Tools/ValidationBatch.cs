@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -45,8 +45,11 @@ namespace UnityMT {
      case "--motion-test":cfg.motionTest=argv[++j];break;
      case "--reset-rigid":cfg.resetRigid=argv[++j]!="0";break;
      case "--particle-assets":cfg.particleAssets=argv[++j];break;
+     case "--extract-arcs":cfg.extractArcs=argv[++j];break;
      case "--isolate":cfg.isolate=argv[++j];break;
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
+     case "--render":cfg.render=argv[++j]!="0";break;
+     case "--remove-remaps":cfg.removeRemaps=argv[++j];break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
    // A config file sidesteps command-line quoting for install paths with spaces or apostrophes.
@@ -54,6 +57,8 @@ namespace UnityMT {
    outDir=cfg.output;
    if(string.IsNullOrEmpty(outDir))throw new ArgumentException("--out is required");
    Directory.CreateDirectory(outDir);
+   if(!string.IsNullOrEmpty(cfg.extractArcs)){ExtractArcs(cfg,cfg.extractArcs);}
+   if(!string.IsNullOrEmpty(cfg.removeRemaps)){RemoveGeneratedRemaps(cfg.removeRemaps);}
    Debug.Log($"UnityMT validation: install={cfg.install} stages={string.Join(",",cfg.stages??new string[0])} out={outDir}");
    var stages=new List<string>(cfg.stages??new string[0]);
    var entries=new List<string>();
@@ -695,6 +700,41 @@ namespace UnityMT {
    rows.Append(']');
    File.WriteAllText(Path.Combine(outDir,"particle-entries.json"),rows.ToString());
    Debug.Log("UnityMT particle entries: "+Path.Combine(outDir,"particle-entries.json"));
+  }
+
+  // Remove only generated Preview_* remaps from one MRL and verify the library
+  // falls back to its own subasset materials.
+  static void RemoveGeneratedRemaps(string mrlAsset){
+   var importer=AssetImporter.GetAtPath(mrlAsset) as MrlImporter;
+   if(!importer)throw new InvalidDataException("MRL importer unavailable: "+mrlAsset);
+   var map=importer.GetExternalObjectMap();int removed=0;
+   foreach(var pair in map.ToArray()){
+    var material=pair.Value as Material;if(!material)continue;
+    string asset=AssetDatabase.GetAssetPath(material);
+    if(!asset.StartsWith("Assets/UnityMTGenerated/Preview_",StringComparison.Ordinal))continue;
+    importer.RemoveRemap(pair.Key);removed++;
+   }
+   if(removed>0){ImporterSettings.Commit(importer);AssetDatabase.ImportAsset(mrlAsset,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
+   var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlAsset);
+   int restored=lib?lib.entries.Count(e=>e!=null&&e.material&&AssetDatabase.GetAssetPath(e.material)==mrlAsset):0;
+   Debug.Log($"UnityMT remap removal: {removed} removed, {restored}/{lib?.entries?.Length ?? 0} library entries restored to subassets");
+  }
+
+  // Validation-only: populate the isolated project from explicit ARC files.
+  // Uses the package extractor so extension and path mapping stay authoritative.
+  static void ExtractArcs(Config cfg,string listPath){
+   string nativePc=Directory.Exists(Path.Combine(cfg.install,"nativePC"))?Path.Combine(cfg.install,"nativePC"):cfg.install;
+   string root="Assets/DDON/nativePC/rom";
+   int arcs=0;
+   foreach(string raw in File.ReadAllLines(listPath)){
+    string line=raw.Trim();
+    if(line.Length==0||line.StartsWith("#",StringComparison.Ordinal))continue;
+    string source=Path.IsPathRooted(line)?line:Path.Combine(nativePc,line.Replace('/',Path.DirectorySeparatorChar));
+    if(!File.Exists(source))throw new FileNotFoundException("ARC not found",source);
+    ArchiveTools.ExtractTo(source,root);arcs++;
+   }
+   AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   Debug.Log($"UnityMT extract: {arcs} archives into {root}");
   }
 
   static string J(string s){

@@ -66,7 +66,7 @@ namespace UnityMT {
    int Layout(CharacterLayoutCandidate l){layouts.Add(l);return layouts.Count-1;}
    uint Read(){Bin.Require(pos<=bytes.Length-4,"Missing count or word");uint w=b.U32(pos);pos+=4;return w;}
    void Rows(string role,long count,int stride,int layout=-1,int owner=-1,int countOffset=-1){
-    int len=SourceRecordWindow.Length(bytes.Length,pos,count,stride);
+    int len=SourceRecordWindowRules.Length(bytes.Length,pos,count,stride);
     sections.Add(new CharacterSourceSection{role=role,offset=pos,length=len,count=(int)count,stride=stride,layoutIndex=layout,owner=owner,countOffset=countOffset});pos+=len;
    }
    void Counted(string role,int stride,int layout=-1,int owner=-1){
@@ -141,7 +141,7 @@ namespace UnityMT {
   public byte[] RowBytes(byte[] snapshot,int section,int row){
    if(section<0||section>=sections.Length)throw new ArgumentOutOfRangeException(nameof(section));
    var s=sections[section];if(row<0||row>=s.count)throw new ArgumentOutOfRangeException(nameof(row));
-   return SourceRecordWindow.Row(snapshot,s.offset,s.count,s.stride,row);
+   return SourceRecordWindowRules.Row(snapshot,s.offset,s.count,s.stride,row);
   }
   internal SourceTree Tree(byte[] bytes){
    var t=new SourceTree(bytes,"Character source candidate");

@@ -23,17 +23,17 @@ static class ShaderPackageChecks {
   Console.WriteLine("PASS "+rows.Length+" original function annotations");return 0;
  }
  internal static int Run(string path){var bytes=File.ReadAllBytes(path);var g=ShaderPackageSourceGraph.Build(bytes);Check(g.records.Length==2904,g.status);
-  var annotations=g.records.Where(r=>r.function!=null).SelectMany(r=>r.function.annotations.Select(a=>(owner:r,annotation:a))).ToArray();
-  Check(annotations.Length==189,"Original function annotation count");
-  Check(annotations.Count(x=>x.annotation.stringOffset>=0)==177&&annotations.Count(x=>x.annotation.descriptor.name=="ReferenceFunction")==2&&annotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction")==18,"Original annotation kinds");
-  foreach(var x in annotations){
+  var functionAnnotations=g.records.Where(r=>r.function!=null).SelectMany(r=>r.function.annotations.Select(a=>(owner:r,annotation:a))).ToArray();
+  Check(functionAnnotations.Length==189,"Original function annotation count");
+  Check(functionAnnotations.Count(x=>x.annotation.stringOffset>=0)==177&&functionAnnotations.Count(x=>x.annotation.descriptor.name=="ReferenceFunction")==2&&functionAnnotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction")==18,"Original annotation kinds");
+  foreach(var x in functionAnnotations){
    var a=x.annotation;var b=new Bin(bytes);Check(b.U32(a.valueOffset)==unchecked((uint)a.rawWord)&&a.descriptor.words[6]==a.valueOffset,"Original annotation value provenance");
    if(a.stringOffset>=0)Check(a.stringBytes.SequenceEqual(bytes.Skip(a.stringOffset).Take(a.stringBytes.Length)),"Original annotation string bytes");
   }
-  var refs=annotations.Where(x=>x.annotation.descriptor.name=="ReferenceFunction").ToArray();
-  Check(refs.All(x=>x.annotation.referenceCrcAvailable)&&refs.Single(x=>x.owner.name=="FLocalWind").annotation.referenceCrcCandidate==0x632874a2&&refs.Single(x=>x.owner.name=="FLighting").annotation.referenceCrcCandidate==0x6ee8a897,"Native reference-function CRC candidates");
-  Check(annotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction"&&x.annotation.targetSlot==0)==1,"Unresolved default retained");
-  var one=refs[0];var badAnn=(byte[])bytes.Clone();Array.Clear(badAnn,one.annotation.descriptor.offset+24,4);
+  var functionRefs=functionAnnotations.Where(x=>x.annotation.descriptor.name=="ReferenceFunction").ToArray();
+  Check(functionRefs.All(x=>x.annotation.referenceCrcAvailable)&&functionRefs.Single(x=>x.owner.name=="FLocalWind").annotation.referenceCrcCandidate==0x632874a2&&functionRefs.Single(x=>x.owner.name=="FLighting").annotation.referenceCrcCandidate==0x6ee8a897,"Native reference-function CRC candidates");
+  Check(functionAnnotations.Count(x=>x.annotation.descriptor.name=="DefaultFunction"&&x.annotation.targetSlot==0)==1,"Unresolved default retained");
+  var one=functionRefs[0];var badAnn=(byte[])bytes.Clone();Array.Clear(badAnn,one.annotation.descriptor.offset+24,4);
   var malformedAnn=ShaderPackageSourceGraph.Build(badAnn);var recovered=malformedAnn.records[one.owner.slot-1].function;
   Check(recovered!=null&&recovered.ast!=null&&recovered.annotations.Length==0,"Malformed annotation isolated from AST");
   var textures=g.records.Where(r=>r.typeCode==1).ToArray();Check(textures.Length==196&&textures.All(r=>r.texture!=null),"All texture declarations");
