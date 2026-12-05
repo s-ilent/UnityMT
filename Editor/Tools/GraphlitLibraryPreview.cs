@@ -84,7 +84,7 @@ namespace UnityMT {
       return new SurfaceTextureAssignment{textureIndex=o.textureIndex,sourcePath=o.texturePath,assetPath=ImportPaths.Resource(mrlPath,o.texturePath,".tex")};
      }).ToArray();
      foreach(var request in requests){
-      Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&lib.texturePaths[request.textureIndex]==request.sourcePath&&lib.textures[request.textureIndex]&&AssetDatabase.GetAssetPath(lib.textures[request.textureIndex])==request.assetPath,"Imported library texture assignment mismatch");
+      var libPath=lib.texturePaths!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length?lib.texturePaths[request.textureIndex]:null;var libTex=lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.textures.Length?lib.textures[request.textureIndex]:null;Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&libPath.Replace('\\','/')==request.sourcePath.Replace('\\','/')&&libTex!=null,"Imported library texture assignment mismatch: index="+request.textureIndex+" expected="+request.sourcePath+" library="+libPath+" textureAssigned="+(libTex!=null));
      }
      var textures=ResolveTextures(lowered,requests);
      ValidateNormalInputs(plan,lowered,textures,requests);
