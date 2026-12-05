@@ -9,7 +9,7 @@ using UnityEngine;
 namespace UnityMT {
  public static partial class GraphlitProbe {
   // Only an explicitly selected float3 Lit input, not automatic original surface mapping.
-  sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;}
+  sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;public Dictionary<string,MaterialOperation> textures;}
   [Serializable] sealed class ScalarLiteral {public float _value;}
   static string StableId(string key,string role){
    using(var sha=SHA256.Create()){var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("UnityMT.Graphlit.v1|"+key+"|"+role));var id=new byte[16];Array.Copy(bytes,id,16);return new Guid(id).ToString();}
@@ -21,18 +21,40 @@ namespace UnityMT {
   static LoweredExpression Lower(MaterialOperationExpression e,int litPort,string shaderName){
    Require(e!=null&&e.expressionKey?.Length==64&&e.expressionKey.All(Uri.IsHexDigit)&&e.operations!=null&&e.operations.Length>0&&e.operations.Length<=256&&e.root==e.operations.Length-1,"Unresolved or invalid expression");
    Require((litPort==3||litPort==9)&&e.operations[e.root]?.components==3,"Only explicit float3 albedo/emission inputs supported");
-   string key=e.expressionKey+"|"+litPort.ToString(CultureInfo.InvariantCulture);
+   return LowerOperations(e.operations,new[]{new MaterialSurfaceRoot{port=litPort,operation=e.root}},e.expressionKey+"|"+litPort.ToString(CultureInfo.InvariantCulture),shaderName);
+  }
+  static LoweredExpression LowerOperations(MaterialOperation[] operations,MaterialSurfaceRoot[] roots,string key,string shaderName){
+   Require(operations!=null&&operations.Length>0&&operations.Length<=4096&&roots!=null&&roots.Length>0&&roots.Select(r=>r.port).Distinct().Count()==roots.Length,"Invalid composed graph");
    var nodes=new List<Node>();var props=new List<Property>();var assignments=new Dictionary<string,int[]>(StringComparer.Ordinal);
-   var outputs=new (string guid,int port)[e.operations.Length];
-   var widths=new int[e.operations.Length];var depths=new int[e.operations.Length];
+   var textures=new Dictionary<string,MaterialOperation>(StringComparer.Ordinal);
+   var outputs=new (string guid,int port)[operations.Length];
+   var widths=new int[operations.Length];var depths=new int[operations.Length];
    Node Make(string role,string type,int x,int y,string data,params Edge[] edges)=>new Node{guid=StableId(key,role),type="Graphlit."+type,x=x,y=y,data=data,connections=edges};
    Edge Link((string guid,int port) src,int input)=>new Edge{node=src.guid,a=src.port,b=input};
-   for(int i=0;i<e.operations.Length;i++){
-    var op=e.operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
+   for(int i=0;i<operations.Length;i++){
+    var op=operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
     string role="op:"+i.ToString(CultureInfo.InvariantCulture);
     Node node;int output=0;
     if(op.kind=="ContextInput")throw new InvalidOperationException("Original context input requires an explicit producer binding; no default is inferred");
-    if(op.kind=="Property"){
+    if(op.kind=="UV"){
+     Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
+     node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
+    }else if(op.kind=="Sample2D"){
+     Require(MaterialSurfacePlan.SampleWidth(op.samplePort)==op.components&&op.textureIndex>=0&&!string.IsNullOrEmpty(op.texturePath)&&op.samplerHandle!=0&&op.inputs.All(x=>x>=0&&x<i),"Invalid texture sampling operation");
+     bool regular=op.sampleMethod==96;Require(regular||op.sampleMethod==97||op.sampleMethod==101,"Unsupported sampling method");
+     Require(op.inputs.Length==(regular?1:2)&&widths[op.inputs[0]]==2&&(regular||widths[op.inputs[1]]==1),"Invalid sample arguments");
+     string name="_MTTex_"+unchecked((uint)op.textureHandle).ToString("x8",CultureInfo.InvariantCulture);
+     string pid=StableId(key,"property:"+name);
+     if(textures.TryGetValue(name,out var prior))Require(prior.textureIndex==op.textureIndex&&prior.texturePath==op.texturePath,"Conflicting original texture assignments");
+     else{textures.Add(name,op);props.Add(new Property{guid=pid,referenceName=name,displayName=name,type=7,_value="white"});}
+     // Explicit approximation uses the texture's own sampler. No original sampler
+     // state is synthesized or written into an imported Unity texture.
+     var tex=Make(role+":texture","Texture2DPropertyNode",-1160,i*160,JsonUtility.ToJson(new PropertyRef{_ref=pid}));nodes.Add(tex);
+     depths[i]=1+op.inputs.Max(x=>depths[x]);
+     var links=new List<Edge>{Link(outputs[op.inputs[0]],0),Link((tex.guid,0),1),Link((tex.guid,1),8)};
+     if(!regular)links.Add(Link(outputs[op.inputs[1]],op.sampleMethod==101?9:10));
+     node=Make(role,regular?"SampleTexture2DNode":op.sampleMethod==101?"SampleTexture2DLodNode":"SampleTexture2DBiasNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new SamplingSettings()),links.ToArray());output=op.samplePort;
+    }else if(op.kind=="Property"){
      Require(op.inputs.Length==0&&op.memberIndex>=0&&op.words?.Length==op.components,"Invalid property");
      foreach(int w in op.words)FloatWord(w);
      string name=PropertyName(op);string pid=StableId(key,"property:"+name);
@@ -56,8 +78,8 @@ namespace UnityMT {
      node=Make(role,kind+"Node",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
      // Passthrough unary output=1; binary expression output=2; Clamp/Lerp output=3.
      output=op.inputs.Length;
-    }else if(op.kind=="Parameter"){
-     Require(op.parameterIndex>=0&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
+    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"){
+     Require((op.kind=="Parameter"?op.parameterIndex>=0:op.contextParameterIndex>=0&&op.memberIndex>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
      Require(op.components>=2&&op.inputs.Length==op.components&&op.inputs.All(x=>x>=0&&x<i&&widths[x]==1),"Invalid scalar constructor operands");
@@ -82,10 +104,11 @@ namespace UnityMT {
     }
     nodes.Add(node);outputs[i]=(node.guid,output);
    }
-   var reachable=new HashSet<int>();var todo=new Stack<int>();todo.Push(e.root);while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in e.operations[i].inputs)todo.Push(x);}
-   Require(reachable.Count==e.operations.Length,"Disconnected operations");
-   nodes.Add(Make("output","LitTemplate",-900+(depths[e.root]+1)*270,e.root*160,"{}",Link(outputs[e.root],litPort)));
-   return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments};
+   Require(roots.All(r=>r.operation>=0&&r.operation<operations.Length&&MaterialSurfacePlan.PortWidth(r.port)==widths[r.operation]),"Invalid surface roots");
+   var reachable=new HashSet<int>();var todo=new Stack<int>(roots.Select(r=>r.operation));while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in operations[i].inputs)todo.Push(x);}
+   Require(reachable.Count==operations.Length,"Disconnected operations");
+   nodes.Add(Make("output","LitTemplate",-900+(roots.Max(r=>depths[r.operation])+1)*270,roots.Max(r=>r.operation)*160,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
+   return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments,textures=textures};
   }
 
   // Synthetic source/selection graph, no retail MFX claims. Exercise the actual G02 builder.

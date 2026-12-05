@@ -91,7 +91,7 @@ namespace UnityMT {
 
   // Explicit tool action only. Existing user-edited graph is never overwritten.
   public static void GenerateAndValidate(string path)=>ValidateGenerated(path,"GraphlitProbe.graphlit",CreateGraph(),null);
-  static void ValidateGenerated(string path,string filename,Graph graph,Action<Material> check){
+  static Shader ValidateGenerated(string path,string filename,Graph graph,Action<Material> check){
    var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
    Require(package!=null&&package.name=="com.z3y.graphlit"&&package.version==Version,"Install the documented Graphlit 2.7.5 revision first");
    string full=CheckPath(path,filename);string json=JsonUtility.ToJson(graph,true)+"\n";
@@ -103,6 +103,7 @@ namespace UnityMT {
    Require(Identity(ImportShader(path,graph,check))==identity,"Shader identity changed on reimport");
    CheckExternalReader(path,graph);Require(File.ReadAllBytes(full).SequenceEqual(bytes),"Graph changed during import");
    Debug.Log("UnityMT Graphlit probe PASS: serialized graph round-trip, shader properties, synchronous reimport identity "+identity+"; pipeline="+(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?.name??"Built-in"));
+   return shader;
   }
   // -executeMethod UnityMT.GraphlitProbe.RunBatch --graphlit-output Assets/<folder>/GraphlitProbe.graphlit
   public static void RunBatch(){
