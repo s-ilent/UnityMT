@@ -321,7 +321,7 @@ is added.
 
 ## Weather — WEP v3 and WSI v7
 
-`weatherGraph` persists the eight-byte WEP header and seven counted curves, including explicit track zero, with each original ten-word
+`weatherGraph` persists the WEP header and six counted curves with each original ten-word
 key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
 and observed time-order validity are separate. Nonfinite floats retain their exact bits and
 finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
@@ -329,7 +329,7 @@ curves and an opaque remainder. Expansion is capped at 50,000 keys per resource.
 original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
 or an unrecognised class/path does not prevent retention of a bounded payload.
 
-Survey: 5 resources, 28 curves (four empty track-zero records), 120 keys, 851 scalar words. Native category-name candidates preserve authored indices 1–6; no name assigned to zero.
+Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
 
 ## Audio
 
