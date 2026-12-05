@@ -121,6 +121,15 @@ envelopes. An object's own framing does not certify its descendants. Stream fram
 uses the existing graph's object-count and ID checks, not semantic completeness.
 Trailing bytes are reported separately, not attributed to another stream.
 
+For each retained marker, `markerCandidates` records the raw tag, offset,
+containing property code, candidate ID/type and possible matching definition
+offset. The candidate uses the cross-version serializer declaration; it neither
+changes the opaque marker node nor accepts new tags. A duplicate object ID is
+ambiguous even if one definition has the matching type. Field metadata includes
+`serializerWidthCandidate` and `serializerDisableCandidate` separately from the
+existing raw width. Use these diagnostics to select PC samples for independent
+reference/descriptor testing; they are not validated semantic counts.
+
 This census describes the existing DDON PC traversal, not a new decoder or an
 automatic platform classifier. It does not discover embedded streams outside ZON,
 additional streams inside ZON, or establish semantic widths from descriptor words.
