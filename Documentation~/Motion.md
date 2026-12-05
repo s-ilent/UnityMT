@@ -36,6 +36,28 @@ The candidate decoder's former single-root count was 1,364 of 4,924 skinned MODs
 
 Across three samples, LMT v67 exposes 13 motion slots, 169 track descriptors of 36 bytes each, and 60 encoded key spans totalling 48,444 bytes. Motion header, descriptor, and track offsets plus key spans are validated. Compression, frame-count meaning, auxiliary data, target binding, and native AnimationClip reconstruction remain unresolved. The byte spans and original record bytes remain inspectable.
 
+### Native motion declaration candidates
+
+The earlier PS4 source `nMotion::MOTION_PARAM` names encodings 0 through 17,
+including Z-axis, Hermite3 and Smallest3 forms. These names annotate raw PC
+encoding bytes; no additional compressed decoder is implied. Its third tag byte
+is named `jnt_type`, distinct from the source joint number. The existing PC
+descriptor is 36 bytes, whereas the PS4 native layout has pointer-sized fields
+and padding. No PS4 native struct is overlaid on PC data.
+
+The 60-byte PC motion descriptor exposes all fifteen words. Mapping the earlier
+native declaration onto the PC32 candidate layout suggests a signed loop-frame
+word at +12, two four-word base transform banks at +16/+32, attributes (16 bits),
+keyframe count (5), sequence count (3), duplicate flags (3) and reserved bits (5)
+at +48, then sequence/keyframe offset candidates at +52/+56. This annotation is
+not a validated PC event or sequence decoder. The original loader relocates
+separate sequence pages (four in its native implementation) and event keyframe
+tables, with flags for duplicate track, sequence and keyframe data. Retain these
+words; do not follow candidate offsets without PC sample evidence. Exact
+descriptor, track, encoded payload and already-framed quantization span aliases
+are indexed separately by owner node. An identical span is not proof of
+the duplicate-flag semantics.
+
 ## Constant and keyed channels
 
 Constant LMT tracks with encoding 1 or 2 and no key data contain four finite floats at descriptor `+0x10`. The samples contain 68 encoding-1 and 41 encoding-2 constant-track candidates; the 41 encoding-2 values have unit magnitude within `2e-8`. These remain vector/quaternion candidates: channel and target bindings are unresolved, and these constants alone do not support AnimationClip projection.
@@ -127,3 +149,53 @@ dotnet run --project Tests~/Core -- --rigid-motion <archive-dir>
 python Tests~/Reference/check_vector_values.py <archive-dir>
 dotnet run --project Tests~/Core -- --vector-diagnostics
 ```
+## Character and secondary-motion source candidates
+
+The reconstructed Season 2 loaders provide the following bounded candidate
+profiles. Headerless tables require exact resource identity on ARC extraction;
+rows require complete count and EOF agreement. Field descriptors are serialized
+in wire order, not native C++ allocation sizes. The candidate graph stores
+indexed original byte windows with field layouts and preserves noncanonical
+booleans, raw resource-path IDs and unknown words.
+
+| Resource | Revision | Candidate row bytes / structure |
+|---|---:|---|
+| JEX2 | 3 | 32; reference joint, axes, rates, additive rotation and limits |
+| JNT_INFO | 259 | 22; joint number, attributes, radius, offset and ID |
+| JNT_ORDER | 3 | Counted byte arrays; approximate reconstructed loader |
+| MOT_FILTER | 2 | 12; three float words |
+| MOTPARAM | 21 | 13; interpolation, continuation byte, two IK flags |
+| IKCTRL | 2 | 56-byte resource/limb header, counted 4-byte rows |
+| EDT_MUSCLE | 256 | 36; three source vectors |
+| CAIP | 15 | 32; caught-action identifiers and offsets |
+| EDT_COLOR_DEF | 34 | 45; base palette, use byte, four float and four UI words (approximate loader) |
+| EDT_VOICE_PAL | 34 | 22; palette, UID, flags, name index |
+| EDT_MOD_PAL / EDT_TEX_PAL | 34 | 28; palette, UID, resource ID, random word |
+| EDT_PSET_PAL | 34 | 24; palette, UID, preset ID |
+
+IKCTRL retains five 64-bit resource-path IDs (four limb constraints and full-body
+IK), four selectors and original dummy rows. IDs are not decoded to paths.
+The character edit palette base is three serialized u32 words. EDT itself is
+recognized only at magic EDT, revision 23; its delegated edit payload remains opaque.
+
+SWM revision 3805 reads a primitive-quantization native dump, a counted vertex
+buffer and a 12-byte settings suffix. The 64-byte PS4 ABI stride is a candidate
+derived from aligned vector fields, not a verified PC width. Preserve the
+original padding lanes, packed flags, mode, frequency and four flag bytes.
+The existing SWM importer keeps its asset identity and retains unsupported
+revisions as opaque.
+
+DWM revision low byte 53 has 31 sequential simulation words and a declared LOD
+count (zero means one in the earlier loader). Each LOD has a 12-byte header,
+fourteen texture buffers with fixed width 32 and declared height, a counted
+soft-body vertex buffer and two particle-index arrays. Twelve texture buffers
+use 8 bytes per texel and two use 16; total 4096 bytes per unit of height.
+These are original simulation data, not colour textures or ordinary skinning
+weights. The tail contains vertex stride, counted vertex base indices and two
+per-primitive arrays. No GPU textures, collision behavior, constraint solving,
+cloth simulation or wind projection is created. The full revision word is
+retained. EOF, count and span guards apply before any candidate row is exposed.
+
+Retail confirmation is required for all new framing and field interpretations.
+The LMT metadata annotations and source-only candidate graphs do not broaden
+the existing rigid preview eligibility.
