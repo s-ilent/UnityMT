@@ -48,7 +48,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -73,6 +73,34 @@ static class MaterialSourceGraphChecks {
   selection.status="Unresolved selection handle";Check(!Try(),"Unresolved selection rejected");selection.status="Exact object and selection handles";
   r.shaderSelectionGraph.selections=new[]{selection,selection};Check(!Try(),"Duplicate selection rejected");
  }
+ static void CheckOperationGraph(){
+  const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  var shape=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1};
+  var buffer=new ShaderPackageRecord{name="CBLocal",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="fEmissionColor",shapeCandidate=true,wordCount=3,typeWord=0x100131}}};
+  var obj=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{firstDescriptor=shape}};
+  var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=3,expressionRoots=new[]{3}}},tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0,operandCount=0},new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=3,rowCount=1,immediateWordIndex=0,immediateWordCount=3,operandCount=0},new ShaderAstToken{typeCode=2,operatorCode=42,argumentCount=0,operandCount=2,firstOperand=0}},immediateWords=new[]{0x3f800000,0x3f000000,0x40000000},operandTokenIndices=new[]{1,2}};
+  var fn=new ShaderPackageRecord{name="SyntheticExpression",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,firstDescriptor=shape}};
+  var package=new ShaderPackageSourceGraph{records=new[]{buffer,obj,fn}};
+  var c=new MaterialSourceCommand{index=0,kind=0,slot=2,thirdWord=obj.handleWord,valueWord=fn.handleWord,pcShaderObjectName=obj.name,pcFunctionSelectionName=fn.name};
+  var b=new MaterialSourceCommand{index=1,kind=1,slot=1,thirdWord=buffer.handleWord,pcShaderObjectName=buffer.name,constantSpanIndex=0};
+  var sel=new MaterialShaderSelection{commandIndex=0,objectName=obj.name,selectionName=fn.name,objectHandle=obj.handleWord,selectionHandle=fn.handleWord,objectSlot=2,selectionSlot=3,status="Exact object and selection handles"};
+  var words=new[]{0x3f800000,0x40000000,0};var value=new MaterialSourceMember{name="fEmissionColor",componentCount=3,words=(int[])words.Clone(),finiteFloats=new[]{1f,2f,0f}};
+  var span=new MaterialSourceSpan{length=12,words=words,pcMembers=new[]{value}};
+  var rec=new MaterialSourceRecord{index=0,commands=new[]{c,b},declaredCommandCount=2,candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{sel}}};
+  var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{rec}};
+  MaterialOperationExpression Build()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.Single();
+  var e=Build();Check(e.root==2&&e.operations.Length==3&&e.operations[0].kind=="Property"&&e.operations[1].kind=="Literal"&&e.operations[2].kind=="Multiply"&&e.operations[2].inputs.SequenceEqual(new[]{0,1})&&e.expressionKey.Length==64,"Typed expression");
+  var key=e.expressionKey;words[0]=value.words[0]=0x40400000;value.finiteFloats[0]=3;Check(Build().expressionKey==key,"Property changes do not change expression topology");
+  ast.immediateWords[0]=0x40000000;Check(Build().expressionKey!=key,"Literal changes expression key");
+  ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Operand order guard");ast.operandTokenIndices[0]=1;
+  ast.tokens[2].operatorCode=61;Check(Build().root==-1,"Assignment rejected");ast.tokens[2].operatorCode=42;
+  value.words[0]=0;Check(Build().root==-1,"Original property bits guard");value.words[0]=words[0];
+  ast.tokens[1].columnCount=2;Check(Build().root==-1,"Unsupported shape rejected");ast.tokens[1].columnCount=3;
+  sel.status="Unresolved";Check(Build().root==-1,"Unresolved selection rejected");sel.status="Exact object and selection handles";
+  Check(MaterialOperationGraph.Build(source,rec,package,new string('0',64)).expressions.Length==0,"Package identity guard");
+  Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
+ }
+
  static void CheckPreviewPolicy(){
   var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));
   Check(MaterialPreviewPolicy.SelectAlpha(d,out float cutoff)==MaterialPreviewPolicy.AlphaMode.Cutout&&Math.Abs(cutoff-128f/255f)<1e-7f,"Authored cutout reference");
