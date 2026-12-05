@@ -6,7 +6,38 @@ using System.Text.Json;
 using UnityMT;
 static class PlacementSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ static void CandidateLayouts(){
+  // Synthetic spans exercise all already framed record layouts, not new PC semantics.
+  int[] types={1,3,4,5,6,7,8,40};
+  int[] lengths={82,86,109,104,193,109,104,100};
+  int[] names={29,8,56,51,140,56,51,47};
+  for(int j=0;j<types.Length;j++){
+   int type=types[j],length=lengths[j],name=names[j];var layout=PlacementCandidateLayout.Build(type);
+   Check(layout.type==type&&layout.recordLength==length,"Candidate layout identity");
+   var record=new PlacementSourceRecord{type=type,offset=100,length=length};var bytes=new byte[100+length];
+   for(int k=0;k<length;k++)bytes[100+k]=(byte)(k+1);
+   int previous=8;
+   foreach(var f in layout.fields){
+    Check(f.relativeOffset>=previous&&f.relativeOffset+f.width<=length,"Candidate spans bounded/nonoverlapping");
+    Check(f.relativeOffset+f.width<=name||f.relativeOffset>=name+(type==3?22:9),"Candidate never covers name bytes");
+    uint expected=0;for(int k=0;k<f.width;k++)expected|=(uint)bytes[100+f.relativeOffset+k]<<(8*k);
+    Check(f.ReadWord(bytes,record)==expected,"Unaligned original word parity");
+    previous=f.relativeOffset+f.width;
+   }
+   var unit=layout.fields.Single(f=>f.name=="mUnitID");
+   Check(unit.relativeOffset==name+(type==3?22:9),"Coordinate candidate starts after name");
+   Check(layout.fields.Single(f=>f.name=="mAreaHitNo").relativeOffset==(type==3?70:length-4),"Area candidate at original guard");
+   if(type==1||type==6)Check(layout.fields.Length==11&&layout.fields[0]==unit,"Changed prefixes remain opaque");
+   else if(type==3)Check(layout.fields.Length==14&&layout.fields.Single(f=>f.name=="mRadius").relativeOffset==74,"General point suffix");
+   else Check(layout.fields.Single(f=>f.name=="mBreakKind").relativeOffset==name-12,"Original guard byte within candidate field");
+  }
+  Check(PlacementCandidateLayout.Build(2)==null&&PlacementCandidateLayout.Build(99)==null,"No new record layouts");
+  var bad=new PlacementFieldCandidate{relativeOffset=99,width=4};bool reject=false;
+  try{bad.ReadWord(new byte[100],new PlacementSourceRecord{offset=0,length=100});}catch(InvalidDataException){reject=true;}
+  Check(reject,"Out of record candidate rejected");
+ }
  internal static int Run(){
+  CandidateLayouts();
   void W(byte[] b,int o,uint v){for(int j=0;j<4;j++)b[o+j]=(byte)(v>>(j*8));}
   var obj=new byte[406];Encoding.ASCII.GetBytes("OMPP").CopyTo(obj,0);W(obj,4,69);W(obj,8,0);W(obj,28,0xdeadbeef);W(obj,32,0x76820d81);W(obj,337,0x80000000);W(obj,341,0x51fc779f);
   var og=ObjectSourceGraph.Build(obj);Check(og.references.Length==13&&og.references[2].hashWord==unchecked((int)0xdeadbeef)&&og.references[11].offset==337,"Unaligned and invalid-ID source references");Check(OtherResources.Build(obj).Nodes.Count(n=>n.kind=="resource hash pair")==13,"Invalid ID remains inspectable");
@@ -16,7 +47,7 @@ static class PlacementSourceGraphChecks {
   W(b,160,0x7fc00000);var g=PlacementSourceGraph.Build(b);Check(g.complete&&g.records.Length==2&&g.records[0].transformCandidate==null&&g.records[0].transformWords[0]==0x7fc00000&&g.records[1].transformCandidate.Length==9&&g.records[1].numericIdWord==123456&&g.records[1].identityKindByte==3,"Nonfinite first record and following record retained");
   reject=false;try{reject=!new Layout(b).Supported;}catch(InvalidDataException){reject=true;}Check(reject,"Nonfinite record does not authorize projection");
   var tree=PlacementGraphTree.Build(b,g,false);Check(tree.Nodes.Count(n=>n.kind=="layout record")==2&&tree.Nodes.Count(n=>n.name.StartsWith("Component bits"))==18,"Graph inspection");
-  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<PlacementSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.complete&&copy.records[0].transformWords[0]==0x7fc00000,"LOT graph round trip");var oc=JsonSerializer.Deserialize<ObjectSourceGraph>(JsonSerializer.Serialize(og,opt),opt);Check(oc.references[11].hashWord==int.MinValue,"OMPP graph round trip");
+  var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<PlacementSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.complete&&copy.records[0].transformWords[0]==0x7fc00000,"LOT graph round trip");Check(copy.candidateLayouts.Length==1&&copy.candidateLayouts[0].type==40&&copy.candidateLayouts[0].fields.Length==31,"Shared candidate layout round trip");var oc=JsonSerializer.Deserialize<ObjectSourceGraph>(JsonSerializer.Serialize(og,opt),opt);Check(oc.references[11].hashWord==int.MinValue,"OMPP graph round trip");
   W(b,204,99);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.sourceEnd==200&&g.records.Length==1,"Unknown framing stops at exact boundary");
   W(b,204,40);W(b,96,uint.MaxValue);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.records.Length==2&&g.declaredCountWord==-1,"Oversized declared count retained");
   Console.WriteLine("PASS placement/object source graphs, invalid ID, nonfinite words, unknown framing, count and round trips");return 0;
