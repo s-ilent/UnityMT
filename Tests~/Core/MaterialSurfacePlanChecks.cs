@@ -56,6 +56,22 @@ internal static class MaterialSurfacePlanChecks {
   normal.methodCode=100;Check(!Auto(out _),"Unsupported bound normal must not disappear");normal.methodCode=96;
   r.drawFields.alphaTestFunc=1;Check(!Auto(out _),"Unsupported comparison not approximated silently");r.drawFields.alphaTestFunc=4;
   pass.pixelEffectiveHandle=0;Check(!Auto(out _),"Absent pixel entry rejected");
+  // Explicit authored material modulation and layering compose without a
+  // new parser or hard-coded value. Property values remain outside the key.
+  graph.boundProperties=new[]{new MaterialOperation{kind="Property",components=3,bufferHandle=0x101001,memberIndex=2,commandIndex=7,words=new[]{0x3f800000,0x3f000000,0x3f800000}}};
+  var modulation=new MaterialSurfaceRecipe{surfaceMode="Opaque",producers=new[]{
+   new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f000000,0x3f000000,0x3f000000}},
+   new MaterialSurfaceProducer{id=1,kind="Property",bufferHandle=0x101001,memberIndex=2},
+   new MaterialSurfaceProducer{id=2,kind="Combine",operation="Multiply",operands=new[]{0,1}},
+   new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f000000,0x3f000000,0x3f000000}},
+   new MaterialSurfaceProducer{id=4,kind="Combine",operation="Lerp",intrinsicCode=40,operands=new[]{0,2,3}}},
+   outputs=new[]{new MaterialSurfaceOutput{port=3,producer=4}}};
+  var modPlan=MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation);
+  Check(modPlan.operations.Length==5&&modPlan.operations[1].kind=="Property"&&modPlan.operations[1].commandIndex==7&&modPlan.operations[4].intrinsicCode==40,"Explicit authored property composition");
+  graph.boundProperties[0].words[0]=0x40000000;
+  Check(MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation).key==modPlan.key,"Authored property sharing");
+  modulation.producers[1].bufferHandle=0x201001;Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation),"Wrong full buffer handle accepted");modulation.producers[1].bufferHandle=0x101001;
+  modulation.producers[4].intrinsicCode=45;Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation),"Mismatched intrinsic accepted");
   // Recovered scalar equations: controlled analytical cases, not retail rendering.
   void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
   Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");

@@ -519,3 +519,25 @@ RunSurfaceIntegrationBatch invocation for a fourth controlled Graphlit graph/mat
 using the existing test texture. The gate requires the Unlit target and one custom
 function, checks compilation/property/state/identity, and leaves pixel comparison to
 controlled rendering tests. The original three modern modes are unchanged.
+
+## Explicit authored property modulation and layering
+
+Source inspection and recipe preflight expose boundProperties from the same strict
+MRL constant binding path used by translated AST property reads. A Property producer
+selects bufferHandle (full signed int32 identity) and memberIndex (original ordinal).
+Only finite scalar/vector float values from corroborated bounded original material
+spans qualify; defaults and unbound buffers do not. The property value is editable
+and excluded from graph identity. This permits mapping recovered equations without
+waiting for general context mutation and shader control-flow translation.
+
+A Combine producer takes operation and ordered operands (producer IDs). Supported
+operations are Add, Subtract, Multiply, Divide (exact widths or scalar broadcast),
+Construct (exact component concatenation), and the supported exact intrinsic names
+with their original intrinsicCode. For example, multiply a sampled RGB producer 1
+by authored property producer 2 with
+`{"id":3,"kind":"Combine","operation":"Multiply","operands":[1,2]}`.
+For layered blending, Lerp uses intrinsicCode 40 and three equal-width float inputs.
+These are explicit recipe operations, not inferred original albedo or blend policies.
+The automatic primary-UV policy remains unchanged until exact material function
+semantics are confirmed. Native tests exercise full handle identity, operation widths,
+property assignment-independent keys and rejection of mismatched intrinsic IDs.

@@ -10,7 +10,9 @@ namespace UnityMT {
  // Explicit conversion recipe. These choices are supplied by a caller, not inferred
  // from material function names, and are not proof of original shader execution.
  [Serializable] public sealed class MaterialSurfaceProducer {
-  public int objectHandle,selectionHandle;
+  public int objectHandle,selectionHandle,bufferHandle,memberIndex=-1,intrinsicCode=-1;
+  public int[] operands;
+  public string operation;
   public int id,commandIndex=-1,uvChannel=-1,samplingFunctionHandle,samplingTokenIndex,samplePort=-1,uvProducer=-1,levelProducer=-1;
   public string kind,samplerPolicy,swizzle;
   public int inputProducer=-1;
@@ -120,6 +122,23 @@ namespace UnityMT {
       }else map[j]=Add(Copy(n,n.inputs.Select(x=>map[x]).ToArray()),id,e.commandIndex,j);
      }
      root=map[e.root];
+    }else if(p.kind=="Property"){
+     var matches=(graph.boundProperties??Array.Empty<MaterialOperation>()).Where(n=>n!=null&&n.kind=="Property"&&n.bufferHandle==p.bufferHandle&&n.memberIndex==p.memberIndex).ToArray();
+     Check(matches.Length==1&&p.memberIndex>=0&&matches[0].components>=1&&matches[0].components<=4&&matches[0].words?.Length==matches[0].components,"Unresolved exact authored property");
+     root=Add(Copy(matches[0],Array.Empty<int>()),id,matches[0].commandIndex);
+    }else if(p.kind=="Combine"){
+     Check(p.operands!=null&&p.operands.Length>=1&&p.operands.Length<=4,"Invalid explicit arithmetic operands");
+     int[] args=p.operands.Select(Resolve).ToArray(),widths=args.Select(i=>operations[i].components).ToArray();
+     string kind=p.operation;int width=0;
+     if(p.intrinsicCode>=0){
+      Check(MaterialOperationGraph.Intrinsic(p.intrinsicCode,widths,out var intrinsic,out width)&&intrinsic==kind,"Invalid exact intrinsic overload");
+     }else if(kind=="Construct"){
+      width=widths.Sum();Check(width>=2&&width<=4,"Invalid constructor width");
+     }else{
+      Check(kind=="Add"||kind=="Subtract"||kind=="Multiply"||kind=="Divide","Unsupported explicit arithmetic operation");
+      Check(widths.Length==2&&(widths[0]==widths[1]||widths[0]==1||widths[1]==1),"Invalid explicit arithmetic width");width=widths.Max();
+     }
+     root=Add(new MaterialOperation{kind=kind,components=width,inputs=args,intrinsicCode=p.intrinsicCode},id);
     }else if(p.kind=="Constant"){
      Check(p.words!=null&&p.words.Length>=1&&p.words.Length<=4&&p.words.All(w=>{float f=BitConverter.Int32BitsToSingle(w);return !float.IsNaN(f)&&!float.IsInfinity(f);}),"Explicit constant must be finite float words");
      root=Add(new MaterialOperation{kind="Literal",components=p.words.Length,words=(int[])p.words.Clone()},id);

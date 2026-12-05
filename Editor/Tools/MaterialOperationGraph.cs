@@ -34,6 +34,7 @@ namespace UnityMT {
   public string packageSha256,status;
   public int materialHash,materialIndex,drawWord,flagsWord;
   public MaterialOperationExpression[] expressions=Array.Empty<MaterialOperationExpression>();
+  public MaterialOperation[] boundProperties=Array.Empty<MaterialOperation>();
   const int MaxTokens=256,MaxCallDepth=8;
   static bool Finite(int word){float f=BitConverter.Int32BitsToSingle(word);return !float.IsNaN(f)&&!float.IsInfinity(f);}
   static int Shape(ShaderNamedDescriptor d)=>d!=null&&d.declaredData==1&&d.declaredRows==1&&d.declaredColumns>=1&&d.declaredColumns<=4&&d.declaredElements==1&&(d.declaredClass==2&&d.declaredColumns==1||d.declaredClass==3&&d.declaredColumns>=2)?d.declaredColumns:0;
@@ -63,12 +64,29 @@ namespace UnityMT {
    width=code==24||code==23?1:widths[0];return true;
   }
   // No shader key is emitted until surface, pass and state translation are complete.
-  public static MaterialOperationGraph Build(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,string packageSha256){
+  public static MaterialOperationGraph Build(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,string packageSha256,bool includeProperties=false){
    var g=new MaterialOperationGraph{packageSha256=packageSha256,materialHash=record?.hashWord??0,materialIndex=record?.index??-1,drawWord=record?.drawFields?.drawWord??0,flagsWord=record?.drawFields?.flagsWord??0,status="No matching bound PC package"};
    if(source==null||record==null||package==null||string.IsNullOrEmpty(packageSha256)||packageSha256.Length!=64||!packageSha256.All(c=>Uri.IsHexDigit(c))||!string.Equals(source.shaderPackageSha256,packageSha256,StringComparison.Ordinal)||source.records==null||record.index<0||record.index>=source.records.Length||!ReferenceEquals(source.records[record.index],record))return g;
    if(record.commands==null||record.commands.Length!=record.declaredCommandCount||record.commands.Length>4095||record.commands.Any(c=>c==null)||record.shaderSelectionGraph?.selections==null){g.status="Unframed or unbound selection commands";return g;}
    var selections=record.shaderSelectionGraph.selections;
    if(selections.Length>record.commands.Length){g.status="Invalid selection count";return g;}
+   if(includeProperties){
+    // Reuse the same exact material/buffer/member validation as AST property
+    // reads. No values from defaults, guessed slots or unbound constant spans.
+    var props=new List<MaterialOperation>();
+    foreach(var binding in record.commands.Where(c=>c.kind==1).OrderBy(c=>unchecked((uint)c.thirdWord))){
+     var buffer=package.Resolve(binding.thirdWord,0);
+     if(buffer?.members==null||buffer.members.Length>4096)continue;
+     for(int j=0;j<buffer.members.Length;j++){
+      var n=new MaterialOperation();
+      if(ReadProperty(record,package,new ShaderAstToken{typeCode=1,recordSlot=buffer.slot,memberIndex=j},n)){
+       if(props.Count>=4096){g.status="Bound property inventory budget exceeded";return g;}
+       props.Add(n);
+      }
+     }
+    }
+    g.boundProperties=props.ToArray();
+   }
    var results=new List<MaterialOperationExpression>();
    for(int i=0;i<record.commands.Length;i++){
     var c=record.commands[i];if(c.kind!=0)continue;

@@ -81,7 +81,7 @@ namespace UnityMT {
    var package=ShaderPackageSourceGraph.Build(mfx);var source=MaterialSourceGraph.Build(mrl);
    Require(package.records.Length>0&&source.version==34&&request.materialIndex>=0&&request.materialIndex<source.records.Length,"Unsupported source framing/material index");
    source.BindShaderPackage(package,sha);var record=source.records[request.materialIndex];
-   var graph=MaterialOperationGraph.Build(source,record,package,sha);
+   var graph=MaterialOperationGraph.Build(source,record,package,sha,true);
    var sampling=MaterialSamplingBindings.Build(source,record,package,sha);
    var plan=MaterialSurfacePlan.Compose(graph,sampling,request.recipe);var lowered=LowerSurface(plan);
    var textures=ResolveTextures(lowered,request.textures);ValidateNormalInputs(plan,lowered,textures,request.textures);

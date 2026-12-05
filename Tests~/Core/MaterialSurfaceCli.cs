@@ -37,7 +37,7 @@ internal static class MaterialSurfaceCli {
   }else index=int.Parse(arg,System.Globalization.CultureInfo.InvariantCulture);
   if(index<0||index>=source.records.Length)throw new InvalidDataException("Invalid material index");
   source.BindShaderPackage(package,packageSha);var record=source.records[index];
-  var expressions=MaterialOperationGraph.Build(source,record,package,packageSha);
+  var expressions=MaterialOperationGraph.Build(source,record,package,packageSha,true);
   var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
   if(plan){
    var result=MaterialSurfacePlan.Compose(expressions,sampling,request.recipe);

@@ -89,6 +89,8 @@ static class MaterialSourceGraphChecks {
   var rec=new MaterialSourceRecord{index=0,commands=new[]{c,b},declaredCommandCount=2,candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{sel}}};
   var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{rec}};
   MaterialOperationExpression Build()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.Single();
+  var authored=MaterialOperationGraph.Build(source,rec,package,sha,true).boundProperties;
+  Check(authored.Length==1&&authored[0].bufferHandle==buffer.handleWord&&authored[0].memberIndex==0&&authored[0].words.SequenceEqual(words),"Exact authored property producer inventory");
   var e=Build();Check(e.root==2&&e.operations.Length==3&&e.operations[0].kind=="Property"&&e.operations[1].kind=="Literal"&&e.operations[2].kind=="Multiply"&&e.operations[2].inputs.SequenceEqual(new[]{0,1})&&e.expressionKey.Length==64,"Typed expression");
   var key=e.expressionKey;words[0]=value.words[0]=0x40400000;value.finiteFloats[0]=3;Check(Build().expressionKey==key,"Property changes do not change expression topology");
   ast.immediateWords[0]=0x40000000;Check(Build().expressionKey!=key,"Literal changes expression key");
