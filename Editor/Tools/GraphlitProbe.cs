@@ -89,7 +89,7 @@ namespace UnityMT {
   // Explicit tool action only. Existing user-edited graph is never overwritten.
   public static void GenerateAndValidate(string path)=>ValidateGenerated(path,"GraphlitProbe.graphlit",CreateGraph(),null);
   static void ValidateGenerated(string path,string filename,Graph graph,Action<Material> check){
-   var package=PackageInfo.FindForAssetPath(PackagePath);
+   var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
    Require(package!=null&&package.name=="com.z3y.graphlit"&&package.version==Version,"Install the documented Graphlit 2.7.5 revision first");
    string full=CheckPath(path,filename);string json=JsonUtility.ToJson(graph,true)+"\n";
    CheckGraph(JsonUtility.FromJson<Graph>(json),graph);
