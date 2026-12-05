@@ -70,6 +70,13 @@ internal static class MaterialSurfacePlanChecks {
   auditedAlbedo.function.ast.tokens[0].memberIndex=1;Check(!Mod(out _),"Missing original constant reference rejected");auditedAlbedo.function.ast.tokens[0].memberIndex=0;
   tintBuffer.members[0].wordOffset=2;Check(!Mod(out _),"Wrong albedo field offset rejected");tintBuffer.members[0].wordOffset=1;
   graph.packageSha256=sha;
+  // The automatic legacy path rejects an uncorroborated lighting selection.
+  Check(!MaterialSurfaceAutoPreview.TryBuild(r,graph,new[]{albedo,normal},new[]{pass},0,out _,out _,MaterialSurfaceAutoPreview.LegacyDiffusePolicy,audited),"Legacy preview cannot infer lighting from material names");
+  var disable=new ShaderPackageRecord{handleWord=123,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=new[]{new ShaderAstToken{typeCode=4,dataType=1,immediateWordIndex=0,immediateWordCount=3}},immediateWords=new int[3]}}};
+  var disablePass=new MaterialSurfacePass{contextAccesses=new[]{new MaterialContextAccess{ownerHandle=123,memberName="specular",access="Write",producerTokenKind=4,producerTokenIndex=1}}};
+  Check(MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Disabled specular literal");
+  disable.function.ast.immediateWords[1]=0x3f800000;Check(!MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Nonzero specular not silently disabled");
+  disable.function.ast.immediateWords[1]=0;disablePass.contextAccesses[0].access="Unclassified";Check(!MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Unclassified write not proof");
   // Explicit authored material modulation and layering compose without a
   // new parser or hard-coded value. Property values remain outside the key.
   graph.boundProperties=new[]{new MaterialOperation{kind="Property",components=3,bufferHandle=0x101001,memberIndex=2,commandIndex=7,words=new[]{0x3f800000,0x3f000000,0x3f800000}}};

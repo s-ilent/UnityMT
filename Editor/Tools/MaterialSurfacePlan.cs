@@ -144,6 +144,9 @@ namespace UnityMT {
     }else if(p.kind=="Constant"){
      Check(p.words!=null&&p.words.Length>=1&&p.words.Length<=4&&p.words.All(w=>{float f=BitConverter.Int32BitsToSingle(w);return !float.IsNaN(f)&&!float.IsInfinity(f);}),"Explicit constant must be finite float words");
      root=Add(new MaterialOperation{kind="Literal",components=p.words.Length,words=(int[])p.words.Clone()},id);
+    }else if(p.kind=="UnitySH"){
+     int input=Resolve(p.inputProducer);Check(operations[input].components==3,"Unity ambient requires tangent-space float3 normal");
+     root=Add(new MaterialOperation{kind="UnitySH",components=3,inputs=new[]{input}},id);
     }else if(p.kind=="NormalAG"){
      int input=Resolve(p.inputProducer);
      Check(operations[input].kind=="Sample2D"&&operations[input].components==4&&operations[input].samplePort==3,"AG normal requires direct RGBA sample");

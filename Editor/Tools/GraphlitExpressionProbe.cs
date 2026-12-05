@@ -41,6 +41,10 @@ namespace UnityMT {
     if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
+    }else if(op.kind=="UnitySH"){
+     Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==3&&op.components==3,"Invalid Unity SH normal");
+     depths[i]=1+depths[op.inputs[0]];
+     node=Make(role,"CustomFunctionNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=LegacyLightingEquations.UnityAmbientHlsl}),Link(outputs[op.inputs[0]],0));output=99;
     }else if(op.kind=="NormalAG"){
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==4&&op.components==3,"Invalid AG normal input");
      // Conventional preview unpack: xy = AG*2-1; z = sqrt(1-saturate(dot(xy,xy))).

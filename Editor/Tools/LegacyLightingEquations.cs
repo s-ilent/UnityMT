@@ -71,6 +71,11 @@ namespace UnityMT {
   // Graphlit's pinned light adapter supplies Unity light enumeration, attenuation,
   // and shadowing. MT distance/light-group and gate semantics are NOT substituted.
   // Explicit ambient, reflection, Fresnel and occlusion inputs retain independence.
+  public const string UnityAmbientHlsl=@"float3 UnityMTUnityAmbient(float3 normalTS, float3 NormalWS, float3 TangentWS, float3 BitangentWS, float3 PositionWS)
+{
+    float3 N = SafeNormalize(normalTS.x * TangentWS + normalTS.y * BitangentWS + normalTS.z * NormalWS);
+    return SampleSH(N, PositionWS);
+}";
   public const string ForwardPreviewHlsl=@"void UnityMTLegacyAccumulate(Light light, float3 N, float3 V, float shininess, float halfLambertBlend, inout float3 diffuse, inout float3 specular)
 {
     if (!light.enabled) return;

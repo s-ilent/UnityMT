@@ -586,3 +586,24 @@ and URP, then compare a lit test mesh under moving directional and point lights.
 LegacyLightingEquations also contains exact scalar Schlick, diffuse/specular/final
 combiner and seven-float4 packed SH reference evaluation. Native SHFACTOR packing and
 coefficient conversion are not assumed; SH is not automatically applied to shaders.
+
+## Automatic legacy diffuse scene preview
+
+PrimaryUVLegacyDiffusePreview builds on the audited modulated policy. It requires
+exact FBRDF -> FBRDF (slot 1370, offset 355588), no authored half-Lambert flag,
+FDiffuse -> FDiffuse (slot 1433, offset 393536), FAmbient or FAmbientSH selection,
+and FSpecular -> FSpecularDisable with corroborated direct zero literal writes to
+the original specular member. The diffuse color is an exact original bound float3
+property referenced by FDiffuse. Direct emission must already qualify. This is an
+explicit diffuse-only hybrid; Unity SH replaces original ambient coefficients,
+lightmaps and ambient occlusion; unit occlusion is an explicit preview choice.
+The zero specular/reflection and inert shininess/Fresnel inputs are not generalized
+material defaults. Normal/alpha/UV/sampler and active-pass limitations remain.
+The UnitySH recipe producer accepts a float3 tangent-space normal and uses Graphlit
+SampleSH with its world-space frame and position. This does not claim native SHFACTOR
+conversion or original coefficient equality. The previous two automatic policies
+and shader keys remain unchanged. Use --preview-policy PrimaryUVLegacyDiffusePreview
+with the existing library/stage tool in a separate validation output folder. The
+same policy is accepted by the optional final native auto-preview argument; survey
+reports legacyDiffusePreviewPlanCandidatesUV0 and rejection reasons separately.
+No eligibility or rendered result is asserted until the corpus and Unity gates run.

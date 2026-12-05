@@ -75,7 +75,7 @@ namespace UnityMT {
      Require(MaterialPreviewPolicy.Matches(record,strict.Records[i],i)&&entry!=null&&entry.hash==hash&&entry.sourceName==name,"Original record/library identity mismatch");
      if(existing.ContainsKey(id)){skipped++;Count("Existing external override preserved");continue;}
      Require(entry.material&&AssetDatabase.GetAssetPath(entry.material)==mrlPath,"Library material is not its original subasset");
-     var graph=MaterialOperationGraph.Build(source,record,package,packageSha,policy==MaterialSurfaceAutoPreview.ModulatedPolicy);
+     var graph=MaterialOperationGraph.Build(source,record,package,packageSha,MaterialSurfaceAutoPreview.NeedsProperties(policy));
      var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
      var passes=MaterialSurfaceAudit.Build(source,record,package,packageSha);
      if(!MaterialSurfaceAutoPreview.TryBuild(record,graph,sampling,passes,uv,out var recipe,out string reason,policy,package)){skipped++;Count(reason);continue;}

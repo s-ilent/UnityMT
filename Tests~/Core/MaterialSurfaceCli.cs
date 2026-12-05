@@ -16,7 +16,7 @@ internal static class MaterialSurfaceCli {
   int index=int.Parse(indexArg,System.Globalization.CultureInfo.InvariantCulture),uv=int.Parse(uvArg,System.Globalization.CultureInfo.InvariantCulture);
   if(package.records.Length==0||source.version!=34||index<0||index>=source.records.Length||uv<0||uv>3)throw new InvalidDataException("Unsupported source framing/index/UV");
   source.BindShaderPackage(package,packageSha);var record=source.records[index];
-  var ir=MaterialOperationGraph.Build(source,record,package,packageSha,policy==MaterialSurfaceAutoPreview.ModulatedPolicy);
+  var ir=MaterialOperationGraph.Build(source,record,package,packageSha,MaterialSurfaceAutoPreview.NeedsProperties(policy));
   var samples=MaterialSamplingBindings.Build(source,record,package,packageSha);
   var passes=MaterialSurfaceAudit.Build(source,record,package,packageSha);
   bool eligible=MaterialSurfaceAutoPreview.TryBuild(record,ir,samples,passes,uv,out var recipe,out string status,policy,package);
