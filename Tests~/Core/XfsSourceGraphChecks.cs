@@ -241,6 +241,14 @@ static class XfsSourceGraphChecks {
   Check(XfsSerializerEvidence.ReferenceCandidate(0,zeroGraph.types.Length,XfsSerializerEvidence.DefinitionIndex(zeroGraph.objects),out var zeroTarget)=="matching-definition-candidate"&&zeroTarget.objectId==0,"Read-only zero reference candidate");
   Check(zeroGraph.markers[0].definitionNodeCandidate==zeroGraph.objects[0].objectNode&&zeroGraph.markers[0].propertyCode==1,"Persistent candidate identity does not alter node link");
   W(152,0xfffe);
+  b[169]=0xff;
+  var unknownNodes=XfsValues.Build(b,new XfsSchema(b)).Nodes.ToArray();
+  var unknown=XfsSourceGraph.Build(b,unknownNodes);
+  Check(unknown.streamFramed&&unknown.customValues.Length==1&&unknown.customValues[0].resourceCandidate=="encoding-unresolved","Custom encoding does not erase known framing");
+  Check(!unknown.customValues[0].parameters[0].utf8&&unknown.customValues[0].parameters[1].utf8&&unknown.customValues[0].parameters[1].value=="P","Parameter spans independent of encoding");
+  var unknownResource=unknownNodes[unknown.resourceNodes[0]-1];
+  Check(unknownResource.status=="Opaque"&&unknownResource.resourceClass==null&&unknownResource.resourcePath==null,"Unknown encoding does not expose dependency");
+  b[169]=82;
   b[168]=99;g=Build();Check(g.schemaFramed&&!g.streamFramed&&g.objects.Length==2&&g.objects[0].properties.Length==3&&!g.objects[0].properties[2].framed&&g.objects[0].properties[2].countWord==1,"Unresolved field retained without resync");
   var opaque=new SourceTree(b,"Unsupported");opaque.Add(0,"Raw","opaque",0,b.Length,"Opaque");g=XfsSourceGraph.Build(b,opaque.Nodes.ToArray());Check(!g.schemaFramed&&g.opaqueNodes.Length==1,"Opaque fallback");
   Console.WriteLine("PASS XFS source graph: schema, nesting, empty arrays, markers, resource links, unresolved property and round trip");return 0;
