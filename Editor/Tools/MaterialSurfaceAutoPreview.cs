@@ -22,7 +22,7 @@ namespace UnityMT {
     var sel=selections[0];return sel.status=="Exact object and selection handles"&&sel.selectionName=="FUVPrimary"&&edges.All(e=>e.originalSlot==sel.objectSlot&&e.effectiveSlot==sel.selectionSlot&&e.selectionCommandIndex==sel.commandIndex);
    }
    MaterialSamplingSite UniqueSite(string objectName,string textureName,string uvName){
-    var targets=calls.Where(c=>c.originalName==objectName&&c.effectiveHandle!=0&&c.status=="Resolved syntactic call; execution unknown").Select(c=>c.effectiveHandle).Distinct().ToArray();
+    var targets=calls.Where(c=>(c.originalName==objectName||c.effectiveName==objectName)&&c.effectiveHandle!=0&&c.status=="Resolved syntactic call; execution unknown").Select(c=>c.effectiveHandle).Distinct().ToArray();
     if(targets.Length!=1)return null;
     var sites=samples.Where(s=>s!=null&&s.functionHandle==targets[0]&&s.textureName==textureName).ToArray();
     if(sites.Length!=1)return null;
