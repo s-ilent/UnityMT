@@ -5,6 +5,8 @@ using System.Text;
 namespace UnityMT {
  [Serializable] public sealed class SchedulerSourceKey {
   public int keyOffset,keyWord,valueOffset,valueLength;
+  public int frameCandidate,modeCandidate,trackIndexCandidate=-1,stringOffsetCandidate=-1,stringLengthCandidate;
+  public string referenceStatusCandidate,stringValueCandidate;
   public int[] valueWords;
   public float[] finiteValues;
   public string resourcePath;
@@ -13,11 +15,16 @@ namespace UnityMT {
  [Serializable] public sealed class SchedulerSourceTrack {
   public int index,offset,kind,count,parentWord,nameOffsetWord,flagsWord,hashWord,xWord,yWord,keyOffsetWord,valueOffsetWord;
   public int keyLength,valueLength,parentTrack=-1,nameOffset=-1,nameLength;
+  public int propertyTypeCandidate,bindingTrackCandidate=-1;
+  public string bindingKindCandidate;
+  public bool extendedWidthCandidate;
   public string name,status;
   public SchedulerSourceKey[] keys=Array.Empty<SchedulerSourceKey>();
  }
  [Serializable] public sealed class SchedulerSourceGraph {
   public int version,declaredTracks,stringOffsetWord;
+  public int crcWord,frameMaxCandidate,frameReservedBits,baseTrackWord;
+  public bool floorFrameCandidate;
   public int[] headerWords=Array.Empty<int>();
   public SchedulerSourceTrack[] tracks=Array.Empty<SchedulerSourceTrack>();
   public string status;
@@ -29,6 +36,10 @@ namespace UnityMT {
    g.version=b.U16(4);g.declaredTracks=b.U16(6);g.stringOffsetWord=unchecked((int)b.U32(20));
    g.headerWords=new int[6];for(int i=0;i<6;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
    if(g.version!=22)return g;
+   // Original PS4 SDL v22 declarations; only annotate matching PC words.
+   g.crcWord=g.headerWords[2];uint frame=unchecked((uint)g.headerWords[3]);
+   g.frameMaxCandidate=(int)(frame&0xffffff);g.floorFrameCandidate=(frame&(1u<<24))!=0;
+   g.frameReservedBits=(int)(frame>>25);g.baseTrackWord=g.headerWords[4];
    int end=24+32*g.declaredTracks,strings=g.stringOffsetWord;
    if(end>strings||strings>bytes.Length)return g;
    g.framed=true;g.status="Framed descriptors; stream boundaries and key semantics are candidates";
@@ -46,6 +57,10 @@ namespace UnityMT {
    for(int i=0;i<g.tracks.Length;i++){
     int p=24+32*i;int W(int j)=>unchecked((int)b.U32(p+4*j));uint f=b.U32(p);
     var t=new SchedulerSourceTrack{index=i,offset=p,kind=(int)(f&255),count=(int)(f>>16),flagsWord=W(0),parentWord=W(1),nameOffsetWord=W(2),hashWord=W(3),xWord=W(4),yWord=W(5),keyOffsetWord=W(6),valueOffsetWord=W(7),status="Descriptor retained"};g.tracks[i]=t;
+    t.propertyTypeCandidate=(int)((f>>8)&255);
+    t.bindingKindCandidate=t.kind==2?"unit creation":t.kind==3?"singleton binding":t.kind==5?"nested class binding":
+     t.kind>=6&&t.kind<=16?"property binding":t.kind==1||t.kind==4?"unresolved structural track":"unknown track kind";
+    if((t.kind==5||t.kind>=6&&t.kind<=16)&&t.parentWord>=0&&t.parentWord<g.tracks.Length)t.bindingTrackCandidate=t.parentWord;
     if(t.nameOffsetWord>=0&&t.nameOffsetWord<bytes.Length-strings){t.nameOffset=strings+t.nameOffsetWord;var s=ReadString(t.nameOffset);t.name=s.text;t.nameLength=s.length;}
     if(t.keyOffsetWord>=end&&t.keyOffsetWord<strings)offsets.Add(t.keyOffsetWord);
     if(t.valueOffsetWord>=end&&t.valueOffsetWord<strings)offsets.Add(t.valueOffsetWord);
@@ -56,18 +71,31 @@ namespace UnityMT {
     if(t.kind!=2&&t.parentWord>=0&&t.parentWord<g.tracks.Length&&g.tracks[t.parentWord].kind==2)t.parentTrack=t.parentWord;
     spans.TryGetValue(t.keyOffsetWord,out t.keyLength);spans.TryGetValue(t.valueOffsetWord,out t.valueLength);
     int width=t.kind==8?12:t.kind==11?1:t.kind==6||t.kind==9||t.kind==13?4:0;
-    // Match existing timeline evidence. Single-key static values may have padding;
-    // multi-key candidates require an exact fit. Never assume key words are times.
-    if(t.count==1&&((t.kind==12||t.kind==15)&&t.valueLength==4||t.kind==16&&t.valueLength==64))width=t.valueLength;
-    bool fit=t.count==1?t.keyLength>=4&&t.valueLength>=width:t.count>1&&t.keyLength==4*t.count&&t.valueLength==width*t.count;
+    // The existing single-key source subset may have padding. Additional
+    // cross-version candidates always require exact 32-bit PC key/value spans.
+    // No PS4 pointer or vector stride is used for PC.
+    if(width==0){width=t.kind==7||t.kind==10?8:t.kind==12||t.kind==14||t.kind==15?4:t.kind==16?64:0;t.extendedWidthCandidate=width>0;}
+    bool exact=t.count>0&&t.keyLength==4*t.count&&t.valueLength==width*t.count;
+    bool fit=exact||!t.extendedWidthCandidate&&t.count==1&&t.keyLength>=4&&t.valueLength>=width;
+    // Retain the existing one-key 12/15/16 cases with a padded key window.
+    if(t.count==1&&(t.kind==12||t.kind==15||t.kind==16)&&t.keyLength>=4&&t.valueLength==width)fit=true;
     if(width==0||!fit||t.count>4096||t.count>budget||t.keyOffsetWord==t.valueOffsetWord){t.status="Descriptor and bounded spans retained; values unresolved";continue;}
-    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status="Fixed-width value candidates";
+    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status=t.extendedWidthCandidate?"Cross-version fixed-span candidates; PC semantics unverified":"Fixed-width value candidates";
     for(int i=0;i<t.count;i++){
      int k=t.keyOffsetWord+4*i,v=t.valueOffsetWord+width*i;
      var key=new SchedulerSourceKey{keyOffset=k,keyWord=unchecked((int)b.U32(k)),valueOffset=v,valueLength=width,valueWords=new int[width==1?1:width/4]};t.keys[i]=key;
+     key.frameCandidate=key.keyWord&0xffffff;key.modeCandidate=(int)(unchecked((uint)key.keyWord)>>24);
      for(int j=0;j<key.valueWords.Length;j++)key.valueWords[j]=width==1?b.B(v):unchecked((int)b.U32(v+4*j));
      if(t.kind==8||t.kind==9||t.kind==16){var floats=Array.ConvertAll(key.valueWords,BitConverter.Int32BitsToSingle);if(Array.TrueForAll(floats,x=>!float.IsNaN(x)&&!float.IsInfinity(x)))key.finiteValues=floats;}
-     if(t.kind==13){int off=key.valueWords[0];if(off>=0&&off<bytes.Length-strings-4){int p=strings+off;key.resourceRecordOffset=p;key.resourceTypeWord=unchecked((int)b.U32(p));key.resourcePath=ReadString(p+4).text;}}
+     if(t.kind==12){int index=key.valueWords[0];key.trackIndexCandidate=index;
+      key.referenceStatusCandidate=index==0?"null-track candidate":index>0&&index<g.tracks.Length?"in-range track candidate":"unresolved track index";
+     }
+     if(t.kind==13){int off=key.valueWords[0];key.referenceStatusCandidate=off==0?"zero metadata offset; native null candidate":"resource offset candidate";
+      if(off>=0&&off<bytes.Length-strings-4){int p=strings+off;key.resourceRecordOffset=p;key.resourceTypeWord=unchecked((int)b.U32(p));key.resourcePath=ReadString(p+4).text;}
+     }
+     if(t.kind==14){int off=key.valueWords[0];key.referenceStatusCandidate=off==0?"zero metadata offset; semantics unresolved":"string offset candidate";
+      if(off>=0&&off<bytes.Length-strings){key.stringOffsetCandidate=strings+off;var str=ReadString(key.stringOffsetCandidate);key.stringLengthCandidate=str.length;key.stringValueCandidate=str.text;}
+     }
     }
    }
    return g;

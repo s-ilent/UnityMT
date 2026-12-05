@@ -7,11 +7,14 @@ namespace UnityMT {
   public string name;
   public int offset,hashWord,typeWord;
   public bool hasPathHash;
+  public string expectedClassCandidate;
+  public int expectedTypeWordCandidate;
+  public bool typeMatchesCandidate;
  }
  [Serializable] public sealed class ObjectSourceGraph {
   public int version,idWord;
   public string status;
-  public ObjectSourceReference[] references=Array.Empty<ObjectSourceReference>();
+  public ObjectSourceReference[] references=Array.Empty<ObjectSourceReference>(),candidateReferences=Array.Empty<ObjectSourceReference>();
   internal static ObjectSourceGraph Build(byte[] bytes){
    var g=new ObjectSourceGraph{status="Unresolved OMPP envelope"};var b=new Bin(bytes);
    if(bytes.Length<8||b.Text(0,4)!="OMPP")return g;
@@ -19,7 +22,21 @@ namespace UnityMT {
    g.idWord=unchecked((int)b.U32(8));var refs=new List<ObjectSourceReference>();
    // Shared serialized offsets with the strict object dependency parser. ID validity is not an ingestion gate.
    foreach(var slot in ObjectParameters.ReferenceSlots){uint hash=b.U32(slot.offset);refs.Add(new ObjectSourceReference{name=slot.name,offset=slot.offset,hashWord=unchecked((int)hash),typeWord=unchecked((int)b.U32(slot.offset+4)),hasPathHash=hash!=0});}
-   g.references=refs.ToArray();g.status=g.idWord>=100000&&g.idWord<=999999?"Framed reference slots; remaining fields opaque":"Framed reference slots; invalid object ID retained";return g;
+   g.references=refs.ToArray();
+   // Earlier OMP row alignment suggests five further slots. Expose raw words
+   // separately, never pass them to the established OMPP dependency resolver.
+   var candidates=new List<ObjectSourceReference>();
+   foreach(var slot in new (int offset,string name,string cls,uint type)[]{
+    (120,"Deform weight map","rDeformWeightMap",0x69a5c538u),
+    (152,"Broken deform weight map","rDeformWeightMap",0x69a5c538u),
+    (168,"Zone","rZone",0x1b520b68u),(176,"Object zone","rZone",0x1b520b68u),
+    (184,"Joint info","rJointInfo",0x46c399c4u)}){
+    uint hash=b.U32(slot.offset),type=b.U32(slot.offset+4);
+    candidates.Add(new ObjectSourceReference{name=slot.name,offset=slot.offset,hashWord=unchecked((int)hash),
+     typeWord=unchecked((int)type),hasPathHash=hash!=0,expectedClassCandidate=slot.cls,
+     expectedTypeWordCandidate=unchecked((int)slot.type),typeMatchesCandidate=type==slot.type});
+   }
+   g.candidateReferences=candidates.ToArray();g.status=g.idWord>=100000&&g.idWord<=999999?"Framed reference slots; remaining fields opaque":"Framed reference slots; invalid object ID retained";return g;
   }
  }
  [Serializable] public sealed class PlacementSourceRecord {

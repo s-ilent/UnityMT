@@ -8,17 +8,46 @@ namespace UnityMT {
  [Serializable] public sealed class StageSourceRegion {
   public int index,offset,length,neighbourOffset=-1,unknownWordOffset=-1,tailOffset=-1;public bool additional,complete;
   public StageSourceField[] fields=Array.Empty<StageSourceField>();public int[] neighbours=Array.Empty<int>();public uint unknownWord;
+  // Candidate relationships refer to physically present complete source records,
+  // not a spatial graph or a projection approval.
+  public int gridCellCount,emptyNeighbourCount,unresolvedNeighbourCount,selfNeighbourCount,duplicateNeighbourCount;
+  public int[] neighbourRegionCandidates=Array.Empty<int>();
  }
  // Source framing only. No path resolution, spatial assignment or projection decisions.
  [Serializable] public sealed class StageDefinitionSourceGraph {
   public string signature,diagnostic;public uint revision,declaredRegions;public int width,height,gridOffset=32,gridCount,sourceEnd;
   public bool complete;public int[] coordinateWords=Array.Empty<int>();
+  public int[] gridByteCounts=Array.Empty<int>();
+  public int emptyGridCells,unresolvedGridCells;
   public StageSourceField[] fields=Array.Empty<StageSourceField>(),pathCandidates=Array.Empty<StageSourceField>();
   public StageSourceRegion[] regions=Array.Empty<StageSourceRegion>();
   internal static StageDefinitionSourceGraph Build(byte[] bytes){
    var g=new StageDefinitionSourceGraph();var b=new Bin(bytes);int p=0,len=bytes.Length;var fields=new List<StageSourceField>();var regions=new List<StageSourceRegion>();
    bool Window(int at,long n)=>at>=0&&at<=len&&n>=0&&n<=len-at;
-   StageDefinitionSourceGraph Stop(string reason){g.fields=fields.ToArray();g.regions=regions.ToArray();g.diagnostic=reason;g.sourceEnd=p;return g;}
+   StageDefinitionSourceGraph Stop(string reason){
+    g.fields=fields.ToArray();g.regions=regions.ToArray();g.diagnostic=reason;g.sourceEnd=p;
+    if(g.signature=="sja"&&g.gridCount>0){
+     g.gridByteCounts=new int[256];
+     for(int i=0;i<g.gridCount;i++)g.gridByteCounts[bytes[g.gridOffset+i]]++;
+     g.emptyGridCells=g.gridByteCounts[255];
+     for(int i=0;i<255;i++){int target=unchecked((sbyte)i);
+      if(target>=0&&target<g.regions.Length&&g.regions[target].complete)g.regions[target].gridCellCount=g.gridByteCounts[i];
+      else g.unresolvedGridCells+=g.gridByteCounts[i];
+     }
+     foreach(var r in g.regions){
+      r.neighbourRegionCandidates=new int[r.neighbours.Length];var seen=new HashSet<int>();
+      for(int j=0;j<r.neighbours.Length;j++){
+       int target=r.neighbours[j];r.neighbourRegionCandidates[j]=-1;
+       if(target==255){r.emptyNeighbourCount++;continue;}
+       if(target>=g.regions.Length||!g.regions[target].complete){r.unresolvedNeighbourCount++;continue;}
+       r.neighbourRegionCandidates[j]=target;
+       if(target==r.index)r.selfNeighbourCount++;
+       if(!seen.Add(target))r.duplicateNeighbourCount++;
+      }
+     }
+    }
+    return g;
+   }
    StageSourceField Read(string name,string cls=null){int start=p,end=p;while(end<len&&bytes[end]!=0&&end-start<4096)end++;if(end==len||end-start==4096)return null;bool ascii=true;for(int i=start;i<end;i++)ascii&=bytes[i]>=32&&bytes[i]<127;p=end+1;return new StageSourceField{offset=start,length=p-start,name=name,resourceClass=cls,pathSlot=cls!=null||name.StartsWith("Collision ",StringComparison.Ordinal)||name=="Metadata"||name=="Sound"||name=="Effect",validAscii=ascii,value=ascii?Encoding.ASCII.GetString(bytes,start,end-start):null};}
    bool Add(List<StageSourceField> target,string name,string cls=null){var f=Read(name,cls);if(f==null)return false;target.Add(f);return true;}
    if(!Window(0,8))return Stop("Truncated stage header");g.signature=b.Text(0,4);g.revision=b.U32(4);p=8;
