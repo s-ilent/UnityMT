@@ -17,6 +17,7 @@ internal static class Program {
       switch (verb) {
         case "index": return Commands.Index(opt);
         case "audit": return Commands.AuditCorpus(opt);
+        case "extended-audit-selftest": return ExtendedAudit.SelfTest();
         case "xfs-census": return XfsCensus.Run(opt);
         case "lot-census": return LotCensus.Run(opt);
         case "stages": return Commands.Stages(opt);

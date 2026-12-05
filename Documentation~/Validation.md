@@ -159,6 +159,35 @@ or new record layouts are used. Compare archive/entry accounting with the full
 index and verify stop families against original samples before adding codecs.
 Keep generated reports outside the package repository.
 
+## Extended decoder audit
+
+The ordinary `audit` command includes EAN, SBKR, SRQR, GPL, STQR, LMT, WEP, REVR,
+NAV, WSI and SPK. These verdicts measure specific source gates, not native conversion
+or semantic completeness. Existing format verdicts are unchanged. EAN requires the
+exact entry/record walk; GPL requires the validated simple group table, including
+zero groups. LMT checks bounded slot/track tables and source graph construction,
+with candidate-key counts separate. NAV checks geometry and links, with unresolved
+hierarchy bytes separate. WEP/WSI require the weather graph's complete flag. Audio
+runs both the source graph/tree and the stricter importer metadata reader; a strict
+rejection is reported separately as unsupported, not automatically diagnosed as a
+new format variant or a bug. STQR may pass strict metadata while the source graph
+retains the path pool. SPK requires the extraction ID gate, framed programs and
+metadata; CTAB reflection coverage is counted separately. Unknown revisions remain
+unsupported. Opaque node counts and union of opaque source spans are diagnostic
+only: a parent opaque span may include interpreted children.
+
+```powershell
+dotnet run --project Validation~/Harness -- extended-audit-selftest
+dotnet run --project Validation~/Harness -- audit --root <install> --out <report-dir> --limit 100 --dop 1
+dotnet run --project Validation~/Harness -- audit --root <install> --out <full-report-dir> --dop 2
+```
+
+Reconcile the per-kind verdicts with the resource-coverage type/signature/dispatch
+report. Compare source counts against the existing independent reference fixtures
+before claiming retail validation. The signature census includes only top-level
+archive payloads, not loose files or nested archives. Synthetic selftest covers
+dispatch and selected guard paths; it is not retail evidence.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
