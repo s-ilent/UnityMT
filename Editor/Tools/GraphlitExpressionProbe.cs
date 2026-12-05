@@ -11,6 +11,7 @@ namespace UnityMT {
   // Only an explicitly selected float3 Lit input, not automatic original surface mapping.
   sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;public Dictionary<string,MaterialOperation> textures;}
   [Serializable] sealed class ScalarLiteral {public float _value;}
+  [Serializable] sealed class SwizzleSettings {public string swizzle;}
   static string StableId(string key,string role){
    using(var sha=SHA256.Create()){var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("UnityMT.Graphlit.v1|"+key+"|"+role));var id=new byte[16];Array.Copy(bytes,id,16);return new Guid(id).ToString();}
   }
@@ -39,6 +40,9 @@ namespace UnityMT {
     if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
+    }else if(op.kind=="Swizzle"){
+     Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&MaterialSurfacePlan.SwizzleValid(op.swizzle,widths[op.inputs[0]])&&op.swizzle.Length==op.components,"Invalid explicit swizzle");
+     depths[i]=1+depths[op.inputs[0]];node=Make(role,"SwizzleNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new SwizzleSettings{swizzle=op.swizzle}),Link(outputs[op.inputs[0]],0));output=1;
     }else if(op.kind=="Sample2D"){
      Require(MaterialSurfacePlan.SampleWidth(op.samplePort)==op.components&&op.textureIndex>=0&&!string.IsNullOrEmpty(op.texturePath)&&op.samplerHandle!=0&&op.inputs.All(x=>x>=0&&x<i),"Invalid texture sampling operation");
      bool regular=op.sampleMethod==96;Require(regular||op.sampleMethod==97||op.sampleMethod==101,"Unsupported sampling method");

@@ -101,6 +101,43 @@ namespace UnityMT {
    WriteSurfaceMaterial(materialPath,shader,lowered,textures,plan.surfaceMode);
    Debug.Log("UnityMT explicit modern surface generated: "+graphPath+"; "+materialPath+"; "+plan.operations.Length+" operations. Original lighting/sampler parity not asserted.");
   }
+  // Consolidated backend gate: one material recipe exercises context composition,
+  // shared sampling, component selection, multiple output ports and three modes.
+  public static void RunSurfaceIntegrationBatch(){
+   var args=Environment.GetCommandLineArgs();
+   string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
+   string folder=Arg("--graphlit-folder").TrimEnd('/'),texturePath=Arg("--surface-test-texture");
+   var texture=AssetDatabase.LoadAllAssetsAtPath(texturePath).OfType<Texture2D>().Single();
+   var graph=new MaterialOperationGraph{packageSha256=new string('a',64),expressions=new[]{new MaterialOperationExpression{commandIndex=0,expressionKey=new string('b',64),root=2,requiresContext=true,operations=new[]{
+    new MaterialOperation{kind="ContextInput",components=3,contextStructureHandle=0x100008,contextParameterIndex=0,memberIndex=0},
+    new MaterialOperation{kind="Property",components=3,bufferHandle=0x100001,memberIndex=0,words=new[]{0x3f800000,0x3f000000,0x3f800000}},
+    new MaterialOperation{kind="Multiply",components=3,inputs=new[]{0,1}}}}}};
+   var site=new MaterialSamplingSite{functionHandle=0x100002,tokenIndex=1,textureHandle=0x100003,textureIndex=0,textureCommandIndex=1,textureType=2,texturePath="synthetic/texture",samplerHandle=0x100004,samplerCommandIndex=2,methodCode=96};
+   var uv=new MaterialSurfaceProducer{id=0,kind="UV",uvChannel=0};
+   var sample=new MaterialSurfaceProducer{id=1,kind="Sample2D",samplingFunctionHandle=site.functionHandle,samplingTokenIndex=1,uvProducer=0,samplePort=3,samplerPolicy="TextureAssociatedApproximation"};
+   var rgb=new MaterialSurfaceProducer{id=2,kind="Swizzle",inputProducer=1,swizzle="xyz"};
+   var color=new MaterialSurfaceProducer{id=3,kind="Expression",commandIndex=0};
+   var alpha=new MaterialSurfaceProducer{id=4,kind="Swizzle",inputProducer=1,swizzle="w"};
+   var cutoff=new MaterialSurfaceProducer{id=5,kind="Constant",words=new[]{0x3f000000}};
+   var recipe=new MaterialSurfaceRecipe{contextBindings=new[]{new MaterialContextBinding{consumer=3,structureHandle=0x100008,parameterIndex=0,memberIndex=0,producer=2}}};
+   var outputs=new[]{new MaterialSurfaceOutput{port=3,producer=3},new MaterialSurfaceOutput{port=9,producer=3},new MaterialSurfaceOutput{port=4,producer=4},new MaterialSurfaceOutput{port=5,producer=5}};
+   var producers=new[]{uv,sample,rgb,color,alpha,cutoff};
+   var request=new[]{new SurfaceTextureAssignment{textureIndex=0,sourcePath=site.texturePath,assetPath=texturePath}};
+   foreach(string mode in new[]{"Opaque","Cutout","TransparentAlpha"}){
+    recipe.surfaceMode=mode;recipe.producers=producers.Take(mode=="Opaque"?4:mode=="Cutout"?6:5).ToArray();recipe.outputs=outputs.Take(mode=="Opaque"?2:mode=="Cutout"?4:3).ToArray();
+    var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+    var assignments=ResolveTextures(lowered,request);Require(assignments.Values.Single()==texture,"Texture resolution");
+    string filename="Surface_"+plan.key+".graphlit",path=folder+"/"+filename;
+    var shader=ValidateGenerated(path,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,mode));
+    WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+mode+"_A.mat",shader,lowered,assignments,mode);
+    graph.expressions[0].operations[1].words[0]=0x40000000;
+    var second=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered2=LowerSurface(second);
+    Require(second.key==plan.key&&JsonUtility.ToJson(lowered.graph)==JsonUtility.ToJson(lowered2.graph),"Authored value changes generated shader");
+    WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+mode+"_B.mat",shader,lowered2,assignments,mode);
+    graph.expressions[0].operations[1].words[0]=0x3f800000;
+   }
+   Debug.Log("UnityMT composed surface integration PASS: three modes, three shared shaders, six independent material assets; no rendered parity claim.");
+  }
   public static void RunSurfaceBatch(){
    var args=Environment.GetCommandLineArgs();
    string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}

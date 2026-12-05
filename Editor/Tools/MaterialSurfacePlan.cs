@@ -11,7 +11,9 @@ namespace UnityMT {
  // from material function names, and are not proof of original shader execution.
  [Serializable] public sealed class MaterialSurfaceProducer {
   public int id,commandIndex=-1,uvChannel=-1,samplingFunctionHandle,samplingTokenIndex,samplePort=-1,uvProducer=-1,levelProducer=-1;
-  public string kind,samplerPolicy;
+  public string kind,samplerPolicy,swizzle;
+  public int inputProducer=-1;
+  public int[] words;
  }
  [Serializable] public sealed class MaterialContextBinding {
   public int consumer,structureHandle,parameterIndex,memberIndex,producer;
@@ -40,6 +42,7 @@ namespace UnityMT {
    switch(port){case 3:case 9:case 10:case 14:return 3;case 4:case 5:case 6:case 7:case 8:return 1;default:return 0;}
   }
   public static int SampleWidth(int port)=>port==2?3:port==3?4:port>=4&&port<=7?1:0;
+  public static bool SwizzleValid(string swizzle,int inputWidth)=>inputWidth>=2&&inputWidth<=4&&!string.IsNullOrEmpty(swizzle)&&swizzle.Length<=4&&swizzle.All(c=>"xyzw".IndexOf(c)>=0&&"xyzw".IndexOf(c)<inputWidth);
   public static bool ModeValid(string mode)=>mode=="Opaque"||mode=="Cutout"||mode=="TransparentAlpha";
   static MaterialOperation Copy(MaterialOperation n,int[] inputs)=>new MaterialOperation{
    kind=n.kind,components=n.components,functionHandle=n.functionHandle,tokenOffset=n.tokenOffset,parameterIndex=n.parameterIndex,intrinsicCode=n.intrinsicCode,
@@ -87,6 +90,13 @@ namespace UnityMT {
       }else map[j]=Add(Copy(n,n.inputs.Select(x=>map[x]).ToArray()),id,p.commandIndex,j);
      }
      root=map[e.root];
+    }else if(p.kind=="Constant"){
+     Check(p.words!=null&&p.words.Length>=1&&p.words.Length<=4&&p.words.All(w=>{float f=BitConverter.Int32BitsToSingle(w);return !float.IsNaN(f)&&!float.IsInfinity(f);}),"Explicit constant must be finite float words");
+     root=Add(new MaterialOperation{kind="Literal",components=p.words.Length,words=(int[])p.words.Clone()},id);
+    }else if(p.kind=="Swizzle"){
+     int input=Resolve(p.inputProducer);
+     Check(SwizzleValid(p.swizzle,operations[input].components),"Invalid explicit component selection");
+     root=Add(new MaterialOperation{kind="Swizzle",components=p.swizzle.Length,inputs=new[]{input},swizzle=p.swizzle},id);
     }else if(p.kind=="UV"){
      Check(p.uvChannel>=0&&p.uvChannel<=3,"Explicit Unity UV channel required");
      root=Add(new MaterialOperation{kind="UV",components=2,uvChannel=p.uvChannel},id);
@@ -96,6 +106,7 @@ namespace UnityMT {
      Check(sites.Length==1,"Unknown or ambiguous sampling site");
      var site=sites[0];int width=SampleWidth(p.samplePort);
      Check(site.textureType==2&&site.textureIndex>=0&&site.textureCommandIndex>=0&&!string.IsNullOrEmpty(site.texturePath)&&site.samplerHandle!=0&&width>0,"Unresolved texture or sampler declaration");
+     Check(site.samplerCommandIndex>=0||site.status=="No explicit sampler command; runtime default unresolved","Ambiguous original sampler binding");
      Check(site.methodCode==96||site.methodCode==97||site.methodCode==101,"Unsupported sampling method");
      int uv=Resolve(p.uvProducer);Check(operations[uv].components==2,"Texture coordinate width mismatch");
      int[] args;
@@ -126,6 +137,7 @@ namespace UnityMT {
     if(n.kind=="Literal"){Check(n.words?.Length==n.components,"Invalid literal");foreach(int w in n.words)I(w);}
     if(n.kind=="ContextBinding"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}
     if(n.kind=="UV")I(n.uvChannel);
+    if(n.kind=="Swizzle")text.Append(n.swizzle).Append('|');
     if(n.kind=="Sample2D"){I(n.textureHandle);I(n.samplerHandle);I(n.sampleMethod);I(n.samplePort);}
    }
    I(plan.outputs.Length);foreach(var o in plan.outputs){I(o.port);I(o.operation);}

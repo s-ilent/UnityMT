@@ -12,7 +12,7 @@ namespace UnityMT {
   public string kind;
   public int functionHandle,parameterIndex=-1,intrinsicCode=-1;
   public int uvChannel=-1,textureHandle,textureIndex=-1,samplerHandle,sampleMethod=-1,samplePort=-1;
-  public string texturePath;
+  public string texturePath,swizzle;
   public int contextStructureHandle,contextParameterIndex=-1,contextReceiverOffset=-1,contextDeclarationOffset=-1;
   public int components,tokenOffset,bufferHandle,memberIndex=-1,memberDescriptorOffset=-1,commandIndex=-1,materialOffset=-1;
   public int[] inputs=Array.Empty<int>(); // zero-based operation indices in original operand order
