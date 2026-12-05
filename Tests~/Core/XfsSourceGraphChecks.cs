@@ -52,6 +52,12 @@ static class XfsSourceGraphChecks {
    if(codes[j]==20||codes[j]==21)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
    if(codes[j]==19||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
   }
+  var hermite=graph.hermiteValues.Single();
+  Check(hermite.length==64&&hermite.xWords.Length==8&&hermite.yWords.Length==8&&nodes[hermite.node-1].typeCode==57,"Hermite candidate banks");
+  for(int j=0;j<8;j++){
+   Check(unchecked((uint)hermite.xWords[j])==BitConverter.ToUInt32(bytes,hermite.offset+4*j),"Hermite X word parity");
+   Check(unchecked((uint)hermite.yWords[j])==BitConverter.ToUInt32(bytes,hermite.offset+32+4*j),"Hermite Y word parity");
+  }
   // A property node or forged length cannot be used as a fixed-value view.
   Check(XfsFixedValueView.ReadWords(bytes,nodes[props[3].propertyNode-1])==null,"Property is not an element");
   var invalid=new SourceNode{kind="fixed-width payload",typeCode=57,offset=end-1,length=64};
@@ -172,9 +178,47 @@ static class XfsSourceGraphChecks {
   Check(samples>0&&unknown>0,"No non-UTF-8 retail evidence");
   Console.WriteLine("PASS "+samples+" retail schemas; "+unknown+" unidentified name occurrences");return 0;
  }
+ static void ClassCatalogue(){
+  var catalogue=new XfsClassCatalogue{profile="Synthetic evidence profile",entries=new[]{
+   new XfsClassCatalogue.Entry{id="12345678",registeredName="ExampleClass",evidence="Synthetic"},
+   new XfsClassCatalogue.Entry{id="fedcba98",registeredName="ExampleClass",evidence="Synthetic second ID"}}};
+  var index=catalogue.BuildIndex();
+  Check(index.Count==2&&index[0x12345678].registeredName=="ExampleClass"&&!index.ContainsKey(0),"Exact class ID lookup");
+  var graph=new XfsSourceGraph{types=new[]{new XfsSourceType{descriptorNode=2,classHashWord=unchecked((int)0xfedcba98u)}}};
+  var obj=new SourceNode{kind="object",typeCode=0};
+  Check(XfsClassCatalogue.TryClassHash(graph,obj,4,out uint hash)&&hash==0xfedcba98u&&index.ContainsKey(hash),"Object class identity");
+  Check(XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="class descriptor"},1,out hash)&&hash==0xfedcba98u,"Descriptor class identity");
+  Check(!XfsClassCatalogue.TryClassHash(graph,new SourceNode{kind="property",typeCode=0},2,out hash),"Property code not class index");
+  Check(obj.name==null&&graph.types[0].classHashWord==unchecked((int)0xfedcba98u),"No source graph mutation");
+  catalogue.entries[1].id="12345678";
+  try{catalogue.BuildIndex();}catch(InvalidDataException){return;}
+  throw new InvalidDataException("Duplicate catalogue ID accepted");
+ }
+ static void SerializerCandidates(){
+  // Packed declarations are tested as bit arithmetic, not new PC codecs.
+  Check(XfsSerializerEvidence.PropertyWidth(0x80040606u)==4&&XfsSerializerEvidence.PropertyDisable(0x80040606u),"Width and disable independent");
+  Check(XfsSerializerEvidence.PropertyWidth(0x7fff0000u)==32767&&!XfsSerializerEvidence.PropertyDisable(0x7fff0000u),"Full candidate width");
+  Check(XfsSerializerEvidence.ClassPropertyCount(0x12348002u)==2&&XfsSerializerEvidence.ClassInit(0x12348002u)&&XfsSerializerEvidence.ClassReserved(0x12348002u)==0x1234,"Class word bitfields");
+  Check(!XfsSerializerEvidence.TagInstance(0)&&XfsSerializerEvidence.TagType(0)==0&&XfsSerializerEvidence.TagId(0)==0,"Zero tag bitfields");
+  Check(XfsSerializerEvidence.TagInstance(0x12340005u)&&XfsSerializerEvidence.TagType(0x12340005u)==2&&XfsSerializerEvidence.TagId(0x12340005u)==0x1234,"Instance tag bitfields");
+  var root=new XfsSourceObject{objectId=0,typeIndex=0,offset=100};
+  var other=new XfsSourceObject{objectId=3,typeIndex=2,offset=150};
+  var index=XfsSerializerEvidence.DefinitionIndex(new[]{root,other});
+  Check(XfsSerializerEvidence.ReferenceCandidate(0,3,index,out var candidate)=="matching-definition-candidate"&&candidate==root,"Zero tag may name object zero");
+  Check(XfsSerializerEvidence.ReferenceCandidate(0xfffe,3,index,out candidate)=="null-candidate"&&candidate==null,"Null sentinel candidate");
+  Check(XfsSerializerEvidence.ReferenceCandidate(0x00030004,3,index,out candidate)=="matching-definition-candidate"&&candidate==other,"Nonzero even tag candidate");
+  Check(XfsSerializerEvidence.ReferenceCandidate(0x00030002,3,index,out candidate)=="type-mismatch"&&candidate==null,"Mismatched class");
+  Check(XfsSerializerEvidence.ReferenceCandidate(0x00040004,3,index,out candidate)=="definition-not-recovered"&&candidate==null,"Unrecovered ID");
+  Check(XfsSerializerEvidence.ReferenceCandidate(6,3,index,out candidate)=="type-outside-schema"&&candidate==null,"Out-of-schema type");
+  Check(XfsSerializerEvidence.ReferenceCandidate(1,3,index,out candidate)=="instance-tag"&&candidate==null,"Instance is not a reference");
+  index=XfsSerializerEvidence.DefinitionIndex(new[]{root,new XfsSourceObject{objectId=0,typeIndex=1},root});
+  Check(XfsSerializerEvidence.ReferenceCandidate(0,3,index,out candidate)=="ambiguous-id"&&candidate==null,"Duplicate IDs never linked");
+ }
  internal static int Run(){
   NameBytes();
   FixedValues();
+  SerializerCandidates();
+  ClassCatalogue();
   // One class: child object array, integer property, typed resource. The nested
   // object has zero children and values; the root has one child and one marker.
   var b=new byte[256];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
@@ -185,12 +229,32 @@ static class XfsSourceGraphChecks {
   W(120,1);W(128,2);W(132,0x10001);W(136,16);W(152,0xfffe);W(156,1);W(160,0xffffffff);W(164,1);b[168]=2;b[169]=82;b[171]=80;W(124,49);
   Array.Resize(ref b,173);
   XfsSourceGraph Build()=>XfsSourceGraph.Build(b,XfsValues.Build(b,new XfsSchema(b)).Nodes.ToArray());
-  var g=Build();Check(g.schemaFramed&&g.streamFramed&&g.objects.Length==2&&g.types.Length==1,"Framed graph");
+  var g=Build();
+  Check(g.markers.Length==1&&g.markers[0].statusCandidate=="null-candidate"&&g.markers[0].definitionNodeCandidate==0,"Persistent null marker candidate");
+  Check(g.customValues.Length==1&&g.customValues[0].count==2&&g.customValues[0].parameters[0].offset==169&&g.customValues[0].parameters[1].offset==171&&g.customValues[0].parameters[0].value=="R","Persistent custom parameter spans");
+  Check(g.types[0].fields[1].nativeTypeNameCandidate=="TYPE_U32"&&g.types[0].fields[1].sharedDynamicWidthCandidate==4,"Persistent native vocabulary candidate");
+  Check(g.schemaFramed&&g.streamFramed&&g.objects.Length==2&&g.types.Length==1,"Framed graph");
   var root=g.objects[0];var child=g.objects[1];Check(child.parentObjectNode==root.objectNode&&child.parentPropertyNode==root.properties[0].propertyNode&&child.objectId==1,"Original hierarchy");
   Check(root.properties.Length==3&&root.properties[0].valueNodes.Length==2&&g.markerNodes.Length==1&&g.resourceNodes.Length==1,"Property values and marker");
   Check(child.properties.All(p=>p.countAvailable&&p.countWord==0&&p.valueNodes.Length==0),"Empty properties retained");
   Check(root.properties[1].descriptorNode==g.types[0].fields[1].descriptorNode&&g.types[0].fields[1].descriptorWords[1]==0x00040006,"Descriptor identity");
   var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<XfsSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.objects[1].parentObjectNode==root.objectNode&&copy.objects[0].properties[2].valueNodes[0]==g.resourceNodes[0],"Graph round trip");
+  W(152,0);
+  var zeroNodes=XfsValues.Build(b,new XfsSchema(b)).Nodes.ToArray();
+  var zeroGraph=XfsSourceGraph.Build(b,zeroNodes);
+  var marker=zeroNodes[zeroGraph.markerNodes.Single()-1];
+  Check(zeroGraph.streamFramed&&marker.kind=="object marker"&&marker.status=="Opaque"&&marker.targetNode==0&&marker.integer==0,"Zero marker stays opaque without a canonical link");
+  Check(XfsSerializerEvidence.ReferenceCandidate(0,zeroGraph.types.Length,XfsSerializerEvidence.DefinitionIndex(zeroGraph.objects),out var zeroTarget)=="matching-definition-candidate"&&zeroTarget.objectId==0,"Read-only zero reference candidate");
+  Check(zeroGraph.markers[0].definitionNodeCandidate==zeroGraph.objects[0].objectNode&&zeroGraph.markers[0].propertyCode==1,"Persistent candidate identity does not alter node link");
+  W(152,0xfffe);
+  b[169]=0xff;
+  var unknownNodes=XfsValues.Build(b,new XfsSchema(b)).Nodes.ToArray();
+  var unknown=XfsSourceGraph.Build(b,unknownNodes);
+  Check(unknown.streamFramed&&unknown.customValues.Length==1&&unknown.customValues[0].resourceCandidate=="encoding-unresolved","Custom encoding does not erase known framing");
+  Check(!unknown.customValues[0].parameters[0].utf8&&unknown.customValues[0].parameters[1].utf8&&unknown.customValues[0].parameters[1].value=="P","Parameter spans independent of encoding");
+  var unknownResource=unknownNodes[unknown.resourceNodes[0]-1];
+  Check(unknownResource.status=="Opaque"&&unknownResource.resourceClass==null&&unknownResource.resourcePath==null,"Unknown encoding does not expose dependency");
+  b[169]=82;
   b[168]=99;g=Build();Check(g.schemaFramed&&!g.streamFramed&&g.objects.Length==2&&g.objects[0].properties.Length==3&&!g.objects[0].properties[2].framed&&g.objects[0].properties[2].countWord==1,"Unresolved field retained without resync");
   var opaque=new SourceTree(b,"Unsupported");opaque.Add(0,"Raw","opaque",0,b.Length,"Opaque");g=XfsSourceGraph.Build(b,opaque.Nodes.ToArray());Check(!g.schemaFramed&&g.opaqueNodes.Length==1,"Opaque fallback");
   Console.WriteLine("PASS XFS source graph: schema, nesting, empty arrays, markers, resource links, unresolved property and round trip");return 0;
