@@ -262,6 +262,15 @@ LUT and packed parameter tests cover synthetic bitfield/union behavior;
 actual PC generated LUT, procedural binding and animation resources remain
 required. No new renderer or shader execution is involved.
 
+## PC compiled shader binding acceptance
+
+Run the existing independent compiled-shader-metadata audit and C# compiled
+shader package check with the paired original PC SPKG and MFX. The audit
+also compares declared VS/PS slices against original CTAB register tuples and
+MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
+bindings come from independent original-file evidence, not synthetic fixtures.
+The revised C# implementation must be rerun before claiming acceptance.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

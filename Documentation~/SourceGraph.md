@@ -145,8 +145,8 @@ MFX function records retain original annotation descriptors, scalar words,
 string byte ranges, named default/reference links and native state CRC
 candidates without activation. MRL retains command group and binding
 candidates, generated LUT union fields and unresolved animation words.
-SPK retains indexed native bitfield candidates over original parameter words
-and variant count words; TEX retains cross-version logical format names
+SPK retains CTAB-corroborated PC stage slices, per-variant resource bindings,
+original parameter words and unresolved flags; TEX retains cross-version logical format names
 separately from storage. See [Shaders](Shaders.md) for evidence boundaries.
 Existing source byte snapshots remain authoritative.
 

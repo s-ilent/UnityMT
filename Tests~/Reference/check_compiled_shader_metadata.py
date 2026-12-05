@@ -68,6 +68,7 @@ print('PASS metadata:',nv,'variants;',nk-1,'nonzero keys;',len(params),'paramete
 print('Variant pairs',len(set((x[4],x[5]) for x in variants)),'referenced variant IDs',len(set(x[3] for x in keys[1:])))
 # Independently walk every CTAB type graph, canonicalizing by absolute pointer.
 constants=types=members=empty=reflection_negative=0
+ctab_registers=[]
 p=code_start
 for i in range(nvs+nps):
     v=0xfffe0300 if i<nvs else 0xffff0300;assert u(p)==v
@@ -95,8 +96,11 @@ for i in range(nvs+nps):
                 a,t=s.unpack_from('<2I',b,base+mt+8*j);name(a);walk(t);members+=1
         else:assert mt==0
         active.remove(o)
+    stage={}
     for j in range(n):
-        a,reg,idx,nreg,res,t,default=s.unpack_from('<I4H2I',b,base+table+20*j);name(a);assert default==0;walk(t);constants+=1
+        a,reg,idx,nreg,res,t,default=s.unpack_from('<I4H2I',b,base+table+20*j);label=name(a);assert default==0;walk(t);constants+=1
+        key=(reg,idx,nreg);assert key not in stage;stage[key]=label
+    ctab_registers.append(stage)
     for bad in (0,end-base,end-base+1):
         before=negative;rejects(bound,bad,16);assert negative==before+1;reflection_negative+=1
     types+=len(known);p=end
@@ -104,3 +108,52 @@ for i in range(nvs+nps):
     p+=4
 assert p==len(b) and (constants,types,members,empty)==(33588,20281,4652,5)
 print('PASS all 2899 program directory offsets and CTAB graphs:',constants,'constants;',types,'canonical local types;',members,'nested members;',empty,'empty tables;',reflection_negative,'invalid relative pointer tests')
+
+# Original PC stage descriptors: compare each declared slice with the independently
+# walked CTAB register tuples and MFX name/constant descriptor tables.
+from bisect import bisect_right
+starts=sorted(set(row[1] for row in variants))+[len(params)]
+coverage=set();kinds_seen=Counter();short=odd=direct=0
+def count_fields(w):
+    return (w&255,(w>>8)&15,(w>>12)&255,(w>>20)&255,w>>28)
+for row in variants:
+    start=row[1];end=starts[bisect_right(starts,start)]
+    resources=slots[row[7]:row[7]+row[8]]
+    consumed=0
+    for packed,program in ((row[2],row[4]),(row[3],nvs+row[5])):
+        n,pairs,regular,unknown,special=count_fields(packed)
+        assert not unknown and n==pairs+regular+special and start+consumed+n<=end
+        oracle=dict(ctab_registers[program]);assert len(oracle)==n
+        for j,w in enumerate(params[start+consumed:start+consumed+n]):
+            coverage.add(start+consumed+j)
+            if j<pairs:
+                sampler=resources[(w>>12)&1023];tex=resources[w>>22]
+                assert kinds[sampler]==3 and kinds[tex]==1
+                assert oracle.pop((3,w&4095,1))==labels[sampler]+'__'+labels[tex]
+                kinds_seen['pair']+=1
+            else:
+                slot=resources[(w>>1)&127];source=(w>>8)&255
+                label=oracle.pop((2,(w>>16)&255,w>>24))
+                if j>=pairs+regular:
+                    assert source==3 and kinds[slot]==1 and label=='__'+labels[slot]+'__invsize'
+                    kinds_seen['special']+=1
+                else:
+                    assert kinds[slot]==0;odd+=w&1
+                    off=records[slot-1];words,nmembers=s.unpack_from('<2H',m,off+24)
+                    assert 4*source<words
+                    table=s.unpack_from('<I',m,off+32)[0]
+                    found=False
+                    for k in range(nmembers):
+                        at=table+28*k
+                        no=s.unpack_from('<I',m,at)[0]+strings
+                        member=m[no:m.index(0,no)].decode()
+                        wordoff=(s.unpack_from('<I',m,at+16)[0]>>8)&65535
+                        if label==member and wordoff==4*source:found=True;break
+                    if found:direct+=1
+                    else:assert label==('Globals' if labels[slot]=='$Globals' else labels[slot])+'__packed'+str(source)
+                    kinds_seen['constant']+=1
+        assert not oracle;consumed+=n
+    short+=start+consumed<end
+assert kinds_seen=={'pair':19869,'constant':88988,'special':1143}
+assert len(coverage)==24234 and short==21 and odd==8 and direct==44902
+print('PASS PC stage slices:',2*len(variants),'stages;',sum(kinds_seen.values()),'bindings;',short,'short shared windows;',direct,'named members')

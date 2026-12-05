@@ -272,15 +272,38 @@ Original key row zero is `(0,0,1745,0)`, not a valid shader key. Its next link m
 
 With an explicitly referenced SPKG whose MFX identity matches, metadata resolves 11,419 resource indices: 6,332 constant-buffer, 2,906 texture, and 2,181 sampler. It also resolves 112 nonzero input-layout hashes across 76 combinations by unique high-20-bit name matches. Original input slots, hashes, and bytes remain retained without association. This is not a complete AST-to-compiled-function mapping. Wrong package identity clears names. Inspector links connect keys to variants and variants to program/input records while retaining resource/parameter windows. The compiled metadata audit rejects 29,260 variant/key invalid cases and 8,697 relative-pointer-bound cases; compiled-program framing rejects 5,798 invalid stage/END cases.
 
-### Packed shader parameter candidates
+### PC DX9 stage parameter bindings
 
-Each original PC SPK parameter word has a separate native bitfield view:
-slot bits 0–5, index bits 6–15 and size/reserved bits 16–31. Variant words +8
-and +12 have four byte lanes annotated as candidate parameter, sampler,
-texture and CBuffer counts. Stage assignment, count semantics and actual
-register upload remain unresolved; next-distinct-start windows are unchanged.
-The complete original 64-bit key and existing lookup remain authoritative.
-Do not synthesize a runtime variant from material commands alone.
+For the independently corroborated package identity 0x4363cdf4, words +8
+and +12 describe VS and PS slices respectively. Low 8 bits are total,
+bits 8–11 sampler/texture pairs, bits 12–19 ordinary constants, bits 20–27
+unknown (zero in the observed package), bits 28–31 generated constants.
+The PS slice begins after the VS total; both must fit the next-distinct-start
+window. Twenty-one original variants use strict prefixes, so the window
+itself is never treated as the declared count.
+
+Sampler/texture pairs use low 12 bits for the observed GPU register,
+bits 12–21 for the sampler list index and 22–31 for the texture list index.
+Ordinary constants use bit 0 unknown, bits 1–7 resource-list index,
+bits 8–15 source float4 register, bits 16–23 destination register,
+bits 24–31 register count. Generated constants share that decomposition
+but the source byte is a special code (observed 3), not a buffer offset.
+List indices resolve through each variant's own resource list.
+
+Stage slices are promoted only when bounds, counts and original CTAB
+register tuples agree one-to-one. If an explicitly referenced MFX matches
+the package identity, resource kind, exact name, member start word or
+packed-register name are checked separately. Missing or mismatched MFX
+does not discard original CTAB data. The generated constant name
+`__TextureName__invsize` identifies the source texture, not its actual
+runtime component values. All raw words, unknown bits and rejected windows
+remain inspectable. The original 64-bit keys remain authoritative.
+
+Independent original-file evidence (checkpoint 26): 9,752 stages, 110,000
+bindings (19,869 pairs, 88,988 ordinary constants, 1,143 generated),
+24,234 covered words, 44,902 direct named member occurrences, eight odd
+ordinary words, 21 short windows. The PS4 6/10/16-bit parameter model is
+not the PC wire layout. No GPU upload or runtime shader selection inferred.
 
 The TEX graph also exposes eight cross-version native format names and
 storage-family candidates (including R32_FLOAT, BCX_GRAYSCALE, BCX_NM2 and
