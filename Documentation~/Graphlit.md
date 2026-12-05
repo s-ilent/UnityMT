@@ -113,10 +113,10 @@ The output is a coverage survey, not evidence of native rendering or active pass
 
 ## Direct helper call translation
 
-The operation representation can inline zero-argument, single-return float helpers,
+The operation representation can inline single-return float helpers,
 including a one-step original MRL function replacement. Both the original and selected
-callee declarations must have zero arguments and no local declarations, and the exact
-selection closure must corroborate the target. The expanded IR retains per-operation
+callee declarations must agree with the supplied arguments and have no additional local
+declarations, and the exact selection closure must corroborate the target. The expanded IR retains per-operation
 function handles and call records (caller, token offset, original/effective handle,
 selection command and operation range). Recursion, ambiguous substitutions and a
 bounded total token/depth budget fail closed. The expression key schema includes call
@@ -124,7 +124,7 @@ identity; flattened expressions use the same Graphlit arithmetic/property nodes.
 The native synthetic regression checks cover default/replaced helper bodies, operand
 remapping after expansion, contradictory closure, unresolved replacement and recursion.
 The expression key schema is version 3; use a fresh dedicated probe output folder when
-retesting after a version 1 run, because existing different graph files are never overwritten.
+retesting after an earlier key schema run, because existing different graph files are never overwritten.
 Argument-bearing calls now support a narrow candidate subset: at most 16 exact-shape
 float arguments, unflagged original and effective declarations, no additional local
 declarations, pure single-return body. Parameter direction bits remain undecoded;
