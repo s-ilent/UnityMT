@@ -10,6 +10,7 @@ namespace UnityMT {
  // Explicit conversion recipe. These choices are supplied by a caller, not inferred
  // from material function names, and are not proof of original shader execution.
  [Serializable] public sealed class MaterialSurfaceProducer {
+  public int objectHandle,selectionHandle;
   public int id,commandIndex=-1,uvChannel=-1,samplingFunctionHandle,samplingTokenIndex,samplePort=-1,uvProducer=-1,levelProducer=-1;
   public string kind,samplerPolicy,swizzle;
   public int inputProducer=-1;
@@ -26,6 +27,15 @@ namespace UnityMT {
   public MaterialSurfaceProducer[] producers=Array.Empty<MaterialSurfaceProducer>();
   public MaterialContextBinding[] contextBindings=Array.Empty<MaterialContextBinding>();
   public MaterialSurfaceOutput[] outputs=Array.Empty<MaterialSurfaceOutput>();
+ }
+ [Serializable] public sealed class SurfaceTextureAssignment {
+  public int textureIndex;public string sourcePath,assetPath;
+ }
+ [Serializable] public sealed class SurfaceGenerationRequest {
+  public int materialIndex;
+  public string packageSha256,materialSha256;
+  public MaterialSurfaceRecipe recipe;
+  public SurfaceTextureAssignment[] textures=Array.Empty<SurfaceTextureAssignment>();
  }
  [Serializable] public sealed class MaterialSurfaceRoot {public int port,operation;}
  [Serializable] public sealed class MaterialSurfaceOrigin {
@@ -73,7 +83,9 @@ namespace UnityMT {
     Check(producers.TryGetValue(id,out var p),"Unknown producer "+id);Check(active.Add(id),"Cyclic context or texture producer binding");
     int root=-1;
     if(p.kind=="Expression"){
-     var matches=graph.expressions.Where(e=>e!=null&&e.commandIndex==p.commandIndex).ToArray();
+     bool byHandle=p.objectHandle!=0||p.selectionHandle!=0;
+     Check(!byHandle||p.objectHandle!=0&&p.selectionHandle!=0,"Both original and selected handles required");
+     var matches=graph.expressions.Where(e=>e!=null&&(byHandle?e.objectHandle==p.objectHandle&&e.selectionHandle==p.selectionHandle:e.commandIndex==p.commandIndex)).ToArray();
      Check(matches.Length==1,"Unknown or ambiguous expression command "+p.commandIndex);
      var e=matches[0];Check(e.expressionKey?.Length==64&&e.expressionKey.All(Uri.IsHexDigit)&&e.operations!=null&&e.operations.Length>0&&e.operations.Length<=256&&e.root==e.operations.Length-1,"Untranslated expression "+p.commandIndex);
      var map=new int[e.operations.Length];
@@ -86,8 +98,8 @@ namespace UnityMT {
        usedBindings.Add(k);int input=Resolve(binding.producer);
        Check(operations[input].components==n.components,"Context producer width mismatch");
        // Explicit alias preserves source identity without inventing a material property.
-       var alias=Copy(n,new[]{input});alias.kind="ContextBinding";map[j]=Add(alias,id,p.commandIndex,j);
-      }else map[j]=Add(Copy(n,n.inputs.Select(x=>map[x]).ToArray()),id,p.commandIndex,j);
+       var alias=Copy(n,new[]{input});alias.kind="ContextBinding";map[j]=Add(alias,id,e.commandIndex,j);
+      }else map[j]=Add(Copy(n,n.inputs.Select(x=>map[x]).ToArray()),id,e.commandIndex,j);
      }
      root=map[e.root];
     }else if(p.kind=="Constant"){

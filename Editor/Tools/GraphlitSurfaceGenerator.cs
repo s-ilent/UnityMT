@@ -14,15 +14,6 @@ namespace UnityMT {
   // This command is intentionally an explicit outside-importer conversion. A
   // recipe is a modern Lit approximation chosen by the caller; no claim of
   // original active pass, color-space conversion or sampler parity is made.
-  [Serializable] public sealed class SurfaceTextureAssignment {
-   public int textureIndex;public string sourcePath,assetPath;
-  }
-  [Serializable] public sealed class SurfaceGenerationRequest {
-   public int materialIndex;
-   public string packageSha256,materialSha256;
-   public MaterialSurfaceRecipe recipe;
-   public SurfaceTextureAssignment[] textures=Array.Empty<SurfaceTextureAssignment>();
-  }
   static string Hash(byte[] bytes){using(var sha=SHA256.Create())return string.Concat(sha.ComputeHash(bytes).Select(b=>b.ToString("x2",CultureInfo.InvariantCulture)));}
   static LoweredExpression LowerSurface(MaterialSurfacePlan plan)=>LowerOperations(plan.operations,plan.outputs,plan.key,"UnityMT/Generated/Surface_"+plan.key);
   static Dictionary<string,Texture2D> ResolveTextures(LoweredExpression lowered,SurfaceTextureAssignment[] requests){

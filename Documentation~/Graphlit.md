@@ -247,3 +247,123 @@ is supplied. Coverage distinguishes translatedSymbolicContextSelections from
 translatedSelectionsWithoutContext; neither is a complete shader or pass mapping.
 Synthetic checks cover identity, member shape, malformed operand and mutation
 rejection. No retail eligibility or field initialization is inferred.
+
+## Integrated explicit surface conversion
+
+This is the first outside-importer material generation path, not automatic retail
+material reconstruction. It combines translated source expressions, symbolic context
+binding, native texture sampling, explicit component/UV selection and multiple Lit
+outputs into one graph. A caller specifies the mapping and approximation policy.
+
+Inspect an extracted source pair and material index without Unity:
+
+```powershell
+dotnet run --project Tests~/Core -- --material-surface-inputs <PC MFX> <PC MRL> <index> > inputs.json
+```
+
+The JSON includes source SHA-256s, command indices and exact function handles,
+translated expressions, candidate sampling sites, texture indices/paths, draw fields
+and pixel/context audit evidence. Do not infer a surface mapping merely from a name.
+Create a recipe with the following schema (illustrative identifiers and source hashes,
+not a retail material recipe):
+
+```json
+{
+  "materialIndex": 0,
+  "packageSha256": "<exact hash from inputs.json>",
+  "materialSha256": "<exact hash from inputs.json>",
+  "recipe": {
+    "surfaceMode": "Opaque",
+    "producers": [
+      {"id": 0, "kind": "UV", "uvChannel": 0},
+      {"id": 1, "kind": "Sample2D", "samplingFunctionHandle": 1234,
+       "samplingTokenIndex": 7, "uvProducer": 0, "levelProducer": -1,
+       "samplePort": 3, "samplerPolicy": "TextureAssociatedApproximation"},
+      {"id": 2, "kind": "Swizzle", "inputProducer": 1, "swizzle": "xyz"},
+      {"id": 3, "kind": "Expression", "commandIndex": 4}
+    ],
+    "contextBindings": [
+      {"consumer": 3, "structureHandle": 5678, "parameterIndex": 0,
+       "memberIndex": 5, "producer": 2}
+    ],
+    "outputs": [{"port": 3, "producer": 3}]
+  },
+  "textures": [
+    {"textureIndex": 0, "sourcePath": "<exact MRL path>",
+     "assetPath": "Assets/Imported/Example.mttex"}
+  ]
+}
+```
+
+The Expression producer may alternatively specify both signed int32 objectHandle
+and selectionHandle from the report, allowing the same mapping to be reused despite
+command-order differences. The recipe is tied to the exact MFX/MRL bytes. Context
+bindings are explicit per producer instance and member identity; they must be complete,
+acyclic and dimension-correct. No unbound inputs or unused producers are accepted.
+Constant producers take explicit IEEE float32 words (e.g. 1056964608 for 0.5).
+Swizzle producers specify xyzw channels, not a guessed interpretation of packed MFX
+subscripts. UV producers explicitly select Unity UV0–3. Sample2D producers refer to an
+exact candidate sampling site with a resolved 2D texture and known ordinary sampler
+identity; comparison/gradient methods and ambiguous sampler bindings are rejected.
+Sample ports: 2 RGB, 3 RGBA, 4 R, 5 G, 6 B, 7 A. Methods 97 and 101 need a scalar
+levelProducer (bias or mip level respectively); ordinary 96 requires -1. The UV and
+LOD/bias producers are explicit chosen expressions, not automatically inferred from
+the sample's original AST. TextureAssociatedApproximation deliberately uses the imported
+Unity texture's sampler; no importer settings are changed. Do not claim original state parity.
+
+Lit ports: 3 base color (float3), 4 alpha, 5 cutoff, 6 roughness, 7 metallic,
+8 occlusion, 9 emission (float3), 10 tangent-space normal (float3), 14 specular
+color (float3). Port 11 is not exposed by the pinned template. No automatic
+reflectivity/roughness/metallic mapping is provided. Opaque excludes alpha/cutoff;
+Cutout requires both; TransparentAlpha requires alpha and excludes cutoff. These are
+explicit modern Lit modes, not original MT state translations. Other Lit inputs use
+Graphlit defaults. The Graphlit material-state setup is called for queue, keywords,
+blend and depth-write configuration; the explicit conversion uses back-face culling.
+
+Preflight the complete plan in the native harness:
+
+```powershell
+dotnet run --project Tests~/Core -- --material-surface-plan <PC MFX> <PC MRL> <recipe.json> > plan.json
+```
+
+This validates expression composition, texture assignment identities and the
+assignment-independent graph key. It does not resolve Unity asset paths or compile HLSL.
+Generate in a graphics-enabled isolated Unity project with the pinned Graphlit installed,
+existing imported textures and an existing dedicated Assets output folder:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunSurfaceBatch
+--mfx <PC MFX> --mrl <PC MRL> --surface-recipe <recipe.json>
+--graphlit-folder Assets/UnityMTGenerated --material-output Assets/UnityMTGenerated/Example.mat
+```
+
+The shader asset is Surface_<key>.graphlit. Material values and texture assignments
+are kept separate from graph identity; same graph key and identical generated bytes
+reuse a shader. Output paths are guarded; differing graph bytes or existing materials
+with differing managed values/state are refused, never overwritten. Other existing
+material settings are not modified. The explicit tool does not write from importers,
+modify source/texture assets or change global settings. A failure after graph creation
+can leave the graph as a usable/reviewable artifact; there is no multi-asset transaction.
+
+### Consolidated validation checkpoint
+
+```powershell
+dotnet run --project Tests~/Core -- --material-source-graph
+dotnet run --project Tests~/Core -- --material-operation-coverage <PC MFX> <extracted MRL root>
+```
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunSurfaceIntegrationBatch
+--graphlit-folder Assets/UnityMTGenerated --surface-test-texture Assets/TestTexture.png
+```
+
+The integration gate uses one existing persistent Texture2D, generates three shared
+shaders (Opaque/Cutout/TransparentAlpha) and six separate material assets, and verifies
+context composition, sample reuse, channel selection, property assignments, state,
+serialized graph identity and repeat generation. This replaces the need to run
+individual smoke probes as the main milestone gate; retain them for targeted debugging.
+Test in URP and Built-in, run twice with the same folder, then run one actual source
+recipe and visually inspect the mesh/material. No pixel-equivalence or full original
+lighting claims are made. Automatic recipe extraction, local assignments/control flow,
+context-object forwarding, packed swizzle decoding, exact PC sampler behavior and
+original lighting remain outstanding.
