@@ -11,6 +11,7 @@ namespace UnityMT {
  [Serializable] public sealed class MaterialOperation {
   public string kind;
   public int functionHandle,parameterIndex=-1,intrinsicCode=-1;
+  public int contextStructureHandle,contextParameterIndex=-1,contextReceiverOffset=-1,contextDeclarationOffset=-1;
   public int components,tokenOffset,bufferHandle,memberIndex=-1,memberDescriptorOffset=-1,commandIndex=-1,materialOffset=-1;
   public int[] inputs=Array.Empty<int>(); // zero-based operation indices in original operand order
   public int[] words; // literal or authored property bits; no clamping or color conversion
@@ -25,6 +26,7 @@ namespace UnityMT {
   public int objectHandle,selectionHandle,commandIndex=-1,root=-1;
   public MaterialOperation[] operations=Array.Empty<MaterialOperation>();
   public MaterialOperationCall[] calls=Array.Empty<MaterialOperationCall>();
+  public bool requiresContext;
  }
  [Serializable] public sealed class MaterialOperationGraph {
   public string packageSha256,status;
@@ -76,11 +78,13 @@ namespace UnityMT {
   }
   static void Translate(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn,MaterialOperationExpression e){
    var nodes=new List<MaterialOperation>();var calls=new List<MaterialOperationCall>();var active=new HashSet<int>();int budget=MaxTokens;
-   if(!TranslateBody(r,p,obj,fn,e,nodes,calls,active,ref budget,0,Array.Empty<int>(),out int root))return;
+   var context=ContextSignature(p,obj,fn);
+   if(!TranslateBody(r,p,obj,fn,e,nodes,calls,active,ref budget,0,Array.Empty<int>(),context,out int root))return;
    var reachable=new HashSet<int>();var pending=new Stack<int>();pending.Push(root);
    while(pending.Count>0){int i=pending.Pop();if(reachable.Add(i))foreach(int input in nodes[i].inputs)pending.Push(input);}
    if(reachable.Count!=nodes.Count){e.status="Unused call argument or disconnected operation";return;}
-   e.operations=nodes.ToArray();e.calls=calls.ToArray();e.root=root;e.status="Translated bounded float expression; execution and surface mapping unresolved";
+   e.operations=nodes.ToArray();e.calls=calls.ToArray();e.root=root;e.requiresContext=nodes.Any(n=>n.kind=="ContextInput");
+   e.status=e.requiresContext?"Translated symbolic context expression; input bindings unresolved":"Translated bounded float expression; execution and surface mapping unresolved";
   }
   // Candidate one-step material replacement, as in the source selection graph.
   // Do not recursively chase aliases; reject ambiguous or unresolved commands for this slot.
@@ -112,7 +116,30 @@ namespace UnityMT {
    for(int j=0;j<args.Length;j++){var p=sig.descriptors[j];if(p==null||p.declaredAttributeBits!=0||Shape(p)!=nodes[args[j]].components)return false;}
    return true;
   }
-  static bool TranslateBody(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn,MaterialOperationExpression e,List<MaterialOperation> nodes,List<MaterialOperationCall> calls,HashSet<int> active,ref int budget,int depth,int[] arguments,out int root){
+  // The only symbolic structure input currently supported is a single exact
+  // MATERIAL_CONTEXT root argument, with no additional local declarations.
+  // Unknown parameter attributes are not interpreted: nonzero flags fail closed.
+  static ShaderPackageRecord ContextSignature(ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn){
+   ShaderNamedDescriptor Parameter(ShaderPackageRecord f){
+    var sig=f.function;
+    if(sig?.directoryWords?.Length!=8||(sig.directoryWords[0]&255)!=1||sig.descriptors?.Length!=1||(sig.ast!=null&&sig.ast.argumentCount!=1))return null;
+    var d=sig.descriptors[0];return d!=null&&d.declaredClass==5&&d.declaredAttributeBits==0?d:null;
+   }
+   var a=Parameter(obj);var b=Parameter(fn);
+   if(a==null||b==null||a.declaredStructureSlot!=b.declaredStructureSlot||b.declaredStructureSlot<=0||b.declaredStructureSlot>p.records.Length)return null;
+   var ctx=p.records[b.declaredStructureSlot-1];
+   return ctx!=null&&ctx.slot==b.declaredStructureSlot&&ctx.name=="MATERIAL_CONTEXT"&&ctx.structure?.members!=null&&p.Resolve(ctx.handleWord,8)==ctx?ctx:null;
+  }
+  static bool ContextMember(ShaderPackageRecord ctx,ShaderPackageRecord fn,ShaderAstToken receiver,ShaderAstToken t,MaterialOperation n){
+   var decl=fn.function.descriptors[0];
+   if(receiver.typeCode!=1||receiver.recordSlot!=0||receiver.localIndex!=0||receiver.operandCount!=0||receiver.sourceDeclarationKind!=1||receiver.sourceDeclarationOffset!=decl.offset||receiver.sourceClass!=5||receiver.sourceStructureSlot!=ctx.slot||t.typeCode!=11||t.recordSlot!=ctx.slot||t.memberIndex<0||t.memberIndex>=ctx.structure.members.Length)return false;
+   var m=ctx.structure.members[t.memberIndex];
+   if(m?.descriptor==null||m.dataType!=1||m.rowCount!=1||m.elementCount!=1||m.columnCount<1||m.columnCount>4||(m.columnCount==1?m.classType!=2:m.classType!=3))return false;
+   if(t.sourceDeclarationKind!=3||t.sourceDeclarationOffset!=m.descriptor.offset||t.sourceClass!=m.classType||t.sourceData!=m.dataType||t.sourceColumns!=m.columnCount||t.sourceRows!=1||t.sourceElements!=1)return false;
+   n.kind="ContextInput";n.components=m.columnCount;n.contextStructureHandle=ctx.handleWord;n.contextParameterIndex=0;n.contextReceiverOffset=receiver.offset;n.contextDeclarationOffset=decl.offset;n.memberIndex=t.memberIndex;n.memberDescriptorOffset=m.descriptor.offset;n.memberName=m.descriptor.name;
+   return true;
+  }
+  static bool TranslateBody(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn,MaterialOperationExpression e,List<MaterialOperation> nodes,List<MaterialOperationCall> calls,HashSet<int> active,ref int budget,int depth,int[] arguments,ShaderPackageRecord context,out int root){
    root=-1;e.status="Unsupported return declaration or body";
    if(depth>MaxCallDepth||!active.Add(fn.slot)){e.status="Recursive call or call depth budget";return false;}
    try{
@@ -127,6 +154,14 @@ namespace UnityMT {
    for(int i=0;i<a.tokens.Length;i++){
     var t=a.tokens[i];var n=new MaterialOperation{tokenOffset=t.offset,functionHandle=fn.handleWord};e.status="Unsupported or unresolved token "+t.typeCode+" at "+t.offset.ToString("x",CultureInfo.InvariantCulture);
     if(t.typeCode==1){
+     // Consume the direct receiver/member pair atomically. A structure never
+     // enters the numeric operand stack, and cannot leak into a helper call.
+     if(context!=null&&t.recordSlot==0&&t.localIndex==0){
+      if(i+1>=a.tokens.Length){e.status="Context receiver without direct member";return false;}
+      var member=a.tokens[i+1];
+      if(member.operandCount!=1||a.operandTokenIndices==null||member.firstOperand<0||member.firstOperand>=a.operandTokenIndices.Length||a.operandTokenIndices[member.firstOperand]!=i+1||!ContextMember(context,fn,t,member,n)){e.status="Unsupported context member or receiver";return false;}
+      i++;n.tokenOffset=member.offset;mapped[i]=nodes.Count;nodes.Add(n);stack.Add(i);continue;
+     }
      if(t.recordSlot==0){
       if(t.localIndex<0||t.localIndex>=arguments.Length||t.operandCount!=0){e.status="Unbound local or parameter";return false;}
       n.kind="Parameter";n.parameterIndex=t.localIndex;n.inputs=new[]{arguments[t.localIndex]};n.components=nodes[n.inputs[0]].components;
@@ -170,7 +205,7 @@ namespace UnityMT {
      stack.RemoveRange(stack.Count-count,count);
      var trace=new MaterialOperationCall{callerHandle=fn.handleWord,tokenOffset=t.offset,originalHandle=original.handleWord,effectiveHandle=target.handleWord,selectionCommandIndex=command,firstOperation=nodes.Count,arguments=args};
      calls.Add(trace);
-     if(!TranslateBody(r,p,original,target,e,nodes,calls,active,ref budget,depth+1,args,out int nested))return false;
+     if(!TranslateBody(r,p,original,target,e,nodes,calls,active,ref budget,depth+1,args,null,out int nested))return false;
      trace.operationCount=nodes.Count-trace.firstOperation;
      mapped[i]=nested;stack.Add(i);continue;
     }else return false;
@@ -199,7 +234,7 @@ namespace UnityMT {
    void I(int v){text.Append(v.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
    I(e.objectHandle);I(e.selectionHandle);I(e.root);I(e.calls.Length);
    foreach(var c in e.calls){I(c.callerHandle);I(c.originalHandle);I(c.effectiveHandle);I(c.firstOperation);I(c.operationCount);I(c.arguments.Length);foreach(int arg in c.arguments)I(arg);}
-   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}if(n.intrinsicCode>=0)I(n.intrinsicCode);}
+   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}else if(n.kind=="ContextInput"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}if(n.intrinsicCode>=0)I(n.intrinsicCode);}
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-","").ToLowerInvariant();
   }
  }

@@ -167,6 +167,28 @@ static class MaterialSourceGraphChecks {
   alternate.function.ast.tokens[0].localIndex=2;Check(First().root==-1,"Unbound local rejected");alternate.function.ast.tokens[0].localIndex=1;
   alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0}},Array.Empty<int>(),Array.Empty<int>(),Array.Empty<int>());alternate.function.ast.argumentCount=2;
   Check(First().root==-1&&First().status.Contains("Unused"),"Unused argument rejected");
+  // A symbolic root context field plus a bound MRL value, with no invented default.
+  var context=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=15,handleWord=0x30000f,typeCode=8,structure=new ShaderStructureRecord{members=new[]{
+   new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticColor",offset=800},classType=3,dataType=1,columnCount=3,rowCount=1,elementCount=1},
+   new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticOther",offset=828},classType=3,dataType=1,columnCount=3,rowCount=1,elementCount=1}}}};
+  package.records=package.records.Concat(new[]{context}).ToArray();
+  var ctxParam=new ShaderNamedDescriptor{declaredClass=5,declaredStructureSlot=15,declaredAttributeBits=0,offset=600};
+  foreach(var f in new[]{obj,fn}){f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};f.function.descriptors=new[]{ctxParam};}
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=600,sourceClass=5,sourceStructureSlot=15},
+   new ShaderAstToken{typeCode=11,recordSlot=15,memberIndex=0,operandCount=1,firstOperand=0,sourceDeclarationKind=3,sourceDeclarationOffset=800,sourceClass=3,sourceData=1,sourceColumns=3,sourceRows=1,sourceElements=1},
+   new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1}},new[]{1,2,3},new[]{1,15},Array.Empty<int>());
+  fn.function.ast.argumentCount=1;rec.commands=new[]{c,b};rec.declaredCommandCount=2;rec.shaderSelectionGraph.selections=new[]{sel};
+  e=Build();Check(e.root==2&&e.requiresContext&&e.operations[0].kind=="ContextInput"&&e.operations[0].words==null&&e.operations[0].contextStructureHandle==context.handleWord&&e.operations[0].memberIndex==0&&e.operations[2].inputs.SequenceEqual(new[]{0,1}),"Symbolic context read");
+  var contextKey=e.expressionKey;
+  fn.function.ast.tokens[1].memberIndex=1;fn.function.ast.tokens[1].sourceDeclarationOffset=828;
+  Check(Build().requiresContext&&Build().expressionKey!=contextKey,"Distinct context field key");
+  fn.function.ast.tokens[1].memberIndex=0;fn.function.ast.tokens[1].sourceDeclarationOffset=800;
+  ctxParam.declaredAttributeBits=1;Check(Build().root==-1,"Flagged context rejected");ctxParam.declaredAttributeBits=0;
+  fn.function.ast.tokens[0].sourceDeclarationOffset=601;Check(Build().root==-1,"Wrong context receiver declaration");fn.function.ast.tokens[0].sourceDeclarationOffset=600;
+  fn.function.ast.tokens[1].sourceDeclarationOffset=801;Check(Build().root==-1,"Wrong member declaration");fn.function.ast.tokens[1].sourceDeclarationOffset=800;
+  fn.function.ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Wrong context operand");fn.function.ast.operandTokenIndices[0]=1;
+  context.structure.members[0].elementCount=2;Check(Build().root==-1,"Context array rejected");context.structure.members[0].elementCount=1;
+  fn.function.ast.tokens[3].operatorCode=61;Check(Build().root==-1,"Context mutation rejected");fn.function.ast.tokens[3].operatorCode=42;
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

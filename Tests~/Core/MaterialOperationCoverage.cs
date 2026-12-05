@@ -75,6 +75,7 @@ internal static class MaterialOperationCoverage {
      if(ir.expressions.Length!=expected){Add(counts,"materialsWithSelectionAccountingGap");Add(reasons,Category(ir.status));}
      if(expected==0)Add(counts,"materialsWithoutFramedSelections");
      if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0))Add(counts,"materialsWithAllFramedSelectionsTranslated");
+     if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0&&!e.requiresContext))Add(counts,"materialsWithAllFramedSelectionsTranslatedWithoutContext");
      foreach(var e in ir.expressions){
       bool ok=e.root>=0;
       Add(counts,ok?"translatedSelections":"untranslatedSelections");
@@ -82,7 +83,7 @@ internal static class MaterialOperationCoverage {
       string identity=(e.objectName??"<unresolved>")+" -> "+(e.selectionName??"<unresolved>")+" ["+unchecked((uint)e.selectionHandle).ToString("x8")+"]";
       Add(selections,identity);
       if(fn!=null){functions.Add(fn.handleWord);if(ok)translatedFunctions.Add(fn.handleWord);}
-      if(ok){keys.Add(e.expressionKey);continue;}
+      if(ok){keys.Add(e.expressionKey);Add(counts,e.requiresContext?"translatedSymbolicContextSelections":"translatedSelectionsWithoutContext");continue;}
       Add(reasons,Category(e.status));Add(blocked,identity+" | "+Category(e.status));
       // Inventory the entire rejected function, not just its first blocker.
       if(fn?.function?.ast?.tokens!=null)foreach(var token in fn.function.ast.tokens)Add(tokens,"kind "+token.typeCode+(token.typeCode==2?" operator "+token.operatorCode:token.typeCode==7?" intrinsic "+token.intrinsicCode:""));

@@ -31,6 +31,7 @@ namespace UnityMT {
     var op=e.operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
     string role="op:"+i.ToString(CultureInfo.InvariantCulture);
     Node node;int output=0;
+    if(op.kind=="ContextInput")throw new InvalidOperationException("Original context input requires an explicit producer binding; no default is inferred");
     if(op.kind=="Property"){
      Require(op.inputs.Length==0&&op.memberIndex>=0&&op.words?.Length==op.components,"Invalid property");
      foreach(int w in op.words)FloatWord(w);

@@ -230,3 +230,20 @@ contextAssignmentProducers, aggregated per candidate pixel pass. These are synta
 occurrences, not evaluated surface fields. Native synthetic tests exercise exact
 receiver identity, direct assignment, producer substitution evidence and rejection
 of ambiguous uses. No native material conversion is enabled by this audit.
+
+## Symbolic context expressions
+
+A single-return expression with one unflagged root MATERIAL_CONTEXT argument can
+now translate exact direct scalar/vector float member reads to ContextInput IR
+operations. Original and effective signatures, receiver and member declaration
+provenance, numeric shape and postfix operand identity must agree. No arrays,
+matrices, nested structure reads, context writes or context-object forwarding are
+accepted. A ContextInput has no authored/default value and retains the structure
+handle, parameter ordinal, member ordinal and descriptor offsets. Its identity
+participates in the expression key. Numeric helper inlining continues to work
+for already-read field values, but forwarding the structure itself is unsupported.
+The Graphlit lowerer explicitly rejects a symbolic input until a producer binding
+is supplied. Coverage distinguishes translatedSymbolicContextSelections from
+translatedSelectionsWithoutContext; neither is a complete shader or pass mapping.
+Synthetic checks cover identity, member shape, malformed operand and mutation
+rejection. No retail eligibility or field initialization is inferred.
