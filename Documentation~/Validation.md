@@ -129,6 +129,25 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Effects and procedural source profiles
+
+```powershell
+dotnet run --project Tests~/Core -- --effect-graph-source
+python Tests~/Reference/check_effect_graph_profiles.py --selftest
+python Tests~/Reference/check_effect_graph_profiles.py --profile e2d --root <samples> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --effect-graph-retail <samples> <new-report.jsonl>
+```
+
+For GPT, explicitly use `--profile ps3` or `--profile ps4`; run only as a framing
+hypothesis, not as platform detection. The Python reference emits original
+sample digests and candidate component, connection, index and span metadata,
+not original dumps. The C# comparator verifies the same ranges and words.
+The existing EFL parameter-manifest checks also compare typed records against
+the source tree and original bytes. A matching report is not semantic or
+runtime validation. The default GPT importer remains unspecified. E2D and GPT
+are not added to the supported-format success census merely because candidates
+match; use targeted archive type inventory and original examples first.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
