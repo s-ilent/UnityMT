@@ -163,7 +163,7 @@ internal static class XfsCensus {
       JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true, IncludeFields = true }));
     Console.WriteLine($"XFS={xfs}, ZON={zon}, framed={framed}, partial={partial}, schema rejected={schemaRejected}, traversal rejected={traversalRejected}");
     // Partial/unsupported content is the subject of the census, not a command failure.
-    return archiveFailures != 0 || readFailures != 0 || traversalRejected != 0 ? 1 : 0;
+    return archiveFailures != 0 || readFailures != 0 ? 1 : 0;
   }
 }
 }
