@@ -838,3 +838,11 @@ generation further requires linear imported DXT5 with original TEX format 0x1f.
 The saturated variant is an explicit preview choice, not evidence of a particular
 active compiled program. No automatic switch from NormalAG, tangent inversion,
 or universal Z-guard claim. The graph remains editable native arithmetic.
+
+The existing --packed-uv-test also exercises three synthetic cutout graphs
+combining independent base/overlay samples, logical secondary UVs, the three
+AlbedoLayer rules and the two PC normal modes. The test texture is deliberately
+reused across distinct texture-binding identities. It tests graph compilation,
+UV-dependency certification, assignment and deterministic identity, not retail
+normal TEX validation, exact original sampling or visual parity. No new authoring
+action is introduced.
