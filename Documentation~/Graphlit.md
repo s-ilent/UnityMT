@@ -738,3 +738,10 @@ uses synthetic geometry and Unity's actual unwrap. For a specific original mesh:
 Validate real mesh/renderer associations, matching primary/secondary UV sampling,
 chart overlap and a rendered bake separately. Lightmaps are optional; probe/volume
 lighting remains first-class even when an unwrap is impossible.
+
+The consolidated RunSurfaceIntegrationBatch also accepts --packed-uv-test, which
+checks the distinct graph key, Graphlit float4 UV node and explicit zw selection,
+then generates a native material. Combine this with RunBakeUVIntegrationBatch
+(packed/moved/free source UV1) and a GPU comparison using distinct xy/zw coordinate
+patterns on the same mesh. The mesh and shader checks alone do not prove that
+lightmap charts are nonoverlapping or that the material samples match on screen.

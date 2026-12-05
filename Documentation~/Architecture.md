@@ -52,10 +52,31 @@ validated lightmap UV channel; original MT texture UVs must not be overwritten
 or confused with Unity's lightmap UV convention. In particular the existing MOD
 projection uses mesh.uv2 (UV1) for original secondary texture coordinates. A future
 bake-ready derived projection must preserve and relocate source channels explicitly,
-with matching material UV bindings, rather than re-unwrap the original subasset. Use probe/Light Volumes-only receivers where no safe unwrap is available or desired;
+with matching material UV bindings, rather than re-unwrap the original subasset.
+The detached mesh tool implements this for a bounded static subset; it does not
+replace renderer references. Use probe/Light Volumes-only receivers where no safe
+unwrap is available or desired;
 lightmaps are optional, not a prerequisite for native lighting. Native lighting
 acceptance requires actual rendered baked and real-time tests, not merely shader
 compilation.
+
+## Environment integration boundaries
+
+Original environment data is independent of the material lighting target. Keep
+weather ID selection/blend and time-of-day keys separate; authored local fog
+overrides, analytic atmospheric aerial perspective, sky/cloud resources and
+water color/reflection controls are not interchangeable global lighting values.
+The host Unity environment may supply lighting, sky, reflection probes and fog
+instead of the original renderer. Original weather script effect/sound phases
+and effect color correction tracks should remain separate consumers of the
+source data, not baked into textures, intrinsic particle colors or a material BRDF.
+Sky optical-depth/scattering LUTs, sky bodies and geometry clouds, water
+surface/scene-composite effects and weather control can be implemented as
+independent optional consumers. Do not assume reconstructed native resource
+layouts establish PC wire parity or that original render-target scheduling and
+runtime state selection are known. Preserve authored values and source resource
+references even when host-native replacements are used. Do not add runtime
+assemblies or change global environment settings from source importers.
 
 ## Material translation
 

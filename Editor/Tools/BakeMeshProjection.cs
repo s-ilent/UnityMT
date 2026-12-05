@@ -163,8 +163,11 @@ namespace UnityMT {
     src.RecalculateNormals();var original=src.uv2;
     dst=BuildBakeMesh(src,out var plan);Require(plan.mode=="PackUV1"&&plan.sourceUV1Channel==0&&src.uv2.SequenceEqual(original)&&src.GetVertexAttributeDimension(VertexAttribute.TexCoord0)==2,"Packed bake projection or original preservation failed");
     UnityEngine.Object.DestroyImmediate(dst);dst=null;
+    src.SetUVs(0,new List<Vector4>{new Vector4(0,0,2,3),new Vector4(1,0,4,5),new Vector4(1,1,6,7),new Vector4(0,1,8,9)});
+    dst=BuildBakeMesh(src,out plan);Require(plan.mode=="MoveUV1"&&plan.sourceUV1Channel==3&&src.uv2.SequenceEqual(original),"Vacant UV3 relocation failed");
+    UnityEngine.Object.DestroyImmediate(dst);dst=null;
     src.SetUVs(1,new List<Vector2>());dst=BuildBakeMesh(src,out plan);Require(plan.mode=="FreeUV1"&&!src.HasVertexAttribute(VertexAttribute.TexCoord1),"Free-channel bake projection failed");
-    Debug.Log("UnityMT synthetic packed and free UV1 unwrap PASS; actual bake and overlap validation outstanding.");
+    Debug.Log("UnityMT synthetic packed, moved and free UV1 unwrap PASS; actual bake and overlap validation outstanding.");
    }finally{if(dst)UnityEngine.Object.DestroyImmediate(dst);UnityEngine.Object.DestroyImmediate(src);}
   }
  }

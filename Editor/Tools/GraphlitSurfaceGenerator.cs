@@ -147,6 +147,20 @@ namespace UnityMT {
     WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+mode+"_B.mat",shader,lowered2,assignments,mode);
     graph.expressions[0].operations[1].words[0]=0x3f800000;
    }
+   if(args.Contains("--packed-uv-test")){
+    recipe.surfaceMode="Opaque";recipe.producers=producers.Take(4).ToArray();recipe.outputs=outputs.Take(2).ToArray();
+    var xyPlan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);
+    uv.uvPair="zw";
+    try{
+     var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+     Require(plan.key!=xyPlan.key&&lowered.graph.nodes.Count(n=>n.type=="Graphlit.UVNode"&&JsonUtility.FromJson<UVSettings>(n.data)._channels==4)==1&&lowered.graph.nodes.Count(n=>n.type=="Graphlit.SwizzleNode"&&JsonUtility.FromJson<SwizzleSettings>(n.data).swizzle=="zw")==1,"Packed UV graph binding");
+     var assignments=ResolveTextures(lowered,request);
+     string filename="Surface_"+plan.key+".graphlit";
+     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
+     WriteSurfaceMaterial(folder+"/SurfaceIntegration_PackedZW.mat",shader,lowered,assignments,plan.surfaceMode);
+    }finally{uv.uvPair=null;}
+    Debug.Log("UnityMT packed UV float4/zw graph and material gate PASS; pixel sampling comparison outstanding.");
+   }
    // Opt-in material flags do not change the graph or create a separate BRDF.
    if(args.Contains("--native-lighting-test")){
     recipe.surfaceMode="Opaque";recipe.producers=producers.Take(4).ToArray();recipe.outputs=outputs.Take(2).ToArray();
