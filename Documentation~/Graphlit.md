@@ -207,5 +207,8 @@ specular-to-metallic, reflectivity-to-roughness, or opacity inference is made.
 Synthetic checks verify pixel-root traversal, immediate assignment identity and
 contradictory closure rejection. Use the corpus report's pixelPassStatuses,
 surfaceRoleCandidates and surfaceImmediateConsumers to select actual functions for
-independent dataflow and surface-output mapping. Runtime pass activation, full
+independent dataflow and surface-output mapping. The report also includes all original/effective
+pixel function occurrences and direct assignment destinations, including unclassified
+functions, so specular and reflectivity candidates can be discovered without guessing names.
+Runtime pass activation, full
 assignment/alias analysis, and native shader output remain separate gates.

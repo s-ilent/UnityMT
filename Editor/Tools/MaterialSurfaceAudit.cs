@@ -108,7 +108,8 @@ namespace UnityMT {
    // Only a direct RHS of OP_SUBSTITUTION with a direct structure-member LHS.
    // No claim about the receiver instance, aliases, liveness, or final output.
    if(t.typeCode!=2||t.operatorCode!=61||parent.operand!=1||t.operandCount!=2||!Operands(a,index,t,out var operands))return;
-   var lhs=a.tokens[operands[0]-1];if(lhs.typeCode!=11)return;
+   int lhsIndex=operands[0]-1;if(lhsIndex<st.firstToken||lhsIndex>=st.firstToken+(long)st.tokenCount)return;
+   var lhs=a.tokens[lhsIndex];if(lhs.typeCode!=11||lhs.operandCount!=1||!Operands(a,lhsIndex,lhs,out var receiver)||receiver[0]-1<st.firstToken)return;
    var structure=At(p,lhs.recordSlot,8);
    if(structure?.structure?.members==null||lhs.memberIndex<0||lhs.memberIndex>=structure.structure.members.Length)return;
    call.destinationTokenIndex=operands[0];call.destinationStructureHandle=structure.handleWord;call.destinationMemberIndex=lhs.memberIndex;

@@ -28,6 +28,8 @@ internal static class MaterialOperationCoverage {
   var sampleReasons=new Dictionary<string,long>(StringComparer.Ordinal);
   var sampleMethods=new Dictionary<string,long>(StringComparer.Ordinal);
   var samplerWords=new Dictionary<string,long>(StringComparer.Ordinal);
+  var pixelFunctions=new Dictionary<string,long>(StringComparer.Ordinal);
+  var pixelDestinations=new Dictionary<string,long>(StringComparer.Ordinal);
   var surfaceRoles=new Dictionary<string,long>(StringComparer.Ordinal);
   var surfaceConsumers=new Dictionary<string,long>(StringComparer.Ordinal);
   var surfacePasses=new Dictionary<string,long>(StringComparer.Ordinal);
@@ -52,7 +54,10 @@ internal static class MaterialOperationCoverage {
      foreach(var pass in MaterialSurfaceAudit.Build(source,record,package,sha)){
       Add(surfacePasses,pass.name+" | "+pass.status);Add(counts,"candidatePixelPasses");
       Add(counts,"pixelStageCallOccurrences",pass.calls.Length);Add(counts,"unresolvedPixelStageCalls",pass.unresolvedCalls);
-      foreach(var call in pass.calls)if(call.roleCandidate!=null){
+      foreach(var call in pass.calls){
+       Add(pixelFunctions,(call.originalName??"<unresolved>")+" -> "+(call.effectiveName??"<unresolved>"));
+       if(call.destinationMember!=null)Add(pixelDestinations,(call.originalName??"<unresolved>")+" -> "+call.destinationStructure+"."+call.destinationMember);
+       if(call.roleCandidate==null)continue;
        Add(surfaceRoles,call.roleCandidate+" | "+call.originalName+" -> "+(call.effectiveName??"<unresolved>"));
        Add(surfaceConsumers,call.roleCandidate+" | "+(call.destinationMember!=null?call.destinationStructure+"."+call.destinationMember:call.consumer??"<unresolved>"));
       }
@@ -80,7 +85,7 @@ internal static class MaterialOperationCoverage {
    }
   }
   counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
-  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers)};
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers)};
   Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
   return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
  }
