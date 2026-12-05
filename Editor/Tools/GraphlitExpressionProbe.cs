@@ -102,8 +102,8 @@ namespace UnityMT {
      node=Make(role,kind+"Node",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
      // Passthrough unary output=1; binary expression output=2; Clamp/Lerp output=3.
      output=op.inputs.Length;
-    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"){
-     Require((op.kind=="Parameter"?op.parameterIndex>=0:op.contextParameterIndex>=0&&op.memberIndex>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
+    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"||op.kind=="LocalRead"||op.kind=="LocalWrite"){
+     Require((op.kind=="Parameter"?op.parameterIndex>=0:op.kind=="ContextBinding"?op.contextParameterIndex>=0&&op.memberIndex>=0:op.localIndex>=0&&op.localDeclarationOffset>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
      Require(op.components>=2&&op.inputs.Length>=1&&op.inputs.Length<=4&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.Sum(x=>widths[x])==op.components,"Invalid vector constructor operands");

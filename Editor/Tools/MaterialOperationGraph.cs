@@ -10,7 +10,7 @@ namespace UnityMT {
  // A translated selection is NOT proof that a technique executes it, or a complete shader.
  [Serializable] public sealed class MaterialOperation {
   public string kind;
-  public int functionHandle,parameterIndex=-1,intrinsicCode=-1;
+  public int functionHandle,parameterIndex=-1,intrinsicCode=-1,localIndex=-1,localDeclarationOffset=-1;
   public int uvChannel=-1,textureHandle,textureIndex=-1,samplerHandle,sampleMethod=-1,samplePort=-1;
   public string texturePath,swizzle;
   public int contextStructureHandle,contextParameterIndex=-1,contextReceiverOffset=-1,contextDeclarationOffset=-1;
@@ -91,6 +91,7 @@ namespace UnityMT {
    if(!TranslateBody(r,p,obj,fn,e,nodes,calls,active,ref budget,0,Array.Empty<int>(),context,out int root))return;
    var reachable=new HashSet<int>();var pending=new Stack<int>();pending.Push(root);
    while(pending.Count>0){int i=pending.Pop();if(reachable.Add(i))foreach(int input in nodes[i].inputs)pending.Push(input);}
+   if(nodes.Count>256){e.status="Expanded operation budget";return;}
    if(reachable.Count!=nodes.Count){e.status="Unused call argument or disconnected operation";return;}
    e.operations=nodes.ToArray();e.calls=calls.ToArray();e.root=root;e.requiresContext=nodes.Any(n=>n.kind=="ContextInput");
    e.status=e.requiresContext?"Translated symbolic context expression; input bindings unresolved":"Translated bounded float expression; execution and surface mapping unresolved";
@@ -121,7 +122,7 @@ namespace UnityMT {
   // in this pure single-return subset, and never infer semantics for nonzero attributes.
   static bool CallSignature(ShaderPackageRecord f,int[] args,List<MaterialOperation> nodes){
    var sig=f.function;
-   if(sig?.directoryWords?.Length!=8||(sig.directoryWords[0]&255)!=args.Length||sig.descriptors?.Length!=args.Length||(sig.ast!=null&&sig.ast.argumentCount!=args.Length))return false;
+   if(sig?.directoryWords?.Length!=8||(sig.directoryWords[0]&255)!=args.Length||sig.descriptors==null||sig.descriptors.Length<args.Length||(sig.ast!=null&&sig.ast.argumentCount!=args.Length))return false;
    for(int j=0;j<args.Length;j++){var p=sig.descriptors[j];if(p==null||p.declaredAttributeBits!=0||Shape(p)!=nodes[args[j]].components)return false;}
    return true;
   }
@@ -131,7 +132,7 @@ namespace UnityMT {
   static ShaderPackageRecord ContextSignature(ShaderPackageSourceGraph p,ShaderPackageRecord obj,ShaderPackageRecord fn){
    ShaderNamedDescriptor Parameter(ShaderPackageRecord f){
     var sig=f.function;
-    if(sig?.directoryWords?.Length!=8||(sig.directoryWords[0]&255)!=1||sig.descriptors?.Length!=1||(sig.ast!=null&&sig.ast.argumentCount!=1))return null;
+    if(sig?.directoryWords?.Length!=8||(sig.directoryWords[0]&255)!=1||sig.descriptors==null||sig.descriptors.Length<1||(sig.ast!=null&&sig.ast.argumentCount!=1))return null;
     var d=sig.descriptors[0];return d!=null&&d.declaredClass==5&&d.declaredAttributeBits==0?d:null;
    }
    var a=Parameter(obj);var b=Parameter(fn);
@@ -154,26 +155,61 @@ namespace UnityMT {
    try{
    int width=Shape(fn.function?.firstDescriptor);if(width==0||width!=Shape(obj.function?.firstDescriptor))return false;
    var a=fn.function.ast;
-   if(a?.statements==null||a.tokens==null||a.statements.Length!=3||a.tokens.Length==0)return false;
+   if(a?.statements==null||a.tokens==null||a.statements.Length<3||a.statements.Length>MaxTokens*2||a.tokens.Length==0)return false;
    if(a.tokens.Length>budget){e.status="Expanded expression token budget";return false;}budget-=a.tokens.Length;
-   var block=a.statements[0];var ret=a.statements[1];var expr=a.statements[2];
-   if(block.typeCode!=1||block.parentIndex!=0||block.childIndices?.Length!=1||block.childIndices[0]!=2||ret.typeCode!=11||ret.parentIndex!=1||ret.childIndices?.Length!=1||ret.childIndices[0]!=3||expr.typeCode!=3||expr.parentIndex!=2||expr.firstToken!=0||expr.tokenCount!=a.tokens.Length||expr.expressionRoots?.Length!=1||expr.expressionRoots[0]!=a.tokens.Length)return false;
-   var stack=new List<int>(); // local token indices, not global operation indices
-   var mapped=new int[a.tokens.Length];
-   for(int i=0;i<a.tokens.Length;i++){
+   // Only a flat, straight-line block with a single final return. Declaration
+   // initializers and direct assignments become versioned numeric locals.
+   var block=a.statements[0];
+   if(block.typeCode!=1||block.parentIndex!=0||block.childIndices==null||block.childIndices.Length==0)return false;
+   var visited=new HashSet<int>{1};var locals=new Dictionary<int,int>();var declared=new HashSet<int>();
+   int cursor=0;var mapped=new int[a.tokens.Length];
+   for(int si=0;si<block.childIndices.Length;si++){
+    int child=block.childIndices[si];if(child<=1||child>a.statements.Length||!visited.Add(child))return false;
+    var st=a.statements[child-1];if(st.parentIndex!=1)return false;
+    bool final=si==block.childIndices.Length-1;
+    if(final?st.typeCode!=11:st.typeCode!=2&&st.typeCode!=3){e.status="Unsupported control flow or statement kind "+st.typeCode;return false;}
+    var expr=st;
+    if(st.typeCode==2||st.typeCode==11){
+     if(st.childIndices?.Length!=1)return false;
+     int c=st.childIndices[0];if(c<=1||c>a.statements.Length||!visited.Add(c))return false;
+     expr=a.statements[c-1];if(expr.parentIndex!=child)return false;
+    }
+    if(expr.typeCode!=3||expr.firstToken!=cursor||expr.tokenCount<=0||expr.tokenCount>a.tokens.Length-cursor||expr.expressionRoots?.Length!=1||expr.expressionRoots[0]!=cursor+expr.tokenCount)return false;
+    int end=cursor+expr.tokenCount,assignment=-1,assignmentCode=0;
+    var descriptors=fn.function.descriptors;
+    int argumentCount=context!=null?1:arguments.Length;
+    bool Local(int index)=>index>=argumentCount&&descriptors!=null&&index<descriptors.Length&&descriptors[index]!=null&&descriptors[index].declaredAttributeBits==0&&Shape(descriptors[index])>0;
+    bool ExactLocal(ShaderAstToken t)=>t.typeCode==1&&t.recordSlot==0&&t.operandCount==0&&Local(t.localIndex)&&t.sourceDeclarationKind==1&&t.sourceDeclarationOffset==descriptors[t.localIndex].offset&&t.sourceClass==descriptors[t.localIndex].declaredClass&&t.sourceData==1&&t.sourceColumns==Shape(descriptors[t.localIndex])&&t.sourceRows==1&&t.sourceElements==1;
+    int start=cursor,stop=end;
+    if(st.typeCode==2){
+     assignment=st.variableIndex;
+     if(!Local(assignment)||!declared.Add(assignment)){e.status="Unsupported or repeated local declaration";return false;}
+    }else if(st.typeCode==3){
+     // Postfix direct local assignment: lhs variable, RHS subtree, assignment.
+     // Never interpret compound/partial/parameter writes as plain assignments.
+     var lhs=a.tokens[start];var op=a.tokens[end-1];
+     if(end-start<3||!ExactLocal(lhs)||!declared.Contains(lhs.localIndex)||op.typeCode!=2||op.argumentCount!=0||op.operandCount!=2||a.operandTokenIndices==null||op.firstOperand<0||op.firstOperand>a.operandTokenIndices.Length-2||a.operandTokenIndices[op.firstOperand]!=start+1||a.operandTokenIndices[op.firstOperand+1]!=end-1){e.status="Unsupported assignment destination or operand graph";return false;}
+     switch(op.operatorCode){case 61:case 128:case 129:case 130:case 131:break;default:e.status="Unsupported assignment operator";return false;}
+     assignment=lhs.localIndex;assignmentCode=op.operatorCode;start++;stop--;
+    }
+    var stack=new List<int>(); // indices within this expression; global token identities
+    for(int i=start;i<stop;i++){
     var t=a.tokens[i];var n=new MaterialOperation{tokenOffset=t.offset,functionHandle=fn.handleWord};e.status="Unsupported or unresolved token "+t.typeCode+" at "+t.offset.ToString("x",CultureInfo.InvariantCulture);
     if(t.typeCode==1){
      // Consume the direct receiver/member pair atomically. A structure never
      // enters the numeric operand stack, and cannot leak into a helper call.
      if(context!=null&&t.recordSlot==0&&t.localIndex==0){
-      if(i+1>=a.tokens.Length){e.status="Context receiver without direct member";return false;}
+      if(i+1>=stop){e.status="Context receiver without direct member";return false;}
       var member=a.tokens[i+1];
       if(member.operandCount!=1||a.operandTokenIndices==null||member.firstOperand<0||member.firstOperand>=a.operandTokenIndices.Length||a.operandTokenIndices[member.firstOperand]!=i+1||!ContextMember(context,fn,t,member,n)){e.status="Unsupported context member or receiver";return false;}
       i++;n.tokenOffset=member.offset;mapped[i]=nodes.Count;nodes.Add(n);stack.Add(i);continue;
      }
      if(t.recordSlot==0){
-      if(t.localIndex<0||t.localIndex>=arguments.Length||t.operandCount!=0){e.status="Unbound local or parameter";return false;}
-      n.kind="Parameter";n.parameterIndex=t.localIndex;n.inputs=new[]{arguments[t.localIndex]};n.components=nodes[n.inputs[0]].components;
+      if(t.localIndex>=0&&t.localIndex<arguments.Length&&t.operandCount==0){
+       n.kind="Parameter";n.parameterIndex=t.localIndex;n.inputs=new[]{arguments[t.localIndex]};n.components=nodes[n.inputs[0]].components;
+      }else if(ExactLocal(t)&&locals.TryGetValue(t.localIndex,out int value)){
+       n.kind="LocalRead";n.localIndex=t.localIndex;n.localDeclarationOffset=descriptors[t.localIndex].offset;n.inputs=new[]{value};n.components=nodes[value].components;
+      }else{e.status="Unbound local or parameter";return false;}
      }else if(!ReadProperty(r,p,t,n))return false;
     }else if(t.typeCode==4){
      int count=t.columnCount;
@@ -223,8 +259,29 @@ namespace UnityMT {
     if((t.typeCode==1||t.typeCode==4)&&t.operandCount!=0)return false;
     mapped[i]=nodes.Count;nodes.Add(n);stack.Add(i);
    }
-   if(stack.Count!=1||mapped[stack[0]]!=nodes.Count-1||nodes[mapped[stack[0]]].components!=width){e.status="Return expression shape mismatch";return false;}
-   root=mapped[stack[0]];return true;
+    if(stack.Count!=1||stack[0]!=stop-1||mapped[stack[0]]!=nodes.Count-1){e.status="Expression root mismatch";return false;}
+    int valueRoot=mapped[stack[0]];
+    if(final){
+     if(nodes[valueRoot].components!=width){e.status="Return expression shape mismatch";return false;}
+     root=valueRoot;
+    }else{
+     int declaredWidth=Shape(descriptors[assignment]);
+     if(assignmentCode!=0&&assignmentCode!=61){
+      if(!locals.TryGetValue(assignment,out int prior)){e.status="Uninitialized compound assignment";return false;}
+      int rhsWidth=nodes[valueRoot].components;
+      if(rhsWidth!=declaredWidth&&rhsWidth!=1){e.status="Compound assignment width mismatch";return false;}
+      string kind=assignmentCode==128?"Divide":assignmentCode==129?"Multiply":assignmentCode==130?"Subtract":"Add";
+      nodes.Add(new MaterialOperation{kind=kind,components=declaredWidth,functionHandle=fn.handleWord,tokenOffset=a.tokens[end-1].offset,inputs=new[]{prior,valueRoot}});valueRoot=nodes.Count-1;
+     }
+     if(nodes[valueRoot].components!=declaredWidth){e.status="Local assignment width mismatch";return false;}
+     nodes.Add(new MaterialOperation{kind="LocalWrite",components=declaredWidth,functionHandle=fn.handleWord,tokenOffset=st.offset,localIndex=assignment,localDeclarationOffset=descriptors[assignment].offset,inputs=new[]{valueRoot}});
+     locals[assignment]=nodes.Count-1;
+     if(nodes.Count>MaxTokens*2){e.status="Expanded operation budget";return false;}
+    }
+    cursor=end;
+   }
+   if(root<0||cursor!=a.tokens.Length||visited.Count!=a.statements.Length){root=-1;e.status="Incomplete straight-line body";return false;}
+   return true;
    }finally{active.Remove(fn.slot);}
   }
   static bool ReadProperty(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderAstToken t,MaterialOperation n){
@@ -245,7 +302,7 @@ namespace UnityMT {
    void I(int v){text.Append(v.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
    I(e.objectHandle);I(e.selectionHandle);I(e.root);I(e.calls.Length);
    foreach(var c in e.calls){I(c.callerHandle);I(c.originalHandle);I(c.effectiveHandle);I(c.firstOperation);I(c.operationCount);I(c.arguments.Length);foreach(int arg in c.arguments)I(arg);}
-   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}else if(n.kind=="ContextInput"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}if(n.intrinsicCode>=0)I(n.intrinsicCode);}
+   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);if(n.localIndex>=0){I(n.localIndex);I(n.localDeclarationOffset);}I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}else if(n.kind=="ContextInput"){I(n.contextStructureHandle);I(n.contextParameterIndex);I(n.memberIndex);}if(n.intrinsicCode>=0)I(n.intrinsicCode);}
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-","").ToLowerInvariant();
   }
  }
