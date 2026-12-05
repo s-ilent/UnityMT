@@ -101,6 +101,18 @@ Stage dependency audit: 1,110 definitions parsed, 426 with complete architecture
 17 complete for both architecture and furnishings, 7,656 render models declared and 7,532
 parsed, 114,016 placements declared and 91,529 resolved.
 
+## Resource type coverage report
+
+The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
+entries by original numeric type, the actual `Arc.Extension` result, audit kind and verdict.
+`dispatch-not-audited` means a recognized extraction extension has no full-corpus audit
+verdict; `no-dispatch` means the extraction classifier returned a `.res_<type>` fallback.
+Payload read failures are counted separately with no inferred extension. Counts are per
+occurrence, not unique content. Declared byte totals include failed reads. The report
+does not change parser acceptance, run previously unaudited decoders or certify Unity
+imports. Archives that cannot be walked may contain uncounted entries; reconcile
+selected/readable archive counts and the total against the full ARC index.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
