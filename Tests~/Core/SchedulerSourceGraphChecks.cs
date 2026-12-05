@@ -5,7 +5,26 @@ using System.Text.Json;
 using UnityMT;
 static class SchedulerSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ static void ExtendedSpans(){
+  foreach(var spec in new (int kind,int width)[]{(7,8),(10,8),(12,4),(14,4),(15,4),(16,64)}){
+   int strings=64+2*spec.width;
+   var bytes=new byte[strings+4];void W(int p,uint v){for(int j=0;j<4;j++)bytes[p+j]=(byte)(v>>(j*8));}
+   W(0,0x004c4453);W(4,0x00010016);W(8,0x12345678);W(12,0x81000064);W(16,0);W(20,(uint)strings);
+   W(24,0x00020600u|(uint)spec.kind);W(28,0);W(48,56);W(52,64);
+   W(56,0x03000007);W(60,0x05000013);bytes[strings+2]=65;
+   if(spec.kind==14){W(64,2);W(68,0);}
+   else W(64,0xffffffff);
+   var graph=SchedulerSourceGraph.Build(bytes);var track=graph.tracks.Single();
+   Check(graph.frameMaxCandidate==100&&graph.floorFrameCandidate&&graph.frameReservedBits==64&&graph.crcWord==0x12345678,"Header bitfield candidates");
+   Check(track.extendedWidthCandidate&&track.propertyTypeCandidate==6&&track.bindingTrackCandidate==0&&track.keys.Length==2,"Extended track candidate framing");
+   Check(track.keys[0].frameCandidate==7&&track.keys[0].modeCandidate==3&&track.keys[1].modeCandidate==5&&track.keys[0].valueLength==spec.width,"Key fields and value widths");
+   if(spec.kind==14)Check(track.keys[0].stringValueCandidate=="A"&&track.keys[0].stringLengthCandidate==2,"String offset candidate");
+   if(spec.kind==12)Check(track.keys[0].trackIndexCandidate==-1&&track.keys[1].referenceStatusCandidate=="null-track candidate","Class reference candidates");
+   W(20,(uint)(strings-1));Check(SchedulerSourceGraph.Build(bytes).tracks[0].keys.Length==0,"Extended span mismatch rejected");
+  }
+ }
  internal static int Run(){
+  ExtendedSpans();
   // Object + multi-key float property + resource property, with exact stream boundaries.
   var b=new byte[160];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
   W(0,0x004c4453);W(4,0x00030016);W(20,144);
