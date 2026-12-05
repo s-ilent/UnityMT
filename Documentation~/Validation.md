@@ -121,6 +121,15 @@ envelopes. An object's own framing does not certify its descendants. Stream fram
 uses the existing graph's object-count and ID checks, not semantic completeness.
 Trailing bytes are reported separately, not attributed to another stream.
 
+For each retained marker, `markerCandidates` records the raw tag, offset,
+containing property code, candidate ID/type and possible matching definition
+offset. The candidate uses the cross-version serializer declaration; it neither
+changes the opaque marker node nor accepts new tags. A duplicate object ID is
+ambiguous even if one definition has the matching type. Field metadata includes
+`serializerWidthCandidate` and `serializerDisableCandidate` separately from the
+existing raw width. Use these diagnostics to select PC samples for independent
+reference/descriptor testing; they are not validated semantic counts.
+
 This census describes the existing DDON PC traversal, not a new decoder or an
 automatic platform classifier. It does not discover embedded streams outside ZON,
 additional streams inside ZON, or establish semantic widths from descriptor words.
@@ -128,6 +137,130 @@ Counts are per ARC occurrence, not deduplicated content. Reports contain metadat
 not extracted payloads, and belong outside version control. A completed census may
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
+
+## Experimental XFS serializer profiles
+
+```powershell
+python Tests~/Reference/check_xfs_serializer_profiles.py --selftest
+python Tests~/Reference/check_xfs_serializer_profiles.py --root <extracted-xfs-dir> --out <new-report.jsonl>
+```
+
+The independent strict walker compares seven cumulative hypotheses on identical
+standalone PC XFS v15 samples:
+
+| Profile | Additional hypothesis |
+|---|---|
+| baseline | Existing opaque markers and raw fixed widths |
+| identity | In-range even tags are reference-only; zero may be ID zero |
+| descriptor | Mask descriptor width's high bit |
+| extended-fixed | 35 additional fixed-width codes corroborated by earlier PC and DDON PS4 dynamic readers |
+| dynamic-special | Oscillator 62 (48 bytes), variable 63 (8 bytes), both with PC descriptor width 4; CSTRING 32 |
+| custom-list | Counted NUL-terminated parameter strings for type 128 beyond the existing 0/2 subset |
+| property-writer | Type 23/30 owner tag, target type byte and NUL-terminated name, including tail on null-owner candidate |
+
+The last profile models the observed PS4 writer framing, not the asymmetric
+native reader. No binary target element index is invented. Candidate owner
+and descriptor lookups retain missing and ambiguous outcomes. Reference-only
+class tags are not followed recursively. All profiles use PC 32-bit labels;
+none skips disabled properties, changes class-count masks or accepts unknown
+widths. Baseline is an independent strict comparison, not the production
+reader's partial recovery. These are experimental hypotheses, not imported
+codecs.
+
+The JSONL contains digests, first failure offsets, framing/declared-count
+agreement, class identity consistency, candidate spans, reference sites and
+custom parameter ranges. Identity consistency is a class-tag consistency
+check, not proof of property reference resolution or native assignment.
+Gain/loss counts compare adjacent cumulative hypotheses; inspect individual
+samples before attributing a gain to one feature. Partial walks retain
+metadata but cannot count as complete. No original bytes exported. The last
+row is a summary. A successful nonempty report does not mean every profile
+passed. Output must be a new file outside the input directory. Unsupported
+ZON envelopes and other platform layouts are not searched speculatively.
+
+To accept a new production codec, reproduce exact spans on original PC inputs
+and add an independently generated metadata fixture plus C# parity assertions.
+Use the corpus census to select representatives of each newly observed type
+and keep the reports private.
+
+## World source graph and candidate profile checks
+
+```powershell
+dotnet run --project Tests~/Core -- --world-source-graph
+dotnet run --project Tests~/Core -- --stage-definition-source-graph
+dotnet run --project Tests~/Core -- --placement-source-graph
+dotnet run --project Tests~/Core -- --scheduler-source-graph
+python Tests~/Reference/check_world_table_profiles.py --selftest
+python Tests~/Reference/check_world_table_profiles.py --root <extracted-candidates> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --world-retail-candidates <extracted-candidates> <new-report.jsonl>
+```
+
+The independent Python comparison checks 15 fixed-row candidate profiles and
+COL nested candidate boundaries. It writes a digest, exact candidate verdict
+and section spans per original file, never original bytes. The C# comparator
+checks the same digests, outcomes and spans. A successful comparison only
+establishes agreement on the framing hypothesis; semantic field validation,
+resource path encoding and PC platform compatibility require independent
+sample evidence. The report accepts original extensions or UnityMT's
+`mt`-prefixed extraction extensions. Output is a new file outside the input
+root. No accepted candidate is counted as a supported audited format solely
+because it has an extraction extension. The existing extended audit also
+compares typed GPL group and NAV triangle/link counts to their source nodes.
+
+## Effects and procedural source profiles
+
+```powershell
+dotnet run --project Tests~/Core -- --effect-graph-source
+python Tests~/Reference/check_effect_graph_profiles.py --selftest
+python Tests~/Reference/check_effect_graph_profiles.py --profile e2d --root <samples> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --effect-graph-retail <samples> <new-report.jsonl>
+```
+
+For GPT, explicitly use `--profile ps3` or `--profile ps4`; run only as a framing
+hypothesis, not as platform detection. The Python reference emits original
+sample digests and candidate component, connection, index and span metadata,
+not original dumps. The C# comparator verifies the same ranges and words.
+The existing EFL parameter-manifest checks also compare typed records against
+the source tree and original bytes. A matching report is not semantic or
+runtime validation. The default GPT importer remains unspecified. E2D and GPT
+are not added to the supported-format success census merely because candidates
+match; use targeted archive type inventory and original examples first.
+
+## Character and secondary-motion source checks
+
+```powershell
+dotnet run --project Tests~/Core -- --character-source
+python Tests~/Reference/check_character_profiles.py --selftest
+python Tests~/Reference/check_character_profiles.py --root <extracted-samples> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --character-retail <extracted-samples> <new-report.jsonl>
+```
+
+The reference walks fifteen candidate profiles and emits original sample digests,
+framing verdicts and section windows. The C# comparator checks these same spans
+without exporting original bytes. EDT header recognition is deliberately excluded
+from exact-profile counts. A framing match does not establish PC compatibility
+or semantic interpretation. Existing motion/gimmick original-fixture checks
+also verify all newly persisted descriptor words against the original bytes.
+No new candidate is counted as supported in the corpus audit solely because it
+has an importer.
+
+## Rendering source metadata checks
+
+```powershell
+python Tests~/Reference/check_render_annotations.py --selftest
+python Tests~/Reference/check_render_annotations.py --mfx <original.mfx> --out <new-report.json>
+dotnet run --project Tests~/Core -- --render-annotations <original.mfx> <new-report.json>
+```
+
+The independent annotation prefix audit emits the original MFX digest,
+descriptor and value spans, string digests and named function targets, not
+original string bytes. The core comparison checks those identities and ranges.
+Run the existing shader-package, compiled-shader-package, material-source
+and geometry-source checks as well. The original annotation count assertions
+come from checkpoint 24, not newly executed retail validation. The generated
+LUT and packed parameter tests cover synthetic bitfield/union behavior;
+actual PC generated LUT, procedural binding and animation resources remain
+required. No new renderer or shader execution is involved.
 
 ## Resource type coverage report
 
@@ -187,7 +320,7 @@ belong outside the package repository; compare typed and all scans on the same s
 ## Extended decoder audit
 
 The ordinary `audit` command includes EAN, SBKR, SRQR, GPL, STQR, LMT, WEP, REVR,
-NAV, WSI and SPK. These verdicts measure specific source gates, not native conversion
+NAV, WSI, SPK and GMD. These verdicts measure specific source gates, not native conversion
 or semantic completeness. Existing format verdicts are unchanged. EAN requires the
 exact entry/record walk; GPL requires the validated simple group table, including
 zero groups. LMT checks bounded slot/track tables and source graph construction,
@@ -197,7 +330,11 @@ runs both the source graph/tree and the stricter importer metadata reader; a str
 rejection is reported separately as unsupported, not automatically diagnosed as a
 new format variant or a bug. STQR may pass strict metadata while the source graph
 retains the path pool. SPK requires the extraction ID gate, framed programs and
-metadata; CTAB reflection coverage is counted separately. Unknown revisions remain
+metadata; CTAB reflection coverage is counted separately. GMD requires the exact ARC type and PC v0x10302
+message framing; counts of opaque strings, empty messages, resolved name offsets
+and candidate message links are reported separately. A parser rejection at the
+candidate revision is not proof of a corrupt retail file, since other layouts can
+share the revision. Unknown revisions remain
 unsupported. Opaque node counts and union of opaque source spans are diagnostic
 only: a parent opaque span may include interpreted children.
 
@@ -212,6 +349,32 @@ report. Compare source counts against the existing independent reference fixture
 before claiming retail validation. The signature census includes only top-level
 archive payloads, not loose files or nested archives. Synthetic selftest covers
 dispatch and selected guard paths; it is not retail evidence.
+
+## Targeted ARC type census
+
+Use the exact ARC type IDs when acquiring samples for an unrecognised resource
+family. The census reads archive indices across the selected section, opens
+only archives with matching entries, and decompresses only matching entries.
+It does not recurse into nested archives or scan loose files. An archive with
+matching entries is still read into memory by the existing ARC reader.
+
+```powershell
+dotnet run --project Validation~/Harness -- type-census-selftest
+dotnet run --project Validation~/Harness -- type-census --root <install> --out <report-dir> --types 133917ba 7d8f00bd
+```
+
+The command accepts eight-digit hexadecimal IDs, optionally prefixed with
+`0x`. The per-occurrence JSONL reports relative archive/path, ordinal, type,
+payload size, SHA-256, the first two little-endian header words (when present),
+and the existing dispatch and audit recognition. Raw header words are not a
+format or version interpretation. The summary retains zero-count requested
+IDs, archive/index errors, payload errors and budget exclusions separately.
+Use `--limit` for a bounded archive scan and `--max-bytes` to set the per-entry
+compressed/decompressed byte cap (default 64 MiB each; not an archive memory
+cap). Duplicate occurrences are not deduplicated. No payload is exported.
+A successful scan of a limited section is not evidence of full-client absence.
+Reports belong outside the repository. Synthetic selftest covers argument and
+header metadata handling; a retail scan is necessary for format evidence.
 
 ## Unity integration
 
