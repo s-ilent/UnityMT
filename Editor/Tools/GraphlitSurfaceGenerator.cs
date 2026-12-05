@@ -84,7 +84,7 @@ namespace UnityMT {
    var graph=MaterialOperationGraph.Build(source,record,package,sha);
    var sampling=MaterialSamplingBindings.Build(source,record,package,sha);
    var plan=MaterialSurfacePlan.Compose(graph,sampling,request.recipe);var lowered=LowerSurface(plan);
-   var textures=ResolveTextures(lowered,request.textures);
+   var textures=ResolveTextures(lowered,request.textures);ValidateNormalInputs(plan,lowered,textures,request.textures);
    string filename="Surface_"+plan.key+".graphlit",graphPath=outputFolder.TrimEnd('/')+"/"+filename;
    // Preflight both outputs before graph generation; external inputs are never modified.
    CheckPath(graphPath,filename);Require(materialPath.EndsWith(".mat",StringComparison.Ordinal),"Explicit .mat destination required");CheckPath(materialPath,Path.GetFileName(materialPath));

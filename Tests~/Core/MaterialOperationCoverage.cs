@@ -33,6 +33,8 @@ internal static class MaterialOperationCoverage {
   var surfaceRoles=new Dictionary<string,long>(StringComparer.Ordinal);
   var surfaceConsumers=new Dictionary<string,long>(StringComparer.Ordinal);
   var surfacePasses=new Dictionary<string,long>(StringComparer.Ordinal);
+  var previewStatuses=new Dictionary<string,long>(StringComparer.Ordinal);
+  var previewKeys=new HashSet<string>(StringComparer.Ordinal);
   var contextMembers=new Dictionary<string,long>(StringComparer.Ordinal);
   var contextProducers=new Dictionary<string,long>(StringComparer.Ordinal);
   var contextUsers=new Dictionary<string,long>(StringComparer.Ordinal);
@@ -49,12 +51,14 @@ internal static class MaterialOperationCoverage {
      if(record==null){Add(counts,"nullMaterialRecords");continue;}
      int expected=record.commands?.Count(c=>c!=null&&c.kind==0)??0;
      Add(counts,"framedSelectionCommands",expected);
-     foreach(var site in MaterialSamplingBindings.Build(source,record,package,sha)){
+     var samplingSites=MaterialSamplingBindings.Build(source,record,package,sha);
+     var pixelPasses=MaterialSurfaceAudit.Build(source,record,package,sha);
+     foreach(var site in samplingSites){
       Add(counts,"candidateSamplingSites");Add(sampleReasons,site.status);Add(sampleMethods,site.methodName??site.methodCode.ToString());
       if(site.textureIndex>=0)Add(counts,"samplingSitesWithTextureBinding");
       if(site.samplerCommandIndex>=0){Add(counts,"samplingSitesWithExplicitSamplerBinding");Add(samplerWords,site.samplerName+" | "+unchecked((uint)site.samplerCommandWord).ToString("x8"));}
      }
-     foreach(var pass in MaterialSurfaceAudit.Build(source,record,package,sha)){
+     foreach(var pass in pixelPasses){
       Add(surfacePasses,pass.name+" | "+pass.status);Add(counts,"candidatePixelPasses");
       Add(counts,"pixelStageCallOccurrences",pass.calls.Length);Add(counts,"unresolvedPixelStageCalls",pass.unresolvedCalls);
       foreach(var access in pass.contextAccesses){
@@ -71,6 +75,10 @@ internal static class MaterialOperationCoverage {
       }
      }
      var ir=MaterialOperationGraph.Build(source,record,package,sha);
+     if(MaterialSurfaceAutoPreview.TryBuild(record,ir,samplingSites,pixelPasses,0,out var preview,out string previewStatus)){
+      try{var plan=MaterialSurfacePlan.Compose(ir,samplingSites,preview);Add(counts,"autoPreviewPlanCandidatesUV0");previewKeys.Add(plan.key);Add(previewStatuses,previewStatus);}
+      catch(InvalidDataException){Add(previewStatuses,"Recipe composition rejected");}
+     }else Add(previewStatuses,previewStatus);
      Add(counts,"representedSelections",ir.expressions.Length);
      if(ir.expressions.Length!=expected){Add(counts,"materialsWithSelectionAccountingGap");Add(reasons,Category(ir.status));}
      if(expected==0)Add(counts,"materialsWithoutFramedSelections");
@@ -94,7 +102,7 @@ internal static class MaterialOperationCoverage {
    }
   }
   counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
-  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers)};
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers),autoPreviewPolicy=MaterialSurfaceAutoPreview.Policy,autoPreviewCandidateUVChannel=0,autoPreviewStatuses=Sorted(previewStatuses),autoPreviewDistinctGraphKeys=previewKeys.Count};
   Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
   return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
  }

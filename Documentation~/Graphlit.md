@@ -290,7 +290,7 @@ not a retail material recipe):
   },
   "textures": [
     {"textureIndex": 0, "sourcePath": "<exact MRL path>",
-     "assetPath": "Assets/Imported/Example.mttex"}
+     "assetPath": "Assets/Imported/Example.tex"}
   ]
 }
 ```
@@ -379,3 +379,57 @@ uses explicit Graphlit swizzles to extract the vector components for Append. Thi
 not establish the semantics of original packed SQT_SUBSCRIPT indices. The original
 15-node intrinsic probe remains a targeted regression; the native checks include the
 additional dispatch rules and vector concatenation.
+
+## Automatic primary-UV preview and MRL library integration
+
+The explicit PrimaryUVTexturePreview policy can now select recipes without manually
+writing JSON per material. It requires a supported authored opaque or greater-than
+alpha-test state, a unique candidate pixel-stage call of FAlbedoMap, a bound ordinary
+2D tAlbedoMap sample in its effective function, and an exact FUVAlbedoMap -> FUVPrimary
+replacement corroborated by the closure. If tNormalMap is bound, a corresponding
+FBumpNormalMap sample and FUVNormalMap -> FUVPrimary replacement are required; it is
+not silently omitted. Direct authored emission is included only when its exact
+translated property return is also a candidate pixel call. All other shader work is
+outside the preview: albedo is raw sampled RGB, cutout uses sampled A and the authored
+reference, and other Lit inputs use defaults. The policy does not evaluate original
+albedo modulation, transparency, normal intensity, layering, BRDF or active pass.
+The UV channel is an explicit caller choice, not an inferred engine semantic.
+Sampler behavior uses the imported texture-associated approximation.
+
+NormalAG is a native-node preview unpack of the observed DXT5nm-compatible _NM
+encoding (xy = AG*2-1; positive z = sqrt(1-saturate(dot(xy,xy)))). Generation requires
+an original imported _NM TEX with supported 2D BC3 format (0x18/0x1f) and linear DXT5
+Unity texture. No texture mutation, original normal-strength inference or handedness
+correction is performed. Render validation must inspect normal orientation.
+
+The native coverage survey reports autoPreviewStatuses, autoPreviewPlanCandidatesUV0
+and autoPreviewDistinctGraphKeys. These are candidate recipe counts at a hypothetical
+explicit UV0 selection, not successful Unity imports or original shader parity. TEX
+format and persistent texture existence are checked only at generation.
+
+Generate all eligible previews from one already imported MRL library:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunLibraryPreviewBatch
+--mfx <PC MFX> --mrl-asset Assets/DDON/nativePC/rom/<resource>.mrl
+--graphlit-folder Assets/UnityMTGenerated --preview-policy PrimaryUVTexturePreview
+--preview-uv 0
+````
+
+Use an existing dedicated Assets folder and explicitly choose the channel matching
+the model's reconstructed primary coordinates. This creates native materials and
+shared Graphlit assets but does not change importer settings by default. The optional
+--apply-remaps switch adds external material remaps by original material hash after
+generation, using the existing MRL importer mechanism. Existing remaps are always
+skipped; original subasset IDs and fallback materials remain intact. The tool checks
+strict MRL framing, unique hashes, imported library identity and texture resource
+paths, caches validated shader keys per library, refuses differing output assets, and
+checks the library references after synchronous reimport. If remap verification fails,
+it attempts to remove the additions and reimport again. No global settings, original
+source files, texture settings or user-owned external materials are modified.
+Unsupported records remain on their old preview; generation errors are logged and
+successful generated outputs retained. This is not a multi-asset transaction. To
+revert, remove the explicitly added remaps from the MRL importer and reimport.
+Validate on a named imported MOD/stage by checking renderer material references,
+normal direction, cutout coverage and actual rendered appearance; no visual result
+is claimed by the automated generation check alone.

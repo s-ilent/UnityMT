@@ -40,6 +40,22 @@ internal static class MaterialSurfacePlanChecks {
   site.methodCode=100;Reject(()=>Build(),"Gradient sampling silently approximated");site.methodCode=96;
   recipe.surfaceMode="Opaque";Reject(()=>Build(),"Opaque alpha/cutoff accepted");recipe.surfaceMode="Cutout";
   var outputs=recipe.outputs;recipe.outputs=outputs.Concat(new[]{outputs[0]}).ToArray();Reject(()=>Build(),"Duplicate surface port accepted");recipe.outputs=outputs;
+  // Automatic policy uses exact candidate pixel-call and UV selection evidence.
+  var albedo=new MaterialSamplingSite{functionHandle=0x100002,tokenIndex=1,textureHandle=0x100003,textureName="tAlbedoMap",textureIndex=0,textureCommandIndex=1,textureType=2,texturePath="synthetic/color",samplerHandle=0x100004,samplerCommandIndex=2,methodCode=96};
+  var normal=new MaterialSamplingSite{functionHandle=0x100005,tokenIndex=1,textureHandle=0x100006,textureName="tNormalMap",textureIndex=1,textureCommandIndex=3,textureType=2,texturePath="synthetic/normal_NM",samplerHandle=0x100007,samplerCommandIndex=4,methodCode=96};
+  var uvSel=new MaterialShaderSelection{objectName="FUVAlbedoMap",selectionName="FUVPrimary",status="Exact object and selection handles",objectSlot=10,selectionSlot=11,commandIndex=5};
+  var normalSel=new MaterialShaderSelection{objectName="FUVNormalMap",selectionName="FUVPrimary",status="Exact object and selection handles",objectSlot=12,selectionSlot=11,commandIndex=6};
+  var uvEdge=new MaterialShaderClosureEdge{ownerSlot=2,originalSlot=10,effectiveSlot=11,originalName=uvSel.objectName,selectionCommandIndex=5};
+  var normalEdge=new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=12,effectiveSlot=11,originalName=normalSel.objectName,selectionCommandIndex=6};
+  var r=new MaterialSourceRecord{drawFields=new MaterialDrawFields{drawPass=13,alphaTest=true,alphaTestFunc=4,alphaTestRef=128},commands=new[]{new MaterialSourceCommand{kind=3,pcShaderObjectName="tNormalMap"}},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{uvSel,normalSel},edges=new[]{uvEdge,normalEdge}}};
+  var pass=new MaterialSurfacePass{pixelEffectiveHandle=0x10000f,calls=new[]{new MaterialSurfaceCall{originalName="FAlbedoMap",effectiveHandle=albedo.functionHandle,status="Resolved syntactic call; execution unknown"},new MaterialSurfaceCall{originalName="FBumpNormalMap",effectiveHandle=normal.functionHandle,status="Resolved syntactic call; execution unknown"}}};
+  bool Auto(out MaterialSurfaceRecipe auto)=>MaterialSurfaceAutoPreview.TryBuild(r,graph,new[]{albedo,normal},new[]{pass},0,out auto,out _);
+  Check(Auto(out var autoRecipe)&&autoRecipe.surfaceMode=="Cutout"&&autoRecipe.outputs.Select(x=>x.port).OrderBy(x=>x).SequenceEqual(new[]{3,4,5,10}),"Automatic preview candidate outputs");
+  var autoPlan=MaterialSurfacePlan.Compose(graph,new[]{albedo,normal},autoRecipe);Check(autoPlan.operations.Count(x=>x.kind=="Sample2D")==2&&autoPlan.operations.Count(x=>x.kind=="NormalAG")==1,"Automatic preview composition");
+  uvEdge.effectiveSlot=13;Check(!Auto(out _),"Conflicting UV closure rejected");uvEdge.effectiveSlot=11;
+  normal.methodCode=100;Check(!Auto(out _),"Unsupported bound normal must not disappear");normal.methodCode=96;
+  r.drawFields.alphaTestFunc=1;Check(!Auto(out _),"Unsupported comparison not approximated silently");r.drawFields.alphaTestFunc=4;
+  pass.pixelEffectiveHandle=0;Check(!Auto(out _),"Absent pixel entry rejected");
   Console.WriteLine("PASS explicit composed surface plans, context binding, texture reuse, assignment-independent keys and rejection guards (synthetic)");
  }
 }
