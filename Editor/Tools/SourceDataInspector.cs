@@ -9,15 +9,31 @@ using UnityEditor.IMGUI.Controls;
 namespace UnityMT {
  [CustomEditor(typeof(SourceDataAsset))] internal sealed class SourceDataInspector:Editor {
   sealed class NodeTree:TreeView {
-   readonly SourceNode[] nodes;readonly Action<int> select;
-   internal NodeTree(TreeViewState state,SourceNode[] nodes,Action<int> select):base(state){this.nodes=nodes;this.select=select;showAlternatingRowBackgrounds=true;Reload();}
-   protected override TreeViewItem BuildRoot(){var root=new TreeViewItem(-1,-1,"root");var items=new TreeViewItem[nodes.Length];for(int i=0;i<nodes.Length;i++){var n=nodes[i];var item=new TreeViewItem(i,0,n.name+"  ["+n.status+"]");items[i]=item;var parent=n.parent>=0&&n.parent<i?items[n.parent]:root;parent.AddChild(item);}SetupDepthsFromParentsAndChildren(root);return root;}
+   readonly SourceNode[] nodes;readonly Action<int> select;readonly Func<int,string> candidate;
+   internal NodeTree(TreeViewState state,SourceNode[] nodes,Action<int> select,Func<int,string> candidate):base(state){this.nodes=nodes;this.select=select;this.candidate=candidate;showAlternatingRowBackgrounds=true;Reload();}
+   protected override TreeViewItem BuildRoot(){var root=new TreeViewItem(-1,-1,"root");var items=new TreeViewItem[nodes.Length];for(int i=0;i<nodes.Length;i++){var n=nodes[i];string hint=candidate(i);var item=new TreeViewItem(i,0,n.name+(string.IsNullOrEmpty(hint)?"":" — "+hint+" (candidate)")+"  ["+n.status+"]");items[i]=item;var parent=n.parent>=0&&n.parent<i?items[n.parent]:root;parent.AddChild(item);}SetupDepthsFromParentsAndChildren(root);return root;}
    protected override void SelectionChanged(IList<int> ids){if(ids.Count>0)select(ids[0]);}
-   protected override bool DoesItemMatchSearch(TreeViewItem item,string search){if(item.id<0||item.id>=nodes.Length)return false;var n=nodes[item.id];return (n.name+" "+n.kind+" "+n.status+" "+n.value+" "+n.resourcePath+" "+n.projection).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0;}
+   protected override bool DoesItemMatchSearch(TreeViewItem item,string search){if(item.id<0||item.id>=nodes.Length)return false;var n=nodes[item.id];return (n.name+" "+n.kind+" "+n.status+" "+n.value+" "+n.resourcePath+" "+n.projection+" "+candidate(item.id)).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0;}
   }
+  TextAsset xfsCatalogueAsset;XfsClassCatalogue xfsCatalogue;Dictionary<uint,XfsClassCatalogue.Entry> xfsCandidates;string xfsCatalogueError;
   TreeViewState state;NodeTree tree;SearchField search;int selected,page,modelArrayPage;byte[] bytes;string rawError;Texture2D atlasPreview;bool flipAtlasV;const int PageSize=256;
-  void OnEnable(){var a=(SourceDataAsset)target;if(state==null)state=new TreeViewState();search=new SearchField();tree=new NodeTree(state,a.nodes??Array.Empty<SourceNode>(),i=>{selected=i;page=0;modelArrayPage=0;Repaint();});TreeViewCompat.ExpandFirst(tree,0);try{bytes=a.importedSourceBytes??File.ReadAllBytes(AssetDatabase.GetAssetPath(a));if(bytes.Length!=a.sourceLength||SourceDataAsset.Hash(bytes)!=a.sourceSha256){bytes=null;rawError="Source changed since import; reimport to refresh byte ranges.";}}catch(Exception e){rawError=e.Message;}}
-  public override void OnInspectorGUI(){var a=(SourceDataAsset)target;var nodes=a.nodes??Array.Empty<SourceNode>();EditorGUILayout.LabelField(a.sourceFormat+" — "+nodes.Length+" nodes",EditorStyles.boldLabel);if(a.effectGraph!=null)EditorGUILayout.LabelField("Effect graph",$"{a.effectGraph.entries.Length} entries, {a.effectGraph.jointNodes.Length} joints, {a.effectGraph.blockNodes.Length} canonical spans");if(a.motionGraph?.slots!=null)EditorGUILayout.LabelField("Motion graph",$"{a.motionGraph.slots.Length} slots, {a.motionGraph.slots.Sum(m=>m.tracks.Length)} tracks");if(a.modelGraph!=null)EditorGUILayout.LabelField("Model graph",$"{a.modelGraph.groups.Length} groups, {a.modelGraph.bones.Length} bones");if(a.shaderPackageGraph!=null)EditorGUILayout.LabelField("Shader package",$"{a.shaderPackageGraph.records.Length} named records; {a.shaderPackageGraph.records.Sum(r=>r.members.Length)} expanded members");if(a.materialGraph!=null)EditorGUILayout.LabelField("Material graph",$"{a.materialGraph.records.Length} materials, {a.materialGraph.textures.Length} textures");if(a.objectGraph!=null)EditorGUILayout.LabelField("Object graph",$"{a.objectGraph.references.Length} reference slots; {a.objectGraph.references.Count(r=>r.hasPathHash)} nonzero path hashes");if(a.placementGraph!=null)EditorGUILayout.LabelField("Layout graph",$"{a.placementGraph.records.Length} / {unchecked((uint)a.placementGraph.declaredCountWord)} records; {(a.placementGraph.complete?"complete framing":"partial framing")}");if(a.schedulerGraph!=null)EditorGUILayout.LabelField("Scheduler graph",$"{a.schedulerGraph.tracks.Length} / {a.schedulerGraph.declaredTracks} tracks; {a.schedulerGraph.tracks.Sum(t=>t.keys.Length)} value candidates");if(a.xfsGraph!=null)EditorGUILayout.LabelField("XFS graph",$"{a.xfsGraph.types.Length} types; {a.xfsGraph.objects.Length} / {unchecked((uint)a.xfsGraph.declaredCountWord)} objects; {a.xfsGraph.resourceNodes.Length} resource nodes");if(a.weatherGraph!=null)EditorGUILayout.LabelField("Weather graph",$"{a.weatherGraph.curves.Length} curves, {a.weatherGraph.curves.Sum(c=>c.keys.Length)} keys; {(a.weatherGraph.complete?"complete framing":"partial framing")}");if(a.audioGraph!=null)EditorGUILayout.LabelField("Audio graph",$"{a.audioGraph.records.Length} records; {(a.audioGraph.complete?"complete framing":"partial framing")}");if(a.vegetationGraph!=null)EditorGUILayout.LabelField("Vegetation graph",$"{a.vegetationGraph.groups.Length} tree groups; {a.vegetationGraph.vertexCount} packed vertices; {a.vegetationGraph.cells.Length} cells");EditorGUILayout.HelpBox("Source representation, independent of scene generation. Opaque means known bytes, unresolved semantics. Read-only; source files remain authoritative.",MessageType.Info);if(tree==null||nodes.Length==0)return;tree.searchString=search.OnGUI(tree.searchString);tree.OnGUI(GUILayoutUtility.GetRect(0,Mathf.Clamp(nodes.Length*19f,160,340),GUILayout.ExpandWidth(true)));if(selected<0||selected>=nodes.Length)return;var n=nodes[selected];EditorGUILayout.Space();EditorGUILayout.LabelField(n.name,EditorStyles.boldLabel);Field("Kind",n.kind);Field("Status",n.status);Field("Byte range",$"0x{n.offset:x} — 0x{n.offset+n.length:x} (exclusive), {n.length} bytes");if(n.objectId>=0)Field("Object ID",n.objectId.ToString());if(n.typeCode>=0)Field("Type code / index",n.typeCode.ToString());if(!string.IsNullOrEmpty(n.value))Field("Value",n.value);if(!string.IsNullOrEmpty(n.projection))Field("Unity projection",n.projection);if(!string.IsNullOrEmpty(n.resourcePath)){Field("Resource class",n.resourceClass);Field("Resource path",n.resourcePath);ShowReferenceAssets(a,n);}if(n.targetNode>0&&n.targetNode<=nodes.Length&&GUILayout.Button("Inspect referenced node: "+nodes[n.targetNode-1].name)){selected=n.targetNode-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();return;}if(a.materialGraph!=null)DrawMaterialShaderSource(a.materialGraph,n);if(a.modelGraph!=null)DrawModelSource(a.modelGraph,n);if(a.vegetationGraph!=null&&bytes!=null)DrawVegetationSource(a.vegetationGraph,n);if(a.stageDefinitionGraph!=null&&bytes!=null)DrawStageSource(a.stageDefinitionGraph,n);if(a.collisionGraph!=null&&bytes!=null)DrawCollisionSource(a.collisionGraph,n);if(a.audioGraph!=null&&n.kind=="audio record"){var record=Array.Find(a.audioGraph.records,r=>r.offset==n.offset&&r.length==n.length&&n.name==r.role+" "+r.index);if(record!=null){Field("Original words",string.Join(" ",Array.ConvertAll(record.words,w=>unchecked((uint)w).ToString("X8"))));if(record.role=="bank program")Field("Element range",$"First {record.first}; count {record.count}");}}if(n.kind=="atlas UV rectangle"&&n.floats!=null&&n.floats.Length==4)DrawAtlasPreview(n);if(bytes==null){EditorGUILayout.HelpBox(rawError??"Source unavailable",MessageType.Warning);return;}if(a.xfsGraph!=null)DrawXfsValue(n);if(a.placementGraph!=null)DrawPlacementCandidates(a.placementGraph,n);if(n.length==0)return;int pages=(n.length-1)/PageSize+1;page=Mathf.Clamp(page,0,pages-1);using(new EditorGUILayout.HorizontalScope()){GUI.enabled=page>0;if(GUILayout.Button("Previous"))page--;GUI.enabled=true;GUILayout.Label($"Raw bytes {page+1}/{pages}");GUI.enabled=page+1<pages;if(GUILayout.Button("Next"))page++;GUI.enabled=true;}int start=n.offset+page*PageSize,end=Math.Min(n.offset+n.length,start+PageSize);var sb=new StringBuilder();for(int p=start;p<end;p+=16){sb.Append(p.ToString("x8")).Append("  ");for(int q=p;q<Math.Min(p+16,end);q++)sb.Append(bytes[q].ToString("x2")).Append(' ');sb.AppendLine();}EditorGUILayout.SelectableLabel(sb.ToString(),EditorStyles.textArea,GUILayout.Height(Math.Min(16,(end-start+15)/16)*16+8));if(GUILayout.Button("Copy raw page"))EditorGUIUtility.systemCopyBuffer=sb.ToString();}
+  void OnEnable(){var a=(SourceDataAsset)target;if(state==null)state=new TreeViewState();search=new SearchField();tree=new NodeTree(state,a.nodes??Array.Empty<SourceNode>(),i=>{selected=i;page=0;modelArrayPage=0;Repaint();},XfsCandidateLabel);TreeViewCompat.ExpandFirst(tree,0);try{bytes=a.importedSourceBytes??File.ReadAllBytes(AssetDatabase.GetAssetPath(a));if(bytes.Length!=a.sourceLength||SourceDataAsset.Hash(bytes)!=a.sourceSha256){bytes=null;rawError="Source changed since import; reimport to refresh byte ranges.";}}catch(Exception e){rawError=e.Message;}}
+  public override void OnInspectorGUI(){var a=(SourceDataAsset)target;var nodes=a.nodes??Array.Empty<SourceNode>();EditorGUILayout.LabelField(a.sourceFormat+" — "+nodes.Length+" nodes",EditorStyles.boldLabel);if(a.effectGraph!=null)EditorGUILayout.LabelField("Effect graph",$"{a.effectGraph.entries.Length} entries, {a.effectGraph.jointNodes.Length} joints, {a.effectGraph.blockNodes.Length} canonical spans");if(a.motionGraph?.slots!=null)EditorGUILayout.LabelField("Motion graph",$"{a.motionGraph.slots.Length} slots, {a.motionGraph.slots.Sum(m=>m.tracks.Length)} tracks");if(a.modelGraph!=null)EditorGUILayout.LabelField("Model graph",$"{a.modelGraph.groups.Length} groups, {a.modelGraph.bones.Length} bones");if(a.shaderPackageGraph!=null)EditorGUILayout.LabelField("Shader package",$"{a.shaderPackageGraph.records.Length} named records; {a.shaderPackageGraph.records.Sum(r=>r.members.Length)} expanded members");if(a.materialGraph!=null)EditorGUILayout.LabelField("Material graph",$"{a.materialGraph.records.Length} materials, {a.materialGraph.textures.Length} textures");if(a.objectGraph!=null)EditorGUILayout.LabelField("Object graph",$"{a.objectGraph.references.Length} reference slots; {a.objectGraph.references.Count(r=>r.hasPathHash)} nonzero path hashes");if(a.placementGraph!=null)EditorGUILayout.LabelField("Layout graph",$"{a.placementGraph.records.Length} / {unchecked((uint)a.placementGraph.declaredCountWord)} records; {(a.placementGraph.complete?"complete framing":"partial framing")}");if(a.schedulerGraph!=null)EditorGUILayout.LabelField("Scheduler graph",$"{a.schedulerGraph.tracks.Length} / {a.schedulerGraph.declaredTracks} tracks; {a.schedulerGraph.tracks.Sum(t=>t.keys.Length)} value candidates");if(a.xfsGraph!=null)EditorGUILayout.LabelField("XFS graph",$"{a.xfsGraph.types.Length} types; {a.xfsGraph.objects.Length} / {unchecked((uint)a.xfsGraph.declaredCountWord)} objects; {a.xfsGraph.resourceNodes.Length} resource nodes");if(a.weatherGraph!=null)EditorGUILayout.LabelField("Weather graph",$"{a.weatherGraph.curves.Length} curves, {a.weatherGraph.curves.Sum(c=>c.keys.Length)} keys; {(a.weatherGraph.complete?"complete framing":"partial framing")}");if(a.audioGraph!=null)EditorGUILayout.LabelField("Audio graph",$"{a.audioGraph.records.Length} records; {(a.audioGraph.complete?"complete framing":"partial framing")}");if(a.vegetationGraph!=null)EditorGUILayout.LabelField("Vegetation graph",$"{a.vegetationGraph.groups.Length} tree groups; {a.vegetationGraph.vertexCount} packed vertices; {a.vegetationGraph.cells.Length} cells");if(a.worldTableGraph!=null)EditorGUILayout.LabelField("World table candidate",a.worldTableGraph.classCandidate+": "+a.worldTableGraph.status);
+   if(a.gplGraph!=null)EditorGUILayout.LabelField("Layout groups",$"{a.gplGraph.groups.Length} framed groups");
+   if(a.navigationGraph!=null)EditorGUILayout.LabelField("Navigation source",$"{a.navigationGraph.vertexCount} vertices, {a.navigationGraph.triangles.Length} triangles");
+   if(a.zoneHeaderGraph!=null)EditorGUILayout.LabelField("Zone memory description",a.zoneHeaderGraph.status);
+   if(a.graphPatchGraph!=null)EditorGUILayout.LabelField("Graph patch",$"{a.graphPatchGraph.profile}; {a.graphPatchGraph.components.Length} components, {a.graphPatchGraph.connections.Length} connections");
+   if(a.effect2dGraph!=null)EditorGUILayout.LabelField("2D effect candidate",$"{a.effect2dGraph.entries.Length} descriptors, {a.effect2dGraph.blocks.Length} spans");
+   if(a.effectRecordGraph!=null)EditorGUILayout.LabelField("Effect records",a.effectRecordGraph.status);
+   if(a.characterGraph!=null)EditorGUILayout.LabelField("Character source candidate",a.characterGraph.classCandidate+": "+a.characterGraph.status);EditorGUILayout.HelpBox("Source representation, independent of scene generation. Opaque means known bytes, unresolved semantics. Read-only; source files remain authoritative.",MessageType.Info);if(a.xfsGraph!=null)DrawXfsCatalogueControls();if(tree==null||nodes.Length==0)return;tree.searchString=search.OnGUI(tree.searchString);tree.OnGUI(GUILayoutUtility.GetRect(0,Mathf.Clamp(nodes.Length*19f,160,340),GUILayout.ExpandWidth(true)));if(selected<0||selected>=nodes.Length)return;var n=nodes[selected];EditorGUILayout.Space();EditorGUILayout.LabelField(n.name,EditorStyles.boldLabel);Field("Kind",n.kind);Field("Status",n.status);Field("Byte range",$"0x{n.offset:x} — 0x{n.offset+n.length:x} (exclusive), {n.length} bytes");if(n.objectId>=0)Field("Object ID",n.objectId.ToString());if(n.typeCode>=0)Field("Type code / index",n.typeCode.ToString());if(a.xfsGraph!=null)DrawXfsClassCandidate(a,nodes);if(!string.IsNullOrEmpty(n.value))Field("Value",n.value);if(!string.IsNullOrEmpty(n.projection))Field("Unity projection",n.projection);if(!string.IsNullOrEmpty(n.resourcePath)){Field("Resource class",n.resourceClass);Field("Resource path",n.resourcePath);ShowReferenceAssets(a,n);}if(n.targetNode>0&&n.targetNode<=nodes.Length&&GUILayout.Button("Inspect referenced node: "+nodes[n.targetNode-1].name)){selected=n.targetNode-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();return;}if(a.materialGraph!=null)DrawMaterialShaderSource(a.materialGraph,n);if(a.modelGraph!=null)DrawModelSource(a.modelGraph,n);if(a.vegetationGraph!=null&&bytes!=null)DrawVegetationSource(a.vegetationGraph,n);if(a.stageDefinitionGraph!=null&&bytes!=null)DrawStageSource(a.stageDefinitionGraph,n);if(a.collisionGraph!=null&&bytes!=null)DrawCollisionSource(a.collisionGraph,n);if(a.audioGraph!=null&&n.kind=="audio record"){var record=Array.Find(a.audioGraph.records,r=>r.offset==n.offset&&r.length==n.length&&n.name==r.role+" "+r.index);if(record!=null){Field("Original words",string.Join(" ",Array.ConvertAll(record.words,w=>unchecked((uint)w).ToString("X8"))));if(record.role=="bank program")Field("Element range",$"First {record.first}; count {record.count}");}}if(n.kind=="atlas UV rectangle"&&n.floats!=null&&n.floats.Length==4)DrawAtlasPreview(n);if(bytes==null){EditorGUILayout.HelpBox(rawError??"Source unavailable",MessageType.Warning);return;}if(a.worldTableGraph!=null)DrawWorldTable(a.worldTableGraph,n);
+   if(a.gplGraph!=null)DrawGpl(a.gplGraph,n);
+   if(a.navigationGraph!=null)DrawNavigation(a.navigationGraph,n,nodes);
+   if(a.zoneHeaderGraph!=null)DrawZoneDescription(a.zoneHeaderGraph,n);
+   if(a.schedulerGraph!=null)DrawSchedulerMetadata(a.schedulerGraph,n);
+   if(a.graphPatchGraph!=null)DrawGraphPatch(a.graphPatchGraph,n);
+   if(a.effect2dGraph!=null)DrawEffect2d(a.effect2dGraph,n);
+   if(a.effectRecordGraph!=null)DrawEffectRecords(a.effectRecordGraph,n);
+   if(a.characterGraph!=null)DrawCharacterSource(a.characterGraph,n);if(a.motionGraph!=null)DrawMotionMetadata(a.motionGraph,n);if(a.textureGraph!=null&&n.kind=="header"){Field("Native format name candidate",a.textureGraph.nativeFormatNameCandidate??"Unmapped");Field("Storage family candidate",a.textureGraph.storageFamilyCandidate??"Unmapped");Field("Logical decode",a.textureGraph.logicalDecodeStatus??"Unresolved");}if(a.compiledShaderPackage?.metadata!=null)DrawPackedShaderParameters(a.compiledShaderPackage.metadata,n);if(a.xfsGraph!=null)DrawXfsValue(a.xfsGraph,n);if(a.placementGraph!=null)DrawPlacementCandidates(a.placementGraph,n);if(n.length==0)return;int pages=(n.length-1)/PageSize+1;page=Mathf.Clamp(page,0,pages-1);using(new EditorGUILayout.HorizontalScope()){GUI.enabled=page>0;if(GUILayout.Button("Previous"))page--;GUI.enabled=true;GUILayout.Label($"Raw bytes {page+1}/{pages}");GUI.enabled=page+1<pages;if(GUILayout.Button("Next"))page++;GUI.enabled=true;}int start=n.offset+page*PageSize,end=Math.Min(n.offset+n.length,start+PageSize);var sb=new StringBuilder();for(int p=start;p<end;p+=16){sb.Append(p.ToString("x8")).Append("  ");for(int q=p;q<Math.Min(p+16,end);q++)sb.Append(bytes[q].ToString("x2")).Append(' ');sb.AppendLine();}EditorGUILayout.SelectableLabel(sb.ToString(),EditorStyles.textArea,GUILayout.Height(Math.Min(16,(end-start+15)/16)*16+8));if(GUILayout.Button("Copy raw page"))EditorGUIUtility.systemCopyBuffer=sb.ToString();}
   void DrawPlacementCandidates(PlacementSourceGraph graph,SourceNode n){
    if(n.kind!="layout record"||n.objectId<0||n.objectId>=graph.records.Length||graph.candidateLayouts==null)return;
    var record=graph.records[n.objectId];
@@ -37,7 +53,229 @@ namespace UnityMT {
     Field(f.name,$"+0x{f.relativeOffset:x} · {f.interpretation}: {value} (0x{word.ToString("x"+(2*f.width))})");
    }
   }
-  void DrawXfsValue(SourceNode n){
+  string XfsCandidateLabel(int index){
+   var a=target as SourceDataAsset;
+   if(xfsCandidates==null||a==null||a.nodes==null||index<0||index>=a.nodes.Length)return null;
+   if(XfsClassCatalogue.TryClassHash(a.xfsGraph,a.nodes[index],index,out uint hash)&&xfsCandidates.TryGetValue(hash,out var entry))
+    return entry.registeredName;
+   return null;
+  }
+  void DrawXfsCatalogueControls(){
+   var asset=(TextAsset)EditorGUILayout.ObjectField("Class candidate catalogue",xfsCatalogueAsset,typeof(TextAsset),false);
+   if(asset!=xfsCatalogueAsset){
+    xfsCatalogueAsset=asset;xfsCatalogue=null;xfsCandidates=null;xfsCatalogueError=null;
+    if(asset!=null){
+     try{
+      string json=asset.text;
+      Bin.Require(json.Length<=4*1024*1024,"Class catalogue exceeds text budget");
+      var parsed=JsonUtility.FromJson<XfsClassCatalogue>(json);
+      Bin.Require(parsed!=null,"Invalid class catalogue JSON");
+      xfsCandidates=parsed.BuildIndex();xfsCatalogue=parsed;
+     }catch(Exception e) when(e is ArgumentException||e is InvalidDataException){xfsCatalogueError=e.Message;}
+    }
+    tree?.Reload();
+   }
+   if(xfsCatalogueError!=null)EditorGUILayout.HelpBox(xfsCatalogueError,MessageType.Warning);
+   if(xfsCatalogue!=null){
+    Field("Candidate profile",xfsCatalogue.profile);
+    EditorGUILayout.HelpBox("External class name candidates only. Source hashes and importer behaviour are unchanged.",MessageType.Info);
+   }
+  }
+  void DrawXfsClassCandidate(SourceDataAsset a,SourceNode[] nodes){
+   if(xfsCandidates==null)return;
+   for(int index=selected;index>=0&&index<nodes.Length;){
+    var n=nodes[index];
+    if(XfsClassCatalogue.TryClassHash(a.xfsGraph,n,index,out uint hash)){
+     Field("Original class hash","0x"+hash.ToString("x8"));
+     if(xfsCandidates.TryGetValue(hash,out var entry)){
+      Field("Registered class candidate",entry.registeredName);
+      Field("Candidate evidence",entry.evidence);
+     }else Field("Registered class candidate","No exact ID match");
+     return;
+    }
+    if(n.parent>=index)return;
+    index=n.parent;
+   }
+  }
+  string Words(int[] words)=>string.Join(" ",Array.ConvertAll(words,w=>unchecked((uint)w).ToString("x8")));
+  void DrawGraphPatch(GraphPatchSourceGraph graph,SourceNode n){
+   if(n.kind=="file"){
+    Field("Selected writer profile",graph.profile.ToString());
+    Field("Source framing",graph.status);
+    Field("Topology diagnostics",$"Outputs {graph.outputCount}; duplicate list IDs {graph.duplicateIdCount}; cycle or downstream residue {graph.cycleOrDownstreamCandidates.Length}");
+   }
+   if(n.kind=="graph patch component"&&n.objectId>=0&&n.objectId<graph.components.Length){
+    var c=graph.components[n.objectId];
+    Field("Original class identity",SourceTree.Hex(unchecked((uint)c.typeIdWord)));
+    Field("List ID and category",$"{unchecked((uint)c.listIdWord)}; original category {c.categoryWord}; expected {c.expectedCategory}; enable byte {c.enableByte}");
+    foreach(var p in c.ports)Field(p.originalName,$"{SourceTree.Hex(unchecked((uint)p.idWord))}; {(p.directionCandidate==1?"INPUT":"OUTPUT")} candidate; native +0x{p.nativeOffset:x}");
+    if(c.variableCandidate)Field("MtVariable candidate",$"Tag {c.variableTagWord}; raw value {SourceTree.Hex(unchecked((uint)c.variableValueWord))}");
+    if(c.oscillator!=null){var o=c.oscillator;
+     Field("MtOscillator mode and raw flags",$"{o.modeWord}; enable {o.enableByte}, envelope {o.envelopeByte}, trigger {o.triggerByte}, trigger end {o.triggerEndByte}");
+     Field("Oscillator original scalar words (default/current/amplitude/current amp/frame time/frequency/current time/envelope time/current envelope time)",Words(new[]{o.defaultWord,o.currentWord,o.amplitudeWord,o.currentAmplitudeWord,o.frameTimeWord,o.frequencyWord,o.currentTimeWord,o.envelopeTimeWord,o.currentEnvelopeTimeWord}));
+    }
+   }
+   if(n.kind=="graph patch connection"&&n.objectId>=0&&n.objectId<graph.connections.Length){
+    var c=graph.connections[n.objectId];Field("Connection status",c.status);
+    Field("Original endpoint words",Words(new[]{c.consumerIdWord,c.consumerPortWord,c.producerIdWord,c.producerPortWord}));
+    Field("Candidate component indices",$"Edge {c.edgeComponent}; consumer {c.consumerComponent}; producer {c.producerComponent}; usable for topology diagnostics {c.topologyEligible}");
+   }
+  }
+  void DrawEffect2d(Effect2dSourceGraph graph,SourceNode n){
+   if(n.kind=="file")Field("E2D candidate",graph.status);
+   if(n.kind=="effect2d unit")Field("Unit words",Words(graph.unitWords));
+   if(n.kind=="effect2d path candidate"){
+    var path=Array.Find(graph.unitPaths,x=>x.offset==n.offset);
+    if(path!=null)Field("Earlier-source path candidate",$"{path.classCandidate}; raw offset half {path.declaredOffsetWord}; terminated {path.terminated}; UTF-8 {path.utf8}");
+   }
+   if(n.kind!="effect2d block"||n.objectId<0||n.objectId>=graph.blocks.Length)return;
+   var b=graph.blocks[n.objectId];
+   Field("Reference candidates",$"Roles 0x{b.roleMask:x}; type {b.typeCandidate}; {b.referenceCount} incoming slots");
+   if(b.layoutIndex<0)return;var l=graph.layouts[b.layoutIndex];
+   EditorGUILayout.HelpBox(l.name+" — earlier-source field layout, PC unverified.",MessageType.Info);
+   for(int i=0;i<l.fields.Length;i++){
+    var f=l.fields[i];var raw=graph.FieldBytes(bytes,n.objectId,i);string v=BitConverter.ToString(raw);
+    if(f.kind.StartsWith("float",StringComparison.Ordinal)){
+     var bb=new Bin(raw);var values=new float[raw.Length/4];for(int j=0;j<values.Length;j++)values[j]=BitConverter.Int32BitsToSingle(unchecked((int)bb.U32(4*j)));
+     v=SourceTree.Floats(values)+"; "+v;
+    }else if(f.kind=="u16 range"){var bb=new Bin(raw);v=bb.U16(0)+" / "+bb.U16(2)+"; "+v;}
+    Field(f.name,$"+0x{f.relativeOffset:x}; {f.kind}: {v}");
+   }
+  }
+  void DrawEffectRecords(EffectRecordGraph graph,SourceNode n){
+   if(n.kind=="file"){
+    Field("Original header words",Words(graph.headerWords));Field("Effect source framing",graph.status);
+    if(graph.signature=="EFL"){
+     Field("Base FPS / unit flags candidates",$"{SourceTree.Hex(unchecked((uint)graph.baseFpsWord))} / {SourceTree.Hex(unchecked((uint)graph.unitFlagsWord))}");
+     foreach(var r in graph.headerReferences)Field(r.name,$"{SourceTree.Hex(unchecked((uint)r.rawWord))}; {r.status}");
+    }
+    if(graph.signature=="EFS")Field("Strip header candidates",$"Parts {unchecked((uint)graph.stripPartsWord)}, joints {unchecked((uint)graph.stripJointsWord)}, vertices {unchecked((uint)graph.stripVerticesWord)}, indices {unchecked((uint)graph.stripIndicesWord)}; body unresolved");
+   }
+   if(n.kind=="parameter block"||n.kind=="trailing span"){
+    var b=Array.Find(graph.blocks,x=>x.node==selected+1);if(b!=null)Field("Canonical block inventory",$"{b.incomingNodes.Length} uses; {b.schemaNodes.Length} schemas; {b.fieldNodes.Length} fields; {b.curveNodes.Length} curves; {b.referenceNodes.Length} internal offsets");
+   }
+   if(n.kind=="effect provider entry"){
+    foreach(var group in graph.providerGroups){var e=Array.Find(group.entries,x=>x.node==selected+1);if(e==null)continue;
+     Field("Original provider parameter range",$"0x{e.parameterOffset:x}, {e.parameterLength} bytes");Field("Original position words",Words(e.positionWords));break;
+    }
+   }
+   var curve=Array.Find(graph.curves,x=>x.node==selected+1);
+   if(curve==null||curve.keys.Length==0)return;
+   Field("Key header",SourceTree.Hex(unchecked((uint)curve.headerWord))+$"; count {curve.count}; reference type {curve.referenceTypeCandidate}; interpolation {curve.interpolationTypeCandidate}");
+   modelArrayPage=Mathf.Clamp(modelArrayPage,0,curve.keys.Length-1);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous key"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next key"))modelArrayPage=Math.Min(curve.keys.Length-1,modelArrayPage+1);
+   }
+   var key=curve.keys[modelArrayPage];Field("Original key",$"{modelArrayPage+1}/{curve.keys.Length}; frame word {unchecked((uint)key.frameWord)}; payload {Words(key.payloadWords)}");
+  }
+  string MotionWords(int[] words)=>string.Join(" ",Array.ConvertAll(words??Array.Empty<int>(),w=>unchecked((uint)w).ToString("x8")));
+  void DrawMotionMetadata(MotionSourceGraph graph,SourceNode n){
+   if(n.kind=="motion slot"||n.name=="Motion descriptor"){
+    var slot=Array.Find(graph.slots,x=>x.node==selected+1||x.descriptorNode==selected+1);
+    if(slot!=null&&slot.descriptorNode!=0){
+     Field("Original descriptor words",MotionWords(slot.descriptorWords));
+     Field("Native declaration candidates",$"Loop {slot.loopFrameCandidate}; attributes 0x{slot.attributeCandidate:x}; keyframes {slot.keyframeCountCandidate}; sequences {slot.sequenceCountCandidate}; duplicate flags {slot.duplicateFlagsCandidate}; reserved {slot.reservedFlagsCandidate}");
+     Field("Candidate base translation / rotation words",MotionWords(slot.baseTranslationWords)+" / "+MotionWords(slot.baseRotationWords));
+     Field("Unresolved sequence / keyframe offsets",SourceTree.Hex(unchecked((uint)slot.sequenceOffsetWord))+" / "+SourceTree.Hex(unchecked((uint)slot.keyframeOffsetWord)));
+    }
+   }
+   if(n.kind=="motion track"){
+    foreach(var slot in graph.slots){var track=Array.Find(slot.tracks,x=>x.node==selected+1);if(track==null)continue;
+     Field("Original descriptor words",MotionWords(track.descriptorWords));Field("Native encoding name candidate",track.encodingNameCandidate??"Unknown");
+     Field("Native joint type candidate",track.jointTypeCandidate.ToString());break;
+    }
+   }
+   foreach(var span in graph.sharedSpans??Array.Empty<MotionSharedSpan>())if(Array.IndexOf(span.ownerNodes,selected+1)>=0)Field("Shared exact span",$"{span.role}: 0x{span.offset:x}, {span.length} bytes, {span.ownerNodes.Length} source owners");
+  }
+  void DrawCharacterSource(CharacterSourceGraph graph,SourceNode n){
+   if(n.kind!="character candidate section"||n.objectId<0||n.objectId>=graph.sections.Length)return;
+   var s=graph.sections[n.objectId];if(s.count==0)return;
+   modelArrayPage=Mathf.Clamp(modelArrayPage,0,s.count-1);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous row"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next row"))modelArrayPage=Math.Min(s.count-1,modelArrayPage+1);
+   }
+   var raw=graph.RowBytes(bytes,n.objectId,modelArrayPage);
+   Field("Original row",$"{modelArrayPage+1}/{s.count}: 0x{s.offset+modelArrayPage*s.stride:x}; "+BitConverter.ToString(raw));
+   if(s.layoutIndex<0)return;
+   foreach(var f in graph.layouts[s.layoutIndex].fields){
+    var v=new Bin(raw);string value=BitConverter.ToString(v.Slice(f.offset,f.length));
+    if(f.kind=="f32"||f.kind=="v3"||f.kind=="v4"){var floats=new float[f.length/4];for(int j=0;j<floats.Length;j++)floats[j]=BitConverter.Int32BitsToSingle(unchecked((int)v.U32(f.offset+j*4)));value=SourceTree.Floats(floats)+"; "+value;}
+    else if(f.kind=="u8"||f.kind=="bool-u8")value=v.B(f.offset).ToString()+"; "+value;
+    else if(f.kind=="u16")value=v.U16(f.offset).ToString()+"; "+value;
+    else if(f.kind=="u32"||f.kind=="bool-u32")value=v.U32(f.offset).ToString()+"; "+value;
+    else if(f.kind=="s32")value=unchecked((int)v.U32(f.offset)).ToString()+"; "+value;
+    Field(f.name,$"+0x{f.offset:x}; {f.kind}"+(f.classCandidate==null?"":"; "+f.classCandidate)+"; "+value);
+   }
+  }
+  void DrawPackedShaderParameters(CompiledShaderMetadata m,SourceNode n){
+   if(!m.complete)return;
+   if(n.kind=="SPK variant"){
+    int i=(n.offset-m.variantOffset)/36;if(i<0||i>=m.variants.Length||m.variants[i].offset!=n.offset)return;var v=m.variants[i];
+    foreach(var pair in new[]{(name:"+8",value:v.word2Candidate),(name:"+12",value:v.word3Candidate)}){
+     var a=pair.value;if(a!=null)Field("Count word candidate "+pair.name,$"Parameters {a.parameterCount}, samplers {a.samplerCount}, textures {a.textureCount}, CBuffers {a.constantBufferCount}; stage unresolved");
+    }
+   }
+   if(n.kind!="SPK parameter view"&&n.kind!="SPK parameter table")return;
+   int first=(n.offset-m.parameterOffset)/4,count=n.length/4;
+   if(count<=0||first<0||first>m.parameterCandidates.Length-count)return;
+   modelArrayPage=Mathf.Clamp(modelArrayPage,0,(count-1)/16);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous parameter page"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next parameter page"))modelArrayPage=Math.Min((count-1)/16,modelArrayPage+1);
+   }
+   for(int j=modelArrayPage*16;j<Math.Min(count,modelArrayPage*16+16);j++){
+    var p=m.parameterCandidates[first+j];Field("Word "+(first+j),$"0x{unchecked((uint)p.rawWord):x8}; slot {p.slot}, index {p.index}, size/reserved {p.sizeOrReserved}");
+   }
+  }
+  void DrawXfsValue(XfsSourceGraph graph,SourceNode n){
+   if(n.offset>=0&&n.length>=0&&n.offset<=bytes.Length-n.length){
+    var b=new Bin(bytes);
+    if(n.kind=="field descriptor"&&n.length==24){
+     uint word=b.U32(n.offset+4);
+     Field("Descriptor packed word",SourceTree.Hex(word));
+     Field("Native type name candidate",XfsNativeVocabulary.Name((int)(word&255))??"Unknown");
+     Field("Native attribute name candidates",XfsNativeVocabulary.AttributeNames((int)((word>>8)&255)));
+     int shared=XfsNativeVocabulary.SharedDynamicWidth((int)(word&255));
+     if(shared>0)Field("Cross-version dynamic width candidate",shared.ToString());
+     Field("Serializer width / disable candidate",$"{XfsSerializerEvidence.PropertyWidth(word)} / {(XfsSerializerEvidence.PropertyDisable(word)?"set":"clear")} (native evidence; PC traversal unchanged)");
+    }
+    if(n.kind=="class descriptor"&&n.length>=8){
+     uint word=b.U32(n.offset+4);
+     Field("Class packed word",SourceTree.Hex(word));
+     Field("Serializer count / init / reserved candidate",$"{XfsSerializerEvidence.ClassPropertyCount(word)} / {(XfsSerializerEvidence.ClassInit(word)?"set":"clear")} / 0x{XfsSerializerEvidence.ClassReserved(word):x4}");
+    }
+    if((n.kind=="object marker"&&n.length==4)||(n.kind=="object"&&n.length>=8)){
+     uint tag=b.U32(n.offset);
+     Field("Serializer tag candidate",$"inst {(XfsSerializerEvidence.TagInstance(tag)?1:0)}; type {XfsSerializerEvidence.TagType(tag)}; ID {XfsSerializerEvidence.TagId(tag)}");
+     if(n.kind=="object marker"){
+      var candidate=Array.Find(graph.markers??Array.Empty<XfsSourceMarker>(),m=>m.node==selected+1);
+      if(candidate!=null){
+       Field("PS4 reference interpretation (PC unverified)",candidate.statusCandidate);
+       if(candidate.definitionNodeCandidate>0&&candidate.definitionNodeCandidate<=((SourceDataAsset)target).nodes.Length&&GUILayout.Button("Inspect matching definition candidate")){
+        selected=candidate.definitionNodeCandidate-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();
+       }
+      }
+     }
+    }
+   }
+   if(n.kind=="fixed-width payload"&&n.typeCode==57){
+    var curve=Array.Find(graph.hermiteValues??Array.Empty<XfsHermiteValue>(),v=>v.node==selected+1);
+    if(curve!=null){
+     Field("Hermite X candidate (8 slots)",SourceTree.Floats(Array.ConvertAll(curve.xWords,w=>BitConverter.Int32BitsToSingle(w))));
+     Field("Hermite Y candidate (8 slots)",SourceTree.Floats(Array.ConvertAll(curve.yWords,w=>BitConverter.Int32BitsToSingle(w))));
+    }
+   }
+   if(n.kind=="resource"){
+    var custom=Array.Find(graph.customValues??Array.Empty<XfsCustomValue>(),m=>m.node==selected+1);
+    if(custom!=null){
+     Field("Custom parameter count",custom.count.ToString());Field("Resource interpretation candidate",custom.resourceCandidate);
+     for(int i=0;i<custom.parameters.Length;i++){
+      var p=custom.parameters[i];Field("Parameter "+i,$"{(p.utf8?p.value:"Unknown encoding")} — 0x{p.offset:x}, {p.length} bytes");
+     }
+    }
+   }
    if(XfsFixedValueView.TrySigned(bytes,n,out long signed))
     Field("Signed integer candidate",signed.ToString(System.Globalization.CultureInfo.InvariantCulture));
    if(XfsFixedValueView.TryUnsigned64(bytes,n,out ulong unsigned))Field("Unsigned 64-bit value",unsigned.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -75,6 +313,89 @@ namespace UnityMT {
    if(n.kind!="collision records")return;var w=Array.Find(graph.windows,x=>x.offset==n.offset&&x.role==n.name);if(w==null||w.count==0)return;
    modelArrayPage=Mathf.Clamp(modelArrayPage,0,(w.count-1)/8);using(new EditorGUILayout.HorizontalScope()){if(GUILayout.Button("Previous records"))modelArrayPage=Math.Max(0,modelArrayPage-1);if(GUILayout.Button("Next records"))modelArrayPage=Math.Min((w.count-1)/8,modelArrayPage+1);}
    for(int i=modelArrayPage*8;i<Math.Min(modelArrayPage*8+8,w.count);i++){var b=new Bin(w.Record(bytes,i));string value=BitConverter.ToString(b.Data);if(w.role=="Vertex")value=$"XYZ {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(0))):R}, {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(4))):R}, {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(8))):R}; "+value;if(w.role=="Triangle")value=$"Normal {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(0))):R}, {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(4))):R}, {BitConverter.Int32BitsToSingle(unchecked((int)b.U32(8))):R}; local indices {b.U16(12)}, {b.U16(14)}, {b.U16(16)}; material {b.U16(18)}; flags {b.U32(20):X8}; "+value;Field(w.role+" "+i,value);}
+  }
+  void DrawWorldTable(WorldTableSourceGraph graph,SourceNode n){
+   if(n.kind!="world candidate table"||n.objectId<0||n.objectId>=graph.sections.Length)return;
+   var section=graph.sections[n.objectId];if(section.layoutIndex<0||section.count==0)return;
+   var layout=graph.layouts[section.layoutIndex];modelArrayPage=Mathf.Clamp(modelArrayPage,0,section.count-1);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous row"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next row"))modelArrayPage=Math.Min(section.count-1,modelArrayPage+1);
+   }
+   Field("Candidate row",$"{modelArrayPage+1}/{section.count}; 0x{section.offset+modelArrayPage*layout.stride:x}");
+   EditorGUILayout.HelpBox("Earlier-source field names and widths; not validated PC semantics.",MessageType.Info);
+   for(int j=0;j<layout.fields.Length;j++){
+    var f=layout.fields[j];byte[] raw=graph.FieldBytes(bytes,n.objectId,modelArrayPage,j);var b=new Bin(raw);
+    string v=BitConverter.ToString(raw),typed=null;
+    switch(f.kind){
+     case "bool-u8":typed=raw[0]==0?"false":raw[0]==1?"true":"noncanonical byte";break;
+     case "s8":typed=unchecked((sbyte)raw[0]).ToString();break;
+     case "u8":case "raw-u8":typed=raw[0].ToString();break;
+     case "s16":typed=unchecked((short)b.U16(0)).ToString();break;
+     case "u16":typed=b.U16(0).ToString();break;
+     case "s32":typed=unchecked((int)b.U32(0)).ToString();break;
+     case "u32":typed=b.U32(0).ToString();break;
+     case "f32":typed=b.F(0).ToString("R",System.Globalization.CultureInfo.InvariantCulture);break;
+     case "v3":typed=SourceTree.Floats(new[]{b.F(0),b.F(4),b.F(8)});break;
+     case "respath-u64":typed=SourceTree.Hex(b.U32(0))+" / "+SourceTree.Hex(b.U32(4))+"; encoding unresolved";break;
+    }
+    Field(f.name,$"+0x{f.offset:x} · {f.kind}"+(f.resourceClassCandidate==null?"":" · "+f.resourceClassCandidate)+(typed==null?"":": "+typed)+"; "+v);
+   }
+  }
+  void DrawGpl(GplSourceGraph graph,SourceNode n){
+   if(n.kind=="gpl group"){
+    var g=Array.Find(graph.groups,x=>x.node==selected+1);if(g==null)return;
+    Field("Group flags (earlier-source candidate)",$"Priority {g.priorityCandidate}; disable split {g.disableSplitCandidate}; parts {g.partsCandidate}; marker position {g.markerPositionCandidate}; unknown high bits {g.unknownHighBits}");
+   }else if(n.kind=="gpl child"){
+    var g=Array.Find(graph.groups,x=>x.node==n.parent+1);var c=g==null?null:Array.Find(g.children,x=>x.node==selected+1);
+    if(c!=null)Field("LOT identity candidate",$"Stage {unchecked((uint)c.stageWord)}, group {unchecked((uint)c.groupWord)}, split words 0x{unchecked((uint)c.splitXWord):x8}/0x{unchecked((uint)c.splitZWord):x8}");
+   }
+  }
+  void DrawNavigation(NavigationSourceGraph graph,SourceNode n,SourceNode[] nodes){
+   if(n.kind=="triangle"){
+    var t=Array.Find(graph.triangles,x=>x.node==selected+1);if(t!=null)Field("Original corners",string.Join(", ",t.corners));
+   }else if(n.kind=="adjacency"){
+    var t=Array.Find(graph.triangles,x=>x.node==n.parent+1);var link=t==null?null:Array.Find(t.links,x=>x.node==selected+1);
+    if(link==null)return;
+    Field("Link words",SourceTree.Hex(unchecked((uint)link.unknownWord))+" / "+SourceTree.Hex(unchecked((uint)link.costWord))+" / "+SourceTree.Hex(unchecked((uint)link.word4))+" / "+SourceTree.Hex(unchecked((uint)link.word5)));
+    Field("Consecutive-edge comparison",link.sharedEdgeCandidate?"Shared vertex pair":"No shared pair under this convention");
+    if(link.targetNode>0&&link.targetNode<=nodes.Length&&GUILayout.Button("Inspect target triangle")){
+     selected=link.targetNode-1;page=0;modelArrayPage=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();
+    }
+   }
+  }
+  void DrawZoneDescription(ZoneHeaderSourceGraph graph,SourceNode n){
+   if(n.kind!="file"&&n.name!="Outer envelope")return;
+   Field("Original zone revision and mode",unchecked((uint)graph.revisionWord).ToString()+" / "+unchecked((uint)graph.modeWord));
+   if(!graph.exactDescriptionCandidate)return;
+   Field("Candidate memory description",$"0x{graph.descriptionOffset:x}–0x{graph.descriptionEnd:x}; {graph.shapeTags.Length} layout tags, {graph.groups.Length} groups");
+   Field("Declared contents / global index / unique ID words",$"{unchecked((uint)graph.contentsCountWord)} / {unchecked((uint)graph.globalIndexCountWord)} / {unchecked((uint)graph.uniqueIdCountWord)}");
+   int count=graph.shapeTags.Length+graph.groups.Length;if(count==0)return;
+   modelArrayPage=Mathf.Clamp(modelArrayPage,0,(count-1)/16);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous description page"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next description page"))modelArrayPage=Math.Min((count-1)/16,modelArrayPage+1);
+   }
+   for(int j=modelArrayPage*16;j<Math.Min(count,modelArrayPage*16+16);j++){
+    if(j<graph.shapeTags.Length)Field("Shape tag "+j,SourceTree.Hex(unchecked((uint)graph.shapeTags[j])));
+    else{var g=graph.groups[j-graph.shapeTags.Length];Field("Group "+g.index,$"Layout count {unchecked((uint)g.layoutCountWord)}; global count {unchecked((uint)g.globalCountWord)}"+(g.gridCountsAvailable?$"; grid {unchecked((uint)g.gridCellCountWord)}/{unchecked((uint)g.gridRegistrationCountWord)}":""));}
+   }
+  }
+  void DrawSchedulerMetadata(SchedulerSourceGraph graph,SourceNode n){
+   if(n.kind=="header"&&n.offset==0&&graph.framed)Field("Native header candidates",$"CRC 0x{unchecked((uint)graph.crcWord):x8}; max frame {graph.frameMaxCandidate}; floor {graph.floorFrameCandidate}; base track word {unchecked((uint)graph.baseTrackWord)}");
+   if(n.kind!="track"&&n.kind!="object track")return;
+   var t=Array.Find(graph.tracks,x=>x.offset==n.offset);if(t==null)return;
+   Field("Binding candidate",$"{t.bindingKindCandidate}; property type {t.propertyTypeCandidate}; parent candidate {t.bindingTrackCandidate}; original union word 0x{unchecked((uint)t.hashWord):x8}");
+   if(t.keys.Length==0)return;
+   modelArrayPage=Mathf.Clamp(modelArrayPage,0,t.keys.Length-1);
+   using(new EditorGUILayout.HorizontalScope()){
+    if(GUILayout.Button("Previous key"))modelArrayPage=Math.Max(0,modelArrayPage-1);
+    if(GUILayout.Button("Next key"))modelArrayPage=Math.Min(t.keys.Length-1,modelArrayPage+1);
+   }
+   var k=t.keys[modelArrayPage];Field("Key candidate",$"{modelArrayPage+1}/{t.keys.Length}: frame {k.frameCandidate}; mode {k.modeCandidate}; raw 0x{unchecked((uint)k.keyWord):x8}");
+   Field("Value words",string.Join(" ",Array.ConvertAll(k.valueWords,w=>unchecked((uint)w).ToString("x8"))));
+   if(k.referenceStatusCandidate!=null)Field("Reference candidate",k.referenceStatusCandidate);
+   if(k.stringOffsetCandidate>=0)Field("String candidate",k.stringValueCandidate??"Unresolved text");
   }
   void DrawStageSource(StageDefinitionSourceGraph graph,SourceNode n){
    if(n.kind=="header"&&graph.coordinateWords.Length==4){Field("Original coordinate words",string.Join(" ",Array.ConvertAll(graph.coordinateWords,w=>unchecked((uint)w).ToString("X8"))));Field("Origin and cell-size candidates",SourceTree.Floats(Array.ConvertAll(graph.coordinateWords,BitConverter.Int32BitsToSingle)));Field("Regions",$"{graph.declaredRegions} declared; {graph.regions.Length} retained");}
