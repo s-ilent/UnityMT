@@ -171,3 +171,22 @@ by the material translator yet. Graphlit's pinned SampleTexture2DNode exposes ex
 texture (1), sampler (8), UV (0), RGBA (3), RGB (2), and channel outputs; LOD and bias
 variants expose ports 9 and 10. Its UVNode selects Unity UV0–3, not an original MT
 semantic. Mapping original coordinate expressions and sampler behavior remains required.
+
+## Synthetic texture sampling probe
+
+```text
+-batchmode -projectPath <isolated project> -executeMethod UnityMT.GraphlitProbe.RunSamplingBatch
+--graphlit-output Assets/UnityMTGenerated/GraphlitSamplingProbe.graphlit -quit
+```
+
+This 15-node synthetic graph exercises explicit Unity UV1 selection, editable float2
+scale/offset, and ordinary, LOD and bias texture sampling, all connected to emission.
+The texture input comes from one Texture2D property; the sampler input comes from the
+sampler output of a separate Texture2D property. This uses the pinned Graphlit contract:
+TexturePropertyNode exposes texture port 0 and sampler port 1, but there is no standalone
+sampler-state node in the inspected version. The carrier is a synthetic test mechanism,
+not an approved retail representation. The probe assigns two temporary textures with
+different filtering/address settings and checks independent assignments, shader property
+types, exact serialized edges, deterministic generation and reimport identity. It does
+not measure pixel results or prove the GPU uses the carrier state. Do not map MT UV
+semantics to UV1 or MT sampler words to this carrier without additional evidence.

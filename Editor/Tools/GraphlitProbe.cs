@@ -77,7 +77,10 @@ namespace UnityMT {
     Require(m.passCount>0,"Generated shader lacks expected passes");
     foreach(var p in expected.data.properties){
      Require(m.HasProperty(p.referenceName),"Missing property "+p.referenceName);
-     if(p.type==1)Require(m.GetFloat(p.referenceName)==float.Parse(p._value,CultureInfo.InvariantCulture),"Scalar default mismatch");
+     if(p.type==7){
+      int index=shader.FindPropertyIndex(p.referenceName);
+      Require(index>=0&&shader.GetPropertyType(index)==UnityEngine.Rendering.ShaderPropertyType.Texture&&shader.GetPropertyTextureDimension(index)==UnityEngine.Rendering.TextureDimension.Tex2D,"Texture property type mismatch: "+p.referenceName);
+     }else if(p.type==1)Require(m.GetFloat(p.referenceName)==float.Parse(p._value,CultureInfo.InvariantCulture),"Scalar default mismatch");
      else{var a=p._value.Trim('(',')').Split(',').Select(x=>float.Parse(x,CultureInfo.InvariantCulture)).ToArray();Require(a.Length==4,"Vector default shape");Require(m.GetVector(p.referenceName).Equals(new Vector4(a[0],a[1],a[2],a[3])),"Vector default mismatch: "+p.referenceName);}
     }
     check?.Invoke(m);
