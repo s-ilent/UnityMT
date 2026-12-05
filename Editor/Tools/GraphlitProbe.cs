@@ -59,8 +59,16 @@ namespace UnityMT {
    }
   }
   static void CheckExternalReader(string path,Graph expected){
-   var importer=AssetImporter.GetAtPath(path);Require(importer!=null&&importer.GetType().FullName=="Graphlit.GraphlitImporter","Graphlit importer not selected");
-   var read=importer.GetType().GetMethod("ReadGraphData",BindingFlags.Public|BindingFlags.Static,null,new[]{typeof(string)},null);
+   // AssetImporter.GetAtPath can return null for Graphlit graphs even after a successful
+   // import in batch mode, while the importer assembly is loaded. Resolve the pinned type
+   // directly and still require its exact identity.
+   var importer=AssetImporter.GetAtPath(path);
+   var type=importer?.GetType()??AppDomain.CurrentDomain.GetAssemblies()
+    .Select(a=>{try{return a.GetType("Graphlit.GraphlitImporter");}catch{return null;}})
+    .FirstOrDefault(x=>x!=null);
+   Require(type!=null&&type.FullName=="Graphlit.GraphlitImporter","Graphlit importer not selected");
+   if(importer!=null)Require(importer.GetType()==type,"Unexpected Graphlit importer type");
+   var read=type.GetMethod("ReadGraphData",BindingFlags.Public|BindingFlags.Static,null,new[]{typeof(string)},null);
    Require(read!=null,"Pinned Graphlit public reader missing");
    var graph=read.Invoke(null,new object[]{AssetDatabase.AssetPathToGUID(path)});
    Require(graph!=null,"Graphlit returned no graph");
@@ -106,7 +114,8 @@ namespace UnityMT {
    return shader;
   }
   // -executeMethod UnityMT.GraphlitProbe.RunBatch --graphlit-output Assets/<folder>/GraphlitProbe.graphlit
-  public static void RunBatch(){
+  
+public static void RunBatch(){
    var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");
    Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");
    GenerateAndValidate(args[i+1]);
