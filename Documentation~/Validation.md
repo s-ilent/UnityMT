@@ -129,6 +129,30 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## World source graph and candidate profile checks
+
+```powershell
+dotnet run --project Tests~/Core -- --world-source-graph
+dotnet run --project Tests~/Core -- --stage-definition-source-graph
+dotnet run --project Tests~/Core -- --placement-source-graph
+dotnet run --project Tests~/Core -- --scheduler-source-graph
+python Tests~/Reference/check_world_table_profiles.py --selftest
+python Tests~/Reference/check_world_table_profiles.py --root <extracted-candidates> --out <new-report.jsonl>
+dotnet run --project Tests~/Core -- --world-retail-candidates <extracted-candidates> <new-report.jsonl>
+```
+
+The independent Python comparison checks 15 fixed-row candidate profiles and
+COL nested candidate boundaries. It writes a digest, exact candidate verdict
+and section spans per original file, never original bytes. The C# comparator
+checks the same digests, outcomes and spans. A successful comparison only
+establishes agreement on the framing hypothesis; semantic field validation,
+resource path encoding and PC platform compatibility require independent
+sample evidence. The report accepts original extensions or UnityMT's
+`mt`-prefixed extraction extensions. Output is a new file outside the input
+root. No accepted candidate is counted as a supported audited format solely
+because it has an extraction extension. The existing extended audit also
+compares typed GPL group and NAV triangle/link counts to their source nodes.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
