@@ -8,7 +8,7 @@ namespace UnityMT {
    t.Nodes[0].value=Path.GetFileNameWithoutExtension(ctx.assetPath);
    if(ArcAssetPath.TryOpaqueIdentity(ctx.assetPath,out _,out uint id)){
     identity=ArcResourceCatalogue.Lookup(id);
-    t.Nodes[0].value=SourceTree.Hex(id)+"; "+(identity.classNameCandidate??"Unidentified resource type")+"; "+identity.evidenceStatus;
+    t.Nodes[0].value=SourceTree.Hex(id)+"; "+(identity.classNameCandidate??"Unidentified resource type")+(identity.extensionCandidate==null?"":"; extension candidate "+identity.extensionCandidate)+"; "+identity.evidenceStatus;
     t.Nodes[0].integer=id;
     t.Nodes[0].name=identity.classNameCandidate??"Unknown source resource";
    }
