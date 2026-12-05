@@ -283,3 +283,9 @@ python Tests~/Reference/check_spatial_sound.py <archive-dir>
 ```
 
 The C# counterparts are the `--*-source-graph` commands in `Tests~/Core`.
+
+## Localisation — GMD
+
+PC v0x10302 uses 20-byte indices and 256 32-bit buckets if indices exist. The source tree retains the header, package name, original index/hash words, all bucket words, bounded key-name pool and ordered messages, including empty strings. Original bytes are attached. Name offsets resolve only to exact name starts; message and link indices are explicit candidates, not executed hash chains. Invalid UTF-8 remains opaque and does not invalidate framing. Language ID is retained without assuming text language. Other profiles and malformed boundaries fall back to opaque source. No runtime translation, lookup across files or writing is implemented.
+
+Validate with `dotnet run --project Tests~/Core -- --gmd-source`, then generate an independent span manifest from local original samples using `python Tests~/Reference/check_gmd_spans.py --root <sample-dir> --out <manifest.json> <relative-files...>` and compare with `dotnet run --project Tests~/Core -- --gmd-spans <sample-dir> <manifest.json>`. No original strings or payloads in the manifest.

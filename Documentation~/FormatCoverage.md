@@ -35,6 +35,7 @@ Three levels are distinguished throughout:
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
 | MFX/SPKG | — | Inspectable | Shader and compiled-program source data |
 | SKY/WTF/WTL | — | Unsupported | Not sampled |
+| GMD | PC v0x10302 candidate | Inspectable | Message/name pools and index words; retail validation pending |
 | Unknown signatures | — | Unsupported | `.res_<type>.mtres` opaque asset |
 
 ## Container — ARC
