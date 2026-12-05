@@ -110,8 +110,9 @@ The original bytes are stored once per file and read on demand, not duplicated p
 | `.sbc` | `SbcImporter` | Collision mesh |
 | `.xfs`, `.zon` | `XfsImporter`, `ZoneImporter` | Spatial schema assets |
 | `.mtsbk`, `.mtsrq`, `.mtstq`, `.mtsar`, `.mtrvr`, `.mtwav` | Sound importers | Clips and editor-only metadata |
-| `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
+| `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mte2d`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
 | `.mfx`, `.spkg` | `MfxImporter`, `SpkgImporter` | Shader package and compiled program source |
+| `.mtgpt` | `GraphPatchImporter` | Explicitly selected source-only graph-patch candidate profiles |
 | `.mtres` | `OpaqueResourceImporter` | Unrecognised payload, inspectable only |
 
 ## Editor tools
