@@ -17,7 +17,7 @@ The probe directory, environment ZIP and MFX are private original validation
 inputs; do not commit them. Keep the local virtual environment untracked.
 On Linux/WSL, where OpenSSL exports the needed Blowfish functions, use the
 same scripts with `python3 -BS` to verify that no site packages are needed.
-Only the Linux OpenSSL path was executed in DD131; the Windows path still
-needs validation. If OpenSSL is unavailable, install PyCryptodome in an
+Only the Linux OpenSSL path has been executed; the Windows path still needs
+validation. If OpenSSL is unavailable, install PyCryptodome in an
 isolated environment instead. Other reference scripts may have additional
 requirements.

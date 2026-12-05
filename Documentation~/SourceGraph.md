@@ -1,0 +1,242 @@
+# Source representation
+
+An importer's reconstruction must never be the only way to inspect its source. Every
+importer therefore attaches a source graph — a serialisable index over the original bytes —
+before it projects anything. The graph is independent of the generated prefab, and it is
+what remains when projection is refused.
+
+The rule throughout: the graph may say "unknown", but it must not invent structure. Unknown
+fields stay opaque, unrecognised record variants stop the walk rather than being
+resynchronised speculatively, and every node keeps the exact source range it came from.
+Original bytes are stored once per file and read on demand, not duplicated per node.
+
+## Inspector
+
+Expand an imported asset in the Project window and select the **Source data** sub-asset;
+spatial resources also offer an **Inspect source node tree** button. Nodes are searchable by
+name, kind, value, status or projection. Selecting a node shows its exact source range,
+field types, original values, resource path and paginated hex. Raw pages are read from the
+imported file and checked against its stored SHA-256; reimport if it has changed.
+
+Node status is explicit:
+
+- `Decoded` — observed fields or framing are understood, not necessarily engine semantics.
+- `Container` / `Framed` — hierarchy or object boundaries are known.
+- `Partial` — known structure with unresolved data.
+- `Opaque` — a known byte range, or an explicitly unknown-length offset, with unknown
+  meaning.
+
+A fully unsupported parser header produces a source-only main asset with a warning, never
+a substitute prefab.
+
+## Contract
+
+- Source indices and IDs are stable, and source ranges are exact.
+- Every known node stays inspectable regardless of projection outcome.
+- Missing referenced assets and unsupported semantics do not erase source nodes.
+- When strict parsing or known data validation fails, the source asset becomes the main
+  asset.
+- Adding a decoder means adding source-tree tests; Unity output is validated separately.
+
+## Models — MOD v210
+
+`SourceDataAsset.modelGraph` retains header words, table offsets, material names, per-group
+descriptors, bounded source vertex and index windows, unadjusted index values, recognised
+per-group static position and UV arrays, and candidate rigid quantised position and slot
+arrays. Both original matrix banks and all bone descriptor words are retained without
+requiring a valid hierarchy, finite transforms or a rigid matrix relationship.
+
+The complete original byte snapshot persists, including packed channels, unknown layouts,
+group storage, padding and invalid envelopes. Channel expansion is bounded by the original
+file size, so an overlapping or malformed descriptor can retain a raw window without
+expanding its arrays. Unvalidated skeleton hierarchies fall back to flat bone records.
+
+Survey: 93 unique v210 resources, 93 framed model tables, 559/559 bounded vertex and index
+windows, 434 known static groups, 125 rigid-word groups, 9 framed skeletons, 67 bones,
+9 distinct bounded layout/stride pairs.
+
+## Materials — MRL v34
+
+`SourceDataAsset.materialGraph` retains texture records, material descriptors, all bounded
+command words and candidate constant spans, independently of the strict preview parser.
+Texture links are one-based source-node references; unresolved indices stay numeric. Kind-1
+offsets into the candidate payload link to shared spans rather than duplicating a constant
+block per command.
+
+Material data size at descriptor +8 bounds the payload starting at +52; kind-1 command
+values are 16-byte-aligned offsets relative to that start, and candidate spans end at the
+next distinct referenced offset or the bounded payload end.
+
+Survey: 78 unique MRL v34, 237 bounded material payloads, 321 texture records, 5,919
+commands (kind 0: 4,543; 1: 511; 2: 408; 3: 457), 511/511 kind-1 offsets bounded and
+aligned, 511 candidate spans over 28,320 words, 233 payload ends equal to the next start or
+end of file, 419 valid and 38 unresolved texture indices.
+
+## Objects and placement — OMPP v69 and LOT v138
+
+`objectGraph` retains the OMPP v69 original ID word and all thirteen observed serialised
+path-hash/type pairs, including null references and the unaligned H/E collision slots at
++337 and +353. These are source records, not resolved dependency pointers; the graph does
+not require a valid object ID, unlike the strict dependency resolver.
+
+`placementGraph` retains the LOT header words, declared count, record ordinal,
+discriminator, exact byte span, identifier, identity kind byte, numeric object ID and
+marker, and nine candidate transform words with a finite decode where available. A
+nonfinite transform does not erase a framed record or the records after it. Expansion is
+capped at 30,000 records; the complete bytes are retained even when expansion stops.
+
+Survey: 69 OMPP definitions with 183 nonzero typed references; LOT 261 resources with 152
+complete walks and 5,809 records; 130 eligible layouts with 4,436 placements under the
+strict projection walk.
+
+## Schedulers — SDL v22
+
+`schedulerGraph` persists the header, original 32-byte track descriptors, name offsets,
+object-parent candidates, bounded key/value storage windows, original key words and bounded
+value candidates, typed finite float interpretations and candidate typed resource
+references. Key words are not interpreted as timestamps. Per-track expansion uses the next
+distinct offset as a conservative bound, requires exact fit for multi-key streams, and is
+limited to 4,096 keys per track and 100,000 per file. String scans are capped at 4,096
+bytes. Parent and count words are not given speculative hierarchy semantics.
+
+Survey: 9 unique SDL resources, 1,534 descriptors and names, 86 object tracks, 1,404
+candidate object-parent links, 1,436 bounded single-key value candidates and 27 bounded
+resource strings. No multi-key tracks occur in the sampled corpus.
+
+## Motion — LMT v67
+
+`motionGraph` indexes every framed motion slot independently of a model, rest-pose match,
+channel support or clip settings. Empty slots are explicit. Tracks retain the original
+encoding, channel, flag and target bytes, weight and reference candidates, payload and
+auxiliary offsets, and one-based links into canonical source nodes. Key links retain frame
+indices and decoded values where established; compressed bytes and unknown descriptor words
+remain accessible in the original snapshot. No keys are fabricated for unknown encodings.
+
+Every framed track preserves its nine raw descriptor words; every motion preserves fifteen.
+Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
+
+## Spatial schemas — XFS v15 and ZON
+
+`xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
+ordinals, exact descriptor words, name-node links, object IDs and type indices, original
+tags and sizes, nested object and property links, property count words (including
+zero-length arrays), and links to canonical value nodes. Object and property nodes link back
+to their schema definitions. Markers and typed resource values are indexed separately; no
+marker is assumed to be an object reference.
+
+The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
+outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
+
+Survey: 43 streams (33 XFS plus 10 ZON), 345 class descriptors, 1,547 field descriptors,
+1,716 objects, 7,698 properties (95 empty), 11,609 array elements including 127 object
+markers and 114 nonempty resource values.
+
+## Weather — WEP v3 and WSI v7
+
+`weatherGraph` persists the WEP header and six counted curves with each original ten-word
+key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
+and observed time-order validity are separate. Nonfinite floats retain their exact bits and
+finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
+curves and an opaque remainder. Expansion is capped at 50,000 keys per resource. WSI retains
+original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
+or an unrecognised class/path does not prevent retention of a bounded payload.
+
+Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
+
+## Audio
+
+`audioGraph` preserves SAR v17 headers (signed BGM IDs, flags, original equaliser float
+bits), REVR v1 preset IDs and original words, STQR v2 wave and request records, SRQR v3
+request records and bank-offset entries, and SBKR v4 program descriptors, variable-length
+element paths, element words and bus records. Invalid path offsets, nonfinite scalar words
+and duplicate preset IDs do not erase already framed records. SAR tail tokens are scan
+candidates, not framed emitter properties; STQR path-pool bytes remain opaque except
+referenced strings.
+
+Survey: 48 SBKR (129 programs, 398 elements), 31 SRQR (286 requests, 66 bank references),
+2 SAR (29 scanned references), 1 REVR (75 presets), 4 STQR (116 waves, 297 requests).
+
+## Vegetation — PLT and GRS
+
+`vegetationGraph` retains PLT group descriptors and nine-word point arrays as indexed
+windows, and for GRS the 8-byte vertex array, all eleven original words per cell, and the
+unresolved template tail with scan-derived texture tokens. Typed accessors read the retained
+snapshot directly, and the Inspector pages the arrays rather than allocating a node per
+vertex. Invalid transforms or cell coverage do not erase framed records; truncated arrays
+retain their bounded prefix. Expansion is capped at 100,000 descriptors.
+
+Survey: 1 PLT (19 groups, 5 empty, 1,096 points); 8 GRS (239,100 vertices, 1,509 cells,
+55,632 opaque tail bytes, 16 texture token occurrences).
+
+## Stage definitions — STI and SJA
+
+`stageDefinitionGraph` retains STI's framed reference prefix, including class markers and
+empty strings, and separately tagged scan-derived path tokens. The unresolved tail and
+unsupported revisions remain in the byte snapshot. One observed sample (`st0160`) has eleven
+empty prefix strings, no `rStartPos` marker and a 163-byte unresolved remainder; it is not
+promoted to a supported scene.
+
+SJA retains the four coordinate words, the signed grid as an indexed byte window, the
+declared count, each bounded region including the additional trailing region, all twelve
+path slots, sixteen neighbour slots (including 255), the unknown word and the 85-byte tail
+window. Framing is independent of finite coordinates and valid grid or neighbour
+assignments. String expansion is bounded to 4,096 bytes; STI scans retain at most 10,000
+candidates.
+
+Survey: 4 SJA with 93 declared and 97 actual regions, 14,250 grid cells, 1,164 path slots
+(334 nonempty) and 1,552 neighbour slots; 3 STI framed prefixes plus the partial `st0160`,
+47 framed strings and 38 scanned path occurrences.
+
+## Collision and textures — SBC and TEX
+
+`CollisionSourceGraph` persists SBC header words, part and BVHC descriptor and node
+windows, and triangle, vertex, material and link arrays. Arrays are indexed views over the
+imported snapshot; the inspector pages records and shows original local indices, normals,
+material indices and attribute words without requiring valid projection. Unknown BVHC
+framing stops expansion.
+
+`TextureSourceGraph` persists all bounded face and mip offset words, original header and
+cube metadata words, known-format expected lengths, and candidate payload spans between
+consecutive offsets. Unknown formats retain offsets and bytes without an invented pixel
+decoder. A complete size chain is a framing statement, not a guarantee of GPU format or
+face orientation.
+
+Survey: 53 SBC resources, 163 parts, 35,643 BVHC nodes, 75,780 triangles, 45,545 vertices,
+113 material records and 71,213 links, all exactly framed; 232 TEX resources with 2,150
+face/mip offsets and 230 exact known-format size chains, one each of `0x0A` and `0x27`
+remaining unsupported for pixel projection.
+
+## Shader-bound graphs
+
+An explicitly assigned MFX source asset links shader package records to material records,
+model attributes and material selections. Those bindings are described in
+`Documentation~/Shaders.md`; they are optional metadata, not conversion configuration, and
+never replace the raw MRL or MOD bytes.
+
+## Budgets
+
+Every graph that expands a variable-length structure has an explicit cap so that a malformed
+file cannot exhaust memory: 30,000 LOT records, 4,096 SDL keys per track and 100,000 per
+file, 100,000 vegetation descriptors, 50,000 weather keys, 4,096 bytes per scanned string,
+10,000 scanned STI candidates, 100,000 records for fixed audio tables. Reaching a cap stops
+expansion; the original bytes remain.
+
+## Reproduction
+
+```powershell
+python Tests~/Reference/check_model_source_graph.py <archive-dir>
+python Tests~/Reference/check_material_source_graph.py <archive-dir>
+python Tests~/Reference/check_lot_source_records.py <archive-dir>
+python Tests~/Reference/check_ompp_references.py <archive-dir>
+python Tests~/Reference/check_scheduler_source_graph.py <archive-dir>
+python Tests~/Reference/check_motion_gimmick.py <archive-dir>
+python Tests~/Reference/check_xfs_source_graph.py <archive-dir>
+python Tests~/Reference/check_weather_source_graph.py <archive-dir>
+python Tests~/Reference/check_vegetation_source_graph.py <archive-dir>
+python Tests~/Reference/check_stage_definition_source_graph.py <archive-dir>
+python Tests~/Reference/check_geometry_source_graph.py <archive-dir>
+python Tests~/Reference/check_sound_resources.py <archive-dir>
+python Tests~/Reference/check_spatial_sound.py <archive-dir>
+```
+
+The C# counterparts are the `--*-source-graph` commands in `Tests~/Core`.

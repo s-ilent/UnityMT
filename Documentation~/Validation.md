@@ -1,0 +1,177 @@
+# Validation
+
+UnityMT is checked at four independent levels: reference decoders written separately from
+the importer, a native harness that runs the same C# parsers the package ships, a
+full-client corpus audit, and Unity-side acceptance on imported assets. The fixtures that
+the first two use contain metadata and digests only — no game payloads are distributed
+with the package, so reproducing them requires archives extracted from a retail client.
+
+## Layers
+
+| Layer | Where | What it proves |
+|---|---|---|
+| Reference decoders | `Tests~/Reference/*.py` | The format reading is independently reproduced from the same bytes |
+| Native harness | `Tests~/Core` (.NET 8) | The shipped C# parsers produce the values the reference decoders recorded |
+| Corpus audit | `Validation~/Harness` (.NET 8) | Acceptance rates across the installed client, per format and per stage |
+| Unity acceptance | `Validation~/Project` + `ValidationBatch` | Assets import, dependencies resolve, settings persist and reimport is stable |
+
+The reference scripts are deliberately separate implementations, not translations of the
+C# code. Agreement between them is evidence about the format, not about the Unity side.
+Passing reference checks establish decoding; they do not establish rendering, placement or
+visual fidelity.
+
+The native harness compiles `Editor/Formats/*.cs` unchanged into a `net8.0` console
+project, so the parsers under test are the ones the Editor assembly uses. It deliberately
+does not compile the Unity-facing classes; those are exercised only inside Unity.
+
+## Reference fixtures
+
+`Tests~/Reference` holds the manifests and the scripts that regenerate them:
+
+```powershell
+python Tests~/Reference/check_scene.py <archives>
+python Tests~/Reference/check_props.py <archives>
+python Tests~/Reference/check_outdoor.py <archives>
+python Tests~/Reference/check_materials.py <archives>
+python Tests~/Reference/check_motion_gimmick.py <bundle-dir>
+python Tests~/Reference/check_effect_parameters.py <bundle-dir>
+python Tests~/Reference/check_effect_weather.py <bundle-dir>
+python Tests~/Reference/check_environment_preview.py <bundle-dir>
+python Tests~/Reference/check_sound_resources.py <archive-dir>
+python Tests~/Reference/check_spatial_sound.py <archive-dir>
+python Tests~/Reference/check_shader_package.py <mfx>
+python Tests~/Reference/check_compiled_shader_package.py <spkg-or-root.arc> [<mfx>]
+```
+
+Each script writes the corresponding `*_expected.json`. The harness comparison is a
+separate invocation, for example:
+
+```powershell
+dotnet run --project Tests~/Core -- Tests~/Reference/expected.json <archive.zip> [<archive.zip> ...]
+dotnet run --project Tests~/Core -- --props Tests~/Reference/props_expected.json <archive.zip>
+dotnet run --project Tests~/Core -- --outdoor Tests~/Reference/outdoor_expected.json <archive.zip>
+dotnet run --project Tests~/Core -- --model Tests~/Reference/model_window_expected.json <mod> <mrl>
+dotnet run --project Tests~/Core -- --shader-package <mfx>
+```
+
+The harness checks payload digests, geometry counts, material hashes, texture metadata,
+track values and source-graph ranges. It also verifies that ARC streaming index reads
+agree with the in-memory parser.
+
+## Full-client corpus audit
+
+Latest per-format acceptance. Each row is from the most recent run that covered that
+format, which is the last measured value rather than a single baseline: MOD through EPV
+come from the current revision, the remaining formats from the last run that audited them.
+Corpus totals: 33,698 of 33,817 archives readable (34.81 GB), 408,478 resources audited,
+1,113 stage definitions, 119 zero-byte placeholder archives. Stage counts from the earlier
+directory inventory (508 stages) and from this definition audit (1,113) have different
+scopes and are not equivalent denominators.
+
+| Format | ok | unsupported | fail |
+|---|---:|---:|---:|
+| MOD | 17,303 | 4,924 | 116 |
+| MRL | 22,320 | 0 | 117 |
+| TEX | 74,078 | 12 | 0 |
+| SBC | 8,536 | 0 | 178 |
+| LOT | 15,693 | 45,966 | 0 |
+| SJA | 36 | 0 | 0 |
+| STI | 1,110 | 0 | 3 |
+| OMPP | 2,639 | 0 | 0 |
+| EFL | 28,512 | 1,047 | 0 |
+| EPV | 1,652 | 1,249 | 0 |
+| SDL | 6,104 | 0 | 0 |
+| PLT | 102 | 0 | 0 |
+| GRS | 379 | 0 | 0 |
+| WAVE | 190,034 | 74 | 0 |
+| XFS | 9,087 | 183 | 976 |
+| ZON | 7,035 | 0 | 0 |
+| SAR | 1,088 | 266 | 0 |
+
+SJA acceptance rose from 4 accepted with 32 inspect-only to 36 of 36 once the trailing
+region record was decoded; MOD acceptance rose from 17,243 as layout hashes were
+classified. EFL and EPV were added to the audit later than the other formats.
+
+LOT is the dominant gap. A cell layout that fails the full record walk can still expose the
+placements it decoded before the mismatch, which is what makes partial environmental
+projection possible; the harness does not score that prefix as a parse success, so 45,966
+remains the formal unsupported count.
+
+Stage dependency audit: 1,110 definitions parsed, 426 with complete architecture closure,
+17 complete for both architecture and furnishings, 7,656 render models declared and 7,532
+parsed, 114,016 placements declared and 91,529 resolved.
+
+## Unity integration
+
+Measured in an isolated project that references the package by path, so no user project is
+opened:
+
+| Stage | Active/total renderers | Vertices | Layout anchors | Populated | Trees | Grass | Collision verts | Lights | Reimport |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| st0100 region 05 | 79/79 | 79,164 | 15 layouts, 242 | 235 | 5,300 | 767 | 29,749 | 34 | stable |
+| st0322 White Deer Inn | 105/107 | 54,148 | 8 layouts, 100 | 95 | – | – | 13,956 | 14 | stable |
+| st0620 | 122/122 | 82,901 | 3 layouts, 17 | 13 | – | – | 9,611 | 0 | stable |
+| st0623 | 122/122 | 82,901 | 2 layouts, 4 | 1 | – | – | 9,611 | 0 | stable |
+| st0330 Black Grape Inn | 98/100 | 88,971 | 8 layouts, 96 | 86 | – | – | 17,540 | 0 | stable |
+| st4261 | 400/400 | 281,927 | 19 layouts, 491 | 474 | – | – | 19,160 | 47 | stable |
+
+Material remaps survived two forced reimports. The inactive renderer counts at st0322 and
+st0330 are the special draw-mode models, which remain inactive by default.
+
+## Unity acceptance
+
+The checks below describe what a correct import looks like. They are not run by the
+reference fixtures; they require a Unity Editor.
+
+**Package and extraction**
+
+- Package installs from `package.json`; the Editor assembly compiles with no errors.
+- Extracting the inn ARC yields 2 MOD, 2 MRL, 41 TEX (one cubemap diagnostic) and 1 SDL.
+  Repeating the extraction writes no new files and changes no existing asset or `.meta`.
+- Files already present with different bytes are refused, not overwritten.
+
+**Inn import**
+
+- The primary model prefab has 105 group children and 38,628 triangles, with all 24
+  material hashes assigned. The secondary model has 2 groups and 32 triangles and stays
+  inactive by default.
+- Both collision meshes are present and can be selected independently in the STI
+  inspector; selecting a missing layer does not substitute another.
+- 14 static point lights appear under the generated lighting subtree.
+- Scene Browser reports `Props: 95/100 rendered placements; 95 mapped; 8/8 layouts attached.`
+
+**Materials and settings**
+
+- An external `.mat` remapped through the MRL importer survives MOD reimport and is not
+  modified by it.
+- New model imports preserve source UV orientation. The generated Standard material binds
+  `_NM` to `_BumpMap` with `_NORMALMAP` enabled and keeps normal maps linear.
+- `_NUKI` albedo materials use sRGB with alpha-test cutout.
+- Importer settings changed from a tool persist through reimport and editor restart.
+
+**Scene assembly**
+
+- No missing scripts on generated prefabs, and no runtime components required.
+- No importer modifies global render settings; the atmosphere preview changes them only
+  when explicitly applied and confirmed.
+- Adding a prefab to the scene is undoable and does not save the scene.
+- Importing the same stage twice produces no duplicate source assets and preserves
+  independent material overrides.
+
+**Outdoor**
+
+- `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer
+  reports `Props: 235/242 rendered placements; 235 mapped; 15/15 layouts attached.`
+- Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
+  level at the third level.
+
+## Limits
+
+- Rendered images are diagnostic: fixed camera from prefab bounds, one sun, flat ambient,
+  no skybox. They test assembly, not appearance.
+- Outdoor cell props are validated for `st0100` region 05 only, the region the preview
+  targets.
+- The harness does not score LOT prefix coverage or source-tree completeness as parse
+  successes.
+- Reference agreement establishes decoding, not rendering. Visual correctness is a
+  separate acceptance step.

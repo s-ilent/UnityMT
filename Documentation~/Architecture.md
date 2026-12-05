@@ -1,0 +1,130 @@
+# Architecture
+
+UnityMT is an Editor-only package. It reads binary resources from a Dragon's Dogma Online
+PC installation, retains what it can decode as source data, and projects a conservative
+subset into native Unity assets. Nothing it generates requires a runtime script, and no
+generated object references the game at runtime.
+
+## Package layout
+
+```
+Editor/
+  Formats/      binary readers and writers; no Unity dependencies
+  Importers/    ScriptedImporters and asset construction
+  Tools/        windows, menu commands and the batch entry point
+Shaders/        grass preview shader
+Documentation~/ this documentation set
+Tests~/         reference decoders and the native parser harness
+Validation~/    isolated Unity project, corpus harness and validation tooling
+```
+
+Directories ending in `~` are not imported by Unity. `Tests~` and `Validation~` are
+therefore outside the package's own compilation and are not part of what a consuming
+project loads.
+
+## Assemblies
+
+`Editor/UnityMT.Editor.asmdef` declares a single assembly, `UnityMT.Editor`, with
+`includePlatforms: ["Editor"]` and `rootNamespace: UnityMT`. All importers, windows and
+parsers live in it. There is no runtime assembly.
+
+`Editor/Formats` contains no `UnityEngine` references at all. That separation is what
+lets the native harness compile those exact files into a plain `net8.0` executable
+(`Tests~/Core`) and test the shipped parsers without Unity.
+
+## Import pipeline
+
+Unity resolves a resource against the importer registered for its extension. Three
+importers cooperate on a stage, and their registration order enforces the dependency
+direction:
+
+| Order | Importer | Extension |
+|---:|---|---|
+| −300 | `TexImporter` | `.tex` |
+| −200 | `MrlImporter` | `.mrl` |
+| −100 | `ModImporter` | `.mtmod` |
+| −100 | `SbcImporter` | `.sbc` |
+| −100 | `GrsImporter` | `.grs` |
+| −50 | `SdlImporter` | `.sdl` |
+| −10 | `LotImporter` | `.lot` |
+| −10 | `PltImporter` | `.plt` |
+| 0 | `StiImporter` | `.sti` |
+| 10 | `SjaImporter` | `.sja` |
+
+Lower values import first. The stage importers additionally declare explicit artifact
+dependencies on the assets they consume, so a reimport of a texture or material library
+propagates to the model, and a model propagates to the stage.
+
+`OnImportAsset` never writes files. Everything that touches the filesystem — archive
+extraction, attaching layouts, changing importer settings — is an explicit tool action
+that commits settings and forces a synchronous import. This keeps an asset import
+side-effect free and repeatable.
+
+Asset identity is stable for an unchanged source revision: material assets are keyed by
+the original material name hash, mesh groups keep their source identifiers, and the main
+asset plus sub-assets keep their local IDs across reimports. External `.mat` overrides
+live outside the generated tree and are never rewritten by an import.
+
+## Source-first representation
+
+Every importer attaches a source graph before it projects anything, and the graph is
+independent of the projection. A resource whose strict parser fails still produces an
+inspectable source asset — never a substitute prefab, and never a silently discarded
+byte range. When projection is refused, the source asset becomes the main asset.
+
+The rule for the graph is that it may say "unknown" but must not invent structure:
+unknown fields stay opaque, unrecognised record variants stop the walk rather than being
+resynchronised speculatively, and every node keeps the exact source range it came from.
+The original bytes are stored once per file and read on demand, not duplicated per node.
+
+`Documentation~/SourceGraph.md` describes what each format's graph contains.
+
+## Importers
+
+| Extension | Importer | Output |
+|---|---|---|
+| `.arc` | `ArcImporter` | Text index only; no extraction |
+| `.mtmod` | `ModImporter` | Mesh groups, materials, prefab; optional quantised skeleton |
+| `.mrl` | `MrlImporter` | `MaterialLibrary` and generated `material_<hash>` sub-assets |
+| `.tex` | `TexImporter` | `Texture2D`, cubemaps, raw mip chains |
+| `.sdl` | `SdlImporter` | Renderer and light projection, source tree |
+| `.sti` | `StiImporter` | Stage prefab with collision choice |
+| `.sja` | `SjaImporter` | Regional stage prefab, tree anchors, grass cells |
+| `.lot` | `LotImporter` | Placement records and prop prefab mappings |
+| `.plt` | `PltImporter` | Tree anchors, optional fixed LOD preview |
+| `.grs` | `GrsImporter` | Diagnostic points and optional billboard tiles |
+| `.sbc` | `SbcImporter` | Collision mesh |
+| `.xfs`, `.zon` | `XfsImporter`, `ZoneImporter` | Spatial schema assets |
+| `.mtsbk`, `.mtsrq`, `.mtstq`, `.mtsar`, `.mtrvr`, `.mtwav` | Sound importers | Clips and editor-only metadata |
+| `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
+| `.mfx`, `.spkg` | `MfxImporter`, `SpkgImporter` | Shader package and compiled program source |
+| `.mtres` | `OpaqueResourceImporter` | Unrecognised payload, inspectable only |
+
+## Editor tools
+
+`Editor/Tools` holds the windows and commands: the Scene Browser, the material and UV
+commands, and the effect, atmosphere and particle previews. They follow the same rule as
+the importers — generate native objects the user can edit, never modify source bytes, and
+require explicit confirmation before changing global scene settings.
+
+`Editor/Tools/ValidationBatch.cs` exposes the same import path as the Scene Browser
+without a window, so a headless run exercises shipped code:
+
+```
+Unity.exe -batchmode -nographics -quit -projectPath <project> \
+  -executeMethod UnityMT.ValidationBatch.Run -- --install <dir> --out <dir> --stages st0322,st0330
+```
+
+It writes `stage-unity.json` and returns a non-zero exit code when a stage cannot be
+imported.
+
+## Design constraints
+
+- No runtime components are attached to generated prefabs.
+- Import never changes global render settings, lighting settings or scene files.
+- Anything that replaces settings or writes assets outside the generated tree is an
+  explicit, confirmed user action.
+- Original bytes remain authoritative; projections are derived views that can be
+  regenerated.
+- Unknown data stays visible. A parser that cannot continue stops and reports, rather
+  than guessing a boundary.
