@@ -86,9 +86,18 @@ namespace UnityMT {
      Require((op.kind=="Parameter"?op.parameterIndex>=0:op.contextParameterIndex>=0&&op.memberIndex>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
-     Require(op.components>=2&&op.inputs.Length==op.components&&op.inputs.All(x=>x>=0&&x<i&&widths[x]==1),"Invalid scalar constructor operands");
+     Require(op.components>=2&&op.inputs.Length>=1&&op.inputs.Length<=4&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.Sum(x=>widths[x])==op.components,"Invalid vector constructor operands");
+     if(op.inputs.Length==1){outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;}
      depths[i]=1+op.inputs.Max(x=>depths[x]);
-     node=Make(role,"AppendNode",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
+     var links=new List<Edge>();int slot=0;
+     foreach(int x in op.inputs){
+      if(widths[x]==1){links.Add(Link(outputs[x],slot++));continue;}
+      for(int j=0;j<widths[x];j++){
+       var part=Make(role+":component:"+slot.ToString(CultureInfo.InvariantCulture),"SwizzleNode",-900+depths[i]*270-150,i*160+slot*45,JsonUtility.ToJson(new SwizzleSettings{swizzle="xyzw"[j].ToString()}),Link(outputs[x],0));
+       nodes.Add(part);links.Add(Link((part.guid,1),slot++));
+      }
+     }
+     node=Make(role,"AppendNode",-900+depths[i]*270,i*160,"",links.ToArray());
      output=op.components==2?6:op.components==3?5:4;
     }else{
      Require(op.kind=="Add"||op.kind=="Subtract"||op.kind=="Multiply"||op.kind=="Divide","Unsupported operation "+op.kind);

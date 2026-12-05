@@ -108,11 +108,21 @@ static class MaterialSourceGraphChecks {
   ast.tokens[5].dataType=4;Check(Build().root==-1,"Nonfloat constructor rejected");ast.tokens[5].dataType=1;
   ast.tokens[5].columnCount=4;Check(Build().root==-1,"Constructor width mismatch rejected");ast.tokens[5].columnCount=3;
   ast.tokens[0].classType=3;ast.tokens[0].columnCount=2;ast.tokens[0].immediateWordCount=2;Check(Build().root==-1,"Unequal non-scalar vector widths rejected");
+  // Exact component concatenation, not inferred packed subscript indices.
+  ast.tokens=new[]{new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=2,rowCount=1,immediateWordIndex=0,immediateWordCount=2},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=2,immediateWordCount=1},new ShaderAstToken{typeCode=10,classType=3,dataType=1,columnCount=3,rowCount=1,argumentCount=2,operandCount=2}};
+  ast.immediateWords=new[]{0x3f800000,0x40000000,0x40400000};ast.operandTokenIndices=new[]{1,2};ast.statements[2].tokenCount=3;ast.statements[2].expressionRoots=new[]{3};
+  e=Build();Check(e.root==2&&e.operations[2].kind=="Construct"&&e.operations[2].components==3&&e.operations[2].inputs.SequenceEqual(new[]{0,1}),"Vector/scalar concatenation");
+  ast.tokens[2].columnCount=4;Check(Build().root==-1,"Implicit constructor padding rejected");
   // Exact intrinsic identities and conservative float overloads.
   foreach(var code in new[]{2,12,15,28,30,50,57,59,63})Check(MaterialOperationGraph.Intrinsic(code,new[]{3},out _,out int w)&&w==3,"Unary vector intrinsic "+code);
   foreach(var code in new[]{45,46,51})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3},out _,out int w)&&w==3,"Binary vector intrinsic "+code);
   foreach(var code in new[]{13,40})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3,3},out _,out int w)&&w==3,"Ternary vector intrinsic "+code);
   Check(MaterialOperationGraph.Intrinsic(24,new[]{3,3},out var dotKind,out int dotWidth)&&dotKind=="Dot"&&dotWidth==1,"Dot scalar output");
+  foreach(int code in new[]{3,7,10,55,65})Check(MaterialOperationGraph.Intrinsic(code,new[]{3},out _,out int w)&&w==3,"Additional unary intrinsic");
+  foreach(int code in new[]{11,29,64})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3},out _,out int w)&&w==3,"Additional binary intrinsic");
+  Check(MaterialOperationGraph.Intrinsic(17,new[]{3,3},out var cross,out int crossWidth)&&cross=="Cross"&&crossWidth==3&&!MaterialOperationGraph.Intrinsic(17,new[]{4,4},out _,out _),"Cross exact width");
+  Check(MaterialOperationGraph.Intrinsic(23,new[]{3,3},out var distance,out int distanceWidth)&&distance=="Distance"&&distanceWidth==1,"Distance scalar output");
+  Check(MaterialOperationGraph.Intrinsic(62,new[]{3,3,3},out var smooth,out int smoothWidth)&&smooth=="Smoothstep"&&smoothWidth==3,"Smoothstep");
   Check(!MaterialOperationGraph.Intrinsic(39,new[]{3},out _,out _)&&!MaterialOperationGraph.Intrinsic(50,new[]{1},out _,out _)&&!MaterialOperationGraph.Intrinsic(45,new[]{3,1},out _,out _)&&!MaterialOperationGraph.Intrinsic(13,new[]{3,3},out _,out _),"Unsupported intrinsic and overload guards");
   ast.tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=7,intrinsicCode=57,argumentCount=1,operandCount=1}};
   ast.operandTokenIndices=new[]{1};ast.statements[2].tokenCount=2;ast.statements[2].expressionRoots=new[]{2};

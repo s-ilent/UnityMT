@@ -49,11 +49,18 @@ namespace UnityMT {
     case 45:kind="Max";arity=2;break;case 46:kind="Min";arity=2;break;
     case 50:kind="Normalize";arity=1;break;case 51:kind="Pow";arity=2;break;
     case 57:kind="Saturate";arity=1;break;case 59:kind="Sin";arity=1;break;
-    case 63:kind="Sqrt";arity=1;break;default:return false;
+    case 63:kind="Sqrt";arity=1;break;
+    case 3:kind="ACos";arity=1;break;case 7:kind="ASin";arity=1;break;
+    case 10:kind="ATan";arity=1;break;case 11:kind="Atan2";arity=2;break;
+    case 17:kind="Cross";arity=2;break;case 23:kind="Distance";arity=2;break;
+    case 29:kind="Fmod";arity=2;break;case 55:kind="Round";arity=1;break;
+    case 62:kind="Smoothstep";arity=3;break;case 64:kind="Step";arity=2;break;
+    case 65:kind="Tan";arity=1;break;default:return false;
    }
    if(widths==null||widths.Length!=arity||widths[0]<1||widths[0]>4||widths.Any(w=>w!=widths[0]))return false;
-   if((code==24||code==50)&&widths[0]==1)return false;
-   width=code==24?1:widths[0];return true;
+   if((code==24||code==50||code==23)&&widths[0]==1)return false;
+   if(code==17&&widths[0]!=3)return false;
+   width=code==24||code==23?1:widths[0];return true;
   }
   // No shader key is emitted until surface, pass and state translation are complete.
   public static MaterialOperationGraph Build(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,string packageSha256){
@@ -182,12 +189,14 @@ namespace UnityMT {
      if(lw!=rw&&lw!=1&&rw!=1)return false;
      n.components=Math.Max(lw,rw);n.inputs=new[]{left,right};stack.RemoveRange(stack.Count-2,2);
     }else if(t.typeCode==10){
-     // Explicit float vector constructor from scalar arguments only. No casts or matrix assembly.
-     int count=t.columnCount;
-     if(t.classType!=3||t.dataType!=1||t.rowCount!=1||count<2||count>4||t.argumentCount!=count||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count)return false;
+     // Explicit float vector concatenation with exact total component count.
+     // No implicit scalar replication, truncation, casts or matrix assembly.
+     int widthOut=t.columnCount,count=t.argumentCount;
+     if(t.classType!=3||t.dataType!=1||t.rowCount!=1||widthOut<2||widthOut>4||count<1||count>4||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count)return false;
      var args=stack.GetRange(stack.Count-count,count).ToArray();
-     for(int j=0;j<count;j++)if(nodes[mapped[args[j]]].components!=1||a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return false;
-     n.kind="Construct";n.components=count;n.inputs=args.Select(x=>mapped[x]).ToArray();stack.RemoveRange(stack.Count-count,count);
+     for(int j=0;j<count;j++)if(a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return false;
+     n.inputs=args.Select(x=>mapped[x]).ToArray();if(n.inputs.Sum(x=>nodes[x].components)!=widthOut)return false;
+     n.kind="Construct";n.components=widthOut;stack.RemoveRange(stack.Count-count,count);
     }else if(t.typeCode==7){
      int count=t.argumentCount;
      if(count<1||count>3||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count){e.status="Invalid intrinsic operands";return false;}

@@ -367,3 +367,15 @@ recipe and visually inspect the mesh/material. No pixel-equivalence or full orig
 lighting claims are made. Automatic recipe extraction, local assignments/control flow,
 context-object forwarding, packed swizzle decoding, exact PC sampler behavior and
 original lighting remain outstanding.
+
+### Expanded numeric translator
+
+The integrated checkpoint also adds eleven recovered intrinsic identities (acos, asin,
+atan, atan2, cross, distance, fmod, round, smoothstep, step, tan), bringing the native
+node subset to 26. Exact-width floating-point overloads only; cross requires float3,
+distance returns a scalar. Explicit constructors can concatenate scalar/vector
+arguments whose total component count exactly equals the declared width. The lowerer
+uses explicit Graphlit swizzles to extract the vector components for Append. This does
+not establish the semantics of original packed SQT_SUBSCRIPT indices. The original
+15-node intrinsic probe remains a targeted regression; the native checks include the
+additional dispatch rules and vector concatenation.
