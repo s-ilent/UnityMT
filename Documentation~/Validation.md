@@ -141,6 +141,24 @@ does not change parser acceptance, run previously unaudited decoders or certify 
 imports. Archives that cannot be walked may contain uncounted entries; reconcile
 selected/readable archive counts and the total against the full ARC index.
 
+## LOT source record census
+
+```powershell
+dotnet run --project Validation~/Harness -- lot-census --root <install> --out <report-dir>
+```
+
+Use `--section` and `--limit` for smoke runs. The command reads the ARC index and
+visits every entry of original type `0x15302ef4`; actual LOT magic is checked
+separately. It is not a signature scan of other ARC types. It measures the shipped
+source graph's complete record framing separately from the strict placement
+projection gate. The JSONL includes metadata and digests, raw header counter words,
+recovered record types and widths, nonfinite transform counts, first unresolved
+record index/type, stop reason and opaque tail length. A last-declared-record
+EOF-bounded length is a candidate only, not proof of framing. No resynchronisation
+or new record layouts are used. Compare archive/entry accounting with the full
+index and verify stop families against original samples before adding codecs.
+Keep generated reports outside the package repository.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
