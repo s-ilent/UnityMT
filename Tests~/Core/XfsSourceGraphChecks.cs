@@ -7,8 +7,8 @@ static class XfsSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
  static void FixedValues(){
   // Synthetic values exercise the view without claiming new retail decoding.
-  int[] codes={3,4,5,6,9,10,12,15,20,47,57};
-  int[] widths={1,1,2,4,2,4,4,4,16,32,64};
+  int[] codes={3,4,5,6,7,8,9,10,12,15,19,20,21,45,47,48,49,57};
+  int[] widths={1,1,2,4,8,1,2,4,4,4,64,16,16,16,32,80,48,64};
   int nameStart=36+24*codes.Length, dataStart=nameStart+2*codes.Length;
   int end=dataStart+8+4*codes.Length+widths.Sum();
   var bytes=new byte[end];
@@ -25,7 +25,7 @@ static class XfsSourceGraphChecks {
   for(int j=0;j<codes.Length;j++){
    W(p,1);p+=4;
    for(int k=0;k<widths[j];k++)bytes[p+k]=0xff;
-   if(codes[j]==20){W(p,0x3f800000);W(p+4,0x7fc01234);W(p+8,0x40000000);W(p+12,0x80000000);}
+   if(codes[j]==20||codes[j]==21){W(p,0x3f800000);W(p+4,0x7fc01234);W(p+8,0x40000000);W(p+12,0x80000000);}
    p+=widths[j];
   }
   var tree=XfsValues.Build(bytes,new XfsSchema(bytes));
@@ -44,10 +44,13 @@ static class XfsSourceGraphChecks {
     for(int k=0;k<words.Length;k++)Check(words[k]==BitConverter.ToUInt32(bytes,n.offset+k*4),"Original word parity");
    }
    bool signed=XfsFixedValueView.TrySigned(bytes,n,out long candidate);
-   Check(signed==(codes[j]==9||codes[j]==10),"Signed view restricted to known signed codes");
-   if(signed)Check(candidate==-1&&n.integer==(codes[j]==9?65535L:4294967295L),"Signed candidate preserves raw unsigned value");
-   if(codes[j]==20)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
-   if(codes[j]==47||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
+   Check(signed==(codes[j]==8||codes[j]==9||codes[j]==10),"Signed view restricted to known signed codes");
+   if(signed)Check(candidate==-1&&n.integer==(codes[j]==8?255L:codes[j]==9?65535L:4294967295L),"Signed candidate preserves raw unsigned value");
+   bool u64=XfsFixedValueView.TryUnsigned64(bytes,n,out ulong unsigned);
+   Check(u64==(codes[j]==7),"Unsigned view restricted to U64");
+   if(u64)Check(unsigned==ulong.MaxValue&&n.value.StartsWith("18446744073709551615"),"Full unsigned range");
+   if(codes[j]==20||codes[j]==21)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
+   if(codes[j]==19||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
   }
   // A property node or forged length cannot be used as a fixed-value view.
   Check(XfsFixedValueView.ReadWords(bytes,nodes[props[3].propertyNode-1])==null,"Property is not an element");
@@ -57,6 +60,50 @@ static class XfsSourceGraphChecks {
   tree=XfsValues.Build(bytes,new XfsSchema(bytes));
   graph=XfsSourceGraph.Build(bytes,tree.Nodes.ToArray());
   Check(!graph.streamFramed&&!graph.objects[0].properties[0].framed,"Width mismatch remains unresolved");
+ }
+ internal static int RunRetail(string root,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));
+  var records=doc.RootElement;
+  Check(records.GetProperty("failures").GetArrayLength()==0&&records.GetProperty("missing_codes").GetArrayLength()==0,"Incomplete reference evidence");
+  var covered=new System.Collections.Generic.HashSet<int>();
+  int samples=0;
+  foreach(var sample in records.GetProperty("samples").EnumerateArray()){
+   string name=sample.GetProperty("file").GetString();
+   string path=Path.GetFullPath(Path.Combine(root,name));
+   string relative=Path.GetRelativePath(Path.GetFullPath(root),path);
+   Check(!Path.IsPathRooted(relative)&&relative!=".."&&!relative.StartsWith(".."+Path.DirectorySeparatorChar),"Sample outside root");
+   byte[] bytes=File.ReadAllBytes(path);
+   Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant()==sample.GetProperty("sha256").GetString(),"Sample digest");
+   var nodes=XfsValues.Build(bytes,new XfsSchema(bytes)).Nodes.ToArray();
+   var graph=XfsSourceGraph.Build(bytes,nodes);
+   var frames=sample.GetProperty("frames");
+   Check(graph.streamFramed&&graph.objects.Length==frames.GetArrayLength(),"Retail frame coverage: "+name);
+   for(int j=0;j<graph.objects.Length;j++){
+    var o=graph.objects[j];var f=frames[j];
+    Check(o.objectId==f.GetProperty("id").GetInt32()&&o.typeIndex==f.GetProperty("type").GetInt32()&&o.offset==f.GetProperty("offset").GetInt32()&&o.length==f.GetProperty("length").GetInt32(),"Retail object frame");
+    var props=f.GetProperty("properties");
+    Check(o.framed&&o.properties.Length==props.GetArrayLength(),"Retail property coverage");
+    for(int k=0;k<o.properties.Length;k++){
+     var p=o.properties[k];var a=props[k];var d=graph.types[o.typeIndex].fields[k];
+     Check(p.framed&&p.offset==a[0].GetInt32()&&p.length==a[1].GetInt32()&&p.countAvailable&&p.countWord==a[2].GetInt32()&&p.valueNodes.Length==p.countWord&&d.typeCode==a[3].GetInt32()&&d.width==a[4].GetInt32(),"Retail property span");
+     if(p.countWord>0&&new[]{7,8,19,21,45,48,49}.Contains(d.typeCode)){
+      covered.Add(d.typeCode);
+      for(int v=0;v<p.valueNodes.Length;v++){
+       var n=nodes[p.valueNodes[v]-1];
+       Check(n.typeCode==d.typeCode&&n.offset==p.offset+4+v*d.width&&n.length==d.width,"Candidate element span");
+      }
+     }
+    }
+   }
+   var markers=sample.GetProperty("markers");
+   Check(graph.markerNodes.Length==markers.GetArrayLength(),"Retail marker count");
+   for(int j=0;j<graph.markerNodes.Length;j++){
+    var n=nodes[graph.markerNodes[j]-1];Check(n.offset==markers[j][0].GetInt32()&&n.integer==markers[j][1].GetInt64(),"Retail marker parity");
+   }
+   samples++;
+  }
+  Check(samples>0&&covered.SetEquals(new[]{7,8,19,21,45,48,49}),"Missing candidate sample coverage");
+  Console.WriteLine("PASS "+samples+" retail samples; all seven candidate codes covered");return 0;
  }
  internal static int Run(){
   FixedValues();

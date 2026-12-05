@@ -2,17 +2,20 @@ using System;
 using System.Collections.Generic;
 
 namespace UnityMT {
- // Read-only views of already framed fixed-width values. No new wire codecs.
+ // Fixed-width rules and read-only views of framed values.
  // The node's original byte range and unsigned integer field remain authoritative.
  internal static class XfsFixedValueView {
   internal static int Width(int code) {
    switch(code) {
-    case 3:case 4:return 1;
+    case 3:case 4:case 8:return 1;
     case 5:case 9:return 2;
     case 6:case 10:case 12:case 15:return 4;
-    case 20:return 16;
+    case 7:return 8;
+    case 20:case 21:case 45:return 16;
     case 47:return 32;
-    case 57:return 64;
+    case 49:return 48;
+    case 19:case 57:return 64;
+    case 48:return 80;
     default:return 0;
    }
   }
@@ -20,7 +23,7 @@ namespace UnityMT {
    if(bytes==null||n==null||n.offset<0||n.length<=0||n.offset>bytes.Length-n.length)return false;
    int width=Width(n.typeCode);
    if(width!=n.length)return false;
-   string kind=n.typeCode==12||n.typeCode==20?"float components":
+   string kind=n.typeCode==7?"unsigned 64-bit value":n.typeCode==12||n.typeCode==20||n.typeCode==21?"float components":
     width<=4?"integer / packed bits":"fixed-width payload";
    return n.kind==kind;
   }
@@ -31,10 +34,18 @@ namespace UnityMT {
    if(!Valid(bytes,n))return false;
    var b=new Bin(bytes);
    switch(n.typeCode) {
+    case 8:candidate=unchecked((sbyte)b.B(n.offset));return true;
     case 9:candidate=unchecked((short)b.U16(n.offset));return true;
     case 10:candidate=unchecked((int)b.U32(n.offset));return true;
     default:return false;
    }
+  }
+  internal static bool TryUnsigned64(byte[] bytes,SourceNode n,out ulong value) {
+   value=0;
+   if(!Valid(bytes,n)||n.typeCode!=7)return false;
+   var b=new Bin(bytes);
+   value=b.U32(n.offset)|((ulong)b.U32(n.offset+4)<<32);
+   return true;
   }
   // Only 32-bit-aligned element widths; offsets themselves need not be aligned.
   // Raw words include every lane, NaN payload and opaque component.
