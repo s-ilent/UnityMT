@@ -48,7 +48,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();MaterialSurfacePlanChecks.Run();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -89,6 +89,8 @@ static class MaterialSourceGraphChecks {
   var rec=new MaterialSourceRecord{index=0,commands=new[]{c,b},declaredCommandCount=2,candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{sel}}};
   var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{rec}};
   MaterialOperationExpression Build()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.Single();
+  var authored=MaterialOperationGraph.Build(source,rec,package,sha,true).boundProperties;
+  Check(authored.Length==1&&authored[0].bufferHandle==buffer.handleWord&&authored[0].memberIndex==0&&authored[0].words.SequenceEqual(words),"Exact authored property producer inventory");
   var e=Build();Check(e.root==2&&e.operations.Length==3&&e.operations[0].kind=="Property"&&e.operations[1].kind=="Literal"&&e.operations[2].kind=="Multiply"&&e.operations[2].inputs.SequenceEqual(new[]{0,1})&&e.expressionKey.Length==64,"Typed expression");
   var key=e.expressionKey;words[0]=value.words[0]=0x40400000;value.finiteFloats[0]=3;Check(Build().expressionKey==key,"Property changes do not change expression topology");
   ast.immediateWords[0]=0x40000000;Check(Build().expressionKey!=key,"Literal changes expression key");
@@ -98,9 +100,200 @@ static class MaterialSourceGraphChecks {
   ast.tokens[1].columnCount=2;Check(Build().root==-1,"Unsupported shape rejected");ast.tokens[1].columnCount=3;
   sel.status="Unresolved";Check(Build().root==-1,"Unresolved selection rejected");sel.status="Exact object and selection handles";
   Check(MaterialOperationGraph.Build(source,rec,package,new string('0',64)).expressions.Length==0,"Package identity guard");
+  // Replace the expression with scalar / (property + float3(a,b,c)).
+  ast.tokens=new[]{new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=0,immediateWordCount=1},new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},
+   new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=1,immediateWordCount=1},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=2,immediateWordCount=1},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=3,immediateWordCount=1},
+   new ShaderAstToken{typeCode=10,classType=3,dataType=1,columnCount=3,rowCount=1,argumentCount=3,operandCount=3,firstOperand=0},new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2,firstOperand=3},new ShaderAstToken{typeCode=2,operatorCode=47,operandCount=2,firstOperand=5}};
+  ast.immediateWords=new[]{0x40000000,0x3e000000,0x3f000000,0x3f400000};ast.operandTokenIndices=new[]{3,4,5,2,6,1,7};ast.statements[2].tokenCount=8;ast.statements[2].expressionRoots=new[]{8};
+  e=Build();Check(e.root==7&&e.operations[5].kind=="Construct"&&e.operations[5].inputs.SequenceEqual(new[]{2,3,4})&&e.operations[7].components==3&&e.operations[7].inputs.SequenceEqual(new[]{0,6}),"Scalar broadcast and constructor operand order");
+  ast.operandTokenIndices[0]=4;Check(Build().root==-1,"Constructor operand order guard");ast.operandTokenIndices[0]=3;
+  ast.tokens[5].dataType=4;Check(Build().root==-1,"Nonfloat constructor rejected");ast.tokens[5].dataType=1;
+  ast.tokens[5].columnCount=4;Check(Build().root==-1,"Constructor width mismatch rejected");ast.tokens[5].columnCount=3;
+  ast.tokens[0].classType=3;ast.tokens[0].columnCount=2;ast.tokens[0].immediateWordCount=2;Check(Build().root==-1,"Unequal non-scalar vector widths rejected");
+  // Exact component concatenation, not inferred packed subscript indices.
+  ast.tokens=new[]{new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=2,rowCount=1,immediateWordIndex=0,immediateWordCount=2},new ShaderAstToken{typeCode=4,classType=2,dataType=1,columnCount=1,rowCount=1,immediateWordIndex=2,immediateWordCount=1},new ShaderAstToken{typeCode=10,classType=3,dataType=1,columnCount=3,rowCount=1,argumentCount=2,operandCount=2}};
+  ast.immediateWords=new[]{0x3f800000,0x40000000,0x40400000};ast.operandTokenIndices=new[]{1,2};ast.statements[2].tokenCount=3;ast.statements[2].expressionRoots=new[]{3};
+  e=Build();Check(e.root==2&&e.operations[2].kind=="Construct"&&e.operations[2].components==3&&e.operations[2].inputs.SequenceEqual(new[]{0,1}),"Vector/scalar concatenation");
+  ast.tokens[2].columnCount=4;Check(Build().root==-1,"Implicit constructor padding rejected");
+  // Exact intrinsic identities and conservative float overloads.
+  foreach(var code in new[]{2,12,15,28,30,50,57,59,63})Check(MaterialOperationGraph.Intrinsic(code,new[]{3},out _,out int w)&&w==3,"Unary vector intrinsic "+code);
+  foreach(var code in new[]{45,46,51})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3},out _,out int w)&&w==3,"Binary vector intrinsic "+code);
+  foreach(var code in new[]{13,40})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3,3},out _,out int w)&&w==3,"Ternary vector intrinsic "+code);
+  Check(MaterialOperationGraph.Intrinsic(24,new[]{3,3},out var dotKind,out int dotWidth)&&dotKind=="Dot"&&dotWidth==1,"Dot scalar output");
+  foreach(int code in new[]{3,7,10,55,65})Check(MaterialOperationGraph.Intrinsic(code,new[]{3},out _,out int w)&&w==3,"Additional unary intrinsic");
+  foreach(int code in new[]{11,29,64})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3},out _,out int w)&&w==3,"Additional binary intrinsic");
+  Check(MaterialOperationGraph.Intrinsic(17,new[]{3,3},out var cross,out int crossWidth)&&cross=="Cross"&&crossWidth==3&&!MaterialOperationGraph.Intrinsic(17,new[]{4,4},out _,out _),"Cross exact width");
+  Check(MaterialOperationGraph.Intrinsic(23,new[]{3,3},out var distance,out int distanceWidth)&&distance=="Distance"&&distanceWidth==1,"Distance scalar output");
+  Check(MaterialOperationGraph.Intrinsic(62,new[]{3,3,3},out var smooth,out int smoothWidth)&&smooth=="Smoothstep"&&smoothWidth==3,"Smoothstep");
+  Check(!MaterialOperationGraph.Intrinsic(39,new[]{3},out _,out _)&&!MaterialOperationGraph.Intrinsic(50,new[]{1},out _,out _)&&!MaterialOperationGraph.Intrinsic(45,new[]{3,1},out _,out _)&&!MaterialOperationGraph.Intrinsic(13,new[]{3,3},out _,out _),"Unsupported intrinsic and overload guards");
+  ast.tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=7,intrinsicCode=57,argumentCount=1,operandCount=1}};
+  ast.operandTokenIndices=new[]{1};ast.statements[2].tokenCount=2;ast.statements[2].expressionRoots=new[]{2};
+  e=Build();Check(e.root==1&&e.operations[1].kind=="Saturate"&&e.operations[1].intrinsicCode==57&&e.operations[1].inputs.SequenceEqual(new[]{0}),"Original intrinsic dispatch");
+  ast.tokens[1].intrinsicCode=39;Check(Build().root==-1,"Unsupported intrinsic rejected");ast.tokens[1].intrinsicCode=57;
+  ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Intrinsic operand order rejected");
+  // Nested zero-argument helper with explicit MRL replacement. Its body is
+  // a two-token-operand expression, so caller token indices differ from IR indices.
+  ShaderAstSourceGraph Body(ShaderAstToken[] ts,int[] operands,int[] objects,int[] im)=>new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,tokenCount=ts.Length,expressionRoots=new[]{ts.Length}}},tokens=ts,operandTokenIndices=operands,objectSlots=objects,immediateWords=im};
+  ShaderAstToken Literal()=>new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=3,rowCount=1,immediateWordIndex=0,immediateWordCount=3};
+  ShaderFunctionRecord Helper(ShaderAstSourceGraph body)=>new ShaderFunctionRecord{firstDescriptor=shape,directoryWords=new int[8],ast=body};
+  var defaultFn=new ShaderPackageRecord{name="HelperDefault",slot=4,handleWord=0x104004,typeCode=2,function=Helper(Body(new[]{Literal()},Array.Empty<int>(),Array.Empty<int>(),new[]{0x3f800000,0x3f800000,0x3f800000}))};
+  var alternate=new ShaderPackageRecord{name="HelperAlternate",slot=5,handleWord=0x105005,typeCode=2,function=Helper(Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},Literal(),new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2}},new[]{1,2},new[]{1},new[]{0x40000000,0x3f800000,0x3f800000}))};
+  package.records=new[]{buffer,obj,fn,defaultFn,alternate};
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=4},Literal(),new ShaderAstToken{typeCode=2,operatorCode=45,operandCount=2}},new[]{1,2},new[]{4},new[]{0x3f800000,0x3f800000,0x3f800000});
+  rec.shaderSelectionGraph.edges=new[]{new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=4,effectiveSlot=4,selectionCommandIndex=-1}};
+  MaterialOperationExpression First()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.First();
+  e=First();Check(e.root==2&&e.calls.Length==1&&e.calls[0].effectiveHandle==defaultFn.handleWord,"Default nested call");
+  var defaultKey=e.expressionKey;
+  var replace=new MaterialSourceCommand{index=2,kind=0,slot=4,thirdWord=defaultFn.handleWord,valueWord=alternate.handleWord,pcShaderObjectName=defaultFn.name,pcFunctionSelectionName=alternate.name};
+  var replaceSel=new MaterialShaderSelection{commandIndex=2,objectHandle=replace.thirdWord,selectionHandle=replace.valueWord,objectSlot=4,selectionSlot=5,objectName=defaultFn.name,selectionName=alternate.name,status="Exact object and selection handles"};
+  rec.commands=new[]{c,b,replace};rec.declaredCommandCount=3;rec.shaderSelectionGraph.selections=new[]{sel,replaceSel};
+  var edge=rec.shaderSelectionGraph.edges[0];edge.effectiveSlot=5;edge.selectionCommandIndex=2;
+  e=First();Check(e.root==4&&e.operations.Length==5&&e.operations[4].inputs.SequenceEqual(new[]{2,3})&&e.operations[0].functionHandle==alternate.handleWord&&e.calls[0].operationCount==3&&e.calls[0].selectionCommandIndex==2&&e.expressionKey!=defaultKey,"Replacement inlining and operand remapping");
+  edge.effectiveSlot=4;Check(First().root==-1,"Contradictory closure rejected");edge.effectiveSlot=5;
+  replaceSel.status="Unresolved";Check(First().root==-1,"Unresolved substitution rejected");replaceSel.status="Exact object and selection handles";
+  fn.function.ast.tokens[0].argumentCount=1;Check(First().root==-1,"Argument call rejected");fn.function.ast.tokens[0].argumentCount=0;
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=4}},Array.Empty<int>(),new[]{4},Array.Empty<int>());
+  rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=4,effectiveSlot=5,selectionCommandIndex=2}};
+  Check(First().root==-1&&First().status.Contains("Recursive"),"Recursive replacement rejected");
+  // A helper cannot spend more than the remaining shared token budget.
+  alternate.function.ast=Body(Enumerable.Repeat(Literal(),254).ToArray(),Array.Empty<int>(),Array.Empty<int>(),new[]{0x3f800000,0x3f800000,0x3f800000});
+  Check(First().root==-1&&First().status.Contains("token budget"),"Expanded token budget rejected");
+  // Build a chain of nine zero-argument helpers; the deepest call must be rejected.
+  var chain=Enumerable.Range(6,9).Select(slot=>new ShaderPackageRecord{name="Chain"+slot,slot=slot,handleWord=0x200000+slot,typeCode=2,function=Helper(Body(slot==14?new[]{Literal()}:new[]{new ShaderAstToken{typeCode=5,recordSlot=slot+1}},Array.Empty<int>(),slot==14?Array.Empty<int>():new[]{slot+1},new[]{0x3f800000,0x3f800000,0x3f800000}))}).ToArray();
+  package.records=package.records.Concat(chain).ToArray();
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=6}},Array.Empty<int>(),new[]{6},Array.Empty<int>());
+  rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=6,effectiveSlot=6}}.Concat(Enumerable.Range(6,8).Select(slot=>new MaterialShaderClosureEdge{ownerSlot=slot,originalSlot=slot+1,effectiveSlot=slot+1})).ToArray();
+  Check(First().root==-1&&First().status.Contains("depth budget"),"Call depth budget rejected");
+  // Pure helper with two unflagged vector parameters, used in reverse order.
+  var parameter=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0};
+  var secondParameter=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0};
+  foreach(var f in new[]{defaultFn,alternate}){f.function.directoryWords[0]=2;f.function.descriptors=new[]{parameter,secondParameter};}
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=1},new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0},new ShaderAstToken{typeCode=2,operatorCode=45,operandCount=2}},new[]{1,2},Array.Empty<int>(),Array.Empty<int>());
+  alternate.function.ast.argumentCount=2;defaultFn.function.ast.argumentCount=2;
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},Literal(),new ShaderAstToken{typeCode=5,recordSlot=4,argumentCount=2,operandCount=2}},new[]{1,2},new[]{4},new[]{0x3f800000,0x40000000,0x40400000});
+  rec.shaderSelectionGraph.edges=new[]{edge};
+  e=First();Check(e.root==4&&e.calls[0].arguments.SequenceEqual(new[]{0,1})&&e.operations[2].kind=="Parameter"&&e.operations[2].inputs.SequenceEqual(new[]{1})&&e.operations[3].inputs.SequenceEqual(new[]{0})&&e.operations[4].inputs.SequenceEqual(new[]{2,3}),"Ordered argument binding and reversed subtraction");
+  parameter.declaredAttributeBits=1;Check(First().root==-1,"Flagged parameter rejected");parameter.declaredAttributeBits=0;
+  secondParameter.declaredColumns=2;Check(First().root==-1,"Argument shape mismatch");secondParameter.declaredColumns=3;
+  fn.function.ast.operandTokenIndices[0]=2;Check(First().root==-1,"Call argument order rejected");fn.function.ast.operandTokenIndices[0]=1;
+  alternate.function.ast.tokens[0].localIndex=2;Check(First().root==-1,"Unbound local rejected");alternate.function.ast.tokens[0].localIndex=1;
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0}},Array.Empty<int>(),Array.Empty<int>(),Array.Empty<int>());alternate.function.ast.argumentCount=2;
+  Check(First().root==-1&&First().status.Contains("Unused"),"Unused argument rejected");
+  // A symbolic root context field plus a bound MRL value, with no invented default.
+  var context=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=15,handleWord=0x30000f,typeCode=8,structure=new ShaderStructureRecord{members=new[]{
+   new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticColor",offset=800},classType=3,dataType=1,columnCount=3,rowCount=1,elementCount=1},
+   new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticOther",offset=828},classType=3,dataType=1,columnCount=3,rowCount=1,elementCount=1}}}};
+  package.records=package.records.Concat(new[]{context}).ToArray();
+  var ctxParam=new ShaderNamedDescriptor{declaredClass=5,declaredStructureSlot=15,declaredAttributeBits=0,offset=600};
+  foreach(var f in new[]{obj,fn}){f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};f.function.descriptors=new[]{ctxParam};}
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=600,sourceClass=5,sourceStructureSlot=15},
+   new ShaderAstToken{typeCode=11,recordSlot=15,memberIndex=0,operandCount=1,firstOperand=0,sourceDeclarationKind=3,sourceDeclarationOffset=800,sourceClass=3,sourceData=1,sourceColumns=3,sourceRows=1,sourceElements=1},
+   new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1}},new[]{1,2,3},new[]{1,15},Array.Empty<int>());
+  fn.function.ast.argumentCount=1;rec.commands=new[]{c,b};rec.declaredCommandCount=2;rec.shaderSelectionGraph.selections=new[]{sel};
+  e=Build();Check(e.root==2&&e.requiresContext&&e.operations[0].kind=="ContextInput"&&e.operations[0].words==null&&e.operations[0].contextStructureHandle==context.handleWord&&e.operations[0].memberIndex==0&&e.operations[2].inputs.SequenceEqual(new[]{0,1}),"Symbolic context read");
+  var contextKey=e.expressionKey;
+  fn.function.ast.tokens[1].memberIndex=1;fn.function.ast.tokens[1].sourceDeclarationOffset=828;
+  Check(Build().requiresContext&&Build().expressionKey!=contextKey,"Distinct context field key");
+  fn.function.ast.tokens[1].memberIndex=0;fn.function.ast.tokens[1].sourceDeclarationOffset=800;
+  ctxParam.declaredAttributeBits=1;Check(Build().root==-1,"Flagged context rejected");ctxParam.declaredAttributeBits=0;
+  fn.function.ast.tokens[0].sourceDeclarationOffset=601;Check(Build().root==-1,"Wrong context receiver declaration");fn.function.ast.tokens[0].sourceDeclarationOffset=600;
+  fn.function.ast.tokens[1].sourceDeclarationOffset=801;Check(Build().root==-1,"Wrong member declaration");fn.function.ast.tokens[1].sourceDeclarationOffset=800;
+  fn.function.ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Wrong context operand");fn.function.ast.operandTokenIndices[0]=1;
+  context.structure.members[0].elementCount=2;Check(Build().root==-1,"Context array rejected");context.structure.members[0].elementCount=1;
+  fn.function.ast.tokens[3].operatorCode=61;Check(Build().root==-1,"Context mutation rejected");fn.function.ast.tokens[3].operatorCode=42;
+  // Straight-line local declaration, compound update and return.
+  var local=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
+  fn.function.descriptors=new[]{local};fn.function.directoryWords=new[]{0,0,0,0,0,0,0,0};
+  obj.function.descriptors=Array.Empty<ShaderNamedDescriptor>();obj.function.directoryWords=new int[8];
+  ShaderAstToken LocalToken()=>new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=1000,sourceClass=3,sourceData=1,sourceColumns=3,sourceRows=1,sourceElements=1};
+  var straight=new ShaderAstSourceGraph{statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,4,5}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,childIndices=new[]{3}},
+   new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=1,tokenCount=3,expressionRoots=new[]{4}},
+   new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{6}},
+   new ShaderAstStatement{typeCode=3,parentIndex=5,firstToken=4,tokenCount=1,expressionRoots=new[]{5}}},
+   tokens=new[]{Literal(),LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=129,operandCount=2,firstOperand=0},LocalToken()},
+   immediateWords=new[]{0x3f800000,0x40000000,0x40400000},operandTokenIndices=new[]{2,3}};
+  fn.function.ast=straight;
+  e=Build();Check(e.root==5&&e.operations[1].kind=="LocalWrite"&&e.operations[3].kind=="Multiply"&&e.operations[3].inputs.SequenceEqual(new[]{1,2})&&e.operations[4].kind=="LocalWrite"&&e.operations[5].kind=="LocalRead"&&e.operations[5].inputs.SequenceEqual(new[]{4}),"Straight-line local versions and compound update");
+  straight.tokens[3].operatorCode=61;Check(Build().root==-1&&Build().status.Contains("disconnected"),"Dead overwritten initializer remains rejected");straight.tokens[3].operatorCode=129;
+  straight.tokens[4].sourceDeclarationOffset=1001;Check(Build().root==-1,"Wrong local declaration rejected");straight.tokens[4].sourceDeclarationOffset=1000;
+  straight.statements[3].typeCode=4;Check(Build().root==-1,"Control flow not silently linearized");straight.statements[3].typeCode=3;
+  straight.operandTokenIndices[0]=3;Check(Build().root==-1,"Assignment operand order checked");
+  // Declaration without an initializer is allowed only when assigned before use.
+  var uninitialized=new ShaderAstSourceGraph{statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,3,4}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,childIndices=new[]{0}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=0,tokenCount=3,expressionRoots=new[]{3}},
+   new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{5}},
+   new ShaderAstStatement{typeCode=3,parentIndex=4,firstToken=3,tokenCount=1,expressionRoots=new[]{4}}},
+   tokens=new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2},LocalToken()},immediateWords=new[]{0x3f800000,0x40000000,0x40400000},operandTokenIndices=new[]{1,2}};
+  fn.function.ast=uninitialized;Check(Build().root==2,"Uninitialized declaration followed by direct assignment");
+  uninitialized.tokens[2].operatorCode=129;Check(Build().root==-1,"Uninitialized compound assignment rejected");
+  // An exact numeric root argument can be a symbolic producer input.
+  var numeric=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
+  foreach(var f in new[]{obj,fn}){f.function.descriptors=new[]{numeric};f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};}
+  fn.function.ast=Body(new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2}},new[]{1,2},Array.Empty<int>(),new[]{0x3f800000,0x40000000,0x40400000});fn.function.ast.argumentCount=1;
+  e=Build();Check(e.root==2&&e.requiresArguments&&!e.requiresContext&&e.operations[0].kind=="ArgumentInput"&&e.operations[0].parameterIndex==0,"Symbolic numeric root parameter");
+  var plan=MaterialSurfacePlan.Compose(MaterialOperationGraph.Build(source,rec,package,sha),Array.Empty<MaterialSamplingSite>(),new MaterialSurfaceRecipe{surfaceMode="Opaque",
+   producers=new[]{new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f800000,0x3f800000,0x3f800000}},new MaterialSurfaceProducer{id=1,kind="Expression",commandIndex=0}},
+   argumentBindings=new[]{new MaterialArgumentBinding{consumer=1,parameterIndex=0,producer=0}},outputs=new[]{new MaterialSurfaceOutput{port=3,producer=1}}});
+  Check(plan.operations.Length==4&&plan.operations[1].kind=="ArgumentBinding"&&plan.operations[1].inputs.SequenceEqual(new[]{0}),"Numeric argument composition");
+  numeric.declaredAttributeBits=1;Check(Build().root==-1,"Flagged numeric root parameter rejected");numeric.declaredAttributeBits=0;
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 
+ static void CheckSurfaceAudit(){
+  const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  var ctx=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=1,handleWord=0x101001,typeCode=8,structure=new ShaderStructureRecord{members=new[]{new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticEmission"}}}}};
+  var emission=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>(),statements=Array.Empty<ShaderAstStatement>()}}};
+  var ast=new ShaderAstSourceGraph{objectSlots=new[]{1,2},tokens=new[]{new ShaderAstToken{typeCode=1},new ShaderAstToken{typeCode=11,recordSlot=1,memberIndex=0,operandCount=1,firstOperand=0},new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=0},new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2,firstOperand=1}},operandTokenIndices=new[]{1,2,3},statements=new[]{new ShaderAstStatement{typeCode=3,firstToken=0,tokenCount=4,expressionRoots=new[]{4}}}};
+  var ctxLocal=new ShaderNamedDescriptor{name="ctx",offset=200,declaredClass=5,declaredStructureSlot=1};
+  ast.tokens[0]=new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=200,sourceStructureSlot=1};
+  var pixel=new ShaderPackageRecord{name="SyntheticPS",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,descriptors=new[]{ctxLocal}}};
+  var package=new ShaderPackageSourceGraph{records=new[]{ctx,emission,pixel}};
+  var edge=new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=2,effectiveSlot=2};
+  var pass=new MaterialShaderPassReference{name="Synthetic",originalHandles=new[]{0,pixel.handleWord,0,0,0,0},effectiveSlots=new[]{0,3,0,0,0,0},reachableSlots=new[]{1,2,3}};
+  var r=new MaterialSourceRecord{index=0,commands=Array.Empty<MaterialSourceCommand>(),shaderSelectionGraph=new MaterialShaderSelectionGraph{technique=new MaterialShaderTechniqueGraph{passes=new[]{pass},edges=new[]{edge}}}};
+  var source=new MaterialSourceGraph{records=new[]{r},shaderPackageSha256=sha};
+  MaterialSurfacePass Scan()=>MaterialSurfaceAudit.Build(source,r,package,sha).Single();
+  var s=Scan();var c=s.calls.Single();Check(s.visitedFunctions==2&&c.roleCandidate=="Emission candidate"&&c.effectiveHandle==emission.handleWord&&c.destinationStructure=="MATERIAL_CONTEXT"&&c.destinationMember=="syntheticEmission"&&c.consumerOperand==1,"Pixel call and immediate assignment provenance");
+  var write=s.contextAccesses.Single();Check(write.access=="Write"&&write.receiverLocalIndex==0&&write.receiverDeclarationOffset==200&&write.producerTokenIndex==3&&write.producerEffectiveHandle==emission.handleWord,"Context write and exact producer");
+  ctxLocal.declaredStructureSlot=2;Check(Scan().contextAccesses.Single().access=="Unclassified","Wrong receiver declaration not conflated");ctxLocal.declaredStructureSlot=1;
+  ast.statements[0].expressionRoots=new[]{3};Check(Scan().contextAccesses.Single().access=="Unclassified","Non-root assignment not classified");ast.statements[0].expressionRoots=new[]{4};
+  edge.effectiveSlot=3;Check(Scan().unresolvedCalls==1&&Scan().calls.Single().effectiveHandle==0,"Contradictory pass closure rejected");edge.effectiveSlot=2;
+  ast.operandTokenIndices[2]=1;Check(Scan().calls.Single().destinationMember==null,"Unrelated assignment not attributed");ast.operandTokenIndices[2]=3;
+  // Direct read on an arithmetic RHS, and call argument of unknown direction.
+  ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1};
+  Check(Scan().contextAccesses.Single().access=="Read","Arithmetic context read");
+  ast.tokens[3]=new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=2,operandCount=2,firstOperand=1};
+  Check(Scan().contextAccesses.Single().access=="Unclassified","Unknown argument direction not inferred");
+  pass.originalHandles[1]=0;Check(Scan().calls.Length==0,"Absent pixel entry not traversed");pass.originalHandles[1]=pixel.handleWord;
+  Check(MaterialSurfaceAudit.Build(source,r,package,new string('0',64)).Length==0,"Surface package guard");
+ }
+ static void CheckSamplingBindings(){
+  const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  var tex=new ShaderPackageRecord{name="SyntheticTexture",slot=1,handleWord=0x101001,typeCode=1,offset=100,texture=new ShaderTextureRecord{typeCode=2}};
+  var sampler=new ShaderPackageRecord{name="SyntheticSampler",slot=2,handleWord=0x102002,typeCode=3,offset=200,renderState=new ShaderRenderState{words=new[]{7,0,0,0,0,0,0,0}}};
+  var ast=new ShaderAstSourceGraph{tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=1,recordSlot=2,memberIndex=0},new ShaderAstToken{typeCode=1,localIndex=0,sourceDeclarationKind=1,sourceColumns=2,sourceRows=1},new ShaderAstToken{typeCode=6,methodCode=96,argumentCount=2,operandCount=3,functionTypeName="FT_SAMPLE"}},operandTokenIndices=new[]{1,2,3}};
+  var fn=new ShaderPackageRecord{name="SyntheticSample",slot=3,handleWord=0x103003,typeCode=2,offset=300,function=new ShaderFunctionRecord{ast=ast}};
+  var p=new ShaderPackageSourceGraph{records=new[]{tex,sampler,fn}};
+  var tc=new MaterialSourceCommand{kind=3,index=0,slot=1,thirdWord=tex.handleWord,pcShaderObjectName=tex.name,pcShaderObjectRecordOffset=tex.offset,textureIndex=0,valueWord=1};
+  var sc=new MaterialSourceCommand{kind=2,index=1,slot=2,thirdWord=sampler.handleWord,pcShaderObjectName=sampler.name,pcShaderObjectRecordOffset=sampler.offset,valueWord=42};
+  var node=new MaterialShaderClosureNode{typeCode=2,packageSlot=3,handleWord=fn.handleWord,packageOffset=fn.offset};
+  var r=new MaterialSourceRecord{index=0,declaredCommandCount=2,commands=new[]{tc,sc},shaderSelectionGraph=new MaterialShaderSelectionGraph{nodes=new[]{node}}};
+  var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{r},textures=new[]{new MaterialSourceTexture{index=0,path="synthetic/texture"}}};
+  MaterialSamplingSite Site()=>MaterialSamplingBindings.Build(source,r,p,sha).Single();
+  var s=Site();Check(s.texturePath=="synthetic/texture"&&s.textureCommandIndex==0&&s.samplerCommandIndex==1&&s.samplerCommandWord==42&&s.samplerRecordWords[0]==7&&s.uvDeclaredColumns==2&&s.operands.SequenceEqual(new[]{1,2,3}),"Sampling binding and UV declaration provenance");
+  tc.valueWord=2;Check(Site().textureIndex==-1,"Wrong texture index rejected");tc.valueWord=1;
+  sc.pcShaderObjectRecordOffset=0;Check(Site().samplerCommandIndex==-1,"Wrong sampler record identity rejected");sc.pcShaderObjectRecordOffset=sampler.offset;
+  r.commands=new[]{tc};r.declaredCommandCount=1;Check(Site().status.Contains("No explicit sampler"),"Absent sampler not defaulted");
+  r.commands=new[]{tc,sc,sc};r.declaredCommandCount=3;Check(Site().samplerCommandIndex==-1,"Duplicate sampler rejected");
+  r.commands=new[]{tc,sc};r.declaredCommandCount=2;
+  ast.operandTokenIndices[0]=4;Check(Site().textureIndex==-1,"Forward operand rejected");ast.operandTokenIndices[0]=1;
+  Check(MaterialSamplingBindings.Build(source,r,p,new string('0',64)).Length==0,"Sampling package identity guard");
+ }
  static void CheckPreviewPolicy(){
   var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));
   Check(MaterialPreviewPolicy.SelectAlpha(d,out float cutoff)==MaterialPreviewPolicy.AlphaMode.Cutout&&Math.Abs(cutoff-128f/255f)<1e-7f,"Authored cutout reference");

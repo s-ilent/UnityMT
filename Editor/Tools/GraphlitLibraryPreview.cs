@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityMT {
+ public static partial class GraphlitProbe {
+  // The only automatic application path is an explicit external-remap action.
+  // Preserve the MRL importer and its generated fallback/subasset identities.
+  public static void RunLibraryPreviewBatch(){
+   var args=Environment.GetCommandLineArgs();
+   string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
+   string policy=Arg("--preview-policy");Require(MaterialSurfaceAutoPreview.Supports(policy),"Explicit preview policy required");
+   int uv=int.Parse(Arg("--preview-uv"),CultureInfo.InvariantCulture);
+   Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
+   GenerateLibraryPreview(Arg("--mfx"),Arg("--mrl-asset"),Arg("--graphlit-folder"),uv,args.Contains("--apply-remaps"),policy,NativeLightingArgs(args));
+  }
+  // Dependency-based stage discovery uses the already-imported Unity graph.
+  // It does not invent an MRL list from resource names or open/save a user scene.
+  public static void RunStagePreviewBatch(){
+   var args=Environment.GetCommandLineArgs();
+   string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
+   string policy=Arg("--preview-policy");Require(MaterialSurfaceAutoPreview.Supports(policy),"Explicit preview policy required");
+   int uv=int.Parse(Arg("--preview-uv"),CultureInfo.InvariantCulture);
+   Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
+   string stage=Arg("--stage-asset"),folder=Arg("--graphlit-folder").TrimEnd('/');
+   Require(stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
+   var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+   Require(libraries.Length>0&&libraries.Length<=4096,"No imported MRL dependencies or stage library budget exceeded");
+   bool apply=args.Contains("--apply-remaps");var native=NativeLightingArgs(args);
+   int succeeded=0,failed=0;
+   foreach(string library in libraries){
+    try{GenerateLibraryPreview(Arg("--mfx"),library,folder,uv,apply,policy,native);succeeded++;}
+    catch(Exception e) when(e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException){failed++;Debug.LogWarning("UnityMT stage preview library failed: "+library+": "+e.Message);}
+   }
+   // Resolve dependencies again after the explicit MRL reimports. Prefab-like
+   // assets can also be inspected without opening a scene or modifying objects.
+   var dependencies=AssetDatabase.GetDependencies(stage,true);
+   int generatedDependencies=dependencies.Count(x=>x.StartsWith(folder+"/Preview_",StringComparison.Ordinal)&&x.EndsWith(".mat",StringComparison.Ordinal));
+   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stage);
+   int slots=-1,generatedSlots=-1;
+   if(root){
+    var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).ToArray();
+    slots=materials.Length;generatedSlots=materials.Count(m=>m&&AssetDatabase.GetAssetPath(m).StartsWith(folder+"/Preview_",StringComparison.Ordinal));
+   }
+   Debug.Log("UnityMT stage preview: "+succeeded+"/"+libraries.Length+" library calls succeeded; "+failed+" failed; "+generatedDependencies+" generated material dependencies; "+generatedSlots+"/"+slots+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
+   Require(failed==0,"One or more stage libraries failed; successful generated assets/remaps retained");
+  }
+  static NativeLightingOptions NativeLightingArgs(string[] args)=>new NativeLightingOptions{vrcLightVolumes=args.Contains("--vrc-light-volumes"),bakedEmission=args.Contains("--baked-emission")};
+  public static void GenerateLibraryPreview(string mfxFile,string mrlPath,string folder,int uv,bool applyRemaps,string policy=MaterialSurfaceAutoPreview.Policy,NativeLightingOptions native=null){
+   if(native!=null&&native.Enabled)Require(policy!=MaterialSurfaceAutoPreview.LegacyDiffusePolicy,"Native lighting options require a Lit preview policy");
+   Require(MaterialSurfaceAutoPreview.Supports(policy),"Unsupported preview policy");
+   Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
+   Require(mrlPath.StartsWith("Assets/",StringComparison.Ordinal)&&mrlPath.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&!mrlPath.Contains("\\")&&!mrlPath.Split('/').Any(x=>x==""||x=="."||x==".."),"Expected an imported MRL asset path");
+   var importer=AssetImporter.GetAtPath(mrlPath) as MrlImporter;
+   var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlPath);
+   Require(importer&&lib&&lib.entries!=null,"Import the original MRL first");
+   folder=folder.TrimEnd('/');CheckPath(folder+"/PreviewPathCheck.mat","PreviewPathCheck.mat");
+   byte[] mfx=File.ReadAllBytes(mfxFile),mrl=File.ReadAllBytes(mrlPath);string packageSha=Hash(mfx),materialSha=Hash(mrl);
+   var package=ShaderPackageSourceGraph.Build(mfx);var source=MaterialSourceGraph.Build(mrl);var strict=new MaterialData(mrl);
+   Require(package.records.Length>0&&source.version==34&&source.records.Length==strict.Records.Length&&lib.entries.Length==strict.Records.Length&&source.records.Length<=4096,"Source/library framing mismatch");
+   Require(strict.Records.Select(x=>x.Hash).Distinct().Count()==strict.Records.Length,"Duplicate material hash; remap identity ambiguous");
+   source.BindShaderPackage(package,packageSha);
+   var existing=importer.GetExternalObjectMap();
+   var additions=new List<(AssetImporter.SourceAssetIdentifier id,Material material,string hash)>();
+   var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
+   var reasons=new SortedDictionary<string,int>(StringComparer.Ordinal);
+   int generated=0,failed=0,skipped=0;
+   void Count(string reason){reasons.TryGetValue(reason,out int n);reasons[reason]=n+1;}
+   for(int i=0;i<source.records.Length;i++){
+    var record=source.records[i];string hash=strict.Records[i].Hash.ToString("x8",CultureInfo.InvariantCulture),name="material_"+hash;
+    var entry=lib.entries[i];var id=new AssetImporter.SourceAssetIdentifier(typeof(Material),name);
+    try{
+     Require(MaterialPreviewPolicy.Matches(record,strict.Records[i],i)&&entry!=null&&entry.hash==hash&&entry.sourceName==name,"Original record/library identity mismatch");
+     if(existing.ContainsKey(id)){skipped++;Count("Existing external override preserved");continue;}
+     Require(entry.material&&AssetDatabase.GetAssetPath(entry.material)==mrlPath,"Library material is not its original subasset");
+     var graph=MaterialOperationGraph.Build(source,record,package,packageSha,MaterialSurfaceAutoPreview.NeedsProperties(policy));
+     var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
+     var passes=MaterialSurfaceAudit.Build(source,record,package,packageSha);
+     if(!MaterialSurfaceAutoPreview.TryBuild(record,graph,sampling,passes,uv,out var recipe,out string reason,policy,package)){skipped++;Count(reason);continue;}
+     var plan=MaterialSurfacePlan.Compose(graph,sampling,recipe);
+     // Only an explicitly bound emission output participates in a bake. Non-emissive
+     // candidates keep ordinary GI behavior even when the stage requests baked emission.
+     var materialNative=native==null?null:new NativeLightingOptions{vrcLightVolumes=native.vrcLightVolumes,bakedEmission=native.bakedEmission&&plan.outputs.Any(o=>o.port==9)};
+     NativeLightingOptions.Validate(plan,materialNative);var lowered=LowerSurface(plan);
+     var requests=lowered.textures.Values.GroupBy(o=>o.textureIndex).Select(group=>{
+      var o=group.First();Require(group.All(x=>x.texturePath==o.texturePath),"Conflicting source texture paths");
+      return new SurfaceTextureAssignment{textureIndex=o.textureIndex,sourcePath=o.texturePath,assetPath=ImportPaths.Resource(mrlPath,o.texturePath,".tex")};
+     }).ToArray();
+     foreach(var request in requests){
+      var libPath=lib.texturePaths!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length?lib.texturePaths[request.textureIndex]:null;var libTex=lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.textures.Length?lib.textures[request.textureIndex]:null;Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&libPath.Replace('\\','/')==request.sourcePath.Replace('\\','/')&&libTex!=null,"Imported library texture assignment mismatch: index="+request.textureIndex+" expected="+request.sourcePath+" library="+libPath+" textureAssigned="+(libTex!=null));
+     }
+     var textures=ResolveTextures(lowered,requests);
+     ValidateNormalInputs(plan,lowered,textures,requests);
+     string filename="Surface_"+plan.key+".graphlit",graphPath=folder+"/"+filename;
+     string materialPath=folder+"/Preview_"+(policy==MaterialSurfaceAutoPreview.Policy?"":policy+"_")+materialSha+"_"+hash+(materialNative?.Suffix??"")+".mat";
+     CheckPath(graphPath,filename);CheckPath(materialPath,Path.GetFileName(materialPath));
+     if(!shaders.TryGetValue(plan.key,out var shader)){
+      shader=ValidateGenerated(graphPath,filename,lowered.graph,m=>ApplySurface(m,lowered,textures,plan.surfaceMode,materialNative));
+      shaders.Add(plan.key,shader);
+     }
+     WriteSurfaceMaterial(materialPath,shader,lowered,textures,plan.surfaceMode,materialNative);
+     var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);Require(material&&material.shader==shader,"Generated material unavailable");
+     additions.Add((id,material,hash));generated++;Count("Generated "+recipe.surfaceMode+" preview");
+    }catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is System.Reflection.TargetInvocationException||ex is OverflowException){
+     failed++;Count("Generation/preflight failure");Debug.LogWarning("UnityMT preview "+hash+": "+ex.Message);
+    }
+   }
+   // Never overwrite a pre-existing remap. Apply as one explicit importer update
+   // after the generation stage; do not mutate generated fallback materials.
+   if(applyRemaps&&additions.Count>0){
+    Require(Hash(File.ReadAllBytes(mrlPath))==materialSha,"MRL changed during generation");
+    importer=AssetImporter.GetAtPath(mrlPath) as MrlImporter;Require(importer,"MRL importer unavailable");
+    var current=importer.GetExternalObjectMap();Require(additions.All(a=>!current.ContainsKey(a.id)),"Remap changed during generation");
+    var applied=new List<AssetImporter.SourceAssetIdentifier>();
+    try{
+     foreach(var a in additions){importer.AddRemap(a.id,a.material);applied.Add(a.id);}
+     ImporterSettings.Commit(importer);
+     var after=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlPath);
+     Require(after&&additions.All(a=>after.entries.Count(e=>e.hash==a.hash&&e.material==a.material)==1),"Library did not retain generated remaps");
+    }catch{
+     importer=AssetImporter.GetAtPath(mrlPath) as MrlImporter;
+     if(importer){foreach(var id in applied)importer.RemoveRemap(id);ImporterSettings.Commit(importer);}
+     throw;
+    }
+   }
+   Debug.Log("UnityMT library preview "+policy+": "+generated+" generated, "+skipped+" skipped, "+failed+" failed, "+shaders.Count+" shader keys, "+(applyRemaps?additions.Count:0)+" new remaps. "+string.Join("; ",reasons.Select(x=>x.Key+": "+x.Value)));
+   Require(failed==0,"Some preview candidates failed generation; inspect log. Successful outputs are retained.");
+  }
+  // NormalAG is intentionally a preview only for the observed _NM BC3 encoding.
+  static void ValidateNormalInputs(MaterialSurfacePlan plan,LoweredExpression lowered,Dictionary<string,Texture2D> textures,SurfaceTextureAssignment[] requests){
+   foreach(var op in plan.operations.Where(o=>o.kind=="NormalAG")){
+    var sample=plan.operations[op.inputs.Single()];
+    string key="_MTTex_"+unchecked((uint)sample.textureHandle).ToString("x8",CultureInfo.InvariantCulture);
+    Require(textures.TryGetValue(key,out var texture),"Missing normal texture");
+    var request=requests.Single(x=>x.textureIndex==sample.textureIndex);
+    Require(sample.texturePath.EndsWith("_NM",StringComparison.OrdinalIgnoreCase)&&request.assetPath.EndsWith(".tex",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(request.assetPath) is TexImporter,"AG preview requires original imported _NM TEX");
+    var original=new TextureData(File.ReadAllBytes(request.assetPath));
+    Require(original.Faces==1&&(original.Format==0x18||original.Format==0x1f)&&texture.format==TextureFormat.DXT5&&!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(texture.graphicsFormat),"AG preview requires supported linear BC3 texture");
+   }
+  }
+ }
+}
