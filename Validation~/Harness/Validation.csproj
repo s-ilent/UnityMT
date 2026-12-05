@@ -19,6 +19,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Audit.cs" />
     <Compile Include="XfsCensus.cs" />
+    <Compile Include="ArchiveClosure.cs" />
     <Compile Include="LotCensus.cs" />
     <Compile Include="Corpus.cs" />
     <Compile Include="Report.cs" />
