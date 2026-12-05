@@ -512,3 +512,10 @@ reflection, fog, tone mapping, layer gating or half-Lambert flag mapping is enab
 Use a controlled comparison recipe; do not automatically apply it to retail stages.
 The other equation primitives are numerical reference functions for subsequent
 lighting/post-process implementation, not automatically applied rendering effects.
+
+Run the existing material-source-graph native checks for numerical endpoint/curve
+cases and explicit target validation. Add --legacy-direct-test to the consolidated
+RunSurfaceIntegrationBatch invocation for a fourth controlled Graphlit graph/material
+using the existing test texture. The gate requires the Unlit target and one custom
+function, checks compilation/property/state/identity, and leaves pixel comparison to
+controlled rendering tests. The original three modern modes are unchanged.

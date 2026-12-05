@@ -128,6 +128,27 @@ namespace UnityMT {
     graph.expressions[0].operations[1].words[0]=0x3f800000;
    }
    Debug.Log("UnityMT composed surface integration PASS: three modes, three shared shaders, six independent material assets; no rendered parity claim.");
+   // Optional fourth shader in the same integration gate. Keep the validated
+   // modern checkpoint independently runnable; no automatic retail policy change.
+   if(args.Contains("--legacy-direct-test")){
+    var legacyProducers=producers.Take(4).ToList();
+    var legacyOutputs=new List<MaterialSurfaceOutput>{new MaterialSurfaceOutput{port=3,producer=3}};
+    void Constant(int port,params float[] values){
+     int id=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=id,kind="Constant",words=values.Select(BitConverter.SingleToInt32Bits).ToArray()});
+     legacyOutputs.Add(new MaterialSurfaceOutput{port=port,producer=id});
+    }
+    Constant(9,0,0,0);Constant(10,0,0,1);Constant(14,.2f,.2f,.2f);
+    Constant(100,16);Constant(101,.5f);Constant(102,.1f,.1f,.1f);
+    Constant(103,0,0,1);Constant(104,1,1,1);
+    recipe.surfaceMode="Opaque";recipe.lightingModel="LegacyDirectPreview";recipe.producers=legacyProducers.ToArray();recipe.outputs=legacyOutputs.ToArray();
+    var legacy=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(legacy);
+    Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.CustomFunctionNode")==1&&lowered.graph.nodes.Any(n=>n.type=="Graphlit.UnlitTemplate")&&!lowered.graph.nodes.Any(n=>n.type=="Graphlit.LitTemplate"),"Legacy target must bypass Lit shading");
+    var assignments=ResolveTextures(lowered,request);
+    string filename="Surface_"+legacy.key+".graphlit";
+    var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,legacy.surfaceMode));
+    WriteSurfaceMaterial(folder+"/SurfaceIntegration_LegacyDirect.mat",shader,lowered,assignments,legacy.surfaceMode);
+    Debug.Log("UnityMT controlled legacy direct preview graph and material PASS; rendered equation comparison outstanding.");
+   }
   }
   public static void RunSurfaceBatch(){
    var args=Environment.GetCommandLineArgs();

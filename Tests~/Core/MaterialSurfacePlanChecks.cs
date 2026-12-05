@@ -56,6 +56,39 @@ internal static class MaterialSurfacePlanChecks {
   normal.methodCode=100;Check(!Auto(out _),"Unsupported bound normal must not disappear");normal.methodCode=96;
   r.drawFields.alphaTestFunc=1;Check(!Auto(out _),"Unsupported comparison not approximated silently");r.drawFields.alphaTestFunc=4;
   pass.pixelEffectiveHandle=0;Check(!Auto(out _),"Absent pixel entry rejected");
-  Console.WriteLine("PASS explicit composed surface plans, context binding, texture reuse, assignment-independent keys and rejection guards (synthetic)");
+  // Recovered scalar equations: controlled analytical cases, not retail rendering.
+  void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
+  Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");
+  Near(LegacyLightingEquations.Attenuation(5,0,.1,true),.25,"Squared ramp, not inverse-square");
+  Near(LegacyLightingEquations.Attenuation(2,3,.5,false),1,"Attenuation before start");
+  Near(LegacyLightingEquations.Attenuation(10,3,.5,false),0,"Attenuation after end");
+  Near(LegacyLightingEquations.Angular(.75,.5,2,2),.25,"Angular falloff");
+  Near(LegacyLightingEquations.Diffuse(-.5,0),0,"Lambert back-facing");
+  Near(LegacyLightingEquations.Diffuse(0,1),Math.Pow(.5,2.7),"Half-Lambert grazing");
+  Near(LegacyLightingEquations.Diffuse(.5,.25),.5*.75+Math.Pow(.75,2.7)*.25,"Half-Lambert blend");
+  Near(LegacyLightingEquations.Diffuse(1,1),1,"Facing light");
+  Near(LegacyLightingEquations.Specular(.5,4),.0625,"Exponent specular");
+  Near(LegacyLightingEquations.Specular(-1,1),1e-5,"Original specular floor");
+  Near(LegacyLightingEquations.Fog(0,5,3,.25,.8),.4,"Linear fog");
+  Near(LegacyLightingEquations.Fog(1,4,3,.25,1),1-Math.Exp(-1),"Exponential fog ignores start");
+  Near(LegacyLightingEquations.Fog(2,4,3,.5,1),1-Math.Exp(-4),"Squared exponential fog");
+  Near(LegacyLightingEquations.Fog(3,4,3,.5,1),Math.Exp(-.5),"Reverse exponential fog");
+  Near(LegacyLightingEquations.Fog(4,4,3,.5,1),Math.Exp(-.25),"Reverse squared fog");
+  Near(LegacyLightingEquations.Tone(0,2,.5),2,"Identity tone ignores encode");
+  Near(LegacyLightingEquations.Tone(1,2,.5),1,"Linear tone");
+  Near(LegacyLightingEquations.Tone(2,2,.5),1-Math.Exp(-1),"Exposure tone");
+  Near(LegacyLightingEquations.Tone(3,2,.5),Math.Pow(1-Math.Exp(-2),1.5),"Extended exposure");
+  Near(LegacyLightingEquations.Tone(4,2,.5),.5,"Reinhard");
+  Near(LegacyLightingEquations.EncodeLogLight(2,1),.25,"Log encode");
+  Near(LegacyLightingEquations.DecodeLogLight(.25,1),2,"Log decode");
+  Near(LegacyLightingEquations.DecodeLogLight(1.0/1024,1),8,"Log decode cap");
+  var legacy=new MaterialSurfaceRecipe{lightingModel="LegacyDirectPreview",surfaceMode="Opaque",
+   producers=new[]{new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0,0,0}},new MaterialSurfaceProducer{id=1,kind="Constant",words=new[]{0,0,0x3f800000}},new MaterialSurfaceProducer{id=2,kind="Constant",words=new[]{0x41000000}},new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f000000}}},
+   outputs=new[]{new MaterialSurfaceOutput{port=3,producer=0},new MaterialSurfaceOutput{port=9,producer=0},new MaterialSurfaceOutput{port=10,producer=1},new MaterialSurfaceOutput{port=14,producer=0},new MaterialSurfaceOutput{port=100,producer=2},new MaterialSurfaceOutput{port=101,producer=3},new MaterialSurfaceOutput{port=102,producer=0},new MaterialSurfaceOutput{port=103,producer=1},new MaterialSurfaceOutput{port=104,producer=1}}};
+  var legacyPlan=MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy);
+  Check(legacyPlan.lightingModel=="LegacyDirectPreview"&&legacyPlan.operations.Length==4&&legacyPlan.outputs.Length==9,"Legacy preview complete explicit inputs");
+  var legacyOutputs=legacy.outputs;legacy.outputs=legacyOutputs.Where(x=>x.port!=100).ToArray();Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Missing shininess accepted");
+  legacy.outputs=legacyOutputs;legacy.lightingModel="ModernLit";Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Legacy ports accepted in modern target");
+  Console.WriteLine("PASS explicit composed surface plans, context binding, texture reuse, assignment-independent keys, legacy lighting equations and rejection guards (synthetic)");
  }
 }
