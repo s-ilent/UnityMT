@@ -7,7 +7,7 @@ namespace UnityMT.Validation {
 // Audit the shipped source representation, not guessed semantic completeness.
 // Ok means the specifically named gate passed; opaque data is still retained.
 internal static class ExtendedAudit {
-  internal static readonly string[] Kinds={"EAN","SBKR","SRQR","GPL","STQR","LMT","WEP","REVR","NAV","WSI","SPK"};
+  internal static readonly string[] Kinds={"EAN","SBKR","SRQR","GPL","STQR","LMT","WEP","REVR","NAV","WSI","SPK","GMD"};
   internal static string Detect(uint magic){
     switch(magic){
       case 0x004e4145:return "EAN";
@@ -21,6 +21,7 @@ internal static class ExtendedAudit {
       case 0x0056414e:return "NAV";
       case 0x5f495357:return "WSI";
       case 0x004b5053:return "SPK";
+      case 0x00444d47:return "GMD";
       default:return null;
     }
   }
@@ -58,6 +59,8 @@ internal static class ExtendedAudit {
         int entries=t.Nodes.Count(n=>n.kind=="animation entry"),records=t.Nodes.Count(n=>n.kind=="animation record");
         Bin.Require(entries==b.I(12),"EAN source entry count");
         r.Metrics["entries"]=entries;r.Metrics["records"]=records;
+        var graph=EffectRecordGraph.Build(d,t.Nodes.ToArray(),"EAN");
+        Bin.Require(graph.sourceTreeFramed&&graph.atlasEntries.Length==entries&&graph.atlasEntries.Sum(x=>(long)x.recordNodes.Length)==records,"EAN typed source coverage");
         r.Metrics["atlasRectangles"]=t.Nodes.Count(n=>n.kind=="atlas UV rectangle");
         Result(r,Status.Ok,"exact-entry-record-framing");return;
       }
@@ -71,6 +74,10 @@ internal static class ExtendedAudit {
         // Even a zero-group file must contain the validated final table node.
         bool framed=t.Nodes.Any(n=>n.name=="Gimmick group records"&&n.status=="Framed");
         r.Metrics["simpleVariantFramed"]=framed;
+        var graph=GplSourceGraph.Build(t);
+        Bin.Require(graph.simpleFramed==framed&&graph.groups.Length==t.Nodes.Count(n=>n.kind=="gpl group"),"GPL typed group agreement");
+        r.Metrics["typedGroupRecords"]=graph.groups.Length;
+        r.Metrics["typedChildRecords"]=graph.groups.Sum(x=>(long)x.children.Length);
         Result(r,framed?Status.Ok:Status.Unsupported,framed?"simple-group-framing":"unresolved-group-variant");return;
       }
       case "LMT":{
@@ -93,6 +100,10 @@ internal static class ExtendedAudit {
         r.Metrics["vertices"]=t.Nodes.Count(n=>n.kind=="vertex");
         r.Metrics["triangles"]=t.Nodes.Count(n=>n.kind=="triangle");
         r.Metrics["links"]=t.Nodes.Count(n=>n.kind=="adjacency");
+        var graph=NavigationSourceGraph.Build(t);
+        Bin.Require(graph.geometryFramed&&graph.vertexCount==t.Nodes.Count(n=>n.kind=="vertex")&&graph.triangles.Length==t.Nodes.Count(n=>n.kind=="triangle"),"NAV typed geometry agreement");
+        r.Metrics["typedLinks"]=graph.triangles.Sum(x=>(long)x.links.Length);
+        r.Metrics["nonSharedConsecutiveEdgeCandidates"]=graph.triangles.Sum(x=>(long)x.links.Count(l=>!l.sharedEdgeCandidate));
         r.Metrics["unresolvedHierarchyBytes"]=t.Nodes.Where(n=>n.name=="Unresolved spatial hierarchy").Sum(n=>(long)n.length);
         Result(r,Status.Ok,"geometry-and-links");return;
       }
@@ -136,6 +147,28 @@ internal static class ExtendedAudit {
         r.Metrics["strictMetadataAccepted"]=true;
         Result(r,Status.Ok,"strict-metadata");return;
       }
+      case "GMD":{
+        if(Arc.Extension(d,e.Type)!=".mtgmd"){Result(r,Status.Unsupported,"dispatch-gate");return;}
+        if(!Revision(r,d,4,4,0x10302))return;
+        Bin.Require(d.Length>=41,"Truncated GMD header or package terminator");
+        r.Metrics["languageId"]=(long)b.U32(8);
+        r.Metrics["declaredKeys"]=(long)b.U32(20);
+        r.Metrics["declaredMessages"]=(long)b.U32(24);
+        var t=GuiMessageSource.Build(d);TreeMetrics(r,t);
+        var keys=t.Nodes.Where(n=>n.kind=="gmd index").ToArray();
+        var names=t.Nodes.Where(n=>n.kind=="gmd name").ToArray();
+        var messages=t.Nodes.Where(n=>n.kind=="gmd message").ToArray();
+        Bin.Require(keys.Length==b.I(20)&&messages.Length==b.I(24),"GMD declared counts");
+        r.Metrics["keys"]=keys.Length;
+        r.Metrics["names"]=names.Length;
+        r.Metrics["messages"]=messages.Length;
+        r.Metrics["emptyMessages"]=messages.Count(n=>n.length==1);
+        r.Metrics["opaqueMessages"]=messages.Count(n=>n.status=="Opaque");
+        r.Metrics["opaqueNames"]=names.Count(n=>n.status=="Opaque");
+        r.Metrics["resolvedNameOffsets"]=t.Nodes.Count(n=>n.name=="Name pool offset"&&n.targetNode>0);
+        r.Metrics["candidateMessageLinks"]=keys.Count(n=>n.targetNode>0);
+        Result(r,Status.Ok,"pc-message-framing");return;
+      }
       case "SPK":{
         // Same exact ID and envelope gate as extraction; raw magic alone is insufficient.
         if(Arc.Extension(d,e.Type)!=".spkg"){Result(r,Status.Unsupported,"dispatch-gate");return;}
@@ -164,7 +197,7 @@ internal static class ExtendedAudit {
     }
     Rec Run(byte[] bytes,uint type=0)=>Audit.Evaluate("synthetic",new Arc.Entry{Path="test",Type=type,Size=bytes.Length},bytes);
     foreach(var k in Kinds)Check(Audit.AuditedKinds.Contains(k),"Missing kind "+k);
-    foreach(var pair in new[]{("EAN","EAN"),("SBKR","SBKR"),("SRQR","SRQR"),("gpl","GPL"),("STQR","STQR"),("LMT","LMT"),("wep","WEP"),("REVR","REVR"),("NAV","NAV"),("WSI_","WSI"),("SPK","SPK")})
+    foreach(var pair in new[]{("EAN","EAN"),("SBKR","SBKR"),("SRQR","SRQR"),("gpl","GPL"),("STQR","STQR"),("LMT","LMT"),("wep","WEP"),("REVR","REVR"),("NAV","NAV"),("WSI_","WSI"),("SPK","SPK"),("GMD","GMD")})
       Check(Audit.Detect(Sample(pair.Item1,4,0))==pair.Item2,"Magic "+pair.Item2);
     Check(Audit.Detect(new byte[]{69,65,78,1})==null,"Noncanonical EAN magic");
     Check(Run(Sample("EAN",16,0x20120224)).Status==Status.Ok,"Empty EAN exact frame");
@@ -178,6 +211,15 @@ internal static class ExtendedAudit {
     Check(Run(Sample("wep",12,3)).Status==Status.Unsupported,"Missing weather curves");
     Check(Run(Sample("SBKR",20,4)).Status==Status.Ok,"Empty sound bank");
     Check(Run(Sample("SPK",40,0)).Cls=="dispatch-gate","SPK ID gate");
+    var gmd=Sample("GMD",46,0x10302);
+    gmd[24]=3;gmd[32]=5;gmd[41]=65;gmd[43]=255;
+    var messageReport=Run(gmd,GuiMessageSource.ArcType);
+    Check(messageReport.Status==Status.Ok&&messageReport.Cls=="pc-message-framing","Unkeyed GMD");
+    Check((int)messageReport.Metrics["messages"]==3&&(int)messageReport.Metrics["emptyMessages"]==1&&(int)messageReport.Metrics["opaqueMessages"]==1,"GMD message metrics");
+    Check(Run(gmd).Cls=="dispatch-gate","GMD ID gate");
+    Check(Run(Sample("GMD",41,0),GuiMessageSource.ArcType).Status==Status.Unsupported,"Unknown GMD revision");
+    Check(Run(Sample("GMD",40,0x10302),GuiMessageSource.ArcType).Status==Status.Fail,"Truncated GMD");
+    gmd[45]=1;Check(Run(gmd,GuiMessageSource.ArcType).Status==Status.Fail,"Unterminated GMD");
     Console.WriteLine("PASS extended audit synthetic dispatch and source gates");return 0;
   }
 }
