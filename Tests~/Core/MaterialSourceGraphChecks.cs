@@ -108,6 +108,17 @@ static class MaterialSourceGraphChecks {
   ast.tokens[5].dataType=4;Check(Build().root==-1,"Nonfloat constructor rejected");ast.tokens[5].dataType=1;
   ast.tokens[5].columnCount=4;Check(Build().root==-1,"Constructor width mismatch rejected");ast.tokens[5].columnCount=3;
   ast.tokens[0].classType=3;ast.tokens[0].columnCount=2;ast.tokens[0].immediateWordCount=2;Check(Build().root==-1,"Unequal non-scalar vector widths rejected");
+  // Exact intrinsic identities and conservative float overloads.
+  foreach(var code in new[]{2,12,15,28,30,50,57,59,63})Check(MaterialOperationGraph.Intrinsic(code,new[]{3},out _,out int w)&&w==3,"Unary vector intrinsic "+code);
+  foreach(var code in new[]{45,46,51})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3},out _,out int w)&&w==3,"Binary vector intrinsic "+code);
+  foreach(var code in new[]{13,40})Check(MaterialOperationGraph.Intrinsic(code,new[]{3,3,3},out _,out int w)&&w==3,"Ternary vector intrinsic "+code);
+  Check(MaterialOperationGraph.Intrinsic(24,new[]{3,3},out var dotKind,out int dotWidth)&&dotKind=="Dot"&&dotWidth==1,"Dot scalar output");
+  Check(!MaterialOperationGraph.Intrinsic(39,new[]{3},out _,out _)&&!MaterialOperationGraph.Intrinsic(50,new[]{1},out _,out _)&&!MaterialOperationGraph.Intrinsic(45,new[]{3,1},out _,out _)&&!MaterialOperationGraph.Intrinsic(13,new[]{3,3},out _,out _),"Unsupported intrinsic and overload guards");
+  ast.tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},new ShaderAstToken{typeCode=7,intrinsicCode=57,argumentCount=1,operandCount=1}};
+  ast.operandTokenIndices=new[]{1};ast.statements[2].tokenCount=2;ast.statements[2].expressionRoots=new[]{2};
+  e=Build();Check(e.root==1&&e.operations[1].kind=="Saturate"&&e.operations[1].intrinsicCode==57&&e.operations[1].inputs.SequenceEqual(new[]{0}),"Original intrinsic dispatch");
+  ast.tokens[1].intrinsicCode=39;Check(Build().root==-1,"Unsupported intrinsic rejected");ast.tokens[1].intrinsicCode=57;
+  ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Intrinsic operand order rejected");
   // Nested zero-argument helper with explicit MRL replacement. Its body is
   // a two-token-operand expression, so caller token indices differ from IR indices.
   ShaderAstSourceGraph Body(ShaderAstToken[] ts,int[] operands,int[] objects,int[] im)=>new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,tokenCount=ts.Length,expressionRoots=new[]{ts.Length}}},tokens=ts,operandTokenIndices=operands,objectSlots=objects,immediateWords=im};

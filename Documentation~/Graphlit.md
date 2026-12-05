@@ -134,3 +134,23 @@ arguments are rejected instead of silently discarding their evaluation. Native t
 cover reverse operand order, flagged parameters, shape/order mismatch and unused
 arguments. Writable arguments, local-variable assignment and runtime pass selection
 are not implemented.
+
+## Mathematical intrinsic probe
+
+The translator recognizes a conservative subset of the recovered FUNCTION_TYPE enum:
+abs, ceil, clamp, cos, dot, floor, frac, lerp, max, min, normalize, pow, saturate, sin
+and sqrt. These use the pinned Graphlit native HLSL nodes. Only same-width float
+arguments are accepted (dot and normalize require vectors); dot returns a scalar.
+No implicit intrinsic overload conversion, writable argument, derivative, texture
+operation, or numerical equivalence is inferred. Length is deliberately excluded:
+the pinned LengthhNode inherits input width, while HLSL length returns a scalar.
+The original numeric intrinsic code is retained in the IR and expression key.
+
+```text
+-batchmode -projectPath <isolated project> -executeMethod UnityMT.GraphlitProbe.RunIntrinsicExpressionBatch
+--graphlit-output Assets/UnityMTGenerated/GraphlitIntrinsicExpressionProbe.graphlit -quit
+```
+
+This graph exercises all fifteen native intrinsic nodes and the scalar dot output.
+It is a synthetic IR probe; source dispatch and rejection tests run in the native
+harness. Compilation and rendering are separate validation gates.

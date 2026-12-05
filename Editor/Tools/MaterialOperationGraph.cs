@@ -10,7 +10,7 @@ namespace UnityMT {
  // A translated selection is NOT proof that a technique executes it, or a complete shader.
  [Serializable] public sealed class MaterialOperation {
   public string kind;
-  public int functionHandle,parameterIndex=-1;
+  public int functionHandle,parameterIndex=-1,intrinsicCode=-1;
   public int components,tokenOffset,bufferHandle,memberIndex=-1,memberDescriptorOffset=-1,commandIndex=-1,materialOffset=-1;
   public int[] inputs=Array.Empty<int>(); // zero-based operation indices in original operand order
   public int[] words; // literal or authored property bits; no clamping or color conversion
@@ -33,6 +33,24 @@ namespace UnityMT {
   const int MaxTokens=256,MaxCallDepth=8;
   static bool Finite(int word){float f=BitConverter.Int32BitsToSingle(word);return !float.IsNaN(f)&&!float.IsInfinity(f);}
   static int Shape(ShaderNamedDescriptor d)=>d!=null&&d.declaredData==1&&d.declaredRows==1&&d.declaredColumns>=1&&d.declaredColumns<=4&&d.declaredElements==1&&(d.declaredClass==2&&d.declaredColumns==1||d.declaredClass==3&&d.declaredColumns>=2)?d.declaredColumns:0;
+  // FUNCTION_TYPE identities are recovered, but numerical execution is a candidate
+  // HLSL interpretation. Restrict overloads to exact-width float inputs.
+  internal static bool Intrinsic(int code,int[] widths,out string kind,out int width){
+   kind=null;width=0;int arity;
+   switch(code){
+    case 2:kind="Abs";arity=1;break;case 12:kind="Ceil";arity=1;break;
+    case 13:kind="Clamp";arity=3;break;case 15:kind="Cos";arity=1;break;
+    case 24:kind="Dot";arity=2;break;case 28:kind="Floor";arity=1;break;
+    case 30:kind="Frac";arity=1;break;case 40:kind="Lerp";arity=3;break;
+    case 45:kind="Max";arity=2;break;case 46:kind="Min";arity=2;break;
+    case 50:kind="Normalize";arity=1;break;case 51:kind="Pow";arity=2;break;
+    case 57:kind="Saturate";arity=1;break;case 59:kind="Sin";arity=1;break;
+    case 63:kind="Sqrt";arity=1;break;default:return false;
+   }
+   if(widths==null||widths.Length!=arity||widths[0]<1||widths[0]>4||widths.Any(w=>w!=widths[0]))return false;
+   if((code==24||code==50)&&widths[0]==1)return false;
+   width=code==24?1:widths[0];return true;
+  }
   // No shader key is emitted until surface, pass and state translation are complete.
   public static MaterialOperationGraph Build(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,string packageSha256){
    var g=new MaterialOperationGraph{packageSha256=packageSha256,materialHash=record?.hashWord??0,materialIndex=record?.index??-1,drawWord=record?.drawFields?.drawWord??0,flagsWord=record?.drawFields?.flagsWord??0,status="No matching bound PC package"};
@@ -133,6 +151,14 @@ namespace UnityMT {
      var args=stack.GetRange(stack.Count-count,count).ToArray();
      for(int j=0;j<count;j++)if(nodes[mapped[args[j]]].components!=1||a.operandTokenIndices[t.firstOperand+j]!=args[j]+1)return false;
      n.kind="Construct";n.components=count;n.inputs=args.Select(x=>mapped[x]).ToArray();stack.RemoveRange(stack.Count-count,count);
+    }else if(t.typeCode==7){
+     int count=t.argumentCount;
+     if(count<1||count>3||t.operandCount!=count||stack.Count<count||a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count){e.status="Invalid intrinsic operands";return false;}
+     var local=stack.GetRange(stack.Count-count,count).ToArray();
+     for(int j=0;j<count;j++)if(a.operandTokenIndices[t.firstOperand+j]!=local[j]+1){e.status="Intrinsic operand order mismatch";return false;}
+     var args=local.Select(x=>mapped[x]).ToArray();
+     if(!Intrinsic(t.intrinsicCode,args.Select(x=>nodes[x].components).ToArray(),out n.kind,out n.components)){e.status="Unsupported intrinsic code or overload "+t.intrinsicCode;return false;}
+     n.intrinsicCode=t.intrinsicCode;n.inputs=args;stack.RemoveRange(stack.Count-count,count);
     }else if(t.typeCode==5){
      int count=t.argumentCount;
      if(count<0||count>16||t.operandCount!=count||stack.Count<count||(count>0&&(a.operandTokenIndices==null||t.firstOperand<0||t.firstOperand>a.operandTokenIndices.Length-count))){e.status="Invalid call operands";return false;}
@@ -173,7 +199,7 @@ namespace UnityMT {
    void I(int v){text.Append(v.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
    I(e.objectHandle);I(e.selectionHandle);I(e.root);I(e.calls.Length);
    foreach(var c in e.calls){I(c.callerHandle);I(c.originalHandle);I(c.effectiveHandle);I(c.firstOperation);I(c.operationCount);I(c.arguments.Length);foreach(int arg in c.arguments)I(arg);}
-   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}}
+   foreach(var n in e.operations){text.Append(n.kind).Append('|');I(n.components);I(n.functionHandle);I(n.parameterIndex);I(n.inputs.Length);foreach(int i in n.inputs)I(i);if(n.kind=="Property"){I(n.bufferHandle);I(n.memberIndex);}else if(n.kind=="Literal"){foreach(int w in n.words)I(w);}if(n.intrinsicCode>=0)I(n.intrinsicCode);}
    using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-","").ToLowerInvariant();
   }
  }

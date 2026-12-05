@@ -48,6 +48,13 @@ namespace UnityMT {
      }
      if(op.components==1){outputs[i]=(scalar.guid,0);continue;}
      node=Make(role,"AppendNode",-900,i*160,"",links);output=op.components==2?6:op.components==3?5:4;
+    }else if(op.intrinsicCode>=0){
+     Require(op.inputs.Length>=1&&op.inputs.Length<=3&&op.inputs.All(x=>x>=0&&x<i),"Invalid intrinsic operands");
+     Require(MaterialOperationGraph.Intrinsic(op.intrinsicCode,op.inputs.Select(x=>widths[x]).ToArray(),out var kind,out int width)&&kind==op.kind&&width==op.components,"Unsupported intrinsic overload");
+     depths[i]=1+op.inputs.Max(x=>depths[x]);
+     node=Make(role,kind+"Node",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
+     // Passthrough unary output=1; binary expression output=2; Clamp/Lerp output=3.
+     output=op.inputs.Length;
     }else if(op.kind=="Parameter"){
      Require(op.parameterIndex>=0&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
@@ -155,6 +162,32 @@ namespace UnityMT {
    Require(splat.type=="Graphlit.AppendNode"&&splat.connections.Length==3&&splat.connections.Select(c=>c.node).Distinct().Count()==1,"Scalar left broadcast not explicit");
    Require(lowered.graph.nodes.Single(n=>n.guid==divide.connections.Single(c=>c.b==1).node).type=="Graphlit.AddNode","Right operand order changed");
    ValidateGenerated(args[i+1],"GraphlitExpandedExpressionProbe.graphlit",lowered.graph,null);
+  }
+  public static void RunIntrinsicExpressionBatch(){
+   var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");
+   // Synthetic IR only: source-to-IR intrinsic dispatch is tested in the native harness.
+   // All supported node types are connected in a single expression.
+   var ops=new List<MaterialOperation>();
+   int Add(MaterialOperation n){ops.Add(n);return ops.Count-1;}
+   int Literal(params float[] values)=>Add(new MaterialOperation{kind="Literal",components=values.Length,words=values.Select(BitConverter.SingleToInt32Bits).ToArray()});
+   int Call(int code,params int[] inputs){
+    Require(MaterialOperationGraph.Intrinsic(code,inputs.Select(x=>ops[x].components).ToArray(),out var kind,out int width),"Synthetic intrinsic signature");
+    return Add(new MaterialOperation{kind=kind,components=width,intrinsicCode=code,inputs=inputs});
+   }
+   int v=Literal(.125f,.5f,.75f),lo=Literal(0f,0f,0f),hi=Literal(1f,1f,1f);
+   foreach(int code in new[]{2,12,28,30,15,59,57,63,50})v=Call(code,v);
+   foreach(int code in new[]{45,46,51})v=Call(code,v,hi);
+   v=Call(13,v,lo,hi);v=Call(40,v,hi,lo);
+   int scalar=Call(24,v,hi);
+   int root=Add(new MaterialOperation{kind="Construct",components=3,inputs=new[]{scalar,scalar,scalar}});
+   var expr=new MaterialOperationExpression{root=root,operations=ops.ToArray(),expressionKey=new string('e',64)};
+   var lowered=Lower(expr,9,"UnityMT/Generated/GraphlitIntrinsicExpressionProbe");
+   foreach(string kind in new[]{"Abs","Ceil","Floor","Frac","Cos","Sin","Saturate","Sqrt","Normalize","Max","Min","Pow","Clamp","Lerp","Dot"})
+    Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit."+kind+"Node")==1,"Missing native intrinsic node "+kind);
+   var dot=lowered.graph.nodes.Single(n=>n.type=="Graphlit.DotNode");
+   var append=lowered.graph.nodes.Single(n=>n.type=="Graphlit.AppendNode"&&n.connections.Length==3&&n.connections.All(c=>c.node==dot.guid));
+   Require(append.connections.All(c=>c.a==2),"Dot scalar output port mismatch");
+   ValidateGenerated(args[i+1],"GraphlitIntrinsicExpressionProbe.graphlit",lowered.graph,null);
   }
   public static void RunExpressionBatch(){
    var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");

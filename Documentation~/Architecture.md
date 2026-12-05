@@ -45,7 +45,9 @@ can be inlined using exact one-step material substitutions corroborated by the s
 closure. Call provenance and function identity are retained; recursive or ambiguous calls and expansions beyond eight nested calls or 256 tokens are rejected.
 Unflagged exact-shape float parameter reads are candidate bindings only; parameter
 attribute semantics are unresolved. Flagged or unused arguments and additional local
-declarations are rejected. No control flow, implicit casts, swizzles,
+declarations are rejected. Fifteen recovered mathematical intrinsic identities have candidate exact-width
+float overloads and native Graphlit counterparts. Dot returns a scalar; no derivative,
+texture or writable-argument intrinsic is inferred. No control flow, implicit casts, swizzles,
 textures, UVs, pass activation or original lighting are evaluated. An expression key
 includes package identity, original selection identities, operation topology and literal
 words, but excludes authored property values. It is not a full shader-sharing key.
