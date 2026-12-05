@@ -120,6 +120,17 @@ To override one material:
 Remaps are keyed by the stable material hash, and original materials remain as fallbacks
 for anything unmapped.
 
+**Source-driven material preview (experimental).** Enable Experimental Source Material
+Preview on an MRL importer using Unity Standard or Standard (Specular setup). It resolves
+`tAlbedoMap` and `tNormalMap` by source identity (bound MFX or exact corroborated handle),
+not just a slot. Supported authored solid and alpha-mask states select opaque or cutout;
+the cutout reference is divided by 255. Standard clip is an approximation of the original
+strict greater comparison. Unknown passes/comparisons retain the legacy alpha heuristic;
+conflicting or unresolved relevant bindings retain the full legacy preview. The material
+library records a per-entry Projection Status including external overrides. No transparency,
+lighting equation, shader variant, blend/depth/cull or constant-member conversion is inferred.
+Custom shaders, material IDs and external remaps are unchanged. Off by default.
+
 **UV orientation.** New model imports preserve the source V coordinate. Two commands
 change the setting on existing models without touching texture bytes: **Tools > UnityMT >
 Use source UV orientation on DDON models…** and **Tools > UnityMT > Flip V on DDON

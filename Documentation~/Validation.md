@@ -165,6 +165,17 @@ reference fixtures; they require a Unity Editor.
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
   level at the third level.
 
+## Experimental source-driven material preview
+
+`dotnet run --project Tests~/Core -- --material-source-graph` also checks the pure preview
+policy: authored alpha reference, opaque, unsupported comparison/pass, source-record identity,
+exact named bindings, missing bindings, invalid indices and conflicting names/duplicates.
+For Unity acceptance, import representative MRLs with the option off/on, bind MFX where
+available, compare material properties and projection statuses for solid and masked materials,
+check authored cutoffs 128/255 and 120/255, verify custom shaders and remaps are unchanged,
+and run the existing remap survival check. Transparent and overlap states are not claimed
+as reconstructed. Visual validation must include alpha boundaries and normal map appearance.
+
 ## Limits
 
 - Rendered images are diagnostic: fixed camera from prefab bounds, one sun, flat ambient,

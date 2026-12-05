@@ -48,6 +48,24 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links and round trip");return 0;
+  CheckPreviewPolicy();
+  Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
+ }
+ static void CheckPreviewPolicy(){
+  var d=MaterialDrawFields.Decode(24,0,(13<<24)|(4<<21)|(1<<20)|(128<<8));
+  Check(MaterialPreviewPolicy.SelectAlpha(d,out float cutoff)==MaterialPreviewPolicy.AlphaMode.Cutout&&Math.Abs(cutoff-128f/255f)<1e-7f,"Authored cutout reference");
+  d.drawPass=12;d.alphaTest=false;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Opaque,"Solid without alpha test");
+  d.drawPass=13;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Mask without test remains unresolved");
+  d.alphaTest=true;d.alphaTestFunc=3;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Unsupported comparison");
+  d.alphaTestFunc=4;d.drawPass=17;Check(MaterialPreviewPolicy.SelectAlpha(d,out _)==MaterialPreviewPolicy.AlphaMode.Legacy,"Transparent pass not inferred");
+  var c=new MaterialSourceCommand{index=0,kind=3,slot=0x36d,tagWord=0x36d00003,thirdWord=unchecked((int)0xcd06f36du),valueWord=1,textureIndex=0};MaterialSourceGraph.IdentifyShaderObject(c);
+  var r=new MaterialSourceRecord{index=0,hashWord=42,headerWords=new int[15],commands=new[]{c},declaredCommandCount=1};
+  var strict=new MaterialData.Record{Hash=42,Header=new uint[15],Commands=new[]{unchecked((uint)c.tagWord),1u,unchecked((uint)c.thirdWord)}};
+  Check(MaterialPreviewPolicy.Matches(r,strict,0),"Matching strict command record");Check(!MaterialPreviewPolicy.Matches(r,strict,1),"Wrong record identity");
+  Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==0,"Exact named texture");Check(MaterialPreviewPolicy.FindTexture(r,"tNormalMap",0x370,2)==-1,"Absent named texture");
+  c.pcShaderObjectName="Different";Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Conflicting names");c.pcShaderObjectName=null;
+  c.textureIndex=2;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Invalid texture index");c.textureIndex=0;
+  c.shaderObjectName=null;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Slot alone not accepted");c.shaderObjectName="tAlbedoMap";
+  var other=new MaterialSourceCommand{kind=3,slot=0x36d,thirdWord=c.thirdWord,shaderObjectName=c.shaderObjectName,valueWord=2,textureIndex=1};r.commands=new[]{c,other};r.declaredCommandCount=2;Check(MaterialPreviewPolicy.FindTexture(r,"tAlbedoMap",0x36d,2)==-2,"Conflicting duplicate binding");
  }
 }
