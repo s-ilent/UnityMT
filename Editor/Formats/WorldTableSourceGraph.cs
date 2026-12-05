@@ -199,16 +199,19 @@ namespace UnityMT {
   }
   internal static WorldTableSourceGraph Build(byte[] bytes,string profile){
    var g=new WorldTableSourceGraph{profile=profile,status="Unresolved candidate envelope"};
-   var b=new Bin(bytes);int words=Math.Min(12,bytes.Length)/4;
+   var b=new Bin(bytes);var p=Array.Find(Profiles,x=>x.ext==profile);
+   int words=Math.Min(profile=="col"?8:p==null?8:HeaderLength(p),bytes.Length)/4;
    g.headerWords=new int[words];for(int i=0;i<words;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
    if(profile=="col")return CollisionCandidate(bytes,g);
-   var p=Array.Find(Profiles,x=>x.ext==profile);if(p==null)return g;
+   if(p==null)return g;
    g.classCandidate=p.cls;g.typeWordCandidate=unchecked((int)p.id);g.versionCandidate=unchecked((int)p.version);
    if(!HeaderMatches(bytes,p))return g;
    int header=HeaderLength(p);g.sourceEnd=header;
    uint count=b.U32(header-4);
    if(count>1000000||header+(long)count*p.layout.stride!=bytes.Length){g.status="Candidate row-count / EOF check failed";return g;}
-   g.layouts=new[]{p.layout};g.sections=new[]{new WorldTableSection{layoutIndex=0,headerOffset=0,headerLength=header,offset=header,count=(int)count}};
+   // Each asset owns its own serializable descriptors, not mutable shared records.
+   var copy=L(p.layout.name,p.layout.stride,Array.ConvertAll(p.layout.fields,f=>F(f.name,f.kind,f.offset,f.width,f.resourceClassCandidate)));
+   g.layouts=new[]{copy};g.sections=new[]{new WorldTableSection{layoutIndex=0,headerOffset=0,headerLength=header,offset=header,count=(int)count}};
    g.sourceEnd=bytes.Length;g.exactCandidateFraming=true;g.status="Exact earlier-source candidate framing; PC semantics unverified";return g;
   }
   static WorldTableSourceGraph CollisionCandidate(byte[] bytes,WorldTableSourceGraph g){
