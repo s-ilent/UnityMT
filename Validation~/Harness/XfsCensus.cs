@@ -128,9 +128,22 @@ internal static class XfsCensus {
               stops[reason] = stops.TryGetValue(reason, out int count) ? count + 1 : 1;
             }
             var stream = nodes[graph.streamNode - 1];
-            long opaqueBytes = nodes.Where(n => n.status == "Opaque" && n.kind != "object marker" &&
-              n.offset >= stream.offset && (long)n.offset + n.length <= (long)stream.offset + stream.length)
-              .Sum(n => (long)n.length);
+            // Nested opaque nodes can cover the same bytes; count merged coverage so the
+            // total can never exceed the stream, and keep the raw sum for comparison.
+            long opaqueBytesSum = 0;
+            var spans = new List<(long start, long end)>();
+            foreach (var n in nodes) {
+              if (n.status != "Opaque" || n.kind == "object marker") continue;
+              if (n.offset < stream.offset || (long)n.offset + n.length > (long)stream.offset + stream.length) continue;
+              opaqueBytesSum += n.length;
+              spans.Add((n.offset, (long)n.offset + n.length));
+            }
+            spans.Sort((a, b) => a.start.CompareTo(b.start));
+            long opaqueBytes = 0, mergedEnd = -1;
+            foreach (var span in spans) {
+              if (span.start > mergedEnd) { opaqueBytes += span.end - span.start; mergedEnd = span.end; }
+              else if (span.end > mergedEnd) { opaqueBytes += span.end - mergedEnd; mergedEnd = span.end; }
+            }
             var markerTags = graph.markerNodes.Select(link => Hash(unchecked((uint)nodes[link - 1].integer)))
               .GroupBy(v => v).ToDictionary(g => g.Key, g => g.Count());
             if (graph.streamFramed) framed++; else partial++;
@@ -138,7 +151,7 @@ internal static class XfsCensus {
               status = graph.streamFramed ? "framed" : "partial", schemaOffset = schema.Offset,
               major = U16(d, schema.Offset + 4), flags = schema.Flags, headerWord12 = U32(d, schema.Offset + 12),
               dataOffset = schema.DataOffset, streamBytes = stream.length,
-              trailingBytes = d.Length - stream.offset - stream.length, opaqueBytes,
+              trailingBytes = d.Length - stream.offset - stream.length, opaqueBytes, opaqueBytesSum,
               declaredObjects = schema.DeclaredCount, recoveredObjects = graph.objects.Length,
               ownFramedObjects = graph.objects.Count(o => o.framed),
               uniqueObjectIds = graph.objects.Select(o => o.objectId).Distinct().Count(), markerTags, stops,
