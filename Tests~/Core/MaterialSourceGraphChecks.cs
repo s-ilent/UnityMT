@@ -132,6 +132,15 @@ static class MaterialSourceGraphChecks {
   alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=4}},Array.Empty<int>(),new[]{4},Array.Empty<int>());
   rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=4,effectiveSlot=5,selectionCommandIndex=2}};
   Check(First().root==-1&&First().status.Contains("Recursive"),"Recursive replacement rejected");
+  // A helper cannot spend more than the remaining shared token budget.
+  alternate.function.ast=Body(Enumerable.Repeat(Literal(),254).ToArray(),Array.Empty<int>(),Array.Empty<int>(),new[]{0x3f800000,0x3f800000,0x3f800000});
+  Check(First().root==-1&&First().status.Contains("token budget"),"Expanded token budget rejected");
+  // Build a chain of nine zero-argument helpers; the deepest call must be rejected.
+  var chain=Enumerable.Range(6,9).Select(slot=>new ShaderPackageRecord{name="Chain"+slot,slot=slot,handleWord=0x200000+slot,typeCode=2,function=Helper(Body(slot==14?new[]{Literal()}:new[]{new ShaderAstToken{typeCode=5,recordSlot=slot+1}},Array.Empty<int>(),slot==14?Array.Empty<int>():new[]{slot+1},new[]{0x3f800000,0x3f800000,0x3f800000}))}).ToArray();
+  package.records=package.records.Concat(chain).ToArray();
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=6}},Array.Empty<int>(),new[]{6},Array.Empty<int>());
+  rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=6,effectiveSlot=6}}.Concat(Enumerable.Range(6,8).Select(slot=>new MaterialShaderClosureEdge{ownerSlot=slot,originalSlot=slot+1,effectiveSlot=slot+1})).ToArray();
+  Check(First().root==-1&&First().status.Contains("depth budget"),"Call depth budget rejected");
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

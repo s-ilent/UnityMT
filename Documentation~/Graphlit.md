@@ -123,4 +123,6 @@ bounded total token/depth budget fail closed. The expression key schema includes
 identity; flattened expressions use the same Graphlit arithmetic/property nodes.
 The native synthetic regression checks cover default/replaced helper bodies, operand
 remapping after expansion, contradictory closure, unresolved replacement and recursion.
+The expression key schema is version 2; use a fresh dedicated probe output folder when
+retesting after a version 1 run, because existing different graph files are never overwritten.
 Argument-bearing calls, local-variable binding and runtime pass selection are not implemented.
