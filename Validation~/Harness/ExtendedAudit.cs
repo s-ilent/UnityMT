@@ -58,6 +58,8 @@ internal static class ExtendedAudit {
         int entries=t.Nodes.Count(n=>n.kind=="animation entry"),records=t.Nodes.Count(n=>n.kind=="animation record");
         Bin.Require(entries==b.I(12),"EAN source entry count");
         r.Metrics["entries"]=entries;r.Metrics["records"]=records;
+        var graph=EffectRecordGraph.Build(d,t.Nodes.ToArray(),"EAN");
+        Bin.Require(graph.sourceTreeFramed&&graph.atlasEntries.Length==entries&&graph.atlasEntries.Sum(x=>(long)x.recordNodes.Length)==records,"EAN typed source coverage");
         r.Metrics["atlasRectangles"]=t.Nodes.Count(n=>n.kind=="atlas UV rectangle");
         Result(r,Status.Ok,"exact-entry-record-framing");return;
       }
