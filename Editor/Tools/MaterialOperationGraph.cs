@@ -26,7 +26,7 @@ namespace UnityMT {
   public MaterialOperationExpression[] expressions=Array.Empty<MaterialOperationExpression>();
   const int MaxTokens=256;
   static bool Finite(int word){float f=BitConverter.Int32BitsToSingle(word);return !float.IsNaN(f)&&!float.IsInfinity(f);}
-  static int Shape(ShaderNamedDescriptor d)=>d!=null&&d.dataType==1&&d.rowCount==1&&d.columnCount>=1&&d.columnCount<=4&&d.elementCount==0&&(d.classType==2&&d.columnCount==1||d.classType==3&&d.columnCount>=2)?d.columnCount:0;
+  static int Shape(ShaderNamedDescriptor d)=>d!=null&&d.declaredData==1&&d.declaredRows==1&&d.declaredColumns>=1&&d.declaredColumns<=4&&d.declaredElements==1&&(d.declaredClass==2&&d.declaredColumns==1||d.declaredClass==3&&d.declaredColumns>=2)?d.declaredColumns:0;
   // No shader key is emitted until surface, pass and state translation are complete.
   public static MaterialOperationGraph Build(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,string packageSha256){
    var g=new MaterialOperationGraph{packageSha256=packageSha256,materialHash=record?.hashWord??0,materialIndex=record?.index??-1,drawWord=record?.drawFields?.drawWord??0,flagsWord=record?.drawFields?.flagsWord??0,status="No matching bound PC package"};
@@ -83,7 +83,7 @@ namespace UnityMT {
   static bool ReadProperty(MaterialSourceRecord r,ShaderPackageSourceGraph p,ShaderAstToken t,MaterialOperation n){
    if(t.recordSlot<=0||t.recordSlot>p.records.Length||t.memberIndex<0)return false;
    var buffer=p.records[t.recordSlot-1];if(buffer==null||buffer.typeCode!=0||buffer.slot!=t.recordSlot||buffer.members==null||t.memberIndex>=buffer.members.Length)return false;
-   var m=buffer.members[t.memberIndex];if(m==null||!m.shapeCandidate||m.wordCount<1||m.wordCount>4||(m.typeWord&15)!=1||((m.typeWord>>4)&15)!=m.wordCount||((m.typeWord>>8)&15)!=1||(m.typeWord>>20)!=0)return false;
+   var m=buffer.members[t.memberIndex];if(m==null||!m.shapeCandidate||m.wordCount<1||m.wordCount>4||(m.typeWord&15)!=1||((m.typeWord>>4)&15)!=m.wordCount||((m.typeWord>>8)&15)!=1||(m.typeWord>>20)!=1)return false;
    var bindings=r.commands.Where(c=>c.kind==1&&c.thirdWord==buffer.handleWord).ToArray();if(bindings.Length!=1)return false;
    var b=bindings[0];if(b.pcShaderObjectName!=buffer.name||(unchecked((uint)b.thirdWord)&4095)!=(uint)b.slot||b.index<0||b.index>=r.commands.Length||!ReferenceEquals(r.commands[b.index],b)||b.constantSpanIndex<0||r.candidateConstants==null||b.constantSpanIndex>=r.candidateConstants.Length||r.commands.Count(c=>c.constantSpanIndex==b.constantSpanIndex)!=1)return false;
    var s=r.candidateConstants[b.constantSpanIndex];if(s?.words==null||s.pcMembers==null||s.words.Length!=buffer.constantWordCount||s.length!=4L*buffer.constantWordCount||m.wordOffset<0||m.wordOffset>s.words.Length-m.wordCount)return false;

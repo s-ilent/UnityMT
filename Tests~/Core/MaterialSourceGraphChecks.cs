@@ -75,8 +75,8 @@ static class MaterialSourceGraphChecks {
  }
  static void CheckOperationGraph(){
   const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-  var shape=new ShaderNamedDescriptor{classType=3,dataType=1,columnCount=3,rowCount=1,elementCount=0};
-  var buffer=new ShaderPackageRecord{name="CBLocal",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="fEmissionColor",shapeCandidate=true,wordCount=3,typeWord=0x131}}};
+  var shape=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1};
+  var buffer=new ShaderPackageRecord{name="CBLocal",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="fEmissionColor",shapeCandidate=true,wordCount=3,typeWord=0x100131}}};
   var obj=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{firstDescriptor=shape}};
   var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=3,expressionRoots=new[]{3}}},tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0,operandCount=0},new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=3,rowCount=1,immediateWordIndex=0,immediateWordCount=3,operandCount=0},new ShaderAstToken{typeCode=2,operatorCode=42,argumentCount=0,operandCount=2,firstOperand=0}},immediateWords=new[]{0x3f800000,0x3f000000,0x40000000},operandTokenIndices=new[]{1,2}};
   var fn=new ShaderPackageRecord{name="SyntheticExpression",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,firstDescriptor=shape}};
