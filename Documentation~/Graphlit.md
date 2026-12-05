@@ -541,3 +541,25 @@ These are explicit recipe operations, not inferred original albedo or blend poli
 The automatic primary-UV policy remains unchanged until exact material function
 semantics are confirmed. Native tests exercise full handle identity, operation widths,
 property assignment-independent keys and rejection of mismatched intrinsic IDs.
+
+## Audited albedo modulation preview
+
+PrimaryUVModulatedPreview is an opt-in second automatic policy. Material audit 21
+(research commit e64b351) recovered FAlbedoMap RGB multiplication by authored albedo.
+The policy is restricted to the audited PC package SHA-256, exact FAlbedoMap slot
+1393/offset 378932, and a unique original bound $Globals fAlbedoColor float3 at
+word offset 1, referenced by the function AST. It emits sampled RGB multiplied by
+the authored value as editable graph operations. No guessed white fallback.
+It deliberately retains the earlier alpha/AG normal/sampler/modern lighting preview
+limitations; original context transparency and final combiner are not reconstructed.
+The primary UV selection and ordinary sample restrictions still apply. The existing
+PrimaryUVTexturePreview policy, graph keys and output names are unchanged.
+
+Use the same library/stage batch command with --preview-policy PrimaryUVModulatedPreview
+and a fresh output folder. Existing external remaps are preserved, so remove only
+previous generated preview remaps in the isolated project before applying the new
+policy. New material filenames include the policy to avoid collisions. The native
+--material-auto-preview command accepts the policy as an optional final argument.
+The corpus survey reports modulatedPreviewPlanCandidatesUV0, modulatedPreviewStatuses
+and modulatedPreviewDistinctGraphKeys independently of the baseline counts.
+Synthetic policy tests establish the guards, not retail coverage or visual correctness.

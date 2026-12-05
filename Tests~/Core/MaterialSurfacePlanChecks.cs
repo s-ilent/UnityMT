@@ -55,7 +55,21 @@ internal static class MaterialSurfacePlanChecks {
   uvEdge.effectiveSlot=13;Check(!Auto(out _),"Conflicting UV closure rejected");uvEdge.effectiveSlot=11;
   normal.methodCode=100;Check(!Auto(out _),"Unsupported bound normal must not disappear");normal.methodCode=96;
   r.drawFields.alphaTestFunc=1;Check(!Auto(out _),"Unsupported comparison not approximated silently");r.drawFields.alphaTestFunc=4;
-  pass.pixelEffectiveHandle=0;Check(!Auto(out _),"Absent pixel entry rejected");
+  pass.pixelEffectiveHandle=0;Check(!Auto(out _),"Absent pixel entry rejected");pass.pixelEffectiveHandle=0x10000f;
+  var audited=new ShaderPackageSourceGraph{records=new ShaderPackageRecord[1393]};
+  var tintBuffer=new ShaderPackageRecord{name="$Globals",slot=0x16e,handleWord=unchecked((int)0x7b2c216e),typeCode=0,members=new[]{new ShaderPackageMember{name="fAlbedoColor",wordOffset=1,descriptorOffset=25}}};
+  var auditedAlbedo=new ShaderPackageRecord{name="FAlbedoMap",slot=1393,handleWord=unchecked((int)0xa826a571),typeCode=2,offset=378932,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=tintBuffer.slot,memberIndex=0}}}}};
+  audited.records[tintBuffer.slot-1]=tintBuffer;audited.records[auditedAlbedo.slot-1]=auditedAlbedo;
+  albedo.functionHandle=auditedAlbedo.handleWord;pass.calls[0].effectiveHandle=albedo.functionHandle;uvEdge.ownerSlot=1393;
+  graph.boundProperties=new[]{new MaterialOperation{kind="Property",components=3,bufferHandle=tintBuffer.handleWord,bufferName=tintBuffer.name,memberName="fAlbedoColor",memberIndex=0,memberDescriptorOffset=25,words=new[]{0x3f800000,0x3f000000,0x3f800000}}};
+  bool Mod(out MaterialSurfaceRecipe mod)=>MaterialSurfaceAutoPreview.TryBuild(r,graph,new[]{albedo,normal},new[]{pass},0,out mod,out _,MaterialSurfaceAutoPreview.ModulatedPolicy,audited);
+  Check(!Mod(out _),"Unaudited package rejected");graph.packageSha256=MaterialSurfaceAutoPreview.AuditedPackage;
+  Check(Mod(out var modRecipe),"Audited albedo recipe policy");
+  var tinted=MaterialSurfacePlan.Compose(graph,new[]{albedo,normal},modRecipe);
+  Check(tinted.operations[tinted.outputs.Single(o=>o.port==3).operation].kind=="Multiply"&&tinted.operations.Count(o=>o.kind=="Property")==1,"Authored tint connected to base color");
+  auditedAlbedo.function.ast.tokens[0].memberIndex=1;Check(!Mod(out _),"Missing original constant reference rejected");auditedAlbedo.function.ast.tokens[0].memberIndex=0;
+  tintBuffer.members[0].wordOffset=2;Check(!Mod(out _),"Wrong albedo field offset rejected");tintBuffer.members[0].wordOffset=1;
+  graph.packageSha256=sha;
   // Explicit authored material modulation and layering compose without a
   // new parser or hard-coded value. Property values remain outside the key.
   graph.boundProperties=new[]{new MaterialOperation{kind="Property",components=3,bufferHandle=0x101001,memberIndex=2,commandIndex=7,words=new[]{0x3f800000,0x3f000000,0x3f800000}}};

@@ -7,9 +7,13 @@ namespace UnityMT {
  // Explicitly selected modern preview policy, never the original lighting model.
  // Reuse exact candidate source bindings rather than the legacy slot heuristics.
  public static class MaterialSurfaceAutoPreview {
-  public const string Policy="PrimaryUVTexturePreview";
-  public static bool TryBuild(MaterialSourceRecord r,MaterialOperationGraph graph,MaterialSamplingSite[] samples,MaterialSurfacePass[] passes,int uvChannel,out MaterialSurfaceRecipe recipe,out string status){
-   recipe=null;status="Unframed source or unsupported preview UV";
+  public const string Policy="PrimaryUVTexturePreview",ModulatedPolicy="PrimaryUVModulatedPreview";
+  internal const string AuditedPackage="0a93cc47ca84fa686b734da6c1c0ee82d4b5787d1a716aa127c0f290a178d5ef";
+  public static bool Supports(string policy)=>policy==Policy||policy==ModulatedPolicy;
+  public static bool TryBuild(MaterialSourceRecord r,MaterialOperationGraph graph,MaterialSamplingSite[] samples,MaterialSurfacePass[] passes,int uvChannel,out MaterialSurfaceRecipe recipe,out string status,string policy=Policy,ShaderPackageSourceGraph package=null){
+   recipe=null;status="Unsupported automatic preview policy";if(!Supports(policy))return false;
+   bool modulated=policy==ModulatedPolicy;
+   status="Unframed source or unsupported preview UV";
    if(r?.commands==null||graph?.expressions==null||samples==null||passes==null||uvChannel<0||uvChannel>3)return false;
    if(r.commands.Any(c=>c==null)||r.commands.Length>4095)return false;
    var alpha=MaterialPreviewPolicy.SelectAlpha(r.drawFields,out float cutoff);
@@ -38,7 +42,26 @@ namespace UnityMT {
    int uv=Add(new MaterialSurfaceProducer{kind="UV",uvChannel=uvChannel});
    int Sample(MaterialSamplingSite site)=>Add(new MaterialSurfaceProducer{kind="Sample2D",samplingFunctionHandle=site.functionHandle,samplingTokenIndex=site.tokenIndex,uvProducer=uv,samplePort=3,samplerPolicy="TextureAssociatedApproximation"});
    int Swizzle(int input,string channels)=>Add(new MaterialSurfaceProducer{kind="Swizzle",inputProducer=input,swizzle=channels});
-   int color=Sample(albedo);Output(3,Swizzle(color,"xyz"));
+   int color=Sample(albedo),rgb=Swizzle(color,"xyz");
+   if(modulated){
+    // Audit 21 identifies the exact PC function and its RGB modulation.
+    // Confirm the source declaration actually occurs in that function and
+    // that the MRL binds it, not merely that a similarly named property exists.
+    status="Albedo modulation requires audited PC package";
+    if(graph.packageSha256!=AuditedPackage||package==null)return false;
+    var f=package.Resolve(albedo.functionHandle,2);
+    status="Albedo implementation not the audited FAlbedoMap";
+    if(f==null||f.name!="FAlbedoMap"||f.slot!=1393||f.offset!=378932||f.function?.ast?.tokens==null)return false;
+    var values=(graph.boundProperties??Array.Empty<MaterialOperation>()).Where(n=>n!=null&&n.kind=="Property"&&unchecked((uint)n.bufferHandle)==0x7b2c216e&&n.bufferName=="$Globals"&&n.memberName=="fAlbedoColor"&&n.components==3&&n.words?.Length==3).ToArray();
+    status="Audited albedo constant not uniquely bound";if(values.Length!=1)return false;
+    var value=values[0];var buffer=package.Resolve(value.bufferHandle,0);
+    if(buffer==null||buffer.name!="$Globals"||buffer.members==null||value.memberIndex<0||value.memberIndex>=buffer.members.Length)return false;
+    var member=buffer.members[value.memberIndex];
+    if(member==null||member.name!=value.memberName||member.wordOffset!=1||member.descriptorOffset!=value.memberDescriptorOffset||!f.function.ast.tokens.Any(t=>t.typeCode==1&&t.recordSlot==buffer.slot&&t.memberIndex==value.memberIndex))return false;
+    int tint=Add(new MaterialSurfaceProducer{kind="Property",bufferHandle=value.bufferHandle,memberIndex=value.memberIndex});
+    rgb=Add(new MaterialSurfaceProducer{kind="Combine",operation="Multiply",operands=new[]{rgb,tint}});
+   }
+   Output(3,rgb);
    if(alpha==MaterialPreviewPolicy.AlphaMode.Cutout){Output(4,Swizzle(color,"w"));Output(5,Add(new MaterialSurfaceProducer{kind="Constant",words=new[]{BitConverter.SingleToInt32Bits(cutoff)}}));}
    // Require a supported normal site when the material actually binds tNormalMap.
    // The backend uses the documented DDON AG normal preview convention; verify the
@@ -53,7 +76,7 @@ namespace UnityMT {
    if(emission.Length==1&&emission[0].root==0&&!emission[0].requiresContext&&emission[0].operations?.Length==1&&emission[0].operations[0].kind=="Property"&&emission[0].operations[0].memberName=="fEmissionColor"&&emission[0].operations[0].components==3&&calls.Any(c=>c.originalHandle==emission[0].objectHandle&&c.effectiveHandle==emission[0].selectionHandle&&c.status=="Resolved syntactic call; execution unknown"))
     Output(9,Add(new MaterialSurfaceProducer{kind="Expression",commandIndex=emission[0].commandIndex}));
    recipe=new MaterialSurfaceRecipe{surfaceMode=alpha==MaterialPreviewPolicy.AlphaMode.Cutout?"Cutout":"Opaque",producers=producers.ToArray(),outputs=outputs.ToArray()};
-   status="Primary UV preview; raw albedo RGB/alpha, optional AG normal and direct emission; original expression/lighting/sampler semantics not evaluated";
+   status=modulated?"Audited albedo RGB modulation; preview alpha, normals, emission and modern lighting remain approximate":"Primary UV preview; raw albedo RGB/alpha, optional AG normal and direct emission; original expression/lighting/sampler semantics not evaluated";
    return true;
   }
  }
