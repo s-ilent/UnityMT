@@ -187,7 +187,7 @@ belong outside the package repository; compare typed and all scans on the same s
 ## Extended decoder audit
 
 The ordinary `audit` command includes EAN, SBKR, SRQR, GPL, STQR, LMT, WEP, REVR,
-NAV, WSI and SPK. These verdicts measure specific source gates, not native conversion
+NAV, WSI, SPK and GMD. These verdicts measure specific source gates, not native conversion
 or semantic completeness. Existing format verdicts are unchanged. EAN requires the
 exact entry/record walk; GPL requires the validated simple group table, including
 zero groups. LMT checks bounded slot/track tables and source graph construction,
@@ -197,7 +197,11 @@ runs both the source graph/tree and the stricter importer metadata reader; a str
 rejection is reported separately as unsupported, not automatically diagnosed as a
 new format variant or a bug. STQR may pass strict metadata while the source graph
 retains the path pool. SPK requires the extraction ID gate, framed programs and
-metadata; CTAB reflection coverage is counted separately. Unknown revisions remain
+metadata; CTAB reflection coverage is counted separately. GMD requires the exact ARC type and PC v0x10302
+message framing; counts of opaque strings, empty messages, resolved name offsets
+and candidate message links are reported separately. A parser rejection at the
+candidate revision is not proof of a corrupt retail file, since other layouts can
+share the revision. Unknown revisions remain
 unsupported. Opaque node counts and union of opaque source spans are diagnostic
 only: a parent opaque span may include interpreted children.
 
