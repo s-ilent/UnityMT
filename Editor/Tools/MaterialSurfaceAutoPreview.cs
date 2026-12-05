@@ -83,11 +83,11 @@ namespace UnityMT {
     status="Legacy diffuse preview requires ordinary Lambert selection and no half-Lambert flag";
     if(r.drawFields.halfLambert||!ExactSelection(r,package,"FBRDF","FBRDF",1370,355588,out _))return false;
     status="Legacy diffuse preview requires ordinary diffuse and supported ambient selections";
-    if(!ExactSelection(r,package,"FDiffuse","FDiffuse",1433,393536,out var diffuse))return false;
+    if(!ExactSelection(r,package,"FDiffuse","FDiffuse",1433,393536,out var diffuse)||!calls.Any(c=>c.originalName=="FDiffuse"&&c.effectiveHandle==diffuse.handleWord&&c.status=="Resolved syntactic call; execution unknown"))return false;
     var ambientSelections=r.shaderSelectionGraph.selections.Where(s=>s!=null&&s.objectName=="FAmbient").ToArray();
     if(ambientSelections.Length!=1||!new[]{"FAmbient","FAmbientSH"}.Contains(ambientSelections[0].selectionName)||!ExactSelection(r,package,"FAmbient",ambientSelections[0].selectionName,0,-1,out _))return false;
     status="Legacy diffuse preview requires corroborated disabled specular";
-    if(!ExactSelection(r,package,"FSpecular","FSpecularDisable",0,-1,out var disabled)||!HasZeroSpecularWrite(disabled,passes))return false;
+    if(!ExactSelection(r,package,"FSpecular","FSpecularDisable",0,-1,out var disabled)||!calls.Any(c=>c.originalName=="FSpecular"&&c.effectiveHandle==disabled.handleWord&&c.status=="Resolved syntactic call; execution unknown")||!HasZeroSpecularWrite(disabled,passes))return false;
     status="Legacy diffuse preview requires uniquely bound diffuse color";
     var diffuseColor=ReferencedProperty(graph,package,diffuse,"fDiffuseColor",3);
     if(diffuseColor==null)return false;

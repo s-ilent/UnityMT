@@ -607,3 +607,12 @@ with the existing library/stage tool in a separate validation output folder. The
 same policy is accepted by the optional final native auto-preview argument; survey
 reports legacyDiffusePreviewPlanCandidatesUV0 and rejection reasons separately.
 No eligibility or rendered result is asserted until the corpus and Unity gates run.
+
+For the consolidated gate use --legacy-scene-test (separate invocation from the
+legacy-direct and legacy-forward modes) to exercise the extra UnitySH custom node.
+The synthetic complete-policy fixture checks original/effective command identity,
+diffuse property binding, specular write evidence, and the half-Lambert flag.
+The stage policy is deliberately not a coverage-maximizing fallback; compare its
+eligibility against the prior two policies and do not relax gates merely to increase
+counts. Confirm actual shader pass compilation and render response to scene lights
+and probes in the local Unity project.

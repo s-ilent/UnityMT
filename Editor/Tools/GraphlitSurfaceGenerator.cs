@@ -130,7 +130,7 @@ namespace UnityMT {
    Debug.Log("UnityMT composed surface integration PASS: three modes, three shared shaders, six independent material assets; no rendered parity claim.");
    // Optional fourth shader in the same integration gate. Keep the validated
    // modern checkpoint independently runnable; no automatic retail policy change.
-   if(args.Contains("--legacy-direct-test")||args.Contains("--legacy-forward-test")){
+   if(args.Contains("--legacy-direct-test")||args.Contains("--legacy-forward-test")||args.Contains("--legacy-scene-test")){
     var legacyProducers=producers.Take(4).ToList();
     var legacyOutputs=new List<MaterialSurfaceOutput>{new MaterialSurfaceOutput{port=3,producer=3}};
     void Constant(int port,params float[] values){
@@ -138,17 +138,21 @@ namespace UnityMT {
      legacyOutputs.Add(new MaterialSurfaceOutput{port=port,producer=id});
     }
     Constant(9,0,0,0);Constant(10,0,0,1);Constant(14,.2f,.2f,.2f);
-    Constant(100,16);Constant(101,.5f);Constant(102,.1f,.1f,.1f);
-    bool forward=args.Contains("--legacy-forward-test");
+    Constant(100,16);Constant(101,.5f);
+    bool scene=args.Contains("--legacy-scene-test"),forward=scene||args.Contains("--legacy-forward-test");
+    if(scene){
+     int id=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=id,kind="UnitySH",inputProducer=legacyOutputs.Single(o=>o.port==10).producer});
+     legacyOutputs.Add(new MaterialSurfaceOutput{port=102,producer=id});
+    }else Constant(102,.1f,.1f,.1f);
     if(forward){Constant(105,1);Constant(106,1);Constant(107,1,1,1);Constant(108,0,0,0);}
     else{Constant(103,0,0,1);Constant(104,1,1,1);}
     recipe.surfaceMode="Opaque";recipe.lightingModel=forward?"LegacyForwardPreview":"LegacyDirectPreview";recipe.producers=legacyProducers.ToArray();recipe.outputs=legacyOutputs.ToArray();
     var legacy=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(legacy);
-    Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.CustomFunctionNode")==1&&lowered.graph.nodes.Any(n=>n.type=="Graphlit.UnlitTemplate")&&!lowered.graph.nodes.Any(n=>n.type=="Graphlit.LitTemplate"),"Legacy target must bypass Lit shading");
+    Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.CustomFunctionNode")== (scene?2:1)&&lowered.graph.nodes.Any(n=>n.type=="Graphlit.UnlitTemplate")&&!lowered.graph.nodes.Any(n=>n.type=="Graphlit.LitTemplate"),"Legacy target must bypass Lit shading");
     var assignments=ResolveTextures(lowered,request);
     string filename="Surface_"+legacy.key+".graphlit";
     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,legacy.surfaceMode));
-    WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+recipe.lightingModel+".mat",shader,lowered,assignments,legacy.surfaceMode);
+    WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+(scene?"LegacyScene":recipe.lightingModel)+".mat",shader,lowered,assignments,legacy.surfaceMode);
     Debug.Log("UnityMT "+recipe.lightingModel+" graph and material PASS; rendered equation comparison outstanding.");
    }
   }

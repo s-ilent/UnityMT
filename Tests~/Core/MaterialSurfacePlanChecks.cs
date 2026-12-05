@@ -77,6 +77,37 @@ internal static class MaterialSurfacePlanChecks {
   Check(MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Disabled specular literal");
   disable.function.ast.immediateWords[1]=0x3f800000;Check(!MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Nonzero specular not silently disabled");
   disable.function.ast.immediateWords[1]=0;disablePass.contextAccesses[0].access="Unclassified";Check(!MaterialSurfaceAutoPreview.HasZeroSpecularWrite(disable,new[]{disablePass}),"Unclassified write not proof");
+  // Complete synthetic eligible policy, using real audited identities where
+  // required but fabricated source records. This is not a retail fixture.
+  Array.Resize(ref audited.records,1483);
+  ShaderPackageRecord Fn(string name,int slot,int offset=0)=>new ShaderPackageRecord{name=name,slot=slot,offset=offset,handleWord=0x100000|slot,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>()}}};
+  var brdf=Fn("FBRDF",1370,355588);var diffuse=Fn("FDiffuse",1433,393536);var ambient=Fn("FAmbient",1428);var spec=Fn("FSpecular",1473);
+  disable.name="FSpecularDisable";disable.slot=1476;disable.typeCode=2;disable.handleWord=0x100000|1476;
+  var emit=Fn("FEmission",1483);
+  foreach(var f in new[]{brdf,diffuse,ambient,spec,disable,emit})audited.records[f.slot-1]=f;
+  tintBuffer.members=tintBuffer.members.Concat(new[]{new ShaderPackageMember{name="fDiffuseColor",wordOffset=10,descriptorOffset=35},new ShaderPackageMember{name="fEmissionColor",wordOffset=20,descriptorOffset=45}}).ToArray();
+  diffuse.function.ast.tokens=new[]{new ShaderAstToken{typeCode=1,recordSlot=tintBuffer.slot,memberIndex=1}};
+  MaterialOperation Bound(string name,int member,int offset)=>new MaterialOperation{kind="Property",components=3,bufferHandle=tintBuffer.handleWord,bufferName=tintBuffer.name,memberName=name,memberIndex=member,memberDescriptorOffset=offset,words=new[]{0x3f800000,0x3f800000,0x3f800000}};
+  graph.boundProperties=graph.boundProperties.Concat(new[]{Bound("fDiffuseColor",1,35),Bound("fEmissionColor",2,45)}).ToArray();
+  void Select(ShaderPackageRecord original,ShaderPackageRecord selected){
+   int index=r.commands.Length;
+   r.commands=r.commands.Concat(new[]{new MaterialSourceCommand{index=index,kind=0,slot=original.slot,thirdWord=original.handleWord,valueWord=selected.handleWord,pcShaderObjectName=original.name,pcFunctionSelectionName=selected.name}}).ToArray();
+   r.shaderSelectionGraph.selections=r.shaderSelectionGraph.selections.Concat(new[]{new MaterialShaderSelection{commandIndex=index,objectName=original.name,selectionName=selected.name,objectHandle=original.handleWord,selectionHandle=selected.handleWord,objectSlot=original.slot,selectionSlot=selected.slot,status="Exact object and selection handles"}}).ToArray();
+  }
+  Select(brdf,brdf);Select(diffuse,diffuse);Select(ambient,ambient);Select(spec,disable);Select(emit,emit);
+  graph.expressions=graph.expressions.Concat(new[]{new MaterialOperationExpression{objectName="FEmission",selectionName="FEmission",objectHandle=emit.handleWord,selectionHandle=emit.handleWord,commandIndex=r.commands.Length-1,expressionKey=new string('b',64),root=0,operations=new[]{graph.boundProperties[2]}}}).ToArray();
+  MaterialSurfaceCall Call(ShaderPackageRecord original,ShaderPackageRecord effective)=>new MaterialSurfaceCall{originalName=original.name,effectiveName=effective.name,originalHandle=original.handleWord,effectiveHandle=effective.handleWord,status="Resolved syntactic call; execution unknown"};
+  pass.calls=pass.calls.Concat(new[]{Call(diffuse,diffuse),Call(spec,disable),Call(emit,emit)}).ToArray();
+  pass.contextAccesses=new[]{new MaterialContextAccess{ownerHandle=disable.handleWord,memberName="specular",access="Write",producerTokenKind=4,producerTokenIndex=1}};
+  graph.packageSha256=MaterialSurfaceAutoPreview.AuditedPackage;
+  bool LegacyAuto(out MaterialSurfaceRecipe value)=>MaterialSurfaceAutoPreview.TryBuild(r,graph,new[]{albedo,normal},new[]{pass},0,out value,out _,MaterialSurfaceAutoPreview.LegacyDiffusePolicy,audited);
+  Check(LegacyAuto(out var legacyAuto),"Complete synthetic legacy diffuse recipe");
+  var scenePlan=MaterialSurfacePlan.Compose(graph,new[]{albedo,normal},legacyAuto);
+  Check(scenePlan.lightingModel=="LegacyForwardPreview"&&scenePlan.operations.Count(o=>o.kind=="UnitySH")==1&&scenePlan.outputs.Length==13&&scenePlan.operations.Any(o=>o.kind=="Property"&&o.memberName=="fDiffuseColor"),"Legacy scene composition");
+  r.drawFields.halfLambert=true;Check(!LegacyAuto(out _),"Half-Lambert flag not silently ignored");r.drawFields.halfLambert=false;
+  r.commands[1].valueWord^=0x1000;Check(!LegacyAuto(out _),"Contradictory lighting command rejected");r.commands[1].valueWord^=0x1000;
+  pass.contextAccesses[0].access="Unclassified";Check(!LegacyAuto(out _),"Unproven specular rejection");
+  graph.packageSha256=sha;
   // Explicit authored material modulation and layering compose without a
   // new parser or hard-coded value. Property values remain outside the key.
   graph.boundProperties=new[]{new MaterialOperation{kind="Property",components=3,bufferHandle=0x101001,memberIndex=2,commandIndex=7,words=new[]{0x3f800000,0x3f000000,0x3f800000}}};
