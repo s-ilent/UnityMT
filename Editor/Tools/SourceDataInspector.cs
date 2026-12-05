@@ -9,15 +9,16 @@ using UnityEditor.IMGUI.Controls;
 namespace UnityMT {
  [CustomEditor(typeof(SourceDataAsset))] internal sealed class SourceDataInspector:Editor {
   sealed class NodeTree:TreeView {
-   readonly SourceNode[] nodes;readonly Action<int> select;
-   internal NodeTree(TreeViewState state,SourceNode[] nodes,Action<int> select):base(state){this.nodes=nodes;this.select=select;showAlternatingRowBackgrounds=true;Reload();}
-   protected override TreeViewItem BuildRoot(){var root=new TreeViewItem(-1,-1,"root");var items=new TreeViewItem[nodes.Length];for(int i=0;i<nodes.Length;i++){var n=nodes[i];var item=new TreeViewItem(i,0,n.name+"  ["+n.status+"]");items[i]=item;var parent=n.parent>=0&&n.parent<i?items[n.parent]:root;parent.AddChild(item);}SetupDepthsFromParentsAndChildren(root);return root;}
+   readonly SourceNode[] nodes;readonly Action<int> select;readonly Func<int,string> candidate;
+   internal NodeTree(TreeViewState state,SourceNode[] nodes,Action<int> select,Func<int,string> candidate):base(state){this.nodes=nodes;this.select=select;this.candidate=candidate;showAlternatingRowBackgrounds=true;Reload();}
+   protected override TreeViewItem BuildRoot(){var root=new TreeViewItem(-1,-1,"root");var items=new TreeViewItem[nodes.Length];for(int i=0;i<nodes.Length;i++){var n=nodes[i];string hint=candidate(i);var item=new TreeViewItem(i,0,n.name+(string.IsNullOrEmpty(hint)?"":" — "+hint+" (candidate)")+"  ["+n.status+"]");items[i]=item;var parent=n.parent>=0&&n.parent<i?items[n.parent]:root;parent.AddChild(item);}SetupDepthsFromParentsAndChildren(root);return root;}
    protected override void SelectionChanged(IList<int> ids){if(ids.Count>0)select(ids[0]);}
-   protected override bool DoesItemMatchSearch(TreeViewItem item,string search){if(item.id<0||item.id>=nodes.Length)return false;var n=nodes[item.id];return (n.name+" "+n.kind+" "+n.status+" "+n.value+" "+n.resourcePath+" "+n.projection).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0;}
+   protected override bool DoesItemMatchSearch(TreeViewItem item,string search){if(item.id<0||item.id>=nodes.Length)return false;var n=nodes[item.id];return (n.name+" "+n.kind+" "+n.status+" "+n.value+" "+n.resourcePath+" "+n.projection+" "+candidate(item.id)).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0;}
   }
+  TextAsset xfsCatalogueAsset;XfsClassCatalogue xfsCatalogue;Dictionary<uint,XfsClassCatalogue.Entry> xfsCandidates;string xfsCatalogueError;
   TreeViewState state;NodeTree tree;SearchField search;int selected,page,modelArrayPage;byte[] bytes;string rawError;Texture2D atlasPreview;bool flipAtlasV;const int PageSize=256;
-  void OnEnable(){var a=(SourceDataAsset)target;if(state==null)state=new TreeViewState();search=new SearchField();tree=new NodeTree(state,a.nodes??Array.Empty<SourceNode>(),i=>{selected=i;page=0;modelArrayPage=0;Repaint();});TreeViewCompat.ExpandFirst(tree,0);try{bytes=a.importedSourceBytes??File.ReadAllBytes(AssetDatabase.GetAssetPath(a));if(bytes.Length!=a.sourceLength||SourceDataAsset.Hash(bytes)!=a.sourceSha256){bytes=null;rawError="Source changed since import; reimport to refresh byte ranges.";}}catch(Exception e){rawError=e.Message;}}
-  public override void OnInspectorGUI(){var a=(SourceDataAsset)target;var nodes=a.nodes??Array.Empty<SourceNode>();EditorGUILayout.LabelField(a.sourceFormat+" — "+nodes.Length+" nodes",EditorStyles.boldLabel);if(a.effectGraph!=null)EditorGUILayout.LabelField("Effect graph",$"{a.effectGraph.entries.Length} entries, {a.effectGraph.jointNodes.Length} joints, {a.effectGraph.blockNodes.Length} canonical spans");if(a.motionGraph?.slots!=null)EditorGUILayout.LabelField("Motion graph",$"{a.motionGraph.slots.Length} slots, {a.motionGraph.slots.Sum(m=>m.tracks.Length)} tracks");if(a.modelGraph!=null)EditorGUILayout.LabelField("Model graph",$"{a.modelGraph.groups.Length} groups, {a.modelGraph.bones.Length} bones");if(a.shaderPackageGraph!=null)EditorGUILayout.LabelField("Shader package",$"{a.shaderPackageGraph.records.Length} named records; {a.shaderPackageGraph.records.Sum(r=>r.members.Length)} expanded members");if(a.materialGraph!=null)EditorGUILayout.LabelField("Material graph",$"{a.materialGraph.records.Length} materials, {a.materialGraph.textures.Length} textures");if(a.objectGraph!=null)EditorGUILayout.LabelField("Object graph",$"{a.objectGraph.references.Length} reference slots; {a.objectGraph.references.Count(r=>r.hasPathHash)} nonzero path hashes");if(a.placementGraph!=null)EditorGUILayout.LabelField("Layout graph",$"{a.placementGraph.records.Length} / {unchecked((uint)a.placementGraph.declaredCountWord)} records; {(a.placementGraph.complete?"complete framing":"partial framing")}");if(a.schedulerGraph!=null)EditorGUILayout.LabelField("Scheduler graph",$"{a.schedulerGraph.tracks.Length} / {a.schedulerGraph.declaredTracks} tracks; {a.schedulerGraph.tracks.Sum(t=>t.keys.Length)} value candidates");if(a.xfsGraph!=null)EditorGUILayout.LabelField("XFS graph",$"{a.xfsGraph.types.Length} types; {a.xfsGraph.objects.Length} / {unchecked((uint)a.xfsGraph.declaredCountWord)} objects; {a.xfsGraph.resourceNodes.Length} resource nodes");if(a.weatherGraph!=null)EditorGUILayout.LabelField("Weather graph",$"{a.weatherGraph.curves.Length} curves, {a.weatherGraph.curves.Sum(c=>c.keys.Length)} keys; {(a.weatherGraph.complete?"complete framing":"partial framing")}");if(a.audioGraph!=null)EditorGUILayout.LabelField("Audio graph",$"{a.audioGraph.records.Length} records; {(a.audioGraph.complete?"complete framing":"partial framing")}");if(a.vegetationGraph!=null)EditorGUILayout.LabelField("Vegetation graph",$"{a.vegetationGraph.groups.Length} tree groups; {a.vegetationGraph.vertexCount} packed vertices; {a.vegetationGraph.cells.Length} cells");EditorGUILayout.HelpBox("Source representation, independent of scene generation. Opaque means known bytes, unresolved semantics. Read-only; source files remain authoritative.",MessageType.Info);if(tree==null||nodes.Length==0)return;tree.searchString=search.OnGUI(tree.searchString);tree.OnGUI(GUILayoutUtility.GetRect(0,Mathf.Clamp(nodes.Length*19f,160,340),GUILayout.ExpandWidth(true)));if(selected<0||selected>=nodes.Length)return;var n=nodes[selected];EditorGUILayout.Space();EditorGUILayout.LabelField(n.name,EditorStyles.boldLabel);Field("Kind",n.kind);Field("Status",n.status);Field("Byte range",$"0x{n.offset:x} — 0x{n.offset+n.length:x} (exclusive), {n.length} bytes");if(n.objectId>=0)Field("Object ID",n.objectId.ToString());if(n.typeCode>=0)Field("Type code / index",n.typeCode.ToString());if(!string.IsNullOrEmpty(n.value))Field("Value",n.value);if(!string.IsNullOrEmpty(n.projection))Field("Unity projection",n.projection);if(!string.IsNullOrEmpty(n.resourcePath)){Field("Resource class",n.resourceClass);Field("Resource path",n.resourcePath);ShowReferenceAssets(a,n);}if(n.targetNode>0&&n.targetNode<=nodes.Length&&GUILayout.Button("Inspect referenced node: "+nodes[n.targetNode-1].name)){selected=n.targetNode-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();return;}if(a.materialGraph!=null)DrawMaterialShaderSource(a.materialGraph,n);if(a.modelGraph!=null)DrawModelSource(a.modelGraph,n);if(a.vegetationGraph!=null&&bytes!=null)DrawVegetationSource(a.vegetationGraph,n);if(a.stageDefinitionGraph!=null&&bytes!=null)DrawStageSource(a.stageDefinitionGraph,n);if(a.collisionGraph!=null&&bytes!=null)DrawCollisionSource(a.collisionGraph,n);if(a.audioGraph!=null&&n.kind=="audio record"){var record=Array.Find(a.audioGraph.records,r=>r.offset==n.offset&&r.length==n.length&&n.name==r.role+" "+r.index);if(record!=null){Field("Original words",string.Join(" ",Array.ConvertAll(record.words,w=>unchecked((uint)w).ToString("X8"))));if(record.role=="bank program")Field("Element range",$"First {record.first}; count {record.count}");}}if(n.kind=="atlas UV rectangle"&&n.floats!=null&&n.floats.Length==4)DrawAtlasPreview(n);if(bytes==null){EditorGUILayout.HelpBox(rawError??"Source unavailable",MessageType.Warning);return;}if(a.xfsGraph!=null)DrawXfsValue(a.xfsGraph,n);if(a.placementGraph!=null)DrawPlacementCandidates(a.placementGraph,n);if(n.length==0)return;int pages=(n.length-1)/PageSize+1;page=Mathf.Clamp(page,0,pages-1);using(new EditorGUILayout.HorizontalScope()){GUI.enabled=page>0;if(GUILayout.Button("Previous"))page--;GUI.enabled=true;GUILayout.Label($"Raw bytes {page+1}/{pages}");GUI.enabled=page+1<pages;if(GUILayout.Button("Next"))page++;GUI.enabled=true;}int start=n.offset+page*PageSize,end=Math.Min(n.offset+n.length,start+PageSize);var sb=new StringBuilder();for(int p=start;p<end;p+=16){sb.Append(p.ToString("x8")).Append("  ");for(int q=p;q<Math.Min(p+16,end);q++)sb.Append(bytes[q].ToString("x2")).Append(' ');sb.AppendLine();}EditorGUILayout.SelectableLabel(sb.ToString(),EditorStyles.textArea,GUILayout.Height(Math.Min(16,(end-start+15)/16)*16+8));if(GUILayout.Button("Copy raw page"))EditorGUIUtility.systemCopyBuffer=sb.ToString();}
+  void OnEnable(){var a=(SourceDataAsset)target;if(state==null)state=new TreeViewState();search=new SearchField();tree=new NodeTree(state,a.nodes??Array.Empty<SourceNode>(),i=>{selected=i;page=0;modelArrayPage=0;Repaint();},XfsCandidateLabel);TreeViewCompat.ExpandFirst(tree,0);try{bytes=a.importedSourceBytes??File.ReadAllBytes(AssetDatabase.GetAssetPath(a));if(bytes.Length!=a.sourceLength||SourceDataAsset.Hash(bytes)!=a.sourceSha256){bytes=null;rawError="Source changed since import; reimport to refresh byte ranges.";}}catch(Exception e){rawError=e.Message;}}
+  public override void OnInspectorGUI(){var a=(SourceDataAsset)target;var nodes=a.nodes??Array.Empty<SourceNode>();EditorGUILayout.LabelField(a.sourceFormat+" — "+nodes.Length+" nodes",EditorStyles.boldLabel);if(a.effectGraph!=null)EditorGUILayout.LabelField("Effect graph",$"{a.effectGraph.entries.Length} entries, {a.effectGraph.jointNodes.Length} joints, {a.effectGraph.blockNodes.Length} canonical spans");if(a.motionGraph?.slots!=null)EditorGUILayout.LabelField("Motion graph",$"{a.motionGraph.slots.Length} slots, {a.motionGraph.slots.Sum(m=>m.tracks.Length)} tracks");if(a.modelGraph!=null)EditorGUILayout.LabelField("Model graph",$"{a.modelGraph.groups.Length} groups, {a.modelGraph.bones.Length} bones");if(a.shaderPackageGraph!=null)EditorGUILayout.LabelField("Shader package",$"{a.shaderPackageGraph.records.Length} named records; {a.shaderPackageGraph.records.Sum(r=>r.members.Length)} expanded members");if(a.materialGraph!=null)EditorGUILayout.LabelField("Material graph",$"{a.materialGraph.records.Length} materials, {a.materialGraph.textures.Length} textures");if(a.objectGraph!=null)EditorGUILayout.LabelField("Object graph",$"{a.objectGraph.references.Length} reference slots; {a.objectGraph.references.Count(r=>r.hasPathHash)} nonzero path hashes");if(a.placementGraph!=null)EditorGUILayout.LabelField("Layout graph",$"{a.placementGraph.records.Length} / {unchecked((uint)a.placementGraph.declaredCountWord)} records; {(a.placementGraph.complete?"complete framing":"partial framing")}");if(a.schedulerGraph!=null)EditorGUILayout.LabelField("Scheduler graph",$"{a.schedulerGraph.tracks.Length} / {a.schedulerGraph.declaredTracks} tracks; {a.schedulerGraph.tracks.Sum(t=>t.keys.Length)} value candidates");if(a.xfsGraph!=null)EditorGUILayout.LabelField("XFS graph",$"{a.xfsGraph.types.Length} types; {a.xfsGraph.objects.Length} / {unchecked((uint)a.xfsGraph.declaredCountWord)} objects; {a.xfsGraph.resourceNodes.Length} resource nodes");if(a.weatherGraph!=null)EditorGUILayout.LabelField("Weather graph",$"{a.weatherGraph.curves.Length} curves, {a.weatherGraph.curves.Sum(c=>c.keys.Length)} keys; {(a.weatherGraph.complete?"complete framing":"partial framing")}");if(a.audioGraph!=null)EditorGUILayout.LabelField("Audio graph",$"{a.audioGraph.records.Length} records; {(a.audioGraph.complete?"complete framing":"partial framing")}");if(a.vegetationGraph!=null)EditorGUILayout.LabelField("Vegetation graph",$"{a.vegetationGraph.groups.Length} tree groups; {a.vegetationGraph.vertexCount} packed vertices; {a.vegetationGraph.cells.Length} cells");EditorGUILayout.HelpBox("Source representation, independent of scene generation. Opaque means known bytes, unresolved semantics. Read-only; source files remain authoritative.",MessageType.Info);if(a.xfsGraph!=null)DrawXfsCatalogueControls();if(tree==null||nodes.Length==0)return;tree.searchString=search.OnGUI(tree.searchString);tree.OnGUI(GUILayoutUtility.GetRect(0,Mathf.Clamp(nodes.Length*19f,160,340),GUILayout.ExpandWidth(true)));if(selected<0||selected>=nodes.Length)return;var n=nodes[selected];EditorGUILayout.Space();EditorGUILayout.LabelField(n.name,EditorStyles.boldLabel);Field("Kind",n.kind);Field("Status",n.status);Field("Byte range",$"0x{n.offset:x} — 0x{n.offset+n.length:x} (exclusive), {n.length} bytes");if(n.objectId>=0)Field("Object ID",n.objectId.ToString());if(n.typeCode>=0)Field("Type code / index",n.typeCode.ToString());if(a.xfsGraph!=null)DrawXfsClassCandidate(a,nodes);if(!string.IsNullOrEmpty(n.value))Field("Value",n.value);if(!string.IsNullOrEmpty(n.projection))Field("Unity projection",n.projection);if(!string.IsNullOrEmpty(n.resourcePath)){Field("Resource class",n.resourceClass);Field("Resource path",n.resourcePath);ShowReferenceAssets(a,n);}if(n.targetNode>0&&n.targetNode<=nodes.Length&&GUILayout.Button("Inspect referenced node: "+nodes[n.targetNode-1].name)){selected=n.targetNode-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();return;}if(a.materialGraph!=null)DrawMaterialShaderSource(a.materialGraph,n);if(a.modelGraph!=null)DrawModelSource(a.modelGraph,n);if(a.vegetationGraph!=null&&bytes!=null)DrawVegetationSource(a.vegetationGraph,n);if(a.stageDefinitionGraph!=null&&bytes!=null)DrawStageSource(a.stageDefinitionGraph,n);if(a.collisionGraph!=null&&bytes!=null)DrawCollisionSource(a.collisionGraph,n);if(a.audioGraph!=null&&n.kind=="audio record"){var record=Array.Find(a.audioGraph.records,r=>r.offset==n.offset&&r.length==n.length&&n.name==r.role+" "+r.index);if(record!=null){Field("Original words",string.Join(" ",Array.ConvertAll(record.words,w=>unchecked((uint)w).ToString("X8"))));if(record.role=="bank program")Field("Element range",$"First {record.first}; count {record.count}");}}if(n.kind=="atlas UV rectangle"&&n.floats!=null&&n.floats.Length==4)DrawAtlasPreview(n);if(bytes==null){EditorGUILayout.HelpBox(rawError??"Source unavailable",MessageType.Warning);return;}if(a.xfsGraph!=null)DrawXfsValue(a.xfsGraph,n);if(a.placementGraph!=null)DrawPlacementCandidates(a.placementGraph,n);if(n.length==0)return;int pages=(n.length-1)/PageSize+1;page=Mathf.Clamp(page,0,pages-1);using(new EditorGUILayout.HorizontalScope()){GUI.enabled=page>0;if(GUILayout.Button("Previous"))page--;GUI.enabled=true;GUILayout.Label($"Raw bytes {page+1}/{pages}");GUI.enabled=page+1<pages;if(GUILayout.Button("Next"))page++;GUI.enabled=true;}int start=n.offset+page*PageSize,end=Math.Min(n.offset+n.length,start+PageSize);var sb=new StringBuilder();for(int p=start;p<end;p+=16){sb.Append(p.ToString("x8")).Append("  ");for(int q=p;q<Math.Min(p+16,end);q++)sb.Append(bytes[q].ToString("x2")).Append(' ');sb.AppendLine();}EditorGUILayout.SelectableLabel(sb.ToString(),EditorStyles.textArea,GUILayout.Height(Math.Min(16,(end-start+15)/16)*16+8));if(GUILayout.Button("Copy raw page"))EditorGUIUtility.systemCopyBuffer=sb.ToString();}
   void DrawPlacementCandidates(PlacementSourceGraph graph,SourceNode n){
    if(n.kind!="layout record"||n.objectId<0||n.objectId>=graph.records.Length||graph.candidateLayouts==null)return;
    var record=graph.records[n.objectId];
@@ -37,12 +38,60 @@ namespace UnityMT {
     Field(f.name,$"+0x{f.relativeOffset:x} · {f.interpretation}: {value} (0x{word.ToString("x"+(2*f.width))})");
    }
   }
+  string XfsCandidateLabel(int index){
+   var a=target as SourceDataAsset;
+   if(xfsCandidates==null||a==null||a.nodes==null||index<0||index>=a.nodes.Length)return null;
+   if(XfsClassCatalogue.TryClassHash(a.xfsGraph,a.nodes[index],index,out uint hash)&&xfsCandidates.TryGetValue(hash,out var entry))
+    return entry.registeredName;
+   return null;
+  }
+  void DrawXfsCatalogueControls(){
+   var asset=(TextAsset)EditorGUILayout.ObjectField("Class candidate catalogue",xfsCatalogueAsset,typeof(TextAsset),false);
+   if(asset!=xfsCatalogueAsset){
+    xfsCatalogueAsset=asset;xfsCatalogue=null;xfsCandidates=null;xfsCatalogueError=null;
+    if(asset!=null){
+     try{
+      string json=asset.text;
+      Bin.Require(json.Length<=4*1024*1024,"Class catalogue exceeds text budget");
+      var parsed=JsonUtility.FromJson<XfsClassCatalogue>(json);
+      Bin.Require(parsed!=null,"Invalid class catalogue JSON");
+      xfsCandidates=parsed.BuildIndex();xfsCatalogue=parsed;
+     }catch(Exception e) when(e is ArgumentException||e is InvalidDataException){xfsCatalogueError=e.Message;}
+    }
+    tree?.Reload();
+   }
+   if(xfsCatalogueError!=null)EditorGUILayout.HelpBox(xfsCatalogueError,MessageType.Warning);
+   if(xfsCatalogue!=null){
+    Field("Candidate profile",xfsCatalogue.profile);
+    EditorGUILayout.HelpBox("External class name candidates only. Source hashes and importer behaviour are unchanged.",MessageType.Info);
+   }
+  }
+  void DrawXfsClassCandidate(SourceDataAsset a,SourceNode[] nodes){
+   if(xfsCandidates==null)return;
+   for(int index=selected;index>=0&&index<nodes.Length;){
+    var n=nodes[index];
+    if(XfsClassCatalogue.TryClassHash(a.xfsGraph,n,index,out uint hash)){
+     Field("Original class hash","0x"+hash.ToString("x8"));
+     if(xfsCandidates.TryGetValue(hash,out var entry)){
+      Field("Registered class candidate",entry.registeredName);
+      Field("Candidate evidence",entry.evidence);
+     }else Field("Registered class candidate","No exact ID match");
+     return;
+    }
+    if(n.parent>=index)return;
+    index=n.parent;
+   }
+  }
   void DrawXfsValue(XfsSourceGraph graph,SourceNode n){
    if(n.offset>=0&&n.length>=0&&n.offset<=bytes.Length-n.length){
     var b=new Bin(bytes);
     if(n.kind=="field descriptor"&&n.length==24){
      uint word=b.U32(n.offset+4);
      Field("Descriptor packed word",SourceTree.Hex(word));
+     Field("Native type name candidate",XfsNativeVocabulary.Name((int)(word&255))??"Unknown");
+     Field("Native attribute name candidates",XfsNativeVocabulary.AttributeNames((int)((word>>8)&255)));
+     int shared=XfsNativeVocabulary.SharedDynamicWidth((int)(word&255));
+     if(shared>0)Field("Cross-version dynamic width candidate",shared.ToString());
      Field("Serializer width / disable candidate",$"{XfsSerializerEvidence.PropertyWidth(word)} / {(XfsSerializerEvidence.PropertyDisable(word)?"set":"clear")} (native evidence; PC traversal unchanged)");
     }
     if(n.kind=="class descriptor"&&n.length>=8){
@@ -54,9 +103,22 @@ namespace UnityMT {
      uint tag=b.U32(n.offset);
      Field("Serializer tag candidate",$"inst {(XfsSerializerEvidence.TagInstance(tag)?1:0)}; type {XfsSerializerEvidence.TagType(tag)}; ID {XfsSerializerEvidence.TagId(tag)}");
      if(n.kind=="object marker"){
-      string status=XfsSerializerEvidence.ReferenceCandidate(tag,graph.types.Length,XfsSerializerEvidence.DefinitionIndex(graph.objects),out var candidate);
-      Field("PS4 reference interpretation (PC unverified)",status);
-      if(candidate!=null)Field("Matching definition candidate",$"Object ID {candidate.objectId}, schema type {candidate.typeIndex}, offset 0x{candidate.offset:x}");
+      var candidate=Array.Find(graph.markers??Array.Empty<XfsSourceMarker>(),m=>m.node==selected+1);
+      if(candidate!=null){
+       Field("PS4 reference interpretation (PC unverified)",candidate.statusCandidate);
+       if(candidate.definitionNodeCandidate>0&&candidate.definitionNodeCandidate<=((SourceDataAsset)target).nodes.Length&&GUILayout.Button("Inspect matching definition candidate")){
+        selected=candidate.definitionNodeCandidate-1;page=0;tree.SetSelection(new[]{selected},TreeViewSelectionOptions.RevealAndFrame);Repaint();
+       }
+      }
+     }
+    }
+   }
+   if(n.kind=="resource"){
+    var custom=Array.Find(graph.customValues??Array.Empty<XfsCustomValue>(),m=>m.node==selected+1);
+    if(custom!=null){
+     Field("Custom parameter count",custom.count.ToString());Field("Resource interpretation candidate",custom.resourceCandidate);
+     for(int i=0;i<custom.parameters.Length;i++){
+      var p=custom.parameters[i];Field("Parameter "+i,$"{(p.utf8?p.value:"Unknown encoding")} — 0x{p.offset:x}, {p.length} bytes");
      }
     }
    }
