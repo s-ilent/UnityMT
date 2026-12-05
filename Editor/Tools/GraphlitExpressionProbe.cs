@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using UnityEngine;
+
+namespace UnityMT {
+ public static partial class GraphlitProbe {
+  // Only an explicitly selected float3 Lit input, not automatic original surface mapping.
+  sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;}
+  [Serializable] sealed class ScalarLiteral {public float _value;}
+  static string StableId(string key,string role){
+   using(var sha=SHA256.Create()){var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("UnityMT.Graphlit.v1|"+key+"|"+role));var id=new byte[16];Array.Copy(bytes,id,16);return new Guid(id).ToString();}
+  }
+  static string FloatNodeName(int components)=>components==1?"Float":"Float"+components.ToString(CultureInfo.InvariantCulture);
+  static float FloatWord(int word){float f=BitConverter.Int32BitsToSingle(word);Require(!float.IsNaN(f)&&!float.IsInfinity(f),"Nonfinite literal/property");return f;}
+  static string PropertyName(MaterialOperation op)=>"_MT_"+unchecked((uint)op.bufferHandle).ToString("x8",CultureInfo.InvariantCulture)+"_"+op.memberIndex.ToString(CultureInfo.InvariantCulture);
+
+  static LoweredExpression Lower(MaterialOperationExpression e,int litPort,string shaderName){
+   Require(e!=null&&e.expressionKey?.Length==64&&e.expressionKey.All(Uri.IsHexDigit)&&e.operations!=null&&e.operations.Length>0&&e.operations.Length<=256&&e.root==e.operations.Length-1,"Unresolved or invalid expression");
+   Require((litPort==3||litPort==9)&&e.operations[e.root]?.components==3,"Only explicit float3 albedo/emission inputs supported");
+   string key=e.expressionKey+"|"+litPort.ToString(CultureInfo.InvariantCulture);
+   var nodes=new List<Node>();var props=new List<Property>();var assignments=new Dictionary<string,int[]>(StringComparer.Ordinal);
+   var outputs=new (string guid,int port)[e.operations.Length];
+   var widths=new int[e.operations.Length];var depths=new int[e.operations.Length];
+   Node Make(string role,string type,int x,int y,string data,params Edge[] edges)=>new Node{guid=StableId(key,role),type="Graphlit."+type,x=x,y=y,data=data,connections=edges};
+   Edge Link((string guid,int port) src,int input)=>new Edge{node=src.guid,a=src.port,b=input};
+   for(int i=0;i<e.operations.Length;i++){
+    var op=e.operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
+    string role="op:"+i.ToString(CultureInfo.InvariantCulture);
+    Node node;int output=0;
+    if(op.kind=="Property"){
+     Require(op.inputs.Length==0&&op.memberIndex>=0&&op.words?.Length==op.components,"Invalid property");
+     foreach(int w in op.words)FloatWord(w);
+     string name=PropertyName(op);string pid=StableId(key,"property:"+name);
+     if(assignments.TryGetValue(name,out var previous)){Require(previous.SequenceEqual(op.words),"Conflicting property values");Require(props.Single(p=>p.referenceName==name).type==op.components,"Conflicting property widths");}
+     else{assignments.Add(name,(int[])op.words.Clone());props.Add(new Property{guid=pid,referenceName=name,displayName=name,type=op.components,_value=op.components==1?"0":"(0, 0, 0, 0)"});}
+     node=Make(role,FloatNodeName(op.components)+"PropertyNode",-900,i*160,JsonUtility.ToJson(new PropertyRef{_ref=pid}));
+    }else if(op.kind=="Literal"){
+     Require(op.inputs.Length==0&&op.words?.Length==op.components,"Invalid literal");
+     var links=new Edge[op.components];Node scalar=null;
+     for(int c=0;c<op.components;c++){
+      float f=FloatWord(op.words[c]);string payload=JsonUtility.ToJson(new ScalarLiteral{_value=f});
+      Require(BitConverter.SingleToInt32Bits(JsonUtility.FromJson<ScalarLiteral>(payload)._value)==op.words[c],"Literal JSON changes original bits");
+      scalar=Make(role+":scalar:"+c.ToString(CultureInfo.InvariantCulture),"FloatNode",-1160,i*160+c*38,payload);nodes.Add(scalar);links[c]=Link((scalar.guid,0),c);
+     }
+     if(op.components==1){outputs[i]=(scalar.guid,0);continue;}
+     node=Make(role,"AppendNode",-900,i*160,"",links);output=op.components==2?6:op.components==3?5:4;
+    }else{
+     Require(op.kind=="Add"||op.kind=="Subtract"||op.kind=="Multiply"||op.kind=="Divide","Unsupported operation "+op.kind);
+     Require(op.inputs.Length==2&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.All(x=>widths[x]==op.components),"Invalid arithmetic operands");
+     depths[i]=1+Math.Max(depths[op.inputs[0]],depths[op.inputs[1]]);
+     node=Make(role,op.kind+"Node",-900+depths[i]*270,i*160,"",Link(outputs[op.inputs[0]],0),Link(outputs[op.inputs[1]],1));output=2;
+    }
+    nodes.Add(node);outputs[i]=(node.guid,output);
+   }
+   var reachable=new HashSet<int>();var todo=new Stack<int>();todo.Push(e.root);while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in e.operations[i].inputs)todo.Push(x);}
+   Require(reachable.Count==e.operations.Length,"Disconnected operations");
+   nodes.Add(Make("output","LitTemplate",-900+(depths[e.root]+1)*270,e.root*160,"{}",Link(outputs[e.root],litPort)));
+   return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments};
+  }
+
+  // Synthetic source/selection graph, no retail MFX claims. Exercise the actual G02 builder.
+  static MaterialOperationExpression SyntheticExpression(float first){
+   const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+   var shape=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1};
+   var buffer=new ShaderPackageRecord{name="SyntheticBuffer",slot=1,handleWord=0x101001,typeCode=0,constantWordCount=3,members=new[]{new ShaderPackageMember{name="SyntheticRGB",shapeCandidate=true,wordCount=3,typeWord=0x100131}}};
+   var obj=new ShaderPackageRecord{name="SyntheticOutput",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{firstDescriptor=shape}};
+   // ((property * literal0) + literal1 - literal2) / literal3.
+   var tokens=new List<ShaderAstToken>{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0,operandCount=0}};
+   var immediate=new List<int>();var operands=new List<int>();
+   int[] operators={42,43,45,47};
+   float[][] literals={new[]{.125f,.5f,.75f},new[]{.25f,.125f,.5f},new[]{.0625f,.25f,.125f},new[]{2f,4f,8f}};
+   for(int i=0;i<4;i++){
+    tokens.Add(new ShaderAstToken{typeCode=4,classType=3,dataType=1,columnCount=3,rowCount=1,immediateWordIndex=immediate.Count,immediateWordCount=3,operandCount=0});
+    immediate.AddRange(literals[i].Select(BitConverter.SingleToInt32Bits));
+    tokens.Add(new ShaderAstToken{typeCode=2,operatorCode=operators[i],argumentCount=0,operandCount=2,firstOperand=operands.Count});
+    operands.Add(2*i+1);operands.Add(2*i+2);
+   }
+   var ast=new ShaderAstSourceGraph{statements=new[]{new ShaderAstStatement{typeCode=1,childIndices=new[]{2}},new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{3}},new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=tokens.Count,expressionRoots=new[]{tokens.Count}}},tokens=tokens.ToArray(),immediateWords=immediate.ToArray(),operandTokenIndices=operands.ToArray()};
+   var fn=new ShaderPackageRecord{name="SyntheticFunction",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast,firstDescriptor=shape}};
+   var package=new ShaderPackageSourceGraph{records=new[]{buffer,obj,fn}};
+   var c=new MaterialSourceCommand{index=0,kind=0,slot=2,thirdWord=obj.handleWord,valueWord=fn.handleWord,pcShaderObjectName=obj.name,pcFunctionSelectionName=fn.name};
+   var b=new MaterialSourceCommand{index=1,kind=1,slot=1,thirdWord=buffer.handleWord,pcShaderObjectName=buffer.name,constantSpanIndex=0};
+   var selection=new MaterialShaderSelection{commandIndex=0,objectName=obj.name,selectionName=fn.name,objectHandle=obj.handleWord,selectionHandle=fn.handleWord,objectSlot=2,selectionSlot=3,status="Exact object and selection handles"};
+   var values=new[]{first,2f,3f};var words=values.Select(BitConverter.SingleToInt32Bits).ToArray();
+   var member=new MaterialSourceMember{name="SyntheticRGB",componentCount=3,words=(int[])words.Clone(),finiteFloats=values};
+   var rec=new MaterialSourceRecord{index=0,commands=new[]{c,b},declaredCommandCount=2,candidateConstants=new[]{new MaterialSourceSpan{length=12,words=words,pcMembers=new[]{member}}},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{selection}}};
+   var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{rec}};
+   return MaterialOperationGraph.Build(source,rec,package,sha).expressions.Single();
+  }
+  public static void GenerateAndValidateExpression(string path){
+   const string name="UnityMT/Generated/GraphlitExpressionProbe";
+   var first=Lower(SyntheticExpression(1f),9,name);var second=Lower(SyntheticExpression(4f),9,name);
+   Require(JsonUtility.ToJson(first.graph)==JsonUtility.ToJson(second.graph),"Changing authored values changed the graph");
+   Require(first.graph.nodes.Length==22&&first.graph.data.properties.Length==1,"Expected property, twelve scalars, four Append, four arithmetic and output nodes");
+   Require(first.graph.nodes.Select(n=>n.guid).Distinct().Count()==first.graph.nodes.Length,"Duplicate node IDs");
+   var p=first.graph.data.properties.Single();
+   Require(!first.assignments[p.referenceName].SequenceEqual(second.assignments[p.referenceName]),"Assignments were not retained separately");
+   ValidateGenerated(path,"GraphlitExpressionProbe.graphlit",first.graph,m=>{
+    Vector4 V(int[] w)=>new Vector4(FloatWord(w[0]),FloatWord(w[1]),FloatWord(w[2]),0);
+    var a=V(first.assignments[p.referenceName]);var b=V(second.assignments[p.referenceName]);
+    var other=new Material(m.shader);
+    try{m.SetVector(p.referenceName,a);other.SetVector(p.referenceName,b);Require(m.GetVector(p.referenceName)==a&&other.GetVector(p.referenceName)==b&&m.shader==other.shader,"Independent material assignments failed");}
+    finally{UnityEngine.Object.DestroyImmediate(other);}
+   });
+   Debug.Log("UnityMT Graphlit expression probe PASS: original synthetic selection -> typed IR -> native nodes; two independent assignments share one graph. No render equivalence asserted.");
+  }
+  public static void RunExpressionBatch(){
+   var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--graphlit-output");Require(i>=0&&i+1<args.Length,"Missing --graphlit-output");
+   GenerateAndValidateExpression(args[i+1]);
+  }
+ }
+}

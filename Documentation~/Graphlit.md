@@ -53,3 +53,26 @@ nodes. Share graph assets by operation and state signature, keeping authored val
 on materials. Generate assets only in an explicit tool action, outside ScriptedImporter
 callbacks. Preserve source graphs, external remaps and stable asset IDs. No original
 rendering parity is implied by successful graph compilation.
+
+## Expression lowering smoke test
+
+The second batch entry point connects the synthetic MRL/MFX selection graph to the
+backend-neutral material operation representation and then to native Graphlit nodes:
+
+```text
+-batchmode -projectPath <isolated project> -executeMethod UnityMT.GraphlitProbe.RunExpressionBatch
+--graphlit-output Assets/UnityMTGenerated/GraphlitExpressionProbe.graphlit -quit
+```
+
+The generated Lit graph connects one explicitly selected float3 expression to emission.
+It contains a float3 property, scalar constants, Append nodes and native Multiply, Add,
+Subtract and Divide nodes. Scalar constants are used for vector components to avoid the
+vector constant node's formatted-vector text path. The scalar JSON round-trip must retain
+original bits; GPU precision and arithmetic results still require rendering checks.
+The generator supports float1–4 leaves and equal-width arithmetic; the probe uses float3.
+The graph has neutral property defaults and separately retained authored assignments.
+Two synthetic source materials with different values must produce identical graph JSON
+and distinct property assignments on two temporary materials sharing the shader. Both
+probe entry points use the same file/reader/import/identity guards. Open the resulting
+graph and inspect arithmetic input order and the emission connection. No retail shader
+function, active pass, original BRDF, or complete material translation is claimed.
