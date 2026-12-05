@@ -129,6 +129,18 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Resource type coverage report
+
+The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
+entries by original numeric type, the actual `Arc.Extension` result, audit kind and verdict.
+`dispatch-not-audited` means a recognized extraction extension has no full-corpus audit
+verdict; `no-dispatch` means the extraction classifier returned a `.res_<type>` fallback.
+Payload read failures are counted separately with no inferred extension. Counts are per
+occurrence, not unique content. Declared byte totals include failed reads. The report
+does not change parser acceptance, run previously unaudited decoders or certify Unity
+imports. Archives that cannot be walked may contain uncounted entries; reconcile
+selected/readable archive counts and the total against the full ARC index.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
