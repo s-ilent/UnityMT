@@ -81,6 +81,11 @@ windows are supported.
 
 ## Materials — MRL v34
 
+Generated LUT, shader-default texture and procedural command distinctions
+are native-derived source candidates, not newly supported projection paths.
+MFX annotations and SPK packed parameter views preserve original metadata;
+native texture names do not change TEX conversion policy.
+
 Texture records, material descriptors and bounded command words are exposed on an
 editor-only `MaterialLibrary`, and generated materials carry the original name hash as
 their identity. The low 12 bits of the command count are meaningful; upper flags remain
