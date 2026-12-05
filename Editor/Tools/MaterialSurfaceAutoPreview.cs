@@ -11,9 +11,10 @@ namespace UnityMT {
   public static bool TryBuild(MaterialSourceRecord r,MaterialOperationGraph graph,MaterialSamplingSite[] samples,MaterialSurfacePass[] passes,int uvChannel,out MaterialSurfaceRecipe recipe,out string status){
    recipe=null;status="Unframed source or unsupported preview UV";
    if(r?.commands==null||graph?.expressions==null||samples==null||passes==null||uvChannel<0||uvChannel>3)return false;
+   if(r.commands.Any(c=>c==null)||r.commands.Length>4095)return false;
    var alpha=MaterialPreviewPolicy.SelectAlpha(r.drawFields,out float cutoff);
    status="Unsupported authored alpha/pass";if(alpha==MaterialPreviewPolicy.AlphaMode.Legacy)return false;
-   var calls=passes.Where(p=>p!=null&&p.pixelEffectiveHandle!=0).SelectMany(p=>p.calls??Array.Empty<MaterialSurfaceCall>()).ToArray();
+   var calls=passes.Where(p=>p!=null&&p.pixelEffectiveHandle!=0).SelectMany(p=>p.calls??Array.Empty<MaterialSurfaceCall>()).Where(c=>c!=null).ToArray();
    bool ExactPrimaryUV(MaterialSamplingSite site,string originalUv){
     var edges=(r.shaderSelectionGraph?.edges??Array.Empty<MaterialShaderClosureEdge>()).Concat(r.shaderSelectionGraph?.technique?.edges??Array.Empty<MaterialShaderClosureEdge>()).Where(e=>e!=null&&e.ownerSlot==(site.functionHandle&4095)&&e.originalName==originalUv).ToArray();
     var selections=(r.shaderSelectionGraph?.selections??Array.Empty<MaterialShaderSelection>()).Where(s=>s!=null&&s.objectName==originalUv).ToArray();

@@ -18,7 +18,39 @@ namespace UnityMT {
    Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
    GenerateLibraryPreview(Arg("--mfx"),Arg("--mrl-asset"),Arg("--graphlit-folder"),uv,args.Contains("--apply-remaps"));
   }
+  // Dependency-based stage discovery uses the already-imported Unity graph.
+  // It does not invent an MRL list from resource names or open/save a user scene.
+  public static void RunStagePreviewBatch(){
+   var args=Environment.GetCommandLineArgs();
+   string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
+   Require(Arg("--preview-policy")==MaterialSurfaceAutoPreview.Policy,"Explicit preview policy required");
+   int uv=int.Parse(Arg("--preview-uv"),CultureInfo.InvariantCulture);
+   Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
+   string stage=Arg("--stage-asset"),folder=Arg("--graphlit-folder").TrimEnd('/');
+   Require(stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
+   var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+   Require(libraries.Length>0&&libraries.Length<=4096,"No imported MRL dependencies or stage library budget exceeded");
+   bool apply=args.Contains("--apply-remaps");
+   int succeeded=0,failed=0;
+   foreach(string library in libraries){
+    try{GenerateLibraryPreview(Arg("--mfx"),library,folder,uv,apply);succeeded++;}
+    catch(Exception e) when(e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException){failed++;Debug.LogWarning("UnityMT stage preview library failed: "+library+": "+e.Message);}
+   }
+   // Resolve dependencies again after the explicit MRL reimports. Prefab-like
+   // assets can also be inspected without opening a scene or modifying objects.
+   var dependencies=AssetDatabase.GetDependencies(stage,true);
+   int generatedDependencies=dependencies.Count(x=>x.StartsWith(folder+"/Preview_",StringComparison.Ordinal)&&x.EndsWith(".mat",StringComparison.Ordinal));
+   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stage);
+   int slots=-1,generatedSlots=-1;
+   if(root){
+    var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).ToArray();
+    slots=materials.Length;generatedSlots=materials.Count(m=>m&&AssetDatabase.GetAssetPath(m).StartsWith(folder+"/Preview_",StringComparison.Ordinal));
+   }
+   Debug.Log("UnityMT stage preview: "+succeeded+"/"+libraries.Length+" library calls succeeded; "+failed+" failed; "+generatedDependencies+" generated material dependencies; "+generatedSlots+"/"+slots+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
+   Require(failed==0,"One or more stage libraries failed; successful generated assets/remaps retained");
+  }
   public static void GenerateLibraryPreview(string mfxFile,string mrlPath,string folder,int uv,bool applyRemaps){
+   Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
    Require(mrlPath.StartsWith("Assets/",StringComparison.Ordinal)&&mrlPath.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&!mrlPath.Contains("\\")&&!mrlPath.Split('/').Any(x=>x==""||x=="."||x==".."),"Expected an imported MRL asset path");
    var importer=AssetImporter.GetAtPath(mrlPath) as MrlImporter;
    var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlPath);
@@ -51,6 +83,9 @@ namespace UnityMT {
       var o=group.First();Require(group.All(x=>x.texturePath==o.texturePath),"Conflicting source texture paths");
       return new SurfaceTextureAssignment{textureIndex=o.textureIndex,sourcePath=o.texturePath,assetPath=ImportPaths.Resource(mrlPath,o.texturePath,".tex")};
      }).ToArray();
+     foreach(var request in requests){
+      Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&lib.texturePaths[request.textureIndex]==request.sourcePath&&lib.textures[request.textureIndex]&&AssetDatabase.GetAssetPath(lib.textures[request.textureIndex])==request.assetPath,"Imported library texture assignment mismatch");
+     }
      var textures=ResolveTextures(lowered,requests);
      ValidateNormalInputs(plan,lowered,textures,requests);
      string filename="Surface_"+plan.key+".graphlit",graphPath=folder+"/"+filename;

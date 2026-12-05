@@ -433,3 +433,29 @@ revert, remove the explicitly added remaps from the MRL importer and reimport.
 Validate on a named imported MOD/stage by checking renderer material references,
 normal direction, cutout coverage and actual rendered appearance; no visual result
 is claimed by the automated generation check alone.
+
+Inspect one automatic recipe without Unity:
+
+```powershell
+dotnet run --project Tests~/Core -- --material-auto-preview <PC MFX> <PC MRL> <index> <UV-channel>
+```
+
+The JSON includes eligibility, reason, recipe request and composed plan. Texture
+asset paths are intentionally unset in the request; supply the actual imported paths
+before using the explicit recipe generator. Exit 2 means the policy is ineligible.
+
+To process every imported MRL dependency of an already imported stage asset, replace
+RunLibraryPreviewBatch and --mrl-asset with:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunStagePreviewBatch
+--mfx <PC MFX> --stage-asset <imported stage asset under Assets/>
+--graphlit-folder Assets/UnityMTGenerated --preview-policy PrimaryUVTexturePreview
+--preview-uv 0
+```
+
+The stage action uses Unity's existing dependency graph; it never scans guessed
+resource names or opens/saves a scene. Add --apply-remaps only when explicitly
+intending to replace generated fallbacks for eligible library entries. Reported
+post-action dependency counts and prefab renderer material slots are diagnostic,
+not an assertion of rendered parity. No stage file or prefab override is edited.
