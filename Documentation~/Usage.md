@@ -120,6 +120,19 @@ To override one material:
 Remaps are keyed by the stable material hash, and original materials remain as fallbacks
 for anything unmapped.
 
+**Source-driven material preview (experimental).** Enable Experimental Source Material
+Preview on an MRL importer using Unity Standard or Standard (Specular setup). It resolves
+`tAlbedoMap` and `tNormalMap` by source identity (bound MFX or exact corroborated handle),
+not just a slot. Supported authored solid and alpha-mask states select opaque or cutout;
+the cutout reference is divided by 255. Standard clip is an approximation of the original
+strict greater comparison. Unknown passes/comparisons retain the legacy alpha heuristic;
+conflicting or unresolved relevant bindings retain the full legacy preview. The material
+library records a per-entry Projection Status including external overrides. An explicit PC function selection returning a single authored float3 `fEmissionColor`
+can additionally set Standard emission for supported solid/mask materials. All other
+constant functions remain unprojected. This is an approximation, not original GI or
+shader execution. No transparency, lighting equation, blend/depth/cull is inferred.
+Custom shaders, material IDs and external remaps are unchanged. Off by default.
+
 **Named primary UV (experimental).** Assign an imported MFX Source data asset to a MOD
 importer's Shader Package field and enable Experimental Named Primary UV to preview
 its named `UV_Primary` half-float pair. The option is off by default. Only groups
