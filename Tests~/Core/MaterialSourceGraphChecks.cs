@@ -25,7 +25,7 @@ static class MaterialSourceGraphChecks {
   candidate[tex+12]=5;candidate[tex+16]=14;candidate[tex+44]=0xff;candidate[tex+45]=0xff;
   var cg=MaterialSourceGraph.Build(candidate);Check(cg.textures[0].lutCandidate.modeWord==5&&cg.textures[0].lutCandidate.formatWord==14&&cg.textures[0].lutCandidate.hermiteX[0]==65535&&cg.textures[0].path==null,"Original LUT union and sentinel");
   Check(cg.records[0].commands[0].textureBindingCandidate=="Shader default (native candidate)"&&cg.records[0].commands[3].textureBindingCandidate=="Generated LUT (native candidate)","Default versus generated");
-  bool rejected=false;try{new MaterialData(candidate);}catch(InvalidDataException){rejected=true;}Check(rejected,"Generated LUT is source-only");
+  bool lutRejected=false;try{new MaterialData(candidate);}catch(InvalidDataException){lutRejected=true;}Check(lutRejected,"Generated LUT is source-only");
   var ct=new MaterialSourceCommand{kind=0,slot=1,tagWord=0x001dcdc0,thirdWord=0x12345001,valueWord=0x12346002,pcShaderObjectName="F",pcFunctionSelectionName="G"};
   MaterialSourceGraph.AnnotateCommand(ct,g.textures);MaterialSourceGraph.AnnotateBoundCommand(ct);
   Check(ct.groupCandidate==0xdcdc&&ct.stateCrcAvailable&&ct.stateCrcCandidate==0x00003002,"Native state CRC and group");
