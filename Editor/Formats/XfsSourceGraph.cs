@@ -2,6 +2,50 @@ using System;
 using System.Collections.Generic;
 
 namespace UnityMT {
+ // Read-only views of already framed fixed-width values. No new wire codecs.
+ // The node's original byte range and unsigned integer field remain authoritative.
+ internal static class XfsFixedValueView {
+  internal static int Width(int code) {
+   switch(code) {
+    case 3:case 4:return 1;
+    case 5:case 9:return 2;
+    case 6:case 10:case 12:case 15:return 4;
+    case 20:return 16;
+    case 47:return 32;
+    case 57:return 64;
+    default:return 0;
+   }
+  }
+  static bool Valid(byte[] bytes,SourceNode n) {
+   if(bytes==null||n==null||n.offset<0||n.length<=0||n.offset>bytes.Length-n.length)return false;
+   int width=Width(n.typeCode);
+   if(width!=n.length)return false;
+   string kind=n.typeCode==12||n.typeCode==20?"float components":
+    width<=4?"integer / packed bits":"fixed-width payload";
+   return n.kind==kind;
+  }
+  // Signed interpretation is a candidate based on reflected type names. Do
+  // not replace the canonical unsigned word or infer a sign for other types.
+  internal static bool TrySigned(byte[] bytes,SourceNode n,out long candidate) {
+   candidate=0;
+   if(!Valid(bytes,n))return false;
+   var b=new Bin(bytes);
+   switch(n.typeCode) {
+    case 9:candidate=unchecked((short)b.U16(n.offset));return true;
+    case 10:candidate=unchecked((int)b.U32(n.offset));return true;
+    default:return false;
+   }
+  }
+  // Only 32-bit-aligned element widths; offsets themselves need not be aligned.
+  // Raw words include every lane, NaN payload and opaque component.
+  internal static uint[] ReadWords(byte[] bytes,SourceNode n) {
+   if(!Valid(bytes,n)||n.length%4!=0)return null;
+   var b=new Bin(bytes);
+   var words=new uint[n.length/4];
+   for(int i=0;i<words.Length;i++)words[i]=b.U32(n.offset+4*i);
+   return words;
+  }
+ }
  // Canonical source values remain in SourceNode records and the byte snapshot.
  // All node links are one-based; zero means absent. IDs are original, not indices.
  [Serializable] public sealed class XfsSourceField {

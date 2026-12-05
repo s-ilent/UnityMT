@@ -60,11 +60,12 @@ namespace UnityMT {
      if(code==1||code==2){p=Object(field,label,p,end,depth+1);continue;}
      if(code==128){Range(p,1,end);byte marker=b.B(p++);string cls=null,path=null;if(marker==2){cls=Str(ref p,end);path=Str(ref p,end);}else Bin.Require(marker==0,"Unknown resource marker "+marker);int k=tree.Add(field,label,"resource",s,p-s,"Decoded",marker==0?"Empty resource":cls+": "+path);tree.Nodes[k].resourceClass=cls;tree.Nodes[k].resourcePath=path;continue;}
      if(code==14){while(p<end&&b.B(p)!=0)p++;Bin.Require(p<end,"XFS unterminated string");int stringBytes=p-s;p++;string v;string status="Decoded";try{v=new UTF8Encoding(false,true).GetString(b.Data,s,stringBytes);}catch(DecoderFallbackException){v="Non-UTF-8 string; source bytes retained";status="Opaque";}tree.Add(field,label,"string",s,p-s,status,v);continue;}
-     int expected;switch(code){case 3:case 4:expected=1;break;case 5:case 9:expected=2;break;case 6:case 10:case 12:case 15:expected=4;break;case 20:expected=16;break;case 47:expected=32;break;case 57:expected=64;break;default:throw new InvalidDataException("Unknown XFS property type "+code);}
+     int expected=XfsFixedValueView.Width(code);if(expected==0)throw new InvalidDataException("Unknown XFS property type "+code);
      Bin.Require(width==expected,"Unexpected XFS element width");Range(p,width,end);p+=width;
      if(code==12||code==20){var v=new float[width/4];bool finite=true;for(int j=0;j<v.Length;j++){v[j]=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(s+4*j)));finite&=!float.IsNaN(v[j])&&!float.IsInfinity(v[j]);}int k=tree.Add(field,label,"float components",s,width,finite?"Decoded":"Opaque",SourceTree.Floats(v));if(finite)tree.Nodes[k].floats=v;}
      else if(width<=4){uint v=width==1?b.B(s):width==2?b.U16(s):b.U32(s);int k=tree.Add(field,label,"integer / packed bits",s,width,"Decoded",v.ToString()+" ("+SourceTree.Hex(v)+")");tree.Nodes[k].integer=v;}
      else tree.Add(field,label,"fixed-width payload",s,width,"Opaque","Known width; component semantics unresolved");
+     tree.Nodes[tree.Nodes.Count-1].typeCode=code; // Element code, distinct from an object node's schema index.
     }
     tree.End(field,p);
    }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){tree.Rollback(checkpoint); // Counters are derived from the retained tree after traversal.

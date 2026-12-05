@@ -5,7 +5,61 @@ using System.Text.Json;
 using UnityMT;
 static class XfsSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ static void FixedValues(){
+  // Synthetic values exercise the view without claiming new retail decoding.
+  int[] codes={3,4,5,6,9,10,12,15,20,47,57};
+  int[] widths={1,1,2,4,2,4,4,4,16,32,64};
+  int nameStart=36+24*codes.Length, dataStart=nameStart+2*codes.Length;
+  int end=dataStart+8+4*codes.Length+widths.Sum();
+  var bytes=new byte[end];
+  void W(int p,uint v){for(int j=0;j<4;j++)bytes[p+j]=(byte)(v>>(8*j));}
+  W(0,0x00534658);W(4,15);W(8,1);W(16,1);W(20,(uint)(dataStart-24));W(24,4);
+  W(28,0x12345678);W(32,(uint)codes.Length);
+  for(int j=0;j<codes.Length;j++){
+   int at=36+j*24;
+   W(at,(uint)(nameStart+2*j-24));bytes[at+4]=(byte)codes[j];bytes[at+6]=(byte)widths[j];
+   bytes[nameStart+2*j]=(byte)('A'+j);
+  }
+  W(dataStart,1);W(dataStart+4,(uint)(end-dataStart-4));
+  int p=dataStart+8;
+  for(int j=0;j<codes.Length;j++){
+   W(p,1);p+=4;
+   for(int k=0;k<widths[j];k++)bytes[p+k]=0xff;
+   if(codes[j]==20){W(p,0x3f800000);W(p+4,0x7fc01234);W(p+8,0x40000000);W(p+12,0x80000000);}
+   p+=widths[j];
+  }
+  var tree=XfsValues.Build(bytes,new XfsSchema(bytes));
+  var nodes=tree.Nodes.ToArray();var graph=XfsSourceGraph.Build(bytes,nodes);
+  Check(graph.streamFramed&&graph.objects.Length==1,"Fixed values preserve stream framing");
+  var props=graph.objects[0].properties;
+  Check(props.Length==codes.Length,"Fixed property count");
+  for(int j=0;j<codes.Length;j++){
+   Check(props[j].framed&&props[j].valueNodes.Length==1,"Fixed element links");
+   var n=nodes[props[j].valueNodes[0]-1];
+   Check(n.typeCode==codes[j]&&n.length==widths[j],"Fixed element type and width");
+   var words=XfsFixedValueView.ReadWords(bytes,n);
+   if(widths[j]<4)Check(words==null,"Subword width not expanded");
+   else{
+    Check(words.Length==widths[j]/4,"Fixed word count");
+    for(int k=0;k<words.Length;k++)Check(words[k]==BitConverter.ToUInt32(bytes,n.offset+k*4),"Original word parity");
+   }
+   bool signed=XfsFixedValueView.TrySigned(bytes,n,out long candidate);
+   Check(signed==(codes[j]==9||codes[j]==10),"Signed view restricted to known signed codes");
+   if(signed)Check(candidate==-1&&n.integer==(codes[j]==9?65535L:4294967295L),"Signed candidate preserves raw unsigned value");
+   if(codes[j]==20)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
+   if(codes[j]==47||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
+  }
+  // A property node or forged length cannot be used as a fixed-value view.
+  Check(XfsFixedValueView.ReadWords(bytes,nodes[props[3].propertyNode-1])==null,"Property is not an element");
+  var invalid=new SourceNode{kind="fixed-width payload",typeCode=57,offset=end-1,length=64};
+  Check(XfsFixedValueView.ReadWords(bytes,invalid)==null,"Invalid fixed range rejected");
+  bytes[36+6]=2; // Existing width guard must still reject a mismatched descriptor.
+  tree=XfsValues.Build(bytes,new XfsSchema(bytes));
+  graph=XfsSourceGraph.Build(bytes,tree.Nodes.ToArray());
+  Check(!graph.streamFramed&&!graph.objects[0].properties[0].framed,"Width mismatch remains unresolved");
+ }
  internal static int Run(){
+  FixedValues();
   // One class: child object array, integer property, typed resource. The nested
   // object has zero children and values; the root has one child and one marker.
   var b=new byte[256];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
