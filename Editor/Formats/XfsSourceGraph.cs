@@ -325,6 +325,13 @@ namespace UnityMT {
   public string resourceCandidate;
   public XfsCustomParameter[] parameters=Array.Empty<XfsCustomParameter>();
  }
+ // Type 57 is already framed as 64 bytes in the PC reader. Native Hermite
+ // declaration identifies two eight-element banks; their semantics remain
+ // candidate views over the source, not evaluated or normalized curves.
+ [Serializable] public sealed class XfsHermiteValue {
+  public int node,offset,length;
+  public int[] xWords=Array.Empty<int>(),yWords=Array.Empty<int>();
+ }
  [Serializable] public sealed class XfsSourceGraph {
   public int headerNode,streamNode,schemaOffset,dataOffset,declaredCountWord;
   public int[] headerWords=Array.Empty<int>(),markerNodes=Array.Empty<int>(),resourceNodes=Array.Empty<int>(),opaqueNodes=Array.Empty<int>();
@@ -332,6 +339,7 @@ namespace UnityMT {
   public XfsSourceObject[] objects=Array.Empty<XfsSourceObject>();
   public XfsSourceMarker[] markers=Array.Empty<XfsSourceMarker>();
   public XfsCustomValue[] customValues=Array.Empty<XfsCustomValue>();
+  public XfsHermiteValue[] hermiteValues=Array.Empty<XfsHermiteValue>();
   public bool schemaFramed,streamFramed;
   // Build only from the existing bounded traversal; no independent value parser.
   internal static XfsSourceGraph Build(byte[] bytes,SourceNode[] nodes){
@@ -413,6 +421,13 @@ namespace UnityMT {
     custom.Add(new XfsCustomValue{node=link,parentPropertyNode=n.parent>=0?n.parent+1:0,offset=n.offset,length=n.length,count=count,resourceCandidate=candidate,parameters=pars.ToArray()});
    }
    g.customValues=custom.ToArray();
+   var hermite=new List<XfsHermiteValue>();
+   for(int j=0;j<nodes.Length;j++){
+    var n=nodes[j];
+    if(n.kind!="fixed-width payload"||n.typeCode!=57||n.length!=64)continue;
+    hermite.Add(new XfsHermiteValue{node=j+1,offset=n.offset,length=n.length,xWords=Words(n.offset,8),yWords=Words(n.offset+32,8)});
+   }
+   g.hermiteValues=hermite.ToArray();
    g.streamFramed=g.streamNode>0&&nodes[g.streamNode-1].status=="Framed";return g;
   }
  }
