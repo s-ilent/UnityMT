@@ -26,6 +26,7 @@ namespace UnityMT {
     case "LMT":MotionGimmickTrees.Lmt(t);return t;
     case "gpl":MotionGimmickTrees.Gpl(t);return t;
     case "NAV":return NavigationTree.Build(data);
+    case "COL":return WorldTableSourceGraph.Build(data,"col").Tree(data);
    }
    Tail(t,end);
    if(magic=="epv"||magic=="EFL"||magic=="EFS"||magic=="WSI_") ScanPaths(t,end);
