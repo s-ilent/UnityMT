@@ -61,6 +61,50 @@ static class XfsSourceGraphChecks {
   graph=XfsSourceGraph.Build(bytes,tree.Nodes.ToArray());
   Check(!graph.streamFramed&&!graph.objects[0].properties[0].framed,"Width mismatch remains unresolved");
  }
+ internal static int RunRetail(string root,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));
+  var records=doc.RootElement;
+  Check(records.GetProperty("failures").GetArrayLength()==0&&records.GetProperty("missing_codes").GetArrayLength()==0,"Incomplete reference evidence");
+  var covered=new System.Collections.Generic.HashSet<int>();
+  int samples=0;
+  foreach(var sample in records.GetProperty("samples").EnumerateArray()){
+   string name=sample.GetProperty("file").GetString();
+   string path=Path.GetFullPath(Path.Combine(root,name));
+   string relative=Path.GetRelativePath(Path.GetFullPath(root),path);
+   Check(!Path.IsPathRooted(relative)&&relative!=".."&&!relative.StartsWith(".."+Path.DirectorySeparatorChar),"Sample outside root");
+   byte[] bytes=File.ReadAllBytes(path);
+   Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant()==sample.GetProperty("sha256").GetString(),"Sample digest");
+   var nodes=XfsValues.Build(bytes,new XfsSchema(bytes)).Nodes.ToArray();
+   var graph=XfsSourceGraph.Build(bytes,nodes);
+   var frames=sample.GetProperty("frames");
+   Check(graph.streamFramed&&graph.objects.Length==frames.GetArrayLength(),"Retail frame coverage: "+name);
+   for(int j=0;j<graph.objects.Length;j++){
+    var o=graph.objects[j];var f=frames[j];
+    Check(o.objectId==f.GetProperty("id").GetInt32()&&o.typeIndex==f.GetProperty("type").GetInt32()&&o.offset==f.GetProperty("offset").GetInt32()&&o.length==f.GetProperty("length").GetInt32(),"Retail object frame");
+    var props=f.GetProperty("properties");
+    Check(o.framed&&o.properties.Length==props.GetArrayLength(),"Retail property coverage");
+    for(int k=0;k<o.properties.Length;k++){
+     var p=o.properties[k];var a=props[k];var d=graph.types[o.typeIndex].fields[k];
+     Check(p.framed&&p.offset==a[0].GetInt32()&&p.length==a[1].GetInt32()&&p.countAvailable&&p.countWord==a[2].GetInt32()&&p.valueNodes.Length==p.countWord&&d.typeCode==a[3].GetInt32()&&d.width==a[4].GetInt32(),"Retail property span");
+     if(p.countWord>0&&new[]{7,8,19,21,45,48,49}.Contains(d.typeCode)){
+      covered.Add(d.typeCode);
+      for(int v=0;v<p.valueNodes.Length;v++){
+       var n=nodes[p.valueNodes[v]-1];
+       Check(n.typeCode==d.typeCode&&n.offset==p.offset+4+v*d.width&&n.length==d.width,"Candidate element span");
+      }
+     }
+    }
+   }
+   var markers=sample.GetProperty("markers");
+   Check(graph.markerNodes.Length==markers.GetArrayLength(),"Retail marker count");
+   for(int j=0;j<graph.markerNodes.Length;j++){
+    var n=nodes[graph.markerNodes[j]-1];Check(n.offset==markers[j][0].GetInt32()&&n.integer==markers[j][1].GetInt64(),"Retail marker parity");
+   }
+   samples++;
+  }
+  Check(samples>0&&covered.SetEquals(new[]{7,8,19,21,45,48,49}),"Missing candidate sample coverage");
+  Console.WriteLine("PASS "+samples+" retail samples; all seven candidate codes covered");return 0;
+ }
  internal static int Run(){
   FixedValues();
   // One class: child object array, integer property, typed resource. The nested

@@ -133,7 +133,17 @@ are read as unsigned 64-bit integers; the snapshot preserves all eight bytes.
 Fixed-width handling for types 7, 8, 19, 21, 45, 48 and 49 requires the exact descriptor
 width observed in the PC corpus (8, 1, 64, 16, 16, 80 and 48 respectively). These widths
 are candidate codecs pending independent retail frame validation. Do not infer arbitrary
-widths from descriptor defaults.
+widths from descriptor defaults. To validate these candidate rules independently, select
+original extracted standalone XFS samples exercising all seven codes, then run:
+
+```powershell
+python Tests~/Reference/check_xfs_fixed_candidates.py --root <sample-dir> --out <manifest.json>
+dotnet run --project Tests~/Core -- --xfs-retail-fixed <sample-dir> <manifest.json>
+```
+
+The reference manifest records source digests and exact object/property spans, not payload
+bytes. A successful run requires every candidate code to occur in complete retail streams.
+Keep the samples and generated manifest local until reviewed.
 
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace UnityMT {
- // Read-only views of already framed fixed-width values. No new wire codecs.
+ // Fixed-width rules and read-only views of framed values.
  // The node's original byte range and unsigned integer field remain authoritative.
  internal static class XfsFixedValueView {
   internal static int Width(int code) {
