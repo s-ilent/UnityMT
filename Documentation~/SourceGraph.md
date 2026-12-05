@@ -133,6 +133,20 @@ zero-length arrays), and links to canonical value nodes. Object and property nod
 to their schema definitions. Markers and typed resource values are indexed separately; no
 marker is assumed to be an object reference.
 
+The inspector offers separate serializer candidates from the original PC CLASSDATA
+declaration and DDON PS4 native serializer: tag bit 0 is the instance flag, bits
+1–15 the schema index, bits 16–31 the object ID. Under that interpretation
+0x0000fffe is a null candidate and zero can name object zero, not necessarily null.
+A marker with a unique matching recovered ID and schema index is displayed as a
+candidate only; duplicate IDs, missing definitions and mismatched types do not
+produce links. A matching definition does not establish PC reference semantics.
+The class word is shown as low-15-bit property count, init bit and upper reserved
+word; the property packed word as low-15-bit width of its upper half and disable
+bit. These are native-declaration views, not changes to the PC framing rules.
+All original words, opaque marker status and schema links remain unchanged.
+Nonzero reference-only tags remain unsupported by the current PC traversal.
+The PS4 pointer-width frame size is not applied to PC data.
+
 Already framed fixed-width value nodes carry their original property code. The inspector
 shows signed candidates for types 8, 9 and 10 alongside unchanged unsigned bits, and reads
 32-bit words from the retained snapshot for word-sized or larger fixed elements. Float
