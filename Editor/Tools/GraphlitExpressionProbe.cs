@@ -48,6 +48,9 @@ namespace UnityMT {
      }
      if(op.components==1){outputs[i]=(scalar.guid,0);continue;}
      node=Make(role,"AppendNode",-900,i*160,"",links);output=op.components==2?6:op.components==3?5:4;
+    }else if(op.kind=="Parameter"){
+     Require(op.parameterIndex>=0&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
+     outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
      Require(op.components>=2&&op.inputs.Length==op.components&&op.inputs.All(x=>x>=0&&x<i&&widths[x]==1),"Invalid scalar constructor operands");
      depths[i]=1+op.inputs.Max(x=>depths[x]);

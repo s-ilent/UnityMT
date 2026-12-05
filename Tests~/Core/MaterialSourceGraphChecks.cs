@@ -141,6 +141,21 @@ static class MaterialSourceGraphChecks {
   alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=5,recordSlot=6}},Array.Empty<int>(),new[]{6},Array.Empty<int>());
   rec.shaderSelectionGraph.edges=new[]{edge,new MaterialShaderClosureEdge{ownerSlot=5,originalSlot=6,effectiveSlot=6}}.Concat(Enumerable.Range(6,8).Select(slot=>new MaterialShaderClosureEdge{ownerSlot=slot,originalSlot=slot+1,effectiveSlot=slot+1})).ToArray();
   Check(First().root==-1&&First().status.Contains("depth budget"),"Call depth budget rejected");
+  // Pure helper with two unflagged vector parameters, used in reverse order.
+  var parameter=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0};
+  var secondParameter=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0};
+  foreach(var f in new[]{defaultFn,alternate}){f.function.directoryWords[0]=2;f.function.descriptors=new[]{parameter,secondParameter};}
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=1},new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0},new ShaderAstToken{typeCode=2,operatorCode=45,operandCount=2}},new[]{1,2},Array.Empty<int>(),Array.Empty<int>());
+  alternate.function.ast.argumentCount=2;defaultFn.function.ast.argumentCount=2;
+  fn.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=1,memberIndex=0},Literal(),new ShaderAstToken{typeCode=5,recordSlot=4,argumentCount=2,operandCount=2}},new[]{1,2},new[]{4},new[]{0x3f800000,0x40000000,0x40400000});
+  rec.shaderSelectionGraph.edges=new[]{edge};
+  e=First();Check(e.root==4&&e.calls[0].arguments.SequenceEqual(new[]{0,1})&&e.operations[2].kind=="Parameter"&&e.operations[2].inputs.SequenceEqual(new[]{1})&&e.operations[3].inputs.SequenceEqual(new[]{0})&&e.operations[4].inputs.SequenceEqual(new[]{2,3}),"Ordered argument binding and reversed subtraction");
+  parameter.declaredAttributeBits=1;Check(First().root==-1,"Flagged parameter rejected");parameter.declaredAttributeBits=0;
+  secondParameter.declaredColumns=2;Check(First().root==-1,"Argument shape mismatch");secondParameter.declaredColumns=3;
+  fn.function.ast.operandTokenIndices[0]=2;Check(First().root==-1,"Call argument order rejected");fn.function.ast.operandTokenIndices[0]=1;
+  alternate.function.ast.tokens[0].localIndex=2;Check(First().root==-1,"Unbound local rejected");alternate.function.ast.tokens[0].localIndex=1;
+  alternate.function.ast=Body(new[]{new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0}},Array.Empty<int>(),Array.Empty<int>(),Array.Empty<int>());alternate.function.ast.argumentCount=2;
+  Check(First().root==-1&&First().status.Contains("Unused"),"Unused argument rejected");
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

@@ -123,6 +123,14 @@ bounded total token/depth budget fail closed. The expression key schema includes
 identity; flattened expressions use the same Graphlit arithmetic/property nodes.
 The native synthetic regression checks cover default/replaced helper bodies, operand
 remapping after expansion, contradictory closure, unresolved replacement and recursion.
-The expression key schema is version 2; use a fresh dedicated probe output folder when
+The expression key schema is version 3; use a fresh dedicated probe output folder when
 retesting after a version 1 run, because existing different graph files are never overwritten.
-Argument-bearing calls, local-variable binding and runtime pass selection are not implemented.
+Argument-bearing calls now support a narrow candidate subset: at most 16 exact-shape
+float arguments, unflagged original and effective declarations, no additional local
+declarations, pure single-return body. Parameter direction bits remain undecoded;
+nonzero attributes are rejected rather than interpreted. Parameter reads become IR
+references to the original argument operations, with no extra Graphlit node. Unused
+arguments are rejected instead of silently discarding their evaluation. Native tests
+cover reverse operand order, flagged parameters, shape/order mismatch and unused
+arguments. Writable arguments, local-variable assignment and runtime pass selection
+are not implemented.
