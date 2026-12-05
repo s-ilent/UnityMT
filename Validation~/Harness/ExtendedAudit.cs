@@ -110,7 +110,7 @@ internal static class ExtendedAudit {
       case "WEP":case "WSI":{
         bool wep=r.Kind=="WEP";
         if(!Revision(r,d,4,4,wep?3u:7u))return;
-        Bin.Require(d.Length>=12,"Truncated weather header");
+        Bin.Require(d.Length>=(wep?8:12),"Truncated weather header");
         var t=OtherResources.Build(d);TreeMetrics(r,t);var g=t.WeatherGraph;
         Bin.Require(g!=null,"Missing weather graph");
         r.Metrics["sourceEnd"]=g.sourceEnd;r.Metrics["sourceComplete"]=g.complete;
@@ -207,7 +207,7 @@ internal static class ExtendedAudit {
     Check(Run(gpl).Status==Status.Ok,"Empty simple GPL");
     gpl[2068]=1;Check(Run(gpl).Status==Status.Unsupported,"Additional GPL section");
     Check(Run(Sample("LMT",8,67)).Status==Status.Ok,"Empty motion table");
-    var weather=Sample("wep",36,3);Check(Run(weather).Status==Status.Ok,"Six empty weather curves");
+    var weather=Sample("wep",36,3);Check(Run(weather).Status==Status.Ok,"Seven empty weather curves");
     Check(Run(Sample("wep",12,3)).Status==Status.Unsupported,"Missing weather curves");
     Check(Run(Sample("SBKR",20,4)).Status==Status.Ok,"Empty sound bank");
     Check(Run(Sample("SPK",40,0)).Cls=="dispatch-gate","SPK ID gate");

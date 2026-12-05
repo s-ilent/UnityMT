@@ -35,6 +35,7 @@ namespace UnityMT {
   public int width,height,mips,faces,format,tableOffset,declaredEntries;
   public string nativeFormatNameCandidate,storageFamilyCandidate,logicalDecodeStatus;
   public bool nativeSrgbNameCandidate;
+  public string pcStorageEvidence,pcChannelEvidence;
   public int[] headerWords=Array.Empty<int>(),cubemapWords=Array.Empty<int>();
   public TextureMipSource[] entries=Array.Empty<TextureMipSource>();
   public bool complete; public string diagnostic;
@@ -68,7 +69,15 @@ namespace UnityMT {
     if(count==g.declaredEntries&&offset>=tableEnd&&offset<=len&&next>=offset&&next<=len){r.bounded=true;r.availableSize=next-offset;}
     exact &= r.bounded&&offset==cursor&&r.availableSize==r.expectedSize;cursor+=Math.Max(0,r.expectedSize);
    }
-   g.complete=exact&&cursor==len;g.diagnostic=g.complete?null:"Unsupported format or unresolved mip layout; offsets retained";return g;
+   g.complete=exact&&cursor==len;
+   // Cross-version names are not PC GPU storage identifiers. Restrict the
+   // independent original-file evidence to the observed PC header profile.
+   if(g.complete&&b.U16(4)==0x209d&&g.faces==1){
+    if(g.format==0x19){g.pcStorageEvidence="BC1-like grayscale (PC sampled blocks)";g.pcChannelEvidence="Near-grayscale RGB; original shaders use G or RGB, not universally R";}
+    if(g.format==0x1f){g.pcStorageEvidence="BC3/DXT5nm (PC sampled blocks)";g.pcChannelEvidence="Normal X from A, Y from G; observed XY = 2*(AG-127/255); Z safeguard varies by shader; tangent convention unresolved";}
+    if(g.pcStorageEvidence!=null)g.logicalDecodeStatus="PC original-file and shader evidence; no automatic colour/normal conversion";
+   }
+   g.diagnostic=g.complete?null:"Unsupported format or unresolved mip layout; offsets retained";return g;
   }
   internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"Texture source data");t.TextureGraph=this;t.Add(0,"Original header","header",0,Math.Min(16,bytes.Length),"Partial",$"{width}x{height}; {faces} faces; {mips} mips; format 0x{format:X2} ({nativeFormatNameCandidate??"unresolved"}); {diagnostic}");if(cubemapWords.Length>0)t.Add(0,"Cubemap metadata","opaque",16,cubemapWords.Length*4,"Opaque");foreach(var r in entries){int n=t.Add(0,$"Face {r.face} mip {r.mip}","mip offset",r.tableOffset,4,"Partial",$"Offset {unchecked((uint)r.offsetWord):X8}; expected size {r.expectedSize}; bounded size {r.availableSize}");if(r.bounded)t.Add(n,"Original mip bytes","pixel payload",r.offsetWord,r.availableSize,"Partial");}return t;}
  }
