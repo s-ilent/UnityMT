@@ -200,6 +200,19 @@ internal static class MaterialSurfacePlanChecks {
   Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,3,4}),"Incorrect blend arity");
   Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,0}),"Vector context transparency");
   Reject(()=>AuditedLayer("FAlbedoMapBlend",new[]{0,1,2}),"Unaudited constant-blend transparency");
+  // PC normal options are explicit and separately keyed, never silently
+  // selected for a normal texture solely from its name or compressed format.
+  var normalDecoder=new MaterialSurfaceProducer{id=2,kind="NormalAGPC",inputProducer=1};
+  var normalInput=new MaterialSurfaceProducer{id=1,kind="Sample2D",samplingFunctionHandle=site.functionHandle,samplingTokenIndex=site.tokenIndex,uvProducer=0,samplePort=3,samplerPolicy="TextureAssociatedApproximation"};
+  var normalTestRecipe=new MaterialSurfaceRecipe{surfaceMode="Opaque",producers=new[]{new MaterialSurfaceProducer{id=0,kind="UV",uvChannel=0},normalInput,normalDecoder},outputs=new[]{new MaterialSurfaceOutput{port=10,producer=2}}};
+  var pcNormalGraph=new MaterialOperationGraph{packageSha256=MaterialSurfaceAutoPreview.AuditedPackage};
+  var pcNormalSite=new MaterialSamplingSite{functionHandle=site.functionHandle,tokenIndex=site.tokenIndex,textureHandle=site.textureHandle,textureIndex=0,textureCommandIndex=1,textureType=2,texturePath="synthetic/normal",textureName="tNormalMap",samplerHandle=site.samplerHandle,samplerCommandIndex=2,methodCode=96};
+  MaterialSurfacePlan NormalTest()=>MaterialSurfacePlan.Compose(pcNormalGraph,new[]{pcNormalSite},normalTestRecipe);
+  var pcNormal=NormalTest();Check(pcNormal.operations.Last().kind=="NormalAGPC","Explicit PC bias mode");
+  normalDecoder.kind="NormalAGPCFloor";var pcFloor=NormalTest();Check(pcFloor.key!=pcNormal.key,"PC floor has separate identity");
+  pcNormalSite.textureName="tAlbedoMap";Reject(()=>NormalTest(),"PC decoder rejects non-normal role");
+  pcNormalSite.textureName="tNormalMap";pcNormalGraph.packageSha256=sha;Reject(()=>NormalTest(),"PC decoder rejects unaudited package");
+  normalDecoder.kind="NormalAG";Check(NormalTest().key!=pcNormal.key,"Conventional mode retained independently");
   // Recovered scalar equations: controlled analytical cases, not retail rendering.
   void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
   Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");

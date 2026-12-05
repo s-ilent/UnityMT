@@ -824,3 +824,17 @@ transparency equation. Use an explicit LayerBlend if a generic lerp is desired.
 Automatic selection of these macros for retail materials still requires original
 sampling-site, context initialization and UV correspondence evidence. Synthetic
 arithmetic tests distinguish all three output-alpha rules and rejection cases.
+
+### Explicit PC normal decoder variants
+
+NormalAG retains the conventional AG*2-1 preview and its prior graph identity.
+NormalAGPC instead uses AG minus 127/255, then multiplies by 2, with the
+existing saturated square-root guard. NormalAGPCFloor additionally clamps the
+Z radicand to at least 0.0001, numerically equivalent to the recovered program
+1504 threshold and 0.01 floor for finite samples (not a bit-exact GPU claim).
+Both options require the audited PC package and an explicit direct RGBA sample
+from one of the four normal texture roles corroborated in checkpoint 27. Asset
+generation further requires linear imported DXT5 with original TEX format 0x1f.
+The saturated variant is an explicit preview choice, not evidence of a particular
+active compiled program. No automatic switch from NormalAG, tangent inversion,
+or universal Z-guard claim. The graph remains editable native arithmetic.

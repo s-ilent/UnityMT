@@ -132,14 +132,15 @@ namespace UnityMT {
   }
   // NormalAG is intentionally a preview only for the observed _NM BC3 encoding.
   static void ValidateNormalInputs(MaterialSurfacePlan plan,LoweredExpression lowered,Dictionary<string,Texture2D> textures,SurfaceTextureAssignment[] requests){
-   foreach(var op in plan.operations.Where(o=>o.kind=="NormalAG")){
+   foreach(var op in plan.operations.Where(o=>o.kind=="NormalAG"||o.kind=="NormalAGPC"||o.kind=="NormalAGPCFloor")){
     var sample=plan.operations[op.inputs.Single()];
     string key="_MTTex_"+unchecked((uint)sample.textureHandle).ToString("x8",CultureInfo.InvariantCulture);
     Require(textures.TryGetValue(key,out var texture),"Missing normal texture");
     var request=requests.Single(x=>x.textureIndex==sample.textureIndex);
-    Require(sample.texturePath.EndsWith("_NM",StringComparison.OrdinalIgnoreCase)&&request.assetPath.EndsWith(".tex",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(request.assetPath) is TexImporter,"AG preview requires original imported _NM TEX");
+    bool pc=op.kind!="NormalAG";
+    Require((pc||sample.texturePath.EndsWith("_NM",StringComparison.OrdinalIgnoreCase))&&request.assetPath.EndsWith(".tex",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(request.assetPath) is TexImporter,"AG preview requires original imported normal TEX");
     var original=new TextureData(File.ReadAllBytes(request.assetPath));
-    Require(original.Faces==1&&(original.Format==0x18||original.Format==0x1f)&&texture.format==TextureFormat.DXT5&&!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(texture.graphicsFormat),"AG preview requires supported linear BC3 texture");
+    Require(original.Faces==1&&(original.Format==0x1f||!pc&&original.Format==0x18)&&texture.format==TextureFormat.DXT5&&!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(texture.graphicsFormat),"AG preview requires supported linear BC3 texture; PC options require original BCX_NM2 0x1f");
    }
   }
  }

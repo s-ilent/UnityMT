@@ -194,10 +194,16 @@ namespace UnityMT {
     }else if(p.kind=="UnitySH"){
      int input=Resolve(p.inputProducer);Check(operations[input].components==3,"Unity ambient requires tangent-space float3 normal");
      root=Add(new MaterialOperation{kind="UnitySH",components=3,inputs=new[]{input}},id);
-    }else if(p.kind=="NormalAG"){
+    }else if(p.kind=="NormalAG"||p.kind=="NormalAGPC"||p.kind=="NormalAGPCFloor"){
      int input=Resolve(p.inputProducer);
      Check(operations[input].kind=="Sample2D"&&operations[input].components==4&&operations[input].samplePort==3,"AG normal requires direct RGBA sample");
-     root=Add(new MaterialOperation{kind="NormalAG",components=3,inputs=new[]{input}},id);
+     if(p.kind!="NormalAG"){
+      Check(graph.packageSha256==MaterialSurfaceAutoPreview.AuditedPackage,"PC normal decoding requires audited PC shader package");
+      var sampleProducer=producers[p.inputProducer];
+      var site=(sampling??Array.Empty<MaterialSamplingSite>()).SingleOrDefault(x=>x!=null&&x.functionHandle==sampleProducer.samplingFunctionHandle&&x.tokenIndex==sampleProducer.samplingTokenIndex);
+      Check(sampleProducer.kind=="Sample2D"&&site!=null&&new[]{"tNormalMap","tNormalBlendMap","tDetailNormalMap","tDDMaterialNormalMapEx"}.Contains(site.textureName),"PC normal decoding requires an exact audited normal texture role");
+     }
+     root=Add(new MaterialOperation{kind=p.kind,components=3,inputs=new[]{input}},id);
     }else if(p.kind=="Swizzle"){
      int input=Resolve(p.inputProducer);
      Check(SwizzleValid(p.swizzle,operations[input].components),"Invalid explicit component selection");
