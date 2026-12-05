@@ -37,6 +37,22 @@ namespace UnityMT {
   }
   public static double EncodeLogLight(double light,double k)=>Math.Pow(2,-light*k);
   public static double DecodeLogLight(double encoded,double k)=>Math.Min(-Math.Log(encoded,2),8)*k;
+  // Audit 21: exact recovered scalar and componentwise material equations.
+  public static double Fresnel(double nDotV,double f0)=>f0+(1-f0)*Math.Pow(1-nDotV,5);
+  public static double DiffuseChannel(double direct,double ambient,double color,double occlusion)=>(direct+ambient)*color*occlusion;
+  public static double SpecularChannel(double direct,double color,double reflection,double occlusion)=>(direct*color+reflection)*occlusion;
+  public static double FinalChannel(double albedo,double diffuse,double specular,double fresnel)=>albedo*diffuse+specular*fresnel;
+  // Seven float4 vectors as stored by shader CBAmbient.fSHCoef, not native SHFACTOR.
+  public static double[] EvaluatePackedSH(double nx,double ny,double nz,double[] coefficients){
+   if(coefficients==null||coefficients.Length!=28)throw new ArgumentException("Exactly seven float4 shader coefficients required",nameof(coefficients));
+   double[] a={nx,ny,nz,1},b={nx*ny,ny*nz,nz*nz,nz*nx};double c=nx*nx-ny*ny;
+   var result=new double[3];
+   for(int channel=0;channel<3;channel++){
+    for(int i=0;i<4;i++)result[channel]+=coefficients[4*channel+i]*a[i]+coefficients[4*(channel+3)+i]*b[i];
+    result[channel]+=coefficients[24+channel]*c;
+   }
+   return result;
+  }
   // Native Graphlit custom-function node. Recovered weight formulas above, but
   // the RGB sum and explicit single-light inputs are a controlled preview, not
   // a reconstruction of MT light gates, shadowing, reflection, fog, or BRDF.
@@ -51,6 +67,63 @@ namespace UnityMT {
     float diffuseWeight = lerp(max(0.0, ndl), pow(ndl * 0.5 + 0.5, 2.7), halfLambertBlend);
     float specularWeight = pow(max(dot(N, H), 1e-5), shininess);
     return albedo * ambient + (albedo * diffuseWeight + specularColor * specularWeight) * lightColor + emission;
+}";
+  // Graphlit's pinned light adapter supplies Unity light enumeration, attenuation,
+  // and shadowing. MT distance/light-group and gate semantics are NOT substituted.
+  // Explicit ambient, reflection, Fresnel and occlusion inputs retain independence.
+  public const string ForwardPreviewHlsl=@"void UnityMTLegacyAccumulate(Light light, float3 N, float3 V, float shininess, float halfLambertBlend, inout float3 diffuse, inout float3 specular)
+{
+    if (!light.enabled) return;
+    float3 L = SafeNormalize(light.direction);
+    float3 H = SafeNormalize(L + V);
+    float ndl = clamp(dot(N, L), -1.0, 1.0);
+    float dw = lerp(max(0.0, ndl), pow(ndl * 0.5 + 0.5, 2.7), halfLambertBlend);
+    float sw = pow(max(dot(N, H), 1e-5), shininess);
+    float3 energy = light.color * light.distanceAttenuation * light.shadowAttenuation;
+    if (!light.specularOnly) diffuse += energy * dw;
+    specular += energy * sw;
+}
+float3 UnityMTLegacyForwardPreview(float3 albedo, float3 normalTS, float3 specularColor, float shininess, float halfLambertBlend, float3 ambient, float3 emission, float occlusion, float fresnel, float3 diffuseColor, float3 reflection, float3 NormalWS, float3 TangentWS, float3 BitangentWS, float3 ViewDirectionWS, float3 PositionWS, float4 LightmapUV, float4 PositionCSRaw)
+{
+    float3 N = SafeNormalize(normalTS.x * TangentWS + normalTS.y * BitangentWS + normalTS.z * NormalWS);
+    float3 V = SafeNormalize(ViewDirectionWS);
+    float3 directDiffuse = 0;
+    float3 directSpecular = 0;
+    Light main = GetMainLight(PositionWS, TransformWorldToShadowCoord(PositionWS), LightmapUV.xy);
+    UnityMTLegacyAccumulate(main, N, V, shininess, halfLambertBlend, directDiffuse, directSpecular);
+    #ifdef VERTEXLIGHT_ON
+    for (uint i = 0; i < GetAdditionalLightCount(); i++)
+    {
+        Light light = GetAdditionalLight(PositionWS, i);
+        UnityMTLegacyAccumulate(light, N, V, shininess, halfLambertBlend, directDiffuse, directSpecular);
+    }
+    #endif
+    #ifdef UNIVERSALRP
+    uint pixelLightCount = GetAdditionalLightsCount();
+    uint meshRenderingLayers = GetMeshRenderingLayer();
+    InputData inputData = (InputData)0;
+    inputData.positionWS = PositionWS;
+    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(PositionCSRaw);
+    LIGHT_LOOP_BEGIN(pixelLightCount)
+        URPLight additional = GetAdditionalLight(lightIndex, PositionWS, SampleShadowMask(LightmapUV.xy));
+        #ifdef _LIGHT_LAYERS
+        if (IsMatchingLightLayer(additional.layerMask, meshRenderingLayers))
+        #endif
+        {
+            Light light;
+            CopyUniversalLight(light, additional);
+            UnityMTLegacyAccumulate(light, N, V, shininess, halfLambertBlend, directDiffuse, directSpecular);
+        }
+    LIGHT_LOOP_END
+    #endif
+    #ifdef UNITY_PASS_FORWARDADD
+    ambient = 0;
+    reflection = 0;
+    emission = 0;
+    #endif
+    float3 diffuse = (directDiffuse + ambient) * diffuseColor * occlusion;
+    float3 specular = (directSpecular * specularColor + reflection) * occlusion;
+    return albedo * diffuse + specular * fresnel + emission;
 }";
  }
 }

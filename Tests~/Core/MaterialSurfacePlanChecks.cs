@@ -112,6 +112,14 @@ internal static class MaterialSurfacePlanChecks {
   Near(LegacyLightingEquations.EncodeLogLight(2,1),.25,"Log encode");
   Near(LegacyLightingEquations.DecodeLogLight(.25,1),2,"Log decode");
   Near(LegacyLightingEquations.DecodeLogLight(1.0/1024,1),8,"Log decode cap");
+  Near(LegacyLightingEquations.Fresnel(1,.04),.04,"Fresnel normal incidence");
+  Near(LegacyLightingEquations.Fresnel(0,.04),1,"Fresnel grazing");
+  Near(LegacyLightingEquations.DiffuseChannel(.5,.25,.8,.5),.3,"Diffuse combiner");
+  Near(LegacyLightingEquations.SpecularChannel(.5,.8,.1,.5),.25,"Specular combiner");
+  Near(LegacyLightingEquations.FinalChannel(.5,.3,.25,.2),.2,"Final combiner");
+  var sh=new double[28];sh[3]=1;sh[7]=2;sh[11]=3;sh[12]=4;sh[18]=5;sh[24]=6;
+  var shResult=LegacyLightingEquations.EvaluatePackedSH(1,0,0,sh);Near(shResult[0],7,"SH final quadratic term");Near(shResult[1],2,"SH green constant");Near(shResult[2],3,"SH blue constant");
+  shResult=LegacyLightingEquations.EvaluatePackedSH(0,0,1,sh);Near(shResult[1],7,"SH z squared term");
   var legacy=new MaterialSurfaceRecipe{lightingModel="LegacyDirectPreview",surfaceMode="Opaque",
    producers=new[]{new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0,0,0}},new MaterialSurfaceProducer{id=1,kind="Constant",words=new[]{0,0,0x3f800000}},new MaterialSurfaceProducer{id=2,kind="Constant",words=new[]{0x41000000}},new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f000000}}},
    outputs=new[]{new MaterialSurfaceOutput{port=3,producer=0},new MaterialSurfaceOutput{port=9,producer=0},new MaterialSurfaceOutput{port=10,producer=1},new MaterialSurfaceOutput{port=14,producer=0},new MaterialSurfaceOutput{port=100,producer=2},new MaterialSurfaceOutput{port=101,producer=3},new MaterialSurfaceOutput{port=102,producer=0},new MaterialSurfaceOutput{port=103,producer=1},new MaterialSurfaceOutput{port=104,producer=1}}};
@@ -119,6 +127,10 @@ internal static class MaterialSurfacePlanChecks {
   Check(legacyPlan.lightingModel=="LegacyDirectPreview"&&legacyPlan.operations.Length==4&&legacyPlan.outputs.Length==9,"Legacy preview complete explicit inputs");
   var legacyOutputs=legacy.outputs;legacy.outputs=legacyOutputs.Where(x=>x.port!=100).ToArray();Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Missing shininess accepted");
   legacy.outputs=legacyOutputs;legacy.lightingModel="ModernLit";Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Legacy ports accepted in modern target");
+  legacy.lightingModel="LegacyForwardPreview";Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy),"Controlled inputs accepted as forward inputs");
+  legacy.outputs=legacyOutputs.Where(x=>x.port!=103&&x.port!=104).Concat(new[]{new MaterialSurfaceOutput{port=105,producer=3},new MaterialSurfaceOutput{port=106,producer=3},new MaterialSurfaceOutput{port=107,producer=1},new MaterialSurfaceOutput{port=108,producer=0}}).ToArray();
+  var forwardPlan=MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),legacy);
+  Check(forwardPlan.outputs.Length==11&&forwardPlan.key!=legacyPlan.key,"Forward preview inputs and distinct target identity");
   Console.WriteLine("PASS explicit composed surface plans, context binding, texture reuse, assignment-independent keys, legacy lighting equations and rejection guards (synthetic)");
  }
 }

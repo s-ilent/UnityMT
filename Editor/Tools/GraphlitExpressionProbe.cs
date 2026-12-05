@@ -142,16 +142,17 @@ namespace UnityMT {
    var reachable=new HashSet<int>();var todo=new Stack<int>(roots.Select(r=>r.operation));while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in operations[i].inputs)todo.Push(x);}
    Require(reachable.Count==operations.Length,"Disconnected operations");
    int endX=-900+(roots.Max(r=>depths[r.operation])+1)*270,endY=roots.Max(r=>r.operation)*160;
-   if(lighting=="LegacyDirectPreview"){
-    var ids=new[]{3,10,14,100,101,102,9,103,104};
+   if(lighting=="LegacyDirectPreview"||lighting=="LegacyForwardPreview"){
+    bool forward=lighting=="LegacyForwardPreview";
+    var ids=forward?new[]{3,10,14,100,101,102,9,105,106,107,108}:new[]{3,10,14,100,101,102,9,103,104};
     var links=ids.Select((port,j)=>Link(outputs[roots.Single(r=>r.port==port).operation],j)).ToArray();
-    var light=Make("legacy:direct","CustomFunctionNode",endX,endY,JsonUtility.ToJson(new LegacyFunctionSettings{_code=LegacyLightingEquations.DirectPreviewHlsl}),links);
+    var light=Make("legacy:direct","CustomFunctionNode",endX,endY,JsonUtility.ToJson(new LegacyFunctionSettings{_code=forward?LegacyLightingEquations.ForwardPreviewHlsl:LegacyLightingEquations.DirectPreviewHlsl}),links);
     nodes.Add(light);
     var targetLinks=new List<Edge>{Link((light.guid,99),3)};
     targetLinks.AddRange(roots.Where(r=>r.port==4||r.port==5).Select(r=>Link(outputs[r.operation],r.port)));
-    // Controlled direct light input, not Unity/MT light traversal. Unlit avoids
-    // applying a second BRDF. Graphlit's normal/tangent/view bindings feed the node.
-    nodes.Add(Make("output","UnlitTemplate",endX+330,endY,"{}",targetLinks.ToArray()));
+    // Unlit avoids a second BRDF. Custom lighting enables Graphlit light passes
+    // for the Unity-driven variant; neither variant claims MT light traversal.
+    nodes.Add(Make("output","UnlitTemplate",endX+330,endY,forward?"{\"_customLighting\":true}":"{}",targetLinks.ToArray()));
    }else nodes.Add(Make("output","LitTemplate",endX,endY,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
    return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments,textures=textures};
   }

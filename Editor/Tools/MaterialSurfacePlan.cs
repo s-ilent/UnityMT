@@ -27,7 +27,7 @@ namespace UnityMT {
  }
  [Serializable] public sealed class MaterialSurfaceRecipe {
   public string surfaceMode; // Opaque, Cutout, TransparentAlpha (explicit preview)
-  public string lightingModel; // null/ModernLit, or LegacyDirectPreview
+  public string lightingModel; // null/ModernLit, LegacyDirectPreview, or LegacyForwardPreview
   public MaterialSurfaceProducer[] producers=Array.Empty<MaterialSurfaceProducer>();
   public MaterialContextBinding[] contextBindings=Array.Empty<MaterialContextBinding>();
   public MaterialArgumentBinding[] argumentBindings=Array.Empty<MaterialArgumentBinding>();
@@ -58,6 +58,7 @@ namespace UnityMT {
   }
   public static int OutputWidth(string lighting,int port){
    if(lighting=="LegacyDirectPreview"){switch(port){case 3:case 9:case 10:case 14:case 102:case 103:case 104:return 3;case 4:case 5:case 100:case 101:return 1;default:return 0;}}
+   if(lighting=="LegacyForwardPreview"){switch(port){case 3:case 9:case 10:case 14:case 102:case 107:case 108:return 3;case 4:case 5:case 100:case 101:case 105:case 106:return 1;default:return 0;}}
    return PortWidth(port);
   }
   public static int SampleWidth(int port)=>port==2?3:port==3?4:port>=4&&port<=7?1:0;
@@ -73,11 +74,12 @@ namespace UnityMT {
   // source material. A producer is instantiated once, then reused by every consumer.
   public static MaterialSurfacePlan Compose(MaterialOperationGraph graph,MaterialSamplingSite[] sampling,MaterialSurfaceRecipe recipe){
    Check(graph!=null&&graph.packageSha256?.Length==64&&graph.packageSha256.All(Uri.IsHexDigit)&&graph.expressions!=null,"Missing material expression graph");
-   Check(recipe!=null&&ModeValid(recipe.surfaceMode)&&recipe.producers!=null&&recipe.producers.Length>0&&recipe.producers.Length<=MaxProducers&&recipe.contextBindings!=null&&recipe.contextBindings.Length<=MaxOperations&&recipe.outputs!=null&&recipe.outputs.Length>0&&recipe.outputs.Length<=11,"Invalid explicit surface recipe");
+   Check(recipe!=null&&ModeValid(recipe.surfaceMode)&&recipe.producers!=null&&recipe.producers.Length>0&&recipe.producers.Length<=MaxProducers&&recipe.contextBindings!=null&&recipe.contextBindings.Length<=MaxOperations&&recipe.outputs!=null&&recipe.outputs.Length>0&&recipe.outputs.Length<=13,"Invalid explicit surface recipe");
    string lighting=string.IsNullOrEmpty(recipe.lightingModel)?"ModernLit":recipe.lightingModel;
-   Check(lighting=="ModernLit"||lighting=="LegacyDirectPreview","Unsupported lighting model");
+   Check(lighting=="ModernLit"||lighting=="LegacyDirectPreview"||lighting=="LegacyForwardPreview","Unsupported lighting model");
    if(lighting=="LegacyDirectPreview")Check(new[]{3,9,10,14,100,101,102,103,104}.All(port=>recipe.outputs.Any(o=>o!=null&&o.port==port)),"Legacy direct preview requires explicit albedo, emission, normal, specular, shininess, half-Lambert, ambient and light inputs");
    Check(recipe.producers.All(p=>p!=null&&p.id>=0)&&recipe.producers.Select(p=>p.id).Distinct().Count()==recipe.producers.Length,"Duplicate or invalid producer IDs");
+   if(lighting=="LegacyForwardPreview")Check(new[]{3,9,10,14,100,101,102,105,106,107,108}.All(port=>recipe.outputs.Any(o=>o!=null&&o.port==port)),"Legacy forward preview requires explicit surface and material lighting inputs");
    Check(recipe.outputs.All(o=>o!=null&&OutputWidth(lighting,o.port)>0)&&recipe.outputs.Select(o=>o.port).Distinct().Count()==recipe.outputs.Length,"Duplicate or unsupported surface port");
    Check(recipe.surfaceMode=="Opaque"?!recipe.outputs.Any(o=>o.port==4||o.port==5):recipe.outputs.Any(o=>o.port==4)&&(recipe.surfaceMode=="Cutout"?recipe.outputs.Any(o=>o.port==5):!recipe.outputs.Any(o=>o.port==5)),"Explicit alpha/cutoff outputs must match surface mode");
    Check(recipe.contextBindings.All(b=>b!=null&&b.parameterIndex>=0&&b.memberIndex>=0)&&recipe.contextBindings.Select(b=>(b.consumer,b.structureHandle,b.parameterIndex,b.memberIndex)).Distinct().Count()==recipe.contextBindings.Length,"Duplicate or invalid context binding");
@@ -184,6 +186,7 @@ namespace UnityMT {
    var text=new StringBuilder("UnityMT.SurfacePlan.v1|").Append(plan.packageSha256).Append('|').Append(plan.surfaceMode).Append('|');
    void I(int x){text.Append(x.ToString("x8",CultureInfo.InvariantCulture)).Append('|');}
    if(plan.lightingModel=="LegacyDirectPreview")text.Append("LegacyDirectPreview.v1|");
+   if(plan.lightingModel=="LegacyForwardPreview")text.Append("LegacyForwardPreview.v1|");
    I(plan.operations.Length);foreach(var n in plan.operations){
     text.Append(n.kind).Append('|');I(n.components);I(n.inputs.Length);foreach(int x in n.inputs)I(x);
     I(n.functionHandle);I(n.parameterIndex);I(n.intrinsicCode);if(n.localIndex>=0){I(n.localIndex);I(n.localDeclarationOffset);}

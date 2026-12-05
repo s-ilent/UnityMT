@@ -563,3 +563,26 @@ policy. New material filenames include the policy to avoid collisions. The nativ
 The corpus survey reports modulatedPreviewPlanCandidatesUV0, modulatedPreviewStatuses
 and modulatedPreviewDistinctGraphKeys independently of the baseline counts.
 Synthetic policy tests establish the guards, not retail coverage or visual correctness.
+
+## Unity-driven legacy forward preview
+
+LegacyForwardPreview uses the recovered material combiner from audit 21, with
+Graphlit's native Unlit custom-lighting target and its pinned Unity light adapter.
+It requires explicit albedo (3), emission (9), tangent-space normal (10), specular
+color (14), shininess (100), half-Lambert blend (101), ambient (102), occlusion (105),
+scalar Fresnel (106), diffuse color (107) and reflection RGB (108). It does not accept
+the controlled direction/color inputs 103/104. All inputs are mandatory; no material
+defaults are inferred. It computes diffuse=(direct+ambient)*diffuseColor*occlusion,
+specular=(direct*specularColor+reflection)*occlusion and albedo*diffuse+specular*fresnel,
+with explicitly supplied emission added as a preview choice. Unity supplies main and
+additional light inputs, shadows and attenuation through Graphlit; Built-in additive
+passes suppress ambient, reflection and emission. URP uses the pinned Graphlit light-loop
+pattern (including Forward+ inputData and additional light layer filtering). This is
+an original-equation/Unity-light hybrid, NOT the original MT light groups, attenuation,
+forward gating, deferred buffer pipeline, environment probes or fog implementation.
+Actual shader variants and output remain unvalidated. Test the integrated gate with
+--legacy-forward-test (separately from --legacy-direct-test) in graphics-enabled Built-in
+and URP, then compare a lit test mesh under moving directional and point lights.
+LegacyLightingEquations also contains exact scalar Schlick, diffuse/specular/final
+combiner and seven-float4 packed SH reference evaluation. Native SHFACTOR packing and
+coefficient conversion are not assumed; SH is not automatically applied to shaders.
