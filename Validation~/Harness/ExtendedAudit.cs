@@ -70,6 +70,10 @@ internal static class ExtendedAudit {
         r.Metrics["children"]=t.Nodes.Count(n=>n.kind=="gpl child");
         // Even a zero-group file must contain the validated final table node.
         bool framed=t.Nodes.Any(n=>n.name=="Gimmick group records"&&n.status=="Framed");
+        var graph=GplSourceGraph.Build(t);
+        Bin.Require(graph.simpleFramed==framed&&graph.groups.Length==t.Nodes.Count(n=>n.kind=="gpl group"),"GPL typed group agreement");
+        r.Metrics["typedGroupRecords"]=graph.groups.Length;
+        r.Metrics["typedChildRecords"]=graph.groups.Sum(x=>(long)x.children.Length);
         r.Metrics["simpleVariantFramed"]=framed;
         Result(r,framed?Status.Ok:Status.Unsupported,framed?"simple-group-framing":"unresolved-group-variant");return;
       }
@@ -93,6 +97,10 @@ internal static class ExtendedAudit {
         r.Metrics["vertices"]=t.Nodes.Count(n=>n.kind=="vertex");
         r.Metrics["triangles"]=t.Nodes.Count(n=>n.kind=="triangle");
         r.Metrics["links"]=t.Nodes.Count(n=>n.kind=="adjacency");
+        var graph=NavigationSourceGraph.Build(t);
+        Bin.Require(graph.geometryFramed&&graph.vertexCount==t.Nodes.Count(n=>n.kind=="vertex")&&graph.triangles.Length==t.Nodes.Count(n=>n.kind=="triangle"),"NAV typed geometry agreement");
+        r.Metrics["typedLinks"]=graph.triangles.Sum(x=>(long)x.links.Length);
+        r.Metrics["nonSharedConsecutiveEdgeCandidates"]=graph.triangles.Sum(x=>(long)x.links.Count(l=>!l.sharedEdgeCandidate));
         r.Metrics["unresolvedHierarchyBytes"]=t.Nodes.Where(n=>n.name=="Unresolved spatial hierarchy").Sum(n=>(long)n.length);
         Result(r,Status.Ok,"geometry-and-links");return;
       }
