@@ -57,6 +57,10 @@ The optional MOD importer projection implements this for a bounded static subset
 with stable mesh subasset IDs. Preserve is the default; GenerateIfFree never
 relocates source UV1, and GenerateWithPackedUVs requires matching material UV
 bindings, checked against actual known material graph UV reads on import.
+A certified logical secondary-coordinate producer uses one shared shader and
+an importer-owned material binding copy when the secondary pair is relocated.
+Physical UV reads are not implicitly reinterpreted. The original material and
+source mesh data remain authoritative.
 Failed, incompatible or unsupported unwraps retain the original projection and use
 probe-only receiving. Use probe/Light Volumes-only receivers where no safe
 unwrap is available or desired;

@@ -720,10 +720,11 @@ graph stays intact. On import, the allocator checks actual
 material UV dependencies: the known generated Graphlit Lit subset is inspected
 from canonical serialized graph data, including explicit UV nodes and sampling
 coordinates. Unity's built-in Standard detail UV switch is also recognized.
-Unknown/custom/edited graphs, original UV1 readers and occupied destination
+Unknown/custom/edited graphs, physical UV1 readers and occupied destination
 pairs refuse the projection rather than silently changing texture sampling.
 A float4 UV read conservatively reserves both pairs, even if a later swizzle
-only uses one. No automatic retarget of external materials is attempted. ProbeOnly preserves original UVs and uses
+only uses one. Certified logical secondary inputs are handled as described below.
+ProbeOnly preserves original UVs and uses
 probe receiving. Unsupported or rejected unwraps also use probe receiving and
 retain the original mesh. Generated mesh subasset IDs and group associations stay
 stable; each non-Preserve group exposes lighting metadata with actual layout,
@@ -756,9 +757,45 @@ lightmap charts are nonoverlapping or that the material samples match on screen.
 Material compatibility is checked per material and cached within a MOD import.
 The importer depends on the material/shader graph assets so a changed UV consumer
 can invalidate the projection. Current automatic primary-UV recipes need no
-retargeting when original secondary coordinates are packed. Explicit secondary
-consumers that require a different physical binding remain probe-only until a
-shared logical-coordinate mapping can be established across all consumers; a
-packed recipe is not assumed to describe the relocated secondary coordinate.
-This is intentionally conservative rather than silently sampling lightmap UVs
-as original texture coordinates.
+retargeting when original secondary coordinates are packed. A physical UV1
+consumer still forces probe-only receiving.
+
+### Logical secondary coordinate binding
+
+The Lit recipe producer `{"id":1,"kind":"SourceUV1"}` reads the secondary pair
+of the original MOD projection, independent of its physical layout. It does
+not assert the original MT shader meaning of that pair. Do not specify
+uvChannel or uvPair for this producer. Its Graphlit custom node has exact
+generated code and a shared local float binding property, _MT_SourceUV1Binding:
+
+| Selector | Physical pair |
+|---:|---|
+| 0 (default) | UV1.xy |
+| 1 | UV0.zw |
+| 2 | UV3.zw |
+| 3 | UV3.xy |
+
+The importer recognizes only the exact generated binding node and a unique
+unmodified selector property exclusively connected to those nodes. Additional
+physical UV reads remain protected. Missing secondary coordinates, unknown
+graphs, nonzero original material selector or unsafe allocation prevent
+unwrapping. With GenerateWithPackedUVs, a successful relocation selects the
+corresponding value on an importer-owned material copy, shared by groups with
+the same material index and selector. The copy retains the original shader,
+textures, authored properties, keywords and GI options. The original material
+and its remap are never changed. The projected material and binding are recorded
+with the mesh metadata. Source material/shader dependencies invalidate copies
+on reimport. Preserve and probe fallback use the original material; primary-only
+materials do not acquire a copy. Existing mesh and material-library subasset
+identities remain unchanged. No new menu action, shader file write on import or
+runtime component is involved.
+
+The existing --packed-uv-test integration mode also compiles the logical
+secondary graph, tests its exact dependency contract and rejects edited code
+or defaults, then checks all three material binding copies. Native layout tests
+cover alternate allocations and missing source coordinates. Actual mesh/shader
+sampling in the Lit Forward and Meta passes and a real bake are still required.
+The node can consume additional interpolators, so do not use it for primary-only
+materials. Automatic source semantic selection for secondary UVs remains separate:
+an explicit physical UV or logical secondary producer is not a decoded FUVSecondary
+mapping.

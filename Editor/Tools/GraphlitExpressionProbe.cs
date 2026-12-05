@@ -50,7 +50,7 @@ namespace UnityMT {
   static int GraphUVReads(string json,string shaderName){
    var graph=JsonUtility.FromJson<Graph>(json);
    if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\n"!=json)return -1;
-   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
+   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||string.IsNullOrEmpty(n.type)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
    var ids=new HashSet<string>(graph.nodes.Select(n=>n.guid),StringComparer.Ordinal);
    if(graph.nodes.Any(n=>n.connections.Any(c=>c==null||!ids.Contains(c.node))))return -1;
    if(graph.nodes.Count(n=>n.type=="Graphlit.LitTemplate")!=1)return -1;
@@ -71,6 +71,8 @@ namespace UnityMT {
     string id=propertyNodes[0].guid;
     if(logical.Any(n=>n.connections.Length!=1||n.connections[0].node!=id||n.connections[0].a!=0||n.connections[0].b!=0))return -1;
     if(graph.nodes.Any(n=>!logical.Contains(n)&&n.connections.Any(c=>c.node==id)))return -1;
+    var logicalIds=new HashSet<string>(logical.Select(n=>n.guid),StringComparer.Ordinal);
+    if(graph.nodes.Any(n=>n.connections.Any(c=>logicalIds.Contains(c.node)&&c.a!=99)))return -1;
     // The property GUID may not be referenced by another typed property node.
     if(graph.nodes.Any(n=>n!=propertyNodes[0]&&n.type.EndsWith("PropertyNode",StringComparison.Ordinal)&&JsonUtility.FromJson<PropertyRef>(n.data)?._ref==prop.guid))return -1;
    }

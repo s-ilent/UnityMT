@@ -168,7 +168,39 @@ namespace UnityMT {
      var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
      WriteSurfaceMaterial(folder+"/SurfaceIntegration_PackedZW.mat",shader,lowered,assignments,plan.surfaceMode);
     }finally{uv.uvPair=null;}
-    Debug.Log("UnityMT packed UV float4/zw graph and material gate PASS; pixel sampling comparison outstanding.");
+    // Exercise the logical binding in the existing packed-UV gate. The
+    // generated graph is shared by all layouts; only a local material copy
+    // receives the importer-selected binding value.
+    uv.kind="SourceUV1";uv.uvChannel=-1;
+    try{
+     var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+     string json=JsonUtility.ToJson(lowered.graph,true)+"\n";
+     Require(GraphUVReads(json,lowered.graph.data.shaderName)==BakeUVLayout.LogicalSecondary,"Logical source UV contract");
+     Require(lowered.assignments[BakeUVLayout.SecondaryBindingProperty].SequenceEqual(new[]{0}),"Unrelocated selector default");
+     var edited=JsonUtility.FromJson<Graph>(json);var node=edited.nodes.Single(n=>n.type=="Graphlit.CustomFunctionNode");
+     node.data=JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl.Replace("UV0.zw","UV0.xy")});
+     Require(GraphUVReads(JsonUtility.ToJson(edited,true)+"\n",edited.data.shaderName)==-1,"Edited logical binding not certified");
+     edited=JsonUtility.FromJson<Graph>(json);
+     edited.data.properties.Single(p=>p.referenceName==BakeUVLayout.SecondaryBindingProperty)._value="1";
+     Require(GraphUVReads(JsonUtility.ToJson(edited,true)+"\n",edited.data.shaderName)==-1,"Changed selector default not certified");
+     var assignments=ResolveTextures(lowered,request);
+     string filename="Surface_"+plan.key+".graphlit";
+     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
+     string materialPath=folder+"/SurfaceIntegration_LogicalSecondary.mat";
+     WriteSurfaceMaterial(materialPath,shader,lowered,assignments,plan.surfaceMode);
+     var original=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+     for(int selector=1;selector<=3;selector++){
+      var bound=BakeMeshBuilder.BindSecondary(original,selector);
+      try{
+       Require(bound.shader==original.shader&&bound.GetFloat(BakeUVLayout.SecondaryBindingProperty)==selector&&original.GetFloat(BakeUVLayout.SecondaryBindingProperty)==0,"Isolated secondary material binding");
+       Require(assignments.All(p=>bound.GetTexture(p.Key)==p.Value)&&bound.renderQueue==original.renderQueue&&bound.globalIlluminationFlags==original.globalIlluminationFlags&&bound.shaderKeywords.OrderBy(x=>x).SequenceEqual(original.shaderKeywords.OrderBy(x=>x)),"Binding must preserve material state");
+       foreach(var p in lowered.assignments.Where(p=>p.Key!=BakeUVLayout.SecondaryBindingProperty)){
+        Require(p.Value.Length==1?bound.GetFloat(p.Key)==FloatWord(p.Value[0]):bound.GetVector(p.Key).Equals(VectorWords(p.Value)),"Binding must preserve authored values");
+       }
+      }finally{UnityEngine.Object.DestroyImmediate(bound);}
+     }
+    }finally{uv.kind="UV";uv.uvChannel=0;}
+    Debug.Log("UnityMT packed and logical secondary UV graph/material gate PASS; pixel sampling comparison outstanding.");
    }
    // Opt-in material flags do not change the graph or create a separate BRDF.
    if(args.Contains("--native-lighting-test")){

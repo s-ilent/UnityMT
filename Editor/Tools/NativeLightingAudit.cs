@@ -39,7 +39,7 @@ namespace UnityMT {
    int noUV1Slots=0,sourceUV1Slots=0;
    var layouts=new SortedDictionary<string,int>(StringComparer.Ordinal);
    var importResults=new Dictionary<string,Dictionary<Mesh,BakeMeshProjection>>(StringComparer.Ordinal);
-   int generatedUV1=0,probeOnly=0;
+   int generatedUV1=0,probeOnly=0,reboundSecondary=0;
    foreach(var pair in meshes){
     var mesh=pair.Key;
     var dimensions=new int[8];var formats=new bool[8];
@@ -60,6 +60,7 @@ namespace UnityMT {
      string label=(result==null?"Candidate ":result.generated?"Generated ":"Probe-only ")+plan.mode+(plan.sourceUV1Channel>=0?" UV"+plan.sourceUV1Channel+"."+plan.sourceUV1Pair:"");
      layouts.TryGetValue(label,out int count);layouts[label]=count+1;
      if(result!=null&&!result.generated)probeOnly++;
+     if(result!=null&&result.generated&&result.secondaryBinding>0)reboundSecondary++;
     }
     if(!mesh.HasVertexAttribute(VertexAttribute.TexCoord1)){noUV1++;noUV1Slots+=pair.Value;continue;}
     if(result!=null&&result.generated)generatedUV1++;
@@ -91,7 +92,7 @@ namespace UnityMT {
    }
    Debug.Log("UnityMT native lighting audit: "+renderers.Length+" mesh renderers; "+meshes.Count+" unique meshes; "+missing+" missing meshes; "+contributeGI+" ContributeGI; "+lightmapAssigned+" assigned lightmap indices (not proof of a valid bake).");
    Debug.Log("UnityMT native lighting UV audit: unique mesh channel occupancy UV0–7 ["+string.Join(", ",channelCounts)+"]; "+noUV1+" missing UV1 ("+noUV1Slots+" renderer instances); "+sourceUV1+" imported MOD UV1 ("+sourceUV1Slots+" instances, source secondary UV not certified as lightmap UV); "+otherUV1+" other UV1; "+non2D+" non-float2; "+unreadable+" unreadable/over-budget; "+invalid+" invalid; "+outside+" outside unit square; "+degenerate+" with degenerate UV triangles; "+uncheckedTopology+" topology/size not checked.");
-   Debug.Log("UnityMT MOD UV import results and allocation candidates: "+generatedUV1+" generated UV1; "+probeOnly+" probe-only meshes; "+string.Join("; ",layouts.Select(x=>x.Key+": "+x.Value)));
+   Debug.Log("UnityMT MOD UV import results and allocation candidates: "+generatedUV1+" generated UV1; "+probeOnly+" probe-only meshes; "+reboundSecondary+" rebound logical-secondary meshes; "+string.Join("; ",layouts.Select(x=>x.Key+": "+x.Value)));
    Debug.Log("UnityMT native lighting material audit: "+metaSlots+"/"+materialSlots+" slots expose Meta pass; "+volumeCapableSlots+" expose Light Volumes; "+volumeSlots+" opted in; "+bakedEmissionSlots+" BakedEmissive. No bake, UV changes, scene changes, overlap validation or rendered parity claimed.");
   }
  }
