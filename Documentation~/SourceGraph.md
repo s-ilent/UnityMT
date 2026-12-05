@@ -85,6 +85,15 @@ marker, and nine candidate transform words with a finite decode where available.
 nonfinite transform does not erase a framed record or the records after it. Expansion is
 capped at 30,000 records; the complete bytes are retained even when expansion stops.
 
+Shared `candidateLayouts` descriptors expose a read-only view of already framed records:
+coordinate fields and selected object prefixes whose widths agree with the earlier DDON
+LOT v117 serializer. Field names and interpretations are cross-version candidates, not
+validated PC semantics. Each descriptor retains its relative offset, width and interpretation;
+values are read on demand from the original snapshot when a record is selected. Noncanonical
+boolean bytes and nonfinite float bit patterns remain visible. Enemy and warp prefixes stay
+uninterpreted because their observed PC lengths differ. No record framing, identity guard,
+projection eligibility or native class identity is inferred from these views.
+
 Survey: 69 OMPP definitions with 183 nonzero typed references; LOT 261 resources with 152
 complete walks and 5,809 records; 130 eligible layouts with 4,436 placements under the
 strict projection walk.
