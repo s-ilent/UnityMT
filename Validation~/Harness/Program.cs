@@ -17,6 +17,7 @@ internal static class Program {
       switch (verb) {
         case "index": return Commands.Index(opt);
         case "audit": return Commands.AuditCorpus(opt);
+        case "xfs-census": return XfsCensus.Run(opt);
         case "stages": return Commands.Stages(opt);
         case "list": return Commands.List(opt);
         case "survey": return Commands.Survey(opt);
@@ -26,7 +27,7 @@ internal static class Program {
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
-          Console.Error.WriteLine("verbs: index | audit | stages | probe | report");
+          Console.Error.WriteLine("verbs: index | audit | xfs-census | stages | probe | report");
           Console.Error.WriteLine("  --root <install>   game install (contains nativePC) or nativePC itself");
           Console.Error.WriteLine("  --out <dir>        results directory (default Validation~/Results)");
           Console.Error.WriteLine("  --section <s>      rom/stage | rom/scr | rom/om | all");

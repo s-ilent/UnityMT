@@ -101,6 +101,34 @@ Stage dependency audit: 1,110 definitions parsed, 426 with complete architecture
 17 complete for both architecture and furnishings, 7,656 render models declared and 7,532
 parsed, 114,016 placements declared and 91,529 resolved.
 
+## XFS corpus census
+
+```powershell
+dotnet run --project Validation~/Harness -- xfs-census --root <install> --out <report-dir>
+```
+
+This read-only scan visits all ARC entries (not just previously accepted XFS resources).
+Use `--section` and `--limit` for smoke runs. The summary records the actual scope,
+empty/unreadable archives, payload read errors and all ARC type IDs, including those
+with no XFS or ZON payloads. The JSONL records each XFS occurrence and the first
+supported embedded schema per ZON, with archive-relative path, entry ordinal, type
+ID, raw header fields, schema/traversal failures, class hashes, field names, raw
+type/flags/width and counts of properties reached, framed or unresolved. A field
+not reached is not a successful zero-length array: subtract reached from its class
+object count. Element counts include only retained, framed properties. Marker tags
+and opaque elements are separate; opaque byte counts exclude markers and outer
+envelopes. An object's own framing does not certify its descendants. Stream framing
+uses the existing graph's object-count and ID checks, not semantic completeness.
+Trailing bytes are reported separately, not attributed to another stream.
+
+This census describes the existing DDON PC traversal, not a new decoder or an
+automatic platform classifier. It does not discover embedded streams outside ZON,
+additional streams inside ZON, or establish semantic widths from descriptor words.
+Counts are per ARC occurrence, not deduplicated content. Reports contain metadata,
+not extracted payloads, and belong outside version control. A completed census may
+include unsupported schemas and partial streams; nonzero exit indicates unreadable
+nonempty archives, payload errors or rejected graph traversal.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
@@ -179,6 +207,30 @@ available, compare material properties and projection statuses for solid and mas
 check authored cutoffs 128/255 and 120/255, verify custom shaders and remaps are unchanged,
 and run the existing remap survival check. Transparent and overlap states are not claimed
 as reconstructed. Visual validation must include alpha boundaries and normal map appearance.
+
+## Model projection diagnostic
+
+`ValidationBatch --projection-audit 1` runs `ModelProjectionAudit` for static MOD meshes.
+It checks source positions, index winding, selected UV0 policy and legacy UV1, and reports
+named primary-UV versus legacy discrepancies (unavailable legacy values are not counted
+as matches), available MFX attribute views, finite normal
+and tangent values, and correspondence for vertices eligible for the legacy source normal
+or tangent override. Recalculated channels are not considered source parity. Unreadable
+meshes and absent/ambiguous named views are reported separately. Matching a CPU-reader
+interpretation is not proof of PC GPU input conversion or visual fidelity.
+
+Run the synthetic UV policy guard checks with `dotnet run --project Tests~/Core -- --model-source-graph`.
+They exercise legacy and selected channel reads, nonfinite rejection, out-of-stride
+selection, invalid indices and unknown layouts; they do not establish retail GPU semantics.
+
+With the optional named extra channels enabled, the projection audit checks COLOR,
+TEXCOORD5 and TEXCOORD6 against the selected bounded CPU-reader candidates (including
+absence when unsupported). It also reports candidate position/normal XYZ differences
+from the legacy arrays and candidate normal/tangent vector lengths, not GPU parity.
+Test in Unity with the setting off/on, a missing MFX binding, finite and nonfinite extended
+UVs, and Flip V; verify legacy channels and mesh identities remain stable. Actual color and
+occlusion eligibility depends on the exact observed descriptor name/shape; no coverage
+count is asserted until the original corpus is run.
 
 ## Limits
 
