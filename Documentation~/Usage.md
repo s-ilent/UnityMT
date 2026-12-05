@@ -131,6 +131,16 @@ Secondary UV and packed channels are unchanged. This does not establish PC GPU i
 parity or resolve unknown layouts. Scene extraction and dependency preflight still use
 the strict legacy reader.
 
+**Named extra channels (experimental).** Enable Experimental Named Extra Channels on a
+static MOD with a bound MFX Source data asset. Exact named, nonambiguous, finite CPU-reader
+views can emit `UV_Extend` (F16 pair) to TEXCOORD5, `Color` (four U8N or COLOR4N components)
+to COLOR, and `Occlusion` (scalar U8N) to TEXCOORD6.x (y=0). Missing or unsupported views
+leave the channel absent. This preserves the existing TEXCOORD0–4 assignments; Flip V applies
+only to UV pairs. The option is off by default, independent of named primary UV selection.
+No color-space conversion, occlusion lighting, normal/tangent reinterpretation or PC GPU
+input parity is claimed. Other color names/encodings and signed/nonlinear occlusion remain
+source-only. A shader must explicitly consume the new channels to use them.
+
 **UV orientation.** New model imports preserve the source V coordinate. Two commands
 change the setting on existing models without touching texture bytes: **Tools > UnityMT >
 Use source UV orientation on DDON models…** and **Tools > UnityMT > Flip V on DDON
