@@ -30,7 +30,7 @@ Three levels are distinguished throughout:
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
 | SBC-adjacent: COL/RBD | — | Unsupported | Opaque payload retained |
-| NAV | v33 | Inspectable (reference only) | Framed geometry and links, no NavMesh |
+| NAV | v33 | Inspectable | Framed geometry and links, no NavMesh |
 | GPL | v70 | Inspectable (partial) | Group framing, no composition |
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
 | MFX/SPKG | — | Inspectable | Shader and compiled-program source data |
@@ -198,7 +198,7 @@ expansion and shading are unresolved.
 
 ## Navigation — NAV
 
-v33 geometry and links are framed in the reference decoder only: 2 samples, 5,968 vertices,
+v33 geometry and links have a shipped source-tree decoder and independent reference evidence: 2 samples, 5,968 vertices,
 8,681 triangles and 22,614 links. 156 links do not satisfy the shared-edge assumption, so
 ordinary adjacency must not be assumed and no NavMesh is generated.
 

@@ -30,10 +30,66 @@ namespace UnityMT {
   public float[] transformCandidate;
   public bool environmentalObjectCandidate;
  }
+ // Shared candidate field layouts: original offsets remain authoritative.
+ // Season 2 serializer order is a hypothesis for already framed PC v138 records,
+ // never a record-size rule or a reason to accept a new variant.
+ [Serializable] public sealed class PlacementFieldCandidate {
+  public string name,interpretation;
+  public int relativeOffset,width;
+  internal uint ReadWord(byte[] bytes,PlacementSourceRecord record){
+   Bin.Require(relativeOffset>=0&&width>0&&relativeOffset<=record.length-width,"Candidate field outside record");
+   var b=new Bin(bytes);b.Range(record.offset,record.length);int p=record.offset+relativeOffset;
+   switch(width){case 1:return b.B(p);case 2:return b.U16(p);case 4:return b.U32(p);default:throw new InvalidDataException("Not a scalar candidate");}
+  }
+ }
+ [Serializable] public sealed class PlacementCandidateLayout {
+  public int type,recordLength;
+  public string evidence;
+  public PlacementFieldCandidate[] fields;
+  internal static PlacementCandidateLayout Build(int type){
+   if(!Layout.TrySourceRecordLayout((uint)type,out int length,out int name,out int transform))return null;
+   var fields=new List<PlacementFieldCandidate>();
+   int p=8;
+   void Add(string label,string interpretation,int width){
+    Bin.Require(p>=8&&p<=length-width,"Placement candidate layout outside record");
+    fields.Add(new PlacementFieldCandidate{name=label,interpretation=interpretation,relativeOffset=p,width=width});p+=width;
+   }
+   void Flag(string label)=>Add(label,"bool-byte",1);
+   void U16(string label)=>Add(label,"u16",2);
+   void U32(string label)=>Add(label,"u32",4);
+   void S32(string label)=>Add(label,"s32",4);
+   void F32(string label)=>Add(label,"f32",4);
+   // The observed widths of these prefixes agree with the earlier serializer.
+   // Do not label the changed enemy or warp prefixes, even by aligning from the tail.
+   if(type==4||type==7){U32("mItemListID");U32("mGatheringType");Flag("mIsGatherEnemy");}
+   if(type==5)U32("mHeight");
+   if(type==8)U32("mBoardID");
+   if(type==4||type==5||type==7||type==8||type==40){
+    Flag("mDisableEffect");Flag("mDisableOnlyEffect");Flag("mOpenFlag");Flag("mEnableSyncLight");Flag("mEnableZone");
+    U32("mInitMtnNo");U32("mAreaMasterNo");U16("mAreaReleaseNo");Flag("mAreaReleaseON");Flag("mAreaReleaseOFF");
+    U32("mWarpPointId");U32("mKeyNo");Flag("mIsBreakLink");Flag("mIsBreakQuest");
+    U16("mBreakKind");U16("mBreakGroup");U16("mBreakID");U32("mQuestFlag");Flag("mIsNoSbc");Flag("mIsMyQuest");
+    Bin.Require(p==name,"Candidate prefix does not fit observed name offset");
+   }
+   // Name is already a canonical identifier span in the source record.
+   p=transform-4;S32("mUnitID");
+   foreach(string component in new[]{"mPosition","mAngle","mScale"}){
+    F32(component+".x");F32(component+".y");F32(component+".z");
+   }
+   S32("mAreaHitNo");
+   if(type==3){F32("mRadius");S32("mObjectID");S32("mGroup");}
+   Bin.Require(p==length,"Candidate coordinate tail does not fit observed record");
+   return new PlacementCandidateLayout{type=type,recordLength=length,
+    evidence="Earlier DDON Season 2 (LOT v117) serializer order; PC v138 field semantics unverified"+
+     (type==40?"; base object prefix comparison only, original class unresolved":""),
+    fields=fields.ToArray()};
+  }
+ }
  [Serializable] public sealed class PlacementSourceGraph {
   public int version,declaredCountWord,sourceEnd;
   public int[] headerWords=Array.Empty<int>();
   public PlacementSourceRecord[] records=Array.Empty<PlacementSourceRecord>();
+  public PlacementCandidateLayout[] candidateLayouts=Array.Empty<PlacementCandidateLayout>();
   public string status;
   public bool complete;
   internal static PlacementSourceGraph Build(byte[] bytes){
@@ -55,7 +111,10 @@ namespace UnityMT {
     if(record.environmentalObjectCandidate){record.identityKindOffset=o+name-12;record.identityKindByte=b.B(record.identityKindOffset);record.numericIdOffset=o+name+9;record.numericIdWord=unchecked((int)b.U32(record.numericIdOffset));}
     records.Add(record);o+=size;g.sourceEnd=o;
    }
-   g.records=records.ToArray();g.complete=(uint)records.Count==declared&&o==bytes.Length;
+   g.records=records.ToArray();
+   var layouts=new List<PlacementCandidateLayout>();var seen=new HashSet<int>();
+   foreach(var r in records)if(seen.Add(r.type))layouts.Add(PlacementCandidateLayout.Build(r.type));
+   g.candidateLayouts=layouts.ToArray();g.complete=(uint)records.Count==declared&&o==bytes.Length;
    g.status=g.complete?"Complete record framing; not a projection decision":"Bounded prefix; remainder opaque (unknown framing, invalid identity, truncation or budget)";return g;
   }
  }

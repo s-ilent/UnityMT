@@ -86,7 +86,7 @@ internal sealed class Rec {
 
 internal static class Audit {
   // Kinds the brief asks about. Everything else is counted but not parsed.
-  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR", "EFL", "EFS", "EPV" };
+  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR", "EFL", "EFS", "EPV", "EAN", "SBKR", "SRQR", "GPL", "STQR", "LMT", "WEP", "REVR", "NAV", "WSI", "SPK" };
 
   internal static string Detect(byte[] d) {
     if (d == null || d.Length < 4) return null;
@@ -111,7 +111,7 @@ internal static class Audit {
       case 0x00767065: return "EPV";   // "epv\0"
       case 0x006e6f7a: return "ZON";   // "zon\0"
       case 0x00726173: return "SAR";   // "sar\0"
-      default: return null;
+      default: return ExtendedAudit.Detect(m);
     }
   }
 
@@ -159,6 +159,7 @@ internal static class Audit {
         case "EFL": Effect(r, d, "EFL"); break;
         case "EFS": Effect(r, d, "EFS"); break;
         case "EPV": Effect(r, d, "EPV"); break;
+        default: ExtendedAudit.Evaluate(r, e, d); break;
       }
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException || ex is IndexOutOfRangeException || ex is OutOfMemoryException || ex is FormatException || ex is NullReferenceException) {
       Fail(r, "parse", ex.GetType().Name + ": " + ex.Message, HeaderFacts(kind, d));

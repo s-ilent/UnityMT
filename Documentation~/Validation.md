@@ -159,6 +159,60 @@ or new record layouts are used. Compare archive/entry accounting with the full
 index and verify stop families against original samples before adding codecs.
 Keep generated reports outside the package repository.
 
+## Nested archive closure
+
+```powershell
+dotnet run --project Validation~/Harness -- archive-closure-selftest
+dotnet run --project Validation~/Harness -- archive-closure --root <install> --out <report-dir> --mode typed
+dotnet run --project Validation~/Harness -- archive-closure --root <install> --out <report-dir> --mode all
+```
+
+The default `all` mode checks every reached payload at offset zero for archive magic;
+`typed` examines only rArchive (0x73850d05) at root level and all entries within any
+opened nested archive. Neither searches embedded byte patterns. Only the existing
+ARCC v7 decoder is used; ARC and ARCS signatures, other revisions, rejected directories,
+read failures and budget exclusions remain unresolved. The output contains no payloads.
+`archive-closure.jsonl` records container occurrences, nested leaves and failures using
+the root-relative archive and ordinal chain, not a constructed extraction path.
+`archive-closure-summary.json` counts by original ARC type and containing archive depth
+(root depth 0), tracks duplicate container occurrences separately from signature digests,
+and checks accounting. No deduplication suppresses traversal. `selectedScopeClosed`
+is scoped to selected roots, exact recognized signatures and supported reader;
+typed mode can never establish closure. It is not proof against other unknown packaging
+formats. Fixed budgets bound individual root/payload allocations, estimated live buffers,
+cumulative per-root work and entry count, and nesting depth; exclusions are visible and
+not accepted. The command does not change extraction or Unity import behavior. Reports
+belong outside the package repository; compare typed and all scans on the same scope.
+
+## Extended decoder audit
+
+The ordinary `audit` command includes EAN, SBKR, SRQR, GPL, STQR, LMT, WEP, REVR,
+NAV, WSI and SPK. These verdicts measure specific source gates, not native conversion
+or semantic completeness. Existing format verdicts are unchanged. EAN requires the
+exact entry/record walk; GPL requires the validated simple group table, including
+zero groups. LMT checks bounded slot/track tables and source graph construction,
+with candidate-key counts separate. NAV checks geometry and links, with unresolved
+hierarchy bytes separate. WEP/WSI require the weather graph's complete flag. Audio
+runs both the source graph/tree and the stricter importer metadata reader; a strict
+rejection is reported separately as unsupported, not automatically diagnosed as a
+new format variant or a bug. STQR may pass strict metadata while the source graph
+retains the path pool. SPK requires the extraction ID gate, framed programs and
+metadata; CTAB reflection coverage is counted separately. Unknown revisions remain
+unsupported. Opaque node counts and union of opaque source spans are diagnostic
+only: a parent opaque span may include interpreted children.
+
+```powershell
+dotnet run --project Validation~/Harness -- extended-audit-selftest
+dotnet run --project Validation~/Harness -- audit --root <install> --out <report-dir> --limit 100 --dop 1
+dotnet run --project Validation~/Harness -- audit --root <install> --out <full-report-dir> --dop 2
+```
+
+Reconcile the per-kind verdicts with the resource-coverage type/signature/dispatch
+report. Compare source counts against the existing independent reference fixtures
+before claiming retail validation. The signature census includes only top-level
+archive payloads, not loose files or nested archives. Synthetic selftest covers
+dispatch and selected guard paths; it is not retail evidence.
+
 ## Unity integration
 
 Measured in an isolated project that references the package by path, so no user project is
