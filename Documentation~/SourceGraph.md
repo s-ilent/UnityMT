@@ -112,6 +112,22 @@ Survey: 9 unique SDL resources, 1,534 descriptors and names, 86 object tracks, 1
 candidate object-parent links, 1,436 bounded single-key value candidates and 27 bounded
 resource strings. No multi-key tracks occur in the sampled corpus.
 
+## Effects and procedural graphs
+
+`effectRecordGraph` retains original EFL header/index/secondary words and canonical
+block records, indexed original schemas/fields, internal references, paths, opaque
+spans, and all already framed keyframe records. Failed offset walks can retain a
+bounded raw EFL descriptor table without links. The original `effectGraph` remains
+the canonical entry-to-block graph used by existing previews. EPV group/entry
+records, EAN descriptors/record links and EFS candidate counts retain their
+original snapshots; no new playback behavior follows.
+
+`effect2dGraph` is the source-only E2D candidate envelope and shared-span reader.
+`graphPatchGraph` is an explicitly selected PS3/PS4 GPT writer-profile graph with
+raw component dump spans and source endpoint links. Both are candidate
+representations; no PC ABI equivalence or runtime evaluation is asserted.
+See [Effects](Effects.md) for profile limitations.
+
 ## Motion — LMT v67
 
 `motionGraph` indexes every framed motion slot independently of a model, rest-pose match,
