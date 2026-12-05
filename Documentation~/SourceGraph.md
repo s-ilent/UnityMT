@@ -145,6 +145,19 @@ The reference manifest records source digests and exact object/property spans, n
 bytes. A successful run requires every candidate code to occur in complete retail streams.
 Keep the samples and generated manifest local until reviewed.
 
+XFS field names are bounded NUL-terminated byte ranges. Valid UTF-8 is exposed as text;
+other byte sequences remain opaque with a deterministic display label. The original name
+offset and NUL-inclusive length are retained on field metadata and the name node. Names
+with unknown encoding do not stop object traversal, and display labels do not establish
+field identity (class and ordinal links do). No legacy encoding is guessed. Empty,
+unterminated, overlapping or out-of-schema name ranges remain invalid. To validate against
+retail files with previously rejected names, run:
+
+```powershell
+python Tests~/Reference/check_xfs_name_ranges.py --root <sample-dir> --out <manifest.json>
+dotnet run --project Tests~/Core -- --xfs-retail-names <sample-dir> <manifest.json>
+```
+
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 

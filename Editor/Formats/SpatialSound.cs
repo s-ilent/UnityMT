@@ -4,12 +4,15 @@ using System.Text;
 namespace UnityMT {
  // XFS v15 schema envelope, not an object-value deserializer. Offsets relative to byte 24.
  internal sealed class XfsSchema {
-  internal sealed class Field {internal string Name;internal byte[] Descriptor;}
+  internal sealed class Field {internal string Name;internal int NameOffset,NameLength;internal bool NameUtf8;internal byte[] Descriptor;}
   internal sealed class Type {internal uint Hash;internal List<Field> Fields=new List<Field>();}
   internal int Offset,DataOffset,Flags;internal uint DeclaredCount;
   internal readonly List<Type> Types=new List<Type>();
   internal XfsSchema(byte[] data,int offset=0){var b=new Bin(data);b.Range(offset,24);Bin.Require(b.Text(offset,4)=="XFS"&&b.U16(offset+4)==15,"Unsupported XFS schema version");Offset=offset;Flags=b.U16(offset+6);DeclaredCount=b.U32(offset+8);Bin.Require(b.U32(offset+12)==0,"Unsupported XFS header flags");int count=b.I(offset+16),basePos=checked(offset+24),end=checked(basePos+b.I(offset+20));b.Range(basePos,end-basePos);b.Range(basePos,4L*count);Bin.Require(count>0&&basePos+4L*count<=end,"Invalid XFS type table");int previous=checked(basePos+4*count);var names=new List<int>();
-   for(int i=0;i<count;i++){int p=checked(basePos+b.I(basePos+4*i));b.Range(p,8);int n=b.I(p+4);Bin.Require(p>=previous&&p+8L+24L*n<=end,"Invalid XFS field table");var t=new Type{Hash=b.U32(p)};for(int j=0;j<n;j++){int q=p+8+24*j;int name=checked(basePos+b.I(q));Bin.Require(name>=basePos&&name<end,"Invalid XFS field name offset");int k=name;while(k<end&&b.B(k)!=0)k++;Bin.Require(k>name&&k<end,"Unterminated XFS field name");names.Add(name);t.Fields.Add(new Field{Name=new UTF8Encoding(false,true).GetString(data,name,k-name),Descriptor=b.Slice(q,24)});}Types.Add(t);previous=checked(p+8+24*n);}
+   for(int i=0;i<count;i++){int p=checked(basePos+b.I(basePos+4*i));b.Range(p,8);int n=b.I(p+4);Bin.Require(p>=previous&&p+8L+24L*n<=end,"Invalid XFS field table");var t=new Type{Hash=b.U32(p)};for(int j=0;j<n;j++){int q=p+8+24*j;int name=checked(basePos+b.I(q));Bin.Require(name>=basePos&&name<end,"Invalid XFS field name offset");int k=name;while(k<end&&b.B(k)!=0)k++;Bin.Require(k>name&&k<end,"Unterminated XFS field name");names.Add(name);var field=new Field{NameOffset=name,NameLength=k-name+1,Descriptor=b.Slice(q,24)};
+     try{field.Name=new UTF8Encoding(false,true).GetString(data,name,k-name);field.NameUtf8=true;}
+     catch(DecoderFallbackException){field.Name="[Unidentified name @0x"+name.ToString("x8")+"]";}
+     t.Fields.Add(field);}Types.Add(t);previous=checked(p+8+24*n);}
    foreach(int n in names)Bin.Require(n>=previous,"XFS name overlaps schema table");DataOffset=end;
   }
  }
