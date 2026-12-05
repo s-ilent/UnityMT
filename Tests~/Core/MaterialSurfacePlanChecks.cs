@@ -124,6 +124,19 @@ internal static class MaterialSurfacePlanChecks {
   Check(MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation).key==modPlan.key,"Authored property sharing");
   modulation.producers[1].bufferHandle=0x201001;Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation),"Wrong full buffer handle accepted");modulation.producers[1].bufferHandle=0x101001;
   modulation.producers[4].intrinsicCode=45;Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),modulation),"Mismatched intrinsic accepted");
+  // Explicit layer producer preserves weight order and shared vertex color.
+  var layers=new MaterialSurfaceRecipe{surfaceMode="Opaque",producers=new[]{
+   new MaterialSurfaceProducer{id=0,kind="VertexColor"},
+   new MaterialSurfaceProducer{id=1,kind="Swizzle",inputProducer=0,swizzle="xyz"},
+   new MaterialSurfaceProducer{id=2,kind="Swizzle",inputProducer=0,swizzle="w"},
+   new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f800000,0,0}},
+   new MaterialSurfaceProducer{id=4,kind="LayerBlend",operands=new[]{3,1,2}}},
+   outputs=new[]{new MaterialSurfaceOutput{port=3,producer=4}}};
+  var layerPlan=MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers);
+  var layer=layerPlan.operations.Last();var weight=layerPlan.operations[layer.inputs[2]];
+  Check(layer.kind=="Lerp"&&layer.intrinsicCode==40&&weight.kind=="Construct"&&weight.inputs.Length==3&&weight.inputs.Distinct().Count()==1&&layerPlan.operations.Count(o=>o.kind=="VertexColor")==1,"Scalar layer blend and shared vertex input");
+  layers.producers[4].operands=new[]{1,3,2};Check(MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers).key!=layerPlan.key,"Layer order participates in key");
+  layers.producers[4].operands=new[]{3,1,1};Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers),"Vector blend weight not accepted by scalar layer policy");
   // Recovered scalar equations: controlled analytical cases, not retail rendering.
   void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
   Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");

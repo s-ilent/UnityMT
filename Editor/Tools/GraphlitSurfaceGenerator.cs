@@ -141,6 +141,13 @@ namespace UnityMT {
     Constant(100,16);Constant(101,.5f);
     bool scene=args.Contains("--legacy-scene-test"),forward=scene||args.Contains("--legacy-forward-test");
     if(scene){
+     // Exercise explicit vertex color and layer blending in the same generated
+     // scene graph; this is not a claim about original DDON vertex alpha.
+     int vertex=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=vertex,kind="VertexColor"});
+     int vrgb=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=vrgb,kind="Swizzle",inputProducer=vertex,swizzle="xyz"});
+     int va=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=va,kind="Swizzle",inputProducer=vertex,swizzle="w"});
+     int blend=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=blend,kind="LayerBlend",operands=new[]{3,vrgb,va}});
+     legacyOutputs.Single(o=>o.port==3).producer=blend;
      int id=legacyProducers.Count;legacyProducers.Add(new MaterialSurfaceProducer{id=id,kind="UnitySH",inputProducer=legacyOutputs.Single(o=>o.port==10).producer});
      legacyOutputs.Add(new MaterialSurfaceOutput{port=102,producer=id});
     }else Constant(102,.1f,.1f,.1f);
@@ -149,6 +156,7 @@ namespace UnityMT {
     recipe.surfaceMode="Opaque";recipe.lightingModel=forward?"LegacyForwardPreview":"LegacyDirectPreview";recipe.producers=legacyProducers.ToArray();recipe.outputs=legacyOutputs.ToArray();
     var legacy=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(legacy);
     Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.CustomFunctionNode")== (scene?2:1)&&lowered.graph.nodes.Any(n=>n.type=="Graphlit.UnlitTemplate")&&!lowered.graph.nodes.Any(n=>n.type=="Graphlit.LitTemplate"),"Legacy target must bypass Lit shading");
+    if(scene)Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.VertexColorNode")==1&&lowered.graph.nodes.Count(n=>n.type=="Graphlit.LerpNode")==1,"Explicit scene vertex/layer graph missing");
     var assignments=ResolveTextures(lowered,request);
     string filename="Surface_"+legacy.key+".graphlit";
     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,legacy.surfaceMode));

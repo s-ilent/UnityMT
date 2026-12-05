@@ -128,6 +128,18 @@ namespace UnityMT {
      var matches=(graph.boundProperties??Array.Empty<MaterialOperation>()).Where(n=>n!=null&&n.kind=="Property"&&n.bufferHandle==p.bufferHandle&&n.memberIndex==p.memberIndex).ToArray();
      Check(matches.Length==1&&p.memberIndex>=0&&matches[0].components>=1&&matches[0].components<=4&&matches[0].words?.Length==matches[0].components,"Unresolved exact authored property");
      root=Add(Copy(matches[0],Array.Empty<int>()),id,matches[0].commandIndex);
+    }else if(p.kind=="VertexColor"){
+     // Explicit Unity vertex-color semantic; not an inferred MT context mapping.
+     root=Add(new MaterialOperation{kind="VertexColor",components=4},id);
+    }else if(p.kind=="LayerBlend"){
+     Check(p.operands?.Length==3,"LayerBlend requires base, overlay and scalar weight");
+     int[] args=p.operands.Select(Resolve).ToArray();
+     int width=operations[args[0]].components;
+     Check((width==3||width==4)&&operations[args[1]].components==width&&operations[args[2]].components==1,"LayerBlend requires equal RGB/RGBA widths and scalar weight");
+     // Graphlit's Lerp contract uses equal vector widths. The repeated scalar
+     // is explicit; do not clamp the original lerp factor.
+     int weight=Add(new MaterialOperation{kind="Construct",components=width,inputs=Enumerable.Repeat(args[2],width).ToArray()},id);
+     root=Add(new MaterialOperation{kind="Lerp",components=width,intrinsicCode=40,inputs=new[]{args[0],args[1],weight}},id);
     }else if(p.kind=="Combine"){
      Check(p.operands!=null&&p.operands.Length>=1&&p.operands.Length<=4,"Invalid explicit arithmetic operands");
      int[] args=p.operands.Select(Resolve).ToArray(),widths=args.Select(i=>operations[i].components).ToArray();

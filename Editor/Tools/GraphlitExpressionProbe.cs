@@ -38,7 +38,10 @@ namespace UnityMT {
     string role="op:"+i.ToString(CultureInfo.InvariantCulture);
     Node node;int output=0;
     if(op.kind=="ContextInput"||op.kind=="ArgumentInput")throw new InvalidOperationException("Original symbolic input requires an explicit producer binding; no default is inferred");
-    if(op.kind=="UV"){
+    if(op.kind=="VertexColor"){
+     Require(op.components==4&&op.inputs.Length==0,"Invalid explicit vertex color");
+     node=Make(role,"VertexColorNode",-900,i*160,"{}");
+    }else if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
     }else if(op.kind=="UnitySH"){

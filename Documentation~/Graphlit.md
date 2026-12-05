@@ -616,3 +616,23 @@ The stage policy is deliberately not a coverage-maximizing fallback; compare its
 eligibility against the prior two policies and do not relax gates merely to increase
 counts. Confirm actual shader pass compilation and render response to scene lights
 and probes in the local Unity project.
+
+## Explicit layered material recipes
+
+Vegetation audit 22 (research commit 0b7c18f) recovered several original layer
+functions, including FAlbedoMapBlendVertexAlpha, BlendTransparencyMap, BlendMaxAlpha
+and constant Blend. The explicit recipe path now supports VertexColor (Unity float4
+vertex input) and LayerBlend (ordered base, overlay and scalar weight producers;
+RGB or RGBA, explicit scalar broadcast and lerp, no implicit weight clamp).
+For two independently tinted RGBA samples, use Sample2D, Property and Combine
+Multiply, then LayerBlend. Its blended RGBA output can feed separate RGB and alpha
+swizzles. Original BlendVertexAlpha uses context.transparency as weight and
+multiplies transparency by blended alpha. BlendTransparencyMap instead weights
+by transparency-map sample times blend-color alpha and multiplies transparency by
+base alpha only. BlendMaxAlpha uses overlay alpha times blend factor and multiplies
+transparency by max(base,overlay alpha). These distinctions must be represented
+explicitly; do not substitute a single generic alpha output for all variants.
+No automatic vertex-color/context-transparency or secondary UV mapping is enabled.
+The --legacy-scene-test gate includes a native vertex-color and scalar-weight layer
+blend in the synthetic scene graph. Actual original terrain recipes await exact
+material selection, vertex channel and context initialization evidence.
