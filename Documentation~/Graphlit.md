@@ -676,10 +676,10 @@ solely because the original lighting equation is unsupported.
 ModImporter currently projects original secondary coordinates to mesh.uv2 (Unity
 UV1), retains packed data in channels 2–4 when enabled, and named extra views in
 channels 5–6. UV1 occupancy is therefore not evidence of a lightmap chart layout.
-Never call secondary unwrap in-place on an imported source mesh. A later explicit
-bake-ready derived mesh path must preserve source UVs, agree with the material UV
-bindings, and allocate/relocate original secondary coordinates without overwriting
-other occupied channels. Reversible geometry projection is independent of BRDF.
+Never call secondary unwrap in-place on an existing imported asset. The optional
+MOD import projection prepares a temporary mesh, verifies it, and publishes it
+with the original group subasset ID. Source UVs and material UV bindings must
+agree. Reversible geometry projection is independent of BRDF.
 
 Run the read-only stage audit before any bake:
 
@@ -695,7 +695,7 @@ It neither opens a scene nor changes assets or settings. Index and vertex scans 
 bounded. The audit does not certify chart overlap, padding, density, or a valid
 lightmap; those require real unwrap and bake validation on derived geometry.
 
-### Optional detached bake meshes and packed coordinates
+### Optional on-import lightmap UVs and packed coordinates
 
 The allocation policy preserves source UV1 as follows: when absent, reserve UV1
 directly; when it is a float32 pair, prefer a float32 UV0.xy + original UV1.zw
@@ -712,32 +712,33 @@ uvPair: "zw". Original UV0 remains xy. Do not share an unretargeted UV1-dependen
 material with the derived geometry. The generator does not automatically retarget
 arbitrary existing materials or renderer references.
 
-Select an imported MOD mesh subasset and use Assets > UnityMT > Create Bake-Ready
-Mesh Copy. The tool creates a new .asset containing a detached Mesh and mapping
-metadata referencing the source. It refuses existing outputs, skinned/blendshape
-meshes, unsupported channel layouts, nontriangle or over-budget meshes and any
-unwrap that fails conservative ordered triangle-corner preservation checks. Original
-position/normal/tangent/color and UV values are verified, including relocated UV1;
-Unity may duplicate vertices for charts. Generated UV1 is checked for finite in-range
-nondegenerate triangles, not overlap or packing density. Original assets and scene
-references remain unchanged. Use the copy only after matching every material UV
-binding. Source mesh regeneration requires explicit regeneration of the derived copy.
+The MOD importer exposes Lightmap Mode. Preserve (default) keeps the original
+projection and receiver behavior. GenerateIfFree unwraps only when source UV1 is
+absent. GenerateWithPackedUVs also allows the allocation above; select it only
+when the material UV1 consumers are configured for the corresponding packed or
+relocated binding. The original source graph stays intact. No automatic retarget
+of external materials is attempted. ProbeOnly preserves original UVs and uses
+probe receiving. Unsupported or rejected unwraps also use probe receiving and
+retain the original mesh. Generated mesh subasset IDs and group associations stay
+stable; each non-Preserve group exposes lighting metadata with actual layout,
+status and vertex counts.
 
-For imported MOD renderer instances in a normal editable scene, GameObject > UnityMT
-> Mark Selected MOD Renderers Probe-Only explicitly sets ReceiveGI.LightProbes and
-scaleInLightmap=0 while leaving ContributeGI unchanged. Undo is supported; no scene
-is saved. This provides a valid alternative for materials using light probes or
-Light Volumes, without requiring a bake-ready mesh. Probe-only receiving does not
-certify the object can contribute to a bake with its original UVs; evaluate the
-lightmapper's actual behavior in the validation project.
+The importer prepares and verifies a temporary mesh in memory. Only a successful
+unwrap replaces the newly constructed projection before AddObjectToAsset. It
+refuses skinning/blend shapes, unsupported channels, nontriangle or over-budget
+meshes and unwraps that fail the ordered triangle-corner preservation checks.
+Generated UV1 is checked for finite in-range nondegenerate triangles, not chart
+overlap or packing density. No external files, user materials or scene settings
+are written. The renderer receives Lightmaps for successful unwraps, LightProbes
+with scaleInLightmap=0 otherwise. ContributeGI remains a stage/scene choice, not
+an automatic static flag for every reusable model. Rigid/skinned preview is
+unchanged. Lightmaps are optional; probe/volume lighting remains first-class.
 
-Batch geometry gate: -executeMethod UnityMT.GraphlitProbe.RunBakeUVIntegrationBatch
-uses synthetic geometry and Unity's actual unwrap. For a specific original mesh:
--executeMethod UnityMT.GraphlitProbe.RunBakeMeshBatch --mesh-asset <MOD asset>
---mesh-local-id <Mesh subasset local file ID> --mesh-output <new Assets/... .asset>.
-Validate real mesh/renderer associations, matching primary/secondary UV sampling,
-chart overlap and a rendered bake separately. Lightmaps are optional; probe/volume
-lighting remains first-class even when an unwrap is impossible.
+The validation-only RunBakeUVIntegrationBatch exercises actual Unity unwrap,
+packed/moved/free UV1 and safe fallback. Validate the same importer settings on
+a representative MOD and reimport dependent stages, preserving group IDs and
+material associations. Compare source and packed UV sampling and perform a bake
+before claiming lightmap readiness.
 
 The consolidated RunSurfaceIntegrationBatch also accepts --packed-uv-test, which
 checks the distinct graph key, Graphlit float4 UV node and explicit zw selection,

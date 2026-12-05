@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 using UnityEditor;
 namespace UnityMT {
- [ScriptedImporter(28,Arc.ModelExtension,-100)]
+ [ScriptedImporter(29,Arc.ModelExtension,-100)]
  public sealed partial class ModImporter : ScriptedImporter {
   public bool experimentalRigidSkinPreview=false;
   public SourceDataAsset shaderPackage;
@@ -13,6 +13,8 @@ namespace UnityMT {
   public bool experimentalNamedPrimaryUV=false;
   [Tooltip("Experimental CPU-reader attribute preview: Color to COLOR, UV_Extend to TEXCOORD5, unsigned Occlusion to TEXCOORD6.x. No original lighting or color-space interpretation is inferred.")]
   public bool experimentalNamedExtraChannels=false;
+  [Tooltip("Optional native lighting projection. GenerateIfFree preserves original UV1; GenerateWithPackedUVs requires matching material UV bindings. Unsupported meshes receive probe lighting. Preserve leaves existing import behavior unchanged.")]
+  public ModLightmapMode lightmapMode=ModLightmapMode.Preserve;
 
   // Exact named, bounded storage view; reject ambiguous aliases and unsupported shapes.
   // This is a projection of CPU-reader values, not a PC GPU input-layout decoder.
@@ -100,8 +102,22 @@ namespace UnityMT {
     if(useSourceTangents&&g.LayoutHash==0xd8297028&&g.Declaration==0x43&&mesh.normals.Length==g.Count){var tangents=mesh.tangents;var normals=mesh.normals;for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;float X(int offset)=>(d.Packed1[k+offset]*255f-127f)/127f;var t=new Vector3(X(0),X(1),X(2)*(mirrorZ?-1:1));float w=X(3);if(t.sqrMagnitude<0.8f||t.sqrMagnitude>1.2f||Mathf.Abs(w)<0.9f)continue;var n=normals[j];if(Mathf.Abs(Vector3.Dot(n,t))>0.15f)continue;t=(t-n*Vector3.Dot(n,t)).normalized;float sign=-Mathf.Sign(w)*(mirrorZ?-1:1)*(flipV?-1:1)*(reverseWinding?-1:1);tangents[j]=new Vector4(t.x,t.y,t.z,sign);}mesh.tangents=tangents;}
     if(preservePackedChannels){var p0=new System.Collections.Generic.List<Vector4>(g.Count);var p1=new System.Collections.Generic.List<Vector4>(g.Count);var p2=new System.Collections.Generic.List<Vector4>(g.Count);for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;var a=d.Packed0;p0.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));if(g.Stride>=24){a=d.Packed1;p1.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}if(g.Stride>=28){a=d.Packed2;p2.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}}mesh.SetUVs(2,p0);if(p1.Count>0)mesh.SetUVs(3,p1);if(p2.Count>0)mesh.SetUVs(4,p2);}
     if(experimentalNamedExtraChannels)ApplyNamedExtraChannels(ctx,mesh,bytes,MatchingSourceGroup(sourceAsset.modelGraph,i,g));
-    ctx.AddObjectToAsset(id,mesh);var child=new GameObject(id+"_"+d.Names[g.Material]);child.transform.SetParent(root.transform,false);child.AddComponent<MeshFilter>().sharedMesh=mesh;child.AddComponent<MeshRenderer>().sharedMaterial=materials[g.Material];}
-   ctx.AddObjectToAsset("model",root);ctx.SetMainObject(root);ctx.LogImportWarning("Static MOD: packed normals supported for observed declarations; source tangents experimental for 0x43 only. Packed bytes retained in TEXCOORD2/3/4; secondary source UV in TEXCOORD1; other semantics and LOD flags unresolved.");
+    BakeMeshProjection lighting=null;
+    if(lightmapMode!=ModLightmapMode.Preserve){
+     int originalCount=mesh.vertexCount;
+     var prepared=BakeMeshBuilder.Prepare(mesh,lightmapMode,out var layout,out bool generated,out string status);
+     if(prepared!=mesh){UnityEngine.Object.DestroyImmediate(mesh);mesh=prepared;}
+     lighting=ScriptableObject.CreateInstance<BakeMeshProjection>();lighting.name=id+"_lighting";
+     lighting.mesh=mesh;lighting.layout=layout;lighting.generated=generated;lighting.status=status;
+     lighting.sourceVertexCount=originalCount;lighting.derivedVertexCount=mesh.vertexCount;
+     if(!generated&&lightmapMode!=ModLightmapMode.ProbeOnly)ctx.LogImportWarning(id+": "+status+"; probe-only receiver");
+    }
+    ctx.AddObjectToAsset(id,mesh);if(lighting)ctx.AddObjectToAsset(id+"_lighting",lighting);
+    var child=new GameObject(id+"_"+d.Names[g.Material]);child.transform.SetParent(root.transform,false);child.AddComponent<MeshFilter>().sharedMesh=mesh;
+    var renderer=child.AddComponent<MeshRenderer>();renderer.sharedMaterial=materials[g.Material];
+    if(lighting)BakeMeshBuilder.ConfigureReceiver(renderer,lighting.generated);
+   }
+   ctx.AddObjectToAsset("model",root);ctx.SetMainObject(root);ctx.LogImportWarning("Static MOD: packed normals supported for observed declarations; source tangents experimental for 0x43 only. Packed bytes retained in TEXCOORD2/3/4; secondary source UV in TEXCOORD1 unless explicitly relocated by the lightmap projection; other semantics and LOD flags unresolved.");
   }
  }
 }

@@ -38,6 +38,8 @@ namespace UnityMT {
    var channelCounts=new int[8];int noUV1=0,sourceUV1=0,otherUV1=0,non2D=0,unreadable=0,invalid=0,outside=0,degenerate=0,uncheckedTopology=0;
    int noUV1Slots=0,sourceUV1Slots=0;
    var layouts=new SortedDictionary<string,int>(StringComparer.Ordinal);
+   var importResults=new Dictionary<string,Dictionary<Mesh,BakeMeshProjection>>(StringComparer.Ordinal);
+   int generatedUV1=0,probeOnly=0;
    foreach(var pair in meshes){
     var mesh=pair.Key;
     var dimensions=new int[8];var formats=new bool[8];
@@ -45,12 +47,23 @@ namespace UnityMT {
      var attribute=(VertexAttribute)((int)VertexAttribute.TexCoord0+i);
      if(mesh.HasVertexAttribute(attribute)){channelCounts[i]++;dimensions[i]=mesh.GetVertexAttributeDimension(attribute);formats[i]=mesh.GetVertexAttributeFormat(attribute)==VertexAttributeFormat.Float32;}
     }
-    if(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)) is ModImporter){
-     var plan=BakeUVLayout.Plan(dimensions,formats);string label=plan.mode+(plan.sourceUV1Channel>=0?" UV"+plan.sourceUV1Channel+"."+plan.sourceUV1Pair:"");
+    string path=AssetDatabase.GetAssetPath(mesh);
+    bool mod=AssetImporter.GetAtPath(path) is ModImporter;
+    BakeMeshProjection result=null;
+    if(mod){
+     if(!importResults.TryGetValue(path,out var entries)){
+      entries=AssetDatabase.LoadAllAssetsAtPath(path).OfType<BakeMeshProjection>().Where(x=>x.mesh).GroupBy(x=>x.mesh).Where(x=>x.Count()==1).ToDictionary(x=>x.Key,x=>x.Single());
+      importResults.Add(path,entries);
+     }
+     entries.TryGetValue(mesh,out result);
+     var plan=result?.layout??BakeUVLayout.Plan(dimensions,formats);
+     string label=(result==null?"Candidate ":result.generated?"Generated ":"Probe-only ")+plan.mode+(plan.sourceUV1Channel>=0?" UV"+plan.sourceUV1Channel+"."+plan.sourceUV1Pair:"");
      layouts.TryGetValue(label,out int count);layouts[label]=count+1;
+     if(result!=null&&!result.generated)probeOnly++;
     }
     if(!mesh.HasVertexAttribute(VertexAttribute.TexCoord1)){noUV1++;noUV1Slots+=pair.Value;continue;}
-    if(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)) is ModImporter){sourceUV1++;sourceUV1Slots+=pair.Value;}else otherUV1++;
+    if(result!=null&&result.generated)generatedUV1++;
+    else if(mod){sourceUV1++;sourceUV1Slots+=pair.Value;}else otherUV1++;
     if(mesh.GetVertexAttributeDimension(VertexAttribute.TexCoord1)!=2){non2D++;continue;}
     if(!mesh.isReadable||mesh.vertexCount>2_000_000){unreadable++;continue;}
     var uv=new List<Vector2>();mesh.GetUVs(1,uv);
@@ -78,7 +91,7 @@ namespace UnityMT {
    }
    Debug.Log("UnityMT native lighting audit: "+renderers.Length+" mesh renderers; "+meshes.Count+" unique meshes; "+missing+" missing meshes; "+contributeGI+" ContributeGI; "+lightmapAssigned+" assigned lightmap indices (not proof of a valid bake).");
    Debug.Log("UnityMT native lighting UV audit: unique mesh channel occupancy UV0–7 ["+string.Join(", ",channelCounts)+"]; "+noUV1+" missing UV1 ("+noUV1Slots+" renderer instances); "+sourceUV1+" imported MOD UV1 ("+sourceUV1Slots+" instances, source secondary UV not certified as lightmap UV); "+otherUV1+" other UV1; "+non2D+" non-float2; "+unreadable+" unreadable/over-budget; "+invalid+" invalid; "+outside+" outside unit square; "+degenerate+" with degenerate UV triangles; "+uncheckedTopology+" topology/size not checked.");
-   Debug.Log("UnityMT MOD UV allocation candidates (not certified bake-ready): "+string.Join("; ",layouts.Select(x=>x.Key+": "+x.Value)));
+   Debug.Log("UnityMT MOD UV import results and allocation candidates: "+generatedUV1+" generated UV1; "+probeOnly+" probe-only meshes; "+string.Join("; ",layouts.Select(x=>x.Key+": "+x.Value)));
    Debug.Log("UnityMT native lighting material audit: "+metaSlots+"/"+materialSlots+" slots expose Meta pass; "+volumeCapableSlots+" expose Light Volumes; "+volumeSlots+" opted in; "+bakedEmissionSlots+" BakedEmissive. No bake, UV changes, scene changes, overlap validation or rendered parity claimed.");
   }
  }

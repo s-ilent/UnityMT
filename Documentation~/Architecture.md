@@ -53,8 +53,11 @@ or confused with Unity's lightmap UV convention. In particular the existing MOD
 projection uses mesh.uv2 (UV1) for original secondary texture coordinates. A future
 bake-ready derived projection must preserve and relocate source channels explicitly,
 with matching material UV bindings, rather than re-unwrap the original subasset.
-The detached mesh tool implements this for a bounded static subset; it does not
-replace renderer references. Use probe/Light Volumes-only receivers where no safe
+The optional MOD importer projection implements this for a bounded static subset
+with stable mesh subasset IDs. Preserve is the default; GenerateIfFree never
+relocates source UV1, and GenerateWithPackedUVs requires matching material UV
+bindings. Failed or unsupported unwraps retain the original projection and use
+probe-only receiving. Use probe/Light Volumes-only receivers where no safe
 unwrap is available or desired;
 lightmaps are optional, not a prerequisite for native lighting. Native lighting
 acceptance requires actual rendered baked and real-time tests, not merely shader

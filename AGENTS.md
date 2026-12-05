@@ -63,6 +63,7 @@ These are not preferences. A change that breaks one is wrong even if it compiles
   commit settings through `ImporterSettings.Commit` and force a synchronous import.
 - Attach the source graph before projecting. When strict parsing or known data validation
   fails, the source asset becomes the main asset; never substitute a partial prefab.
+- Do not add user-facing Editor menu actions or standalone workflows without explicit maintainer approval. Prefer importer settings and on-import projection for source-derived assets; keep validation-only entry points separate from authoring UI.
 - Preserve asset identity: main asset and sub-asset IDs, material hashes and mesh group IDs
   stay stable across reimports of an unchanged source revision.
 - Never modify a user's external `.mat`, prefab overrides or importer settings. Import must

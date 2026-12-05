@@ -3,19 +3,21 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace UnityMT {
- // Metadata subasset for an explicitly generated mesh. The original mesh
- // remains authoritative; this is a detached, non-automatic bake projection.
+ public enum ModLightmapMode { Preserve, GenerateIfFree, GenerateWithPackedUVs, ProbeOnly }
+ // Per-group import result. The original source graph remains authoritative.
  public sealed class BakeMeshProjection : ScriptableObject {
-  public Mesh source;
+  public Mesh mesh;
   public BakeUVLayout layout;
+  public string status;
+  public bool generated;
   public int sourceVertexCount,derivedVertexCount;
  }
- public static partial class GraphlitProbe {
+ internal static class BakeMeshBuilder {
+  static void Require(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
   static VertexAttribute UVAttribute(int i)=>(VertexAttribute)((int)VertexAttribute.TexCoord0+i);
   static BakeUVLayout UVLayout(Mesh mesh){
    var dimensions=new int[8];var formats=new bool[8];
@@ -89,7 +91,7 @@ namespace UnityMT {
     }
    }
   }
-  static Mesh BuildBakeMesh(Mesh source,out BakeUVLayout layout){
+  internal static Mesh BuildBakeMesh(Mesh source,out BakeUVLayout layout){
    CheckMeshBudget(source);layout=UVLayout(source);Require(layout.CanUnwrap,layout.reason+"; use probe-only lighting");
    var before=UVs(source);
    for(int ch=0;ch<8;ch++)Require(before[ch].Count==0||before[ch].Count==source.vertexCount&&before[ch].All(FiniteUV),"Invalid source UV channel "+ch);
@@ -103,55 +105,32 @@ namespace UnityMT {
     mesh.SetUVs(1,new List<Vector2>());
     Require(Unwrapping.GenerateSecondaryUVSet(mesh),"Unity secondary unwrap failed");
     VerifyBakeMesh(source,mesh,layout,before);
-    mesh.name=source.name+"_BakeUV";
+    mesh.name=source.name;
     return mesh;
    }catch{UnityEngine.Object.DestroyImmediate(mesh);throw;}
   }
-  public static void GenerateBakeMesh(Mesh source,string path){
-   Require(source&&EditorUtility.IsPersistent(source)&&AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(source)) is ModImporter,"Select an imported MOD mesh subasset");
-   Require(path.EndsWith(".asset",StringComparison.Ordinal),"Explicit .asset destination required");
-   string full=CheckPath(path,Path.GetFileName(path));
-   Require(!File.Exists(full)&&AssetDatabase.LoadMainAssetAtPath(path)==null,"Existing destination refused");
-   var mesh=BuildBakeMesh(source,out var layout);BakeMeshProjection info=null;
+  // Only used on newly constructed, nonpersistent importer-owned meshes.
+  // Never change an existing imported mesh or external material.
+  internal static Mesh Prepare(Mesh source,ModLightmapMode mode,out BakeUVLayout layout,out bool generated,out string status){
+   layout=UVLayout(source);generated=false;
+   if(mode==ModLightmapMode.ProbeOnly){status="Probe-only requested";return source;}
+   if(mode==ModLightmapMode.Preserve){status="Original UV layout preserved";return source;}
+   if(mode!=ModLightmapMode.GenerateIfFree&&mode!=ModLightmapMode.GenerateWithPackedUVs)throw new InvalidDataException("Invalid MOD lightmap mode");
+   if(!layout.CanUnwrap){status=layout.reason;return source;}
+   if(mode==ModLightmapMode.GenerateIfFree&&layout.mode!="FreeUV1"){status="Original UV1 occupied; packed material bindings not selected";return source;}
    try{
-    info=ScriptableObject.CreateInstance<BakeMeshProjection>();info.name="Bake UV mapping";info.source=source;info.layout=layout;info.sourceVertexCount=source.vertexCount;info.derivedVertexCount=mesh.vertexCount;
-    AssetDatabase.CreateAsset(mesh,path);AssetDatabase.AddObjectToAsset(info,mesh);AssetDatabase.SaveAssetIfDirty(mesh);
-    Require(AssetDatabase.LoadAssetAtPath<Mesh>(path)==mesh&&AssetDatabase.LoadAllAssetsAtPath(path).OfType<BakeMeshProjection>().SingleOrDefault()==info,"Derived mesh/metadata persistence failed");
-    Debug.Log("UnityMT detached bake mesh: "+layout.mode+"; original UV1 -> "+(layout.sourceUV1Channel<0?"absent":"UV"+layout.sourceUV1Channel+"."+layout.sourceUV1Pair)+"; "+source.vertexCount+" -> "+mesh.vertexCount+" vertices. Retarget source UV1 consumers before use. No overlap/padding or rendered bake validation.");
-   }finally{
-    if(!EditorUtility.IsPersistent(mesh))UnityEngine.Object.DestroyImmediate(mesh);
-    if(info&&!EditorUtility.IsPersistent(info))UnityEngine.Object.DestroyImmediate(info);
+    var result=BuildBakeMesh(source,out layout);generated=true;status="Generated lightmap UV1; overlap/bake not certified";return result;
+   }catch(Exception e) when(e is InvalidDataException||e is ArgumentException||e is InvalidOperationException||e is UnityException||e is OverflowException){
+    status="Lightmap unwrap rejected: "+e.Message;return source;
    }
   }
-  [MenuItem("Assets/UnityMT/Create Bake-Ready Mesh Copy",true)]
-  static bool CanCreateBakeMesh()=>Selection.activeObject is Mesh mesh&&AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)) is ModImporter;
-  [MenuItem("Assets/UnityMT/Create Bake-Ready Mesh Copy")]
-  static void CreateBakeMeshMenu(){
-   var mesh=Selection.activeObject as Mesh;if(!mesh)return;
-   string path=EditorUtility.SaveFilePanelInProject("Create detached bake mesh",mesh.name+"_BakeUV","asset","Choose a new asset. Original mesh and renderers remain unchanged.");
-   if(!string.IsNullOrEmpty(path))GenerateBakeMesh(mesh,path);
+  internal static void ConfigureReceiver(MeshRenderer renderer,bool generated){
+   renderer.receiveGI=generated?ReceiveGI.Lightmaps:ReceiveGI.LightProbes;
+   if(!generated)renderer.scaleInLightmap=0;
+   // Stage-level ContributeGI policy stays separate from a reusable model.
   }
-  public static void RunBakeMeshBatch(){
-   var args=Environment.GetCommandLineArgs();
-   string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
-   string source=Arg("--mesh-asset");long localId=long.Parse(Arg("--mesh-local-id"),System.Globalization.CultureInfo.InvariantCulture);
-   var mesh=AssetDatabase.LoadAllAssetsAtPath(source).OfType<Mesh>().SingleOrDefault(m=>AssetDatabase.TryGetGUIDAndLocalFileIdentifier(m,out string guid,out long id)&&id==localId);
-   GenerateBakeMesh(mesh,Arg("--mesh-output"));
-  }
-  // A separate explicit editor action, not an importer setting. ContributeGI is
-  // left intact: a surface may contribute to baked GI without receiving a map.
-  [MenuItem("GameObject/UnityMT/Mark Selected MOD Renderers Probe-Only")]
-  static void MarkProbeOnly(){
-   var renderers=Selection.gameObjects.Where(go=>go&&!EditorUtility.IsPersistent(go)&&go.scene.IsValid()&&go.scene.isLoaded&&PrefabStageUtility.GetPrefabStage(go)==null).SelectMany(go=>go.GetComponentsInChildren<MeshRenderer>(true)).Distinct().ToArray();
-   int changed=0;
-   foreach(var r in renderers){
-    var f=r.GetComponent<MeshFilter>();if(!f||!f.sharedMesh||!(AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(f.sharedMesh)) is ModImporter))continue;
-    Undo.RecordObject(r,"Receive lighting from probes");
-    r.receiveGI=ReceiveGI.LightProbes;r.scaleInLightmap=0;
-    PrefabUtility.RecordPrefabInstancePropertyModifications(r);EditorSceneManager.MarkSceneDirty(r.gameObject.scene);changed++;
-   }
-   Debug.Log("UnityMT marked "+changed+" selected MOD renderer instances probe-only; ContributeGI unchanged. No scene saved or source mesh modified.");
-  }
+ }
+ public static partial class GraphlitProbe {
   // Synthetic geometry exercises actual Unity unwrap and preservation checks.
   public static void RunBakeUVIntegrationBatch(){
    var src=new Mesh();Mesh dst=null;
@@ -161,13 +140,21 @@ namespace UnityMT {
     src.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
     src.uv2=new[]{new Vector2(.1f,.2f),new Vector2(.3f,.4f),new Vector2(.5f,.6f),new Vector2(.7f,.8f)};
     src.RecalculateNormals();var original=src.uv2;
-    dst=BuildBakeMesh(src,out var plan);Require(plan.mode=="PackUV1"&&plan.sourceUV1Channel==0&&src.uv2.SequenceEqual(original)&&src.GetVertexAttributeDimension(VertexAttribute.TexCoord0)==2,"Packed bake projection or original preservation failed");
+    dst=BakeMeshBuilder.BuildBakeMesh(src,out var plan);Require(plan.mode=="PackUV1"&&plan.sourceUV1Channel==0&&src.uv2.SequenceEqual(original)&&src.GetVertexAttributeDimension(VertexAttribute.TexCoord0)==2,"Packed bake projection or original preservation failed");
     UnityEngine.Object.DestroyImmediate(dst);dst=null;
     src.SetUVs(0,new List<Vector4>{new Vector4(0,0,2,3),new Vector4(1,0,4,5),new Vector4(1,1,6,7),new Vector4(0,1,8,9)});
-    dst=BuildBakeMesh(src,out plan);Require(plan.mode=="MoveUV1"&&plan.sourceUV1Channel==3&&src.uv2.SequenceEqual(original),"Vacant UV3 relocation failed");
+    dst=BakeMeshBuilder.BuildBakeMesh(src,out plan);Require(plan.mode=="MoveUV1"&&plan.sourceUV1Channel==3&&src.uv2.SequenceEqual(original),"Vacant UV3 relocation failed");
     UnityEngine.Object.DestroyImmediate(dst);dst=null;
-    src.SetUVs(1,new List<Vector2>());dst=BuildBakeMesh(src,out plan);Require(plan.mode=="FreeUV1"&&!src.HasVertexAttribute(VertexAttribute.TexCoord1),"Free-channel bake projection failed");
-    Debug.Log("UnityMT synthetic packed, moved and free UV1 unwrap PASS; actual bake and overlap validation outstanding.");
+    src.SetUVs(1,new List<Vector2>());dst=BakeMeshBuilder.BuildBakeMesh(src,out plan);Require(plan.mode=="FreeUV1"&&!src.HasVertexAttribute(VertexAttribute.TexCoord1),"Free-channel bake projection failed");
+    UnityEngine.Object.DestroyImmediate(dst);dst=null;
+    src.uv2=original;
+    var preserved=BakeMeshBuilder.Prepare(src,ModLightmapMode.GenerateIfFree,out plan,out bool generated,out string status);
+    Require(preserved==src&&!generated&&src.uv2.SequenceEqual(original),"Occupied original UV1 must remain unchanged in safe mode");
+    var go=new GameObject("Bake receiver fixture");
+    try{var renderer=go.AddComponent<MeshRenderer>();BakeMeshBuilder.ConfigureReceiver(renderer,false);
+     Require(renderer.receiveGI==ReceiveGI.LightProbes&&renderer.scaleInLightmap==0,"Probe-only receiver");}
+    finally{UnityEngine.Object.DestroyImmediate(go);}
+    Debug.Log("UnityMT synthetic packed, moved and free UV1 unwrap / safe fallback PASS; actual bake and overlap validation outstanding.");
    }finally{if(dst)UnityEngine.Object.DestroyImmediate(dst);UnityEngine.Object.DestroyImmediate(src);}
   }
  }
