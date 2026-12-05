@@ -1,0 +1,13 @@
+{
+  "spkg_sha256": "f21e69f430993dc2a1cdf49a8e6ec1b6c39758c2cdb2bcc83786ce6f262f694e",
+  "mfx_sha256": "0a93cc47ca84fa686b734da6c1c0ee82d4b5787d1a716aa127c0f290a178d5ef",
+  "stage_instances": 9752,
+  "bindings": 110000,
+  "sampler_texture_pairs": 19869,
+  "ordinary_constants": 88988,
+  "generated_constants": 1143,
+  "covered_parameter_words": 24234,
+  "short_windows": 21,
+  "odd_ordinary_words": 8,
+  "named_member_occurrences": 44902
+}

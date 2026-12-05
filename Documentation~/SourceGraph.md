@@ -112,6 +112,44 @@ Survey: 9 unique SDL resources, 1,534 descriptors and names, 86 object tracks, 1
 candidate object-parent links, 1,436 bounded single-key value candidates and 27 bounded
 resource strings. No multi-key tracks occur in the sampled corpus.
 
+## Effects and procedural graphs
+
+`effectRecordGraph` retains original EFL header/index/secondary words and canonical
+block records, indexed original schemas/fields, internal references, paths, opaque
+spans, and all already framed keyframe records. Failed offset walks can retain a
+bounded raw EFL descriptor table without links. The original `effectGraph` remains
+the canonical entry-to-block graph used by existing previews. EPV group/entry
+records, EAN descriptors/record links and EFS candidate counts retain their
+original snapshots; no new playback behavior follows.
+
+`effect2dGraph` is the source-only E2D candidate envelope and shared-span reader.
+`graphPatchGraph` is an explicitly selected PS3/PS4 GPT writer-profile graph with
+raw component dump spans and source endpoint links. Both are candidate
+representations; no PC ABI equivalence or runtime evaluation is asserted.
+See [Effects](Effects.md) for profile limitations.
+
+## Shared record-window access
+
+World fixed and nested tables, character sections, E2D candidate fields and
+NAV vertex access share the bounded `SourceRecordWindow` helper. A read must
+fit the complete declared section, selected row and field before accessing
+the snapshot. Multiplication is guarded by division against available bytes;
+zero rows at EOF are legal. Format revisions, schema names, owner IDs and
+candidate semantics remain format-specific, and existing serialized field
+descriptors are retained. No new on-disk or Unity object layout is inferred
+by the shared access layer.
+
+## Additional rendering source metadata
+
+MFX function records retain original annotation descriptors, scalar words,
+string byte ranges, named default/reference links and native state CRC
+candidates without activation. MRL retains command group and binding
+candidates, generated LUT union fields and unresolved animation words.
+SPK retains CTAB-corroborated PC stage slices, per-variant resource bindings,
+original parameter words and unresolved flags; TEX retains cross-version logical format names
+separately from storage. See [Shaders](Shaders.md) for evidence boundaries.
+Existing source byte snapshots remain authoritative.
+
 ## Motion — LMT v67
 
 `motionGraph` indexes every framed motion slot independently of a model, rest-pose match,
@@ -122,7 +160,62 @@ indices and decoded values where established; compressed bytes and unknown descr
 remain accessible in the original snapshot. No keys are fabricated for unknown encodings.
 
 Every framed track preserves its nine raw descriptor words; every motion preserves fifteen.
+These are now typed arrays as well as source nodes. Original key spans, derived
+frame deltas, constant-reference links, native encoding-name candidates and exact
+shared descriptor/track/payload/quantization span owners are retained. Candidate
+loop, base-transform, attribute and sequence/keyframe fields annotate the raw
+motion descriptor without following unverified offsets.
+
+`characterGraph` stores earlier-source candidate indexed windows for joint,
+motion/IK, character palette, swing and deformation data, including variable
+joint-order arrays and DWM per-LOD simulation buffers. All original bytes
+remain in the snapshot; rows are paged on demand. Failed candidates expose
+opaque bytes only. The EDT profile recognizes the header without traversing
+its delegated payload. No resource ID is resolved or native simulation created.
+See [Motion](Motion.md) for profile details and limitations.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
+
+## World relationships and candidate tables
+
+`gplGraph` indexes the already framed PC v70 simple group records. It preserves all
+512 slot words, the nine allocation words, exact group and child spans, child stage/group
+and split words, candidate priority/flag bits from the earlier source profile, and the
+81-byte unresolved suffix. Extended groups are still opaque; no LOT is resolved or
+activated from candidate split words.
+
+`navigationGraph` indexes the existing validated NAV v33 geometry walk, without copying
+the vertex stream: header words, name/count fields, indexed vertex windows including
+three extra bytes where present, per-triangle attribute/area/flag/float words, original
+corners and complete six-word link records. Link targets are source-node identities;
+the consecutive-edge pair comparison is diagnostic only, not a portal/adjacency or
+NavMesh rule. The spatial hierarchy tail is still opaque. Rejected NAV walks still
+fall back to opaque source bytes.
+
+The SJA source graph includes a 256-entry raw grid-byte histogram, counts of unassigned
+and unresolved cells, and per-region grid and neighbour candidate relationships. Missing,
+incomplete, duplicate and self targets are retained, not repaired. The OMPP graph
+retains five separate offset hypotheses at +120/+152/+168/+176/+184 with raw hash/type
+words and expected class/type comparisons. These never enter the strict 13-slot object
+dependency resolver.
+
+`zoneHeaderGraph` retains the candidate ZON broad-phase mode, category attributes,
+shape tags and mode-dependent group/global grid counts only when the earlier-source
+memory description ends exactly at the first supported XFS schema found by the existing
+walker. The header view does not establish full ZON payload framing or change schema
+selection. Shape payloads, contents associations, extension frames and grids remain
+unresolved. No AreaHitShape tags are substituted for ZON tags.
+
+`worldTableGraph` is a source-only candidate representation for 15 fixed-row resource
+profiles and a nested COL profile. The original snapshot, row windows, original
+field names and candidate kinds/offsets are preserved; the inspector pages rows
+without creating one node per field. Shared TBL and version/count-only envelopes
+are dispatched by exact ARC type ID and compatible header, never generic TBL sniffing.
+A candidate layout is exposed only when counts, revision and exact EOF agree; no
+partial row interpretation is promoted on a failed profile. COL preserves nested
+index, geometry and node suffix rows, with attack rows opaque. The reconstructed
+Season 2 source layouts have not been validated against retail Season 3 PC bytes.
+Raw resource-path pairs are not resolved as dependencies. No collision, lighting,
+NPC, occlusion or gameplay projection consumes these candidate records.
 
 ## Spatial schemas — XFS v15 and ZON
 
@@ -132,6 +225,20 @@ tags and sizes, nested object and property links, property count words (includin
 zero-length arrays), and links to canonical value nodes. Object and property nodes link back
 to their schema definitions. Markers and typed resource values are indexed separately; no
 marker is assumed to be an object reference.
+
+The inspector offers separate serializer candidates from the original PC CLASSDATA
+declaration and DDON PS4 native serializer: tag bit 0 is the instance flag, bits
+1–15 the schema index, bits 16–31 the object ID. Under that interpretation
+0x0000fffe is a null candidate and zero can name object zero, not necessarily null.
+A marker with a unique matching recovered ID and schema index is displayed as a
+candidate only; duplicate IDs, missing definitions and mismatched types do not
+produce links. A matching definition does not establish PC reference semantics.
+The class word is shown as low-15-bit property count, init bit and upper reserved
+word; the property packed word as low-15-bit width of its upper half and disable
+bit. These are native-declaration views, not changes to the PC framing rules.
+All original words, opaque marker status and schema links remain unchanged.
+Nonzero reference-only tags remain unsupported by the current PC traversal.
+The PS4 pointer-width frame size is not applied to PC data.
 
 Already framed fixed-width value nodes carry their original property code. The inspector
 shows signed candidates for types 8, 9 and 10 alongside unchanged unsigned bits, and reads
@@ -167,12 +274,48 @@ python Tests~/Reference/check_xfs_name_ranges.py --root <sample-dir> --out <mani
 dotnet run --project Tests~/Core -- --xfs-retail-names <sample-dir> <manifest.json>
 ```
 
+An optional external JSON class candidate catalogue can be selected as a TextAsset in the
+XFS source Inspector. It is a read-only view: exact numeric hash matches decorate class
+and object labels, participate in tree search, and display their evidence on selection.
+No names are persisted into imported source graphs, no lookup affects parsing or projection,
+and the selection belongs to the current Inspector session. Unknown IDs remain unnamed.
+The JSON schema is `profile` (nonempty string), `entries` (array of objects with `id`,
+`registeredName`, `evidence` strings). IDs are eight hexadecimal digits with no prefix;
+duplicate IDs are rejected. Import the metadata file into the local project's Assets and
+select it explicitly; no catalogue is bundled with the package. A name from another build
+is a candidate, not evidence of native layout compatibility.
+
+The graph additionally persists the original type vocabulary and shared cross-version
+dynamic-width candidates alongside raw descriptor words, separate candidate serializer
+bitfields, marker records with optional unique definition candidates, and custom parameter
+counts and exact NUL-inclusive spans for the already framed 0/2 resource subset.
+The two-string framing is retained even if either string is not UTF-8; the resource
+node stays opaque and does not expose a dependency lookup. Exact parameter spans
+are preserved independently. No new custom count is accepted.
+Zero parameters is not equivalent to a proven null resource; the explicit null/empty
+pair is a separate candidate. Native property attribute names annotate the serialized
+low byte only, not full native flags or mode eligibility. None of these views changes
+PC traversal, canonical node status or resource loading. Already framed 64-byte
+type-57 values additionally preserve both eight-word Hermite banks with an X/Y
+candidate view from the native declarations. No sorting, clamping, evaluation or
+discard of unused slots is performed. Unsupported custom counts,
+nonzero reference tags and other unverified codecs still stop the walk.
+
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
 
 Survey: 43 streams (33 XFS plus 10 ZON), 345 class descriptors, 1,547 field descriptors,
 1,716 objects, 7,698 properties (95 empty), 11,609 array elements including 127 object
 markers and 114 nonempty resource values.
+
+SDL source metadata includes candidate native header fields, property type byte,
+binding role and original parent/union words. Each retained key has candidate
+24-bit frame/8-bit mode. Kinds 7, 10, 12, 14, 15 and 16 can retain additional
+fixed-span value candidates (8, 8, 4, 4, 4 and 64 bytes) with exact key and value
+windows, preserving the existing single-key subset. Reference/string offsets,
+zero/null candidates and unresolved targets remain separate from canonical
+source words. No native callback, object creation, interpolation or playback
+is added.
 
 ## Weather — WEP v3 and WSI v7
 
@@ -283,3 +426,9 @@ python Tests~/Reference/check_spatial_sound.py <archive-dir>
 ```
 
 The C# counterparts are the `--*-source-graph` commands in `Tests~/Core`.
+
+## Localisation — GMD
+
+PC v0x10302 uses 20-byte indices and 256 32-bit buckets if indices exist. The source tree retains the header, package name, original index/hash words, all bucket words, bounded key-name pool and ordered messages, including empty strings. Original bytes are attached. Name offsets resolve only to exact name starts; message and link indices are explicit candidates, not executed hash chains. Invalid UTF-8 remains opaque and does not invalidate framing. Language ID is retained without assuming text language. Other profiles and malformed boundaries fall back to opaque source. No runtime translation, lookup across files or writing is implemented.
+
+Validate with `dotnet run --project Tests~/Core -- --gmd-source`, then generate an independent span manifest from local original samples using `python Tests~/Reference/check_gmd_spans.py --root <sample-dir> --out <manifest.json> <relative-files...>` and compare with `dotnet run --project Tests~/Core -- --gmd-spans <sample-dir> <manifest.json>`. No original strings or payloads in the manifest.

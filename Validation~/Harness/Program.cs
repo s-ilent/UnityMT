@@ -19,6 +19,8 @@ internal static class Program {
         case "audit": return Commands.AuditCorpus(opt);
         case "extended-audit-selftest": return ExtendedAudit.SelfTest();
         case "xfs-census": return XfsCensus.Run(opt);
+        case "type-census": return TypeCensus.Run(opt);
+        case "type-census-selftest": return TypeCensus.SelfTest();
         case "archive-closure": return ArchiveClosure.Run(opt);
         case "archive-closure-selftest": return ArchiveClosure.SelfTest();
         case "lot-census": return LotCensus.Run(opt);
@@ -31,13 +33,14 @@ internal static class Program {
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
-        Console.Error.WriteLine("verbs: index | audit | xfs-census | lot-census | archive-closure | stages | probe | report");
+        Console.Error.WriteLine("verbs: index | audit | xfs-census | type-census | lot-census | archive-closure | stages | probe | report");
           Console.Error.WriteLine("  --root <install>   game install (contains nativePC) or nativePC itself");
           Console.Error.WriteLine("  --out <dir>        results directory (default Validation~/Results)");
           Console.Error.WriteLine("  --section <s>      rom/stage | rom/scr | rom/om | all");
           Console.Error.WriteLine("  --dop <n>          parallelism (default cores-1)");
           Console.Error.WriteLine("  --limit <n>        stop after n archives (smoke test)");
           Console.Error.WriteLine("  --probe <files...> for probe: resource files to parse");
+          Console.Error.WriteLine("  --types <hex IDs...> for type-census: exact eight-digit ARC type IDs");
           return 2;
       }
     } catch (Exception ex) {

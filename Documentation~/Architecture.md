@@ -168,8 +168,12 @@ The original bytes are stored once per file and read on demand, not duplicated p
 | `.sbc` | `SbcImporter` | Collision mesh |
 | `.xfs`, `.zon` | `XfsImporter`, `ZoneImporter` | Spatial schema assets |
 | `.mtsbk`, `.mtsrq`, `.mtstq`, `.mtsar`, `.mtrvr`, `.mtwav` | Sound importers | Clips and editor-only metadata |
-| `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
+| `.mtepv`, `.mtefl`, `.mtean`, `.mtefs`, `.mte2d`, `.mtwep`, `.mtwsi`, `.mtlmt`, `.mtswm`, `.mtcol`, `.mtrbd`, `.mtompp`, `.nav`, `.gpl` | `OtherResourceImporter` | Typed source assets |
 | `.mfx`, `.spkg` | `MfxImporter`, `SpkgImporter` | Shader package and compiled program source |
+| `.mtgmd` | `GuiMessageImporter` | Message package source tree, no localisation projection |
+| `.mtfmd`, `.mtmsd`, `.mtmsl`, `.mtsts`, `.mtwal`, `.mtlcd`, `.mtnmp`, `.mtnci`, `.mtncs`, `.mtnsp`, `.mtsta`, `.mtomp`, `.mtocc`, `.mtali`, `.mteli` | `WorldTableCandidateImporter` | Earlier-source candidate row windows, no projection |
+| `.mtgpt` | `GraphPatchImporter` | Explicitly selected source-only graph-patch candidate profiles |
+| `.mtjex2`, `.mtjnt_info`, `.mtjnt_order`, `.mtmot_filter`, `.mtmotparam`, `.mtikctrl`, `.mtedt_muscle`, `.mtcaip`, `.mtedt_color_def`, `.mtedt_voice_pal`, `.mtedt_mod_pal`, `.mtedt_tex_pal`, `.mtedt_pset_pal`, `.mtdwm`, `.mtedt` | `CharacterSourceImporter` | Earlier-source candidate records or opaque snapshot |
 | `.mtres` | `OpaqueResourceImporter` | Unrecognised payload, inspectable only |
 
 ## Editor tools

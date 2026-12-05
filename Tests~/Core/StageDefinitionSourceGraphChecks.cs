@@ -13,6 +13,10 @@ static class StageDefinitionSourceGraphChecks {
   var sja=new byte[32+2+4+234];Encoding.ASCII.GetBytes("sja").CopyTo(sja,0);W(sja,4,19);W(sja,8,0x7fc01234);W(sja,16,0x3f800000);W(sja,20,0x3f800000);W(sja,24,2);W(sja,28,1);sja[32]=128;sja[33]=1;W(sja,34,1);
   for(int r=0;r<2;r++){int p=38+117*r;for(int i=0;i<16;i++)sja[p+11+i]=255;W(sja,p+27,0xdeadbeef);}
   g=StageDefinitionSourceGraph.Build(sja);Check(g.complete&&g.regions.Length==2&&g.regions[1].additional&&g.GridCell(sja,0)==-128&&g.coordinateWords[0]==0x7fc01234&&g.regions[0].unknownWord==0xdeadbeef,"SJA source independent of projection validation");g.Tree(sja);
+  Check(g.gridByteCounts[128]==1&&g.unresolvedGridCells==1&&g.regions[1].gridCellCount==1&&g.regions[0].emptyNeighbourCount==16,"Grid and relationship candidate counts");
+  sja[49]=1;sja[50]=1;sja[51]=0;sja[52]=200;
+  g=StageDefinitionSourceGraph.Build(sja);
+  Check(g.regions[0].neighbourRegionCandidates[0]==1&&g.regions[0].duplicateNeighbourCount==1&&g.regions[0].selfNeighbourCount==1&&g.regions[0].unresolvedNeighbourCount==1,"Neighbour identities retain duplicates and invalid values");
   var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<StageDefinitionSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.GridCell(sja,1)==1&&copy.regions[1].fields.Length==12&&copy.regions[1].neighbours.Length==16,"Stage graph serialization");
   Array.Resize(ref sja,sja.Length-1);g=StageDefinitionSourceGraph.Build(sja);Check(!g.complete&&g.regions.Length==2&&g.regions[0].complete&&!g.regions[1].complete,"SJA truncated final region preserves prefix");g.Tree(sja);
   Console.WriteLine("PASS stage definition source graph, invalid cells, partial framing and serialization");return 0;

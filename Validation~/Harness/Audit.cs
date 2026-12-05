@@ -86,7 +86,7 @@ internal sealed class Rec {
 
 internal static class Audit {
   // Kinds the brief asks about. Everything else is counted but not parsed.
-  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR", "EFL", "EFS", "EPV", "EAN", "SBKR", "SRQR", "GPL", "STQR", "LMT", "WEP", "REVR", "NAV", "WSI", "SPK" };
+  internal static readonly string[] AuditedKinds = { "MOD", "MRL", "TEX", "SBC", "SDL", "LOT", "STI", "SJA", "PLT", "GRS", "OMPP", "WAVE", "XFS", "ZON", "SAR", "EFL", "EFS", "EPV", "EAN", "SBKR", "SRQR", "GPL", "STQR", "LMT", "WEP", "REVR", "NAV", "WSI", "SPK", "GMD" };
 
   internal static string Detect(byte[] d) {
     if (d == null || d.Length < 4) return null;
@@ -187,6 +187,7 @@ internal static class Audit {
       case "EFL": return $"len{d.Length}";
       case "EFS": return $"len{d.Length}";
       case "EPV": return $"len{d.Length}";
+      case "GMD": return $"v{I32(d, 4):x8} language{I32(d, 8)} keys{I32(d, 20)} messages{I32(d, 24)}";
       default: return "";
     }
   }
@@ -507,6 +508,12 @@ internal static class Audit {
       r.Status = Status.Ok; r.Cls = label.ToLowerInvariant();
       r.Metrics["nodes"] = tree.Nodes.Count;
       r.Metrics["paths"] = tree.Nodes.Count(n => n.resourcePath != null);
+      var nodes=tree.Nodes.ToArray();string format=label=="EPV"?"epv":label;
+      var graph=EffectRecordGraph.Build(d,nodes,format,label=="EFL"?EffectSourceGraph.Build(nodes):null);
+      r.Metrics["typedEntries"]=graph.indices.Length;r.Metrics["typedBlocks"]=graph.blocks.Length;
+      r.Metrics["typedCurves"]=graph.curves.Length;r.Metrics["typedKeys"]=graph.curves.Sum(x=>(long)x.keys.Length);
+      r.Metrics["providerGroups"]=graph.providerGroups.Length;r.Metrics["providerEntries"]=graph.providerGroups.Sum(x=>(long)x.entries.Length);
+      r.Metrics["sourceTreeFramed"]=graph.sourceTreeFramed;
     } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is ArgumentException) {
       Unsupported(r, "envelope", label + ": " + ex.Message, HeaderFacts(label, d));
     }

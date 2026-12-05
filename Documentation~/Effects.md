@@ -12,6 +12,31 @@ An `EffectSourceGraph` retains entry indices, discriminators, joint indices, gen
 
 An audit over the 31-file EFL manifest records 1,424 references, 1,013 referenced spans, 148 shared spans and no mixed role/type spans. A separate acceptance census records 1,047 EFL and 1,249 EPV envelope rejections. Observed numeric discriminator values are particle `0,1,2,4,5,6,7,8,10,20,23`; generator `1,2`; life `1,7`; movement `0,1,2,3,8`. These references establish no enum names or runtime semantics by themselves.
 
+## Persistent effect record index
+
+In addition to the existing preview-independent EFL entry graph, the source asset
+retains raw header and index words even when a bounded descriptor table survives
+a rejected strict offset walk. The four unit offset words at +32/+36/+40/+44 and
+base FPS/packed unit flags are earlier-source candidates; only exact existing span
+starts receive a node link. No new span is inferred from unit offsets. Shared
+parameter blocks have indices of all retained fields, schemas, curves, references,
+opaque subspans and incoming uses. Cross-role aliases retain all uses but suppress
+schema interpretation; no new emitter or clone is created.
+
+Every already framed scalar/vector/packed-color key stream has a persistent
+record of its original header, frame words, payload words, encoding and exact
+node/offset association. Bitfields remain candidates; values are not evaluated.
+Packed color is kept as packed words (no channel conversion). EPV v22 groups,
+entry paths and 226-byte parameter windows (including original position bits
+and the 8-byte trailing region) persist in the same graph. EAN retains ordered
+descriptor words and rectangle node IDs, and the snapshot supplies all six
+original words of each rectangle. EFS retains header count candidates and its
+unresolved body. EPV and EFS now retain their original byte snapshots too.
+
+The native Season 2 `rEffectList::ResourceInfo::createMoveResources` explicitly
+requests `rEffectStrip` for PATH_STRIP. Combined with the existing PC path field,
+this gives a separate source class candidate, not a new automatic dependency.
+
 ## EFL named schema
 
 The schema correspondence compares PC samples against PS4 debug layouts. The first `rEffectList` definition is DWARF DIE `0x4fd93`; it contains the nested layout descriptions. DWARF DIEs and sizes are:
@@ -145,3 +170,42 @@ The following commands use `<archive-dir>` for the supplied archive or probe dir
 - `dotnet run --project Tests~/Core -- --effect-render-sources <archive-dir>`
 - `dotnet run --project Tests~/Core -- --atlas-motion Tests~/Reference/atlas_motion_expected.json <archive-dir>`
 - `dotnet run --project Tests~/Core -- --environment-preview Tests~/Reference/environment_preview_expected.json <archive-dir>`
+
+## E2D and GPT source candidates
+
+E2D is a separate 2D effect family, identified by exact ARC type 0x276de8b7 and
+E2D magic. The reconstructed Season 2 source gives a 32-byte header, revision
+0x20120306, a 448-byte E2D_UNIT and 16-byte E2D_INDEX records. Each tagged word
+has an 8-bit type and a payload-relative 24-bit offset. Unit words and all six
+64-byte path slots are retained, including non-UTF8, nonterminated and empty
+values. Zero offsets are absence candidates, not invented records. Nonzero
+offsets must be inside the parameter area after the candidate index table.
+Distinct sorted offsets define shared spans, not exact subclass boundaries.
+Invalid offsets retain descriptors but suppress all block interpretation.
+Eight generator/particle-common/lifetime/movement field layouts are exposed
+only for unambiguous role/type and sufficient span length. Native path classes
+are candidate metadata, not resource-loading instructions. No PC original
+sample has validated this profile.
+
+GPT is the original graph-patch resource, not a shader graph or an SDL track.
+ARC extraction recognizes exact 0x6143e1bd and little/big-endian GPT magic.
+The importer defaults to Unspecified; an explicit PS3 MTF02 or DDON PS4 MTF09
+writer profile is required to traverse component dumps. Both use version
+0x90428, but byte order and native sizes differ. Ten concrete class IDs, the
+abstract Base declaration and 23 original port identities come from checkpoint
+08; directions, PS4 native member offsets and categories from checkpoint 21.
+All component bytes, raw list IDs, categories, 16-byte connection records,
+unknown/duplicate IDs, unbound edges, direction errors and repeated port use
+are retained. Iterative topology diagnostics report cycle-or-downstream
+residue, not exact strongly connected components. An unknown or abstract
+class stops traversal at its ID. No pointers, vtables, native callbacks,
+resource loading, arithmetic, oscillator evaluation or render effects are
+executed. PS4 Variable and Oscillator expose original tag/value and scalar
+state words without interpreting callback bytes. PS3 uses its own offsets,
+and the surveyed PC installation contains no GPT resources. A same-version little-endian file is not proof
+of PS4 ABI.
+
+The earlier EPV reconstructed loader is v20, reads eight fixed 64-byte EFL
+paths and one E2D path, and has a variable-string derived writer; it does
+not establish PC v22 parameter offsets. Do not replace the observed PC
+framing by that source layout.

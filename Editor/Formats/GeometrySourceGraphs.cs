@@ -33,6 +33,8 @@ namespace UnityMT {
  }
  [Serializable] public sealed class TextureSourceGraph {
   public int width,height,mips,faces,format,tableOffset,declaredEntries;
+  public string nativeFormatNameCandidate,storageFamilyCandidate,logicalDecodeStatus;
+  public bool nativeSrgbNameCandidate;
   public int[] headerWords=Array.Empty<int>(),cubemapWords=Array.Empty<int>();
   public TextureMipSource[] entries=Array.Empty<TextureMipSource>();
   public bool complete; public string diagnostic;
@@ -40,6 +42,18 @@ namespace UnityMT {
    int h=Math.Min(16,len)/4;g.headerWords=new int[h];for(int i=0;i<h;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
    if(len<16||b.Text(0,4)!="TEX"){g.diagnostic="Unsupported or truncated TEX header";return g;}
    uint x=b.U32(8);g.width=(int)(x>>6&8191);g.height=(int)(x>>19);g.mips=(int)(x&63);g.faces=b.B(12);g.format=b.B(13);
+   switch(g.format){
+    case 0x0e:g.nativeFormatNameCandidate="R32_FLOAT";g.storageFamilyCandidate="32-bit scalar";break;
+    case 0x13:g.nativeFormatNameCandidate="BC1_UNORM";g.storageFamilyCandidate="8-byte blocks";break;
+    case 0x14:g.nativeFormatNameCandidate="BC1_UNORM_SRGB";g.storageFamilyCandidate="8-byte blocks";break;
+    case 0x18:g.nativeFormatNameCandidate="BC3_UNORM_SRGB";g.storageFamilyCandidate="16-byte blocks";break;
+    case 0x19:g.nativeFormatNameCandidate="BCX_GRAYSCALE";g.storageFamilyCandidate="8-byte blocks";break;
+    case 0x1f:g.nativeFormatNameCandidate="BCX_NM2";g.storageFamilyCandidate="16-byte blocks";break;
+    case 0x28:g.nativeFormatNameCandidate="B8G8R8A8_UNORM_SRGB";g.storageFamilyCandidate="32-bit texel";break;
+    case 0x2b:g.nativeFormatNameCandidate="BCX_YCCA_SRGB";g.storageFamilyCandidate="16-byte blocks";break;
+   }
+   g.nativeSrgbNameCandidate=g.nativeFormatNameCandidate!=null&&g.nativeFormatNameCandidate.EndsWith("_SRGB",StringComparison.Ordinal);
+   g.logicalDecodeStatus=g.nativeFormatNameCandidate==null?"Original format code; native name not mapped":"PS4 native name candidate; PC logical channel conversion and runtime texture flags unresolved";
    if(g.faces!=1&&g.faces!=6){g.diagnostic="Unknown face table layout";return g;}
    g.tableOffset=g.faces==6?124:16;if(g.faces==6){g.cubemapWords=new int[Math.Min(108,len-16)/4];for(int i=0;i<g.cubemapWords.Length;i++)g.cubemapWords[i]=unchecked((int)b.U32(16+4*i));}
    g.declaredEntries=g.faces*g.mips;int tableEnd=g.tableOffset+4*g.declaredEntries;
@@ -56,6 +70,6 @@ namespace UnityMT {
    }
    g.complete=exact&&cursor==len;g.diagnostic=g.complete?null:"Unsupported format or unresolved mip layout; offsets retained";return g;
   }
-  internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"Texture source data");t.TextureGraph=this;t.Add(0,"Original header","header",0,Math.Min(16,bytes.Length),"Partial",$"{width}x{height}; {faces} faces; {mips} mips; format 0x{format:X2}; {diagnostic}");if(cubemapWords.Length>0)t.Add(0,"Cubemap metadata","opaque",16,cubemapWords.Length*4,"Opaque");foreach(var r in entries){int n=t.Add(0,$"Face {r.face} mip {r.mip}","mip offset",r.tableOffset,4,"Partial",$"Offset {unchecked((uint)r.offsetWord):X8}; expected size {r.expectedSize}; bounded size {r.availableSize}");if(r.bounded)t.Add(n,"Original mip bytes","pixel payload",r.offsetWord,r.availableSize,"Partial");}return t;}
+  internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"Texture source data");t.TextureGraph=this;t.Add(0,"Original header","header",0,Math.Min(16,bytes.Length),"Partial",$"{width}x{height}; {faces} faces; {mips} mips; format 0x{format:X2} ({nativeFormatNameCandidate??"unresolved"}); {diagnostic}");if(cubemapWords.Length>0)t.Add(0,"Cubemap metadata","opaque",16,cubemapWords.Length*4,"Opaque");foreach(var r in entries){int n=t.Add(0,$"Face {r.face} mip {r.mip}","mip offset",r.tableOffset,4,"Partial",$"Offset {unchecked((uint)r.offsetWord):X8}; expected size {r.expectedSize}; bounded size {r.availableSize}");if(r.bounded)t.Add(n,"Original mip bytes","pixel payload",r.offsetWord,r.availableSize,"Partial");}return t;}
  }
 }

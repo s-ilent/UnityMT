@@ -20,6 +20,7 @@
     <Compile Include="Audit.cs" />
     <Compile Include="ExtendedAudit.cs" />
     <Compile Include="XfsCensus.cs" />
+    <Compile Include="TypeCensus.cs" />
     <Compile Include="ArchiveClosure.cs" />
     <Compile Include="LotCensus.cs" />
     <Compile Include="Corpus.cs" />

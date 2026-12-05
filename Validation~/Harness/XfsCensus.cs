@@ -15,7 +15,8 @@ internal static class XfsCensus {
   }
 
   sealed class FieldCounts {
-    public int ordinal, code, flags, width;
+    public int ordinal, code, flags, width, serializerWidthCandidate;
+    public bool serializerDisableCandidate;
     public string name;
     public long reached, framed, unresolved, elements, opaqueElements, markers;
   }
@@ -97,7 +98,9 @@ internal static class XfsCensus {
             var graph = XfsSourceGraph.Build(d, nodes);
             var fieldCounts = schema.Types.Select(t => t.Fields.Select((f, j) =>
               new FieldCounts { ordinal = j, name = f.Name, code = f.Descriptor[4],
-                flags = f.Descriptor[5], width = f.Descriptor[6] | (f.Descriptor[7] << 8) }).ToArray()).ToArray();
+                flags = f.Descriptor[5], width = f.Descriptor[6] | (f.Descriptor[7] << 8),
+                serializerWidthCandidate = XfsSerializerEvidence.PropertyWidth(BinaryPrimitives.ReadUInt32LittleEndian(f.Descriptor.AsSpan(4, 4))),
+                serializerDisableCandidate = XfsSerializerEvidence.PropertyDisable(BinaryPrimitives.ReadUInt32LittleEndian(f.Descriptor.AsSpan(4, 4))) }).ToArray()).ToArray();
             var objectCounts = new int[schema.Types.Count];
             var ownFramedCounts = new int[schema.Types.Count];
             var stops = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -146,6 +149,15 @@ internal static class XfsCensus {
             }
             var markerTags = graph.markerNodes.Select(link => Hash(unchecked((uint)nodes[link - 1].integer)))
               .GroupBy(v => v).ToDictionary(g => g.Key, g => g.Count());
+            var definitions = XfsSerializerEvidence.DefinitionIndex(graph.objects);
+            var markerCandidates = graph.markerNodes.Select(link => {
+              var n = nodes[link - 1];
+              uint tag = unchecked((uint)n.integer);
+              string candidate = XfsSerializerEvidence.ReferenceCandidate(tag, graph.types.Length, definitions, out var target);
+              return new { offset = n.offset, tag = Hash(tag), propertyCode = n.parent >= 0 ? nodes[n.parent].typeCode : -1,
+                candidate, typeIndex = XfsSerializerEvidence.TagType(tag), objectId = XfsSerializerEvidence.TagId(tag),
+                definitionOffset = target == null ? (int?)null : target.offset };
+            }).ToArray();
             if (graph.streamFramed) framed++; else partial++;
             Emit(writer, new { kind, archive, ordinal, path = e.Path, arcType = Hash(e.Type), bytes = d.Length,
               status = graph.streamFramed ? "framed" : "partial", schemaOffset = schema.Offset,
@@ -154,7 +166,7 @@ internal static class XfsCensus {
               trailingBytes = d.Length - stream.offset - stream.length, opaqueBytes, opaqueBytesSum,
               declaredObjects = schema.DeclaredCount, recoveredObjects = graph.objects.Length,
               ownFramedObjects = graph.objects.Count(o => o.framed),
-              uniqueObjectIds = graph.objects.Select(o => o.objectId).Distinct().Count(), markerTags, stops,
+              uniqueObjectIds = graph.objects.Select(o => o.objectId).Distinct().Count(), markerTags, markerCandidates, stops,
               classes = schema.Types.Select((t, j) => new { index = j, hash = Hash(t.Hash),
                 objects = objectCounts[j], ownFramedObjects = ownFramedCounts[j], fields = fieldCounts[j] }) });
           } catch (Exception ex) when (DataError(ex)) {

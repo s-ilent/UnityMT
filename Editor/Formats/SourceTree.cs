@@ -24,6 +24,9 @@ namespace UnityMT {
   internal StageDefinitionSourceGraph StageDefinitionGraph;
   internal CollisionSourceGraph CollisionGraph;
   internal TextureSourceGraph TextureGraph;
+  internal WorldTableSourceGraph WorldTableGraph;
+  internal GraphPatchSourceGraph GraphPatchGraph;
+  internal Effect2dSourceGraph Effect2dGraph;
   internal SourceTree(byte[] bytes,string name){Bytes=bytes;Add(-1,name,"file",0,bytes.Length,"Container");}
   internal int Add(int parent,string name,string kind,int offset,int length,string status="Decoded",string value=null){
    Bin.Require(parent>=-1&&parent<Nodes.Count&&offset>=0&&length>=0&&offset<=Bytes.Length-length,"Source node range");
@@ -42,7 +45,7 @@ namespace UnityMT {
   internal XfsValues(SourceTree tree,XfsSchema schema){this.tree=tree;this.schema=schema;b=new Bin(tree.Bytes);}
   void Range(int p,int n,int end){Bin.Require(p>=0&&n>=0&&p<=end&&n<=end-p,"XFS field exceeds object frame");b.Range(p,n);}
   uint Read(ref int p,int end){Range(p,4,end);uint v=b.U32(p);p+=4;return v;}
-  string Str(ref int p,int end){int s=p;while(p<end&&b.B(p)!=0)p++;Bin.Require(p<end,"XFS unterminated string");string v=new UTF8Encoding(false,true).GetString(b.Data,s,p-s);p++;return v;}
+  string Str(ref int p,int end){int s=p;while(p<end&&b.B(p)!=0)p++;Bin.Require(p<end,"XFS unterminated string");int length=p-s;p++;try{return new UTF8Encoding(false,true).GetString(b.Data,s,length);}catch(DecoderFallbackException){return null;}}
   internal int ReadRoot(int parent,int end){int p=schema.DataOffset;int before=tree.Nodes.Count;try{return Object(parent,"Root object",p,end,0);}catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){tree.Rollback(before);Objects=0;Markers=0;Ids.Clear();Partial++;tree.Add(parent,"Unresolved root stream","opaque",p,end-p,"Opaque",e.Message);return end;}}
   int Object(int parent,string name,int p,int limit,int depth){
    Bin.Require(depth<128,"XFS nesting limit");int start=p;uint tag=Read(ref p,limit);
@@ -58,7 +61,14 @@ namespace UnityMT {
     for(int i=0;i<count;i++){
      string label="["+i+"]";int s=p;
      if(code==1||code==2){p=Object(field,label,p,end,depth+1);continue;}
-     if(code==128){Range(p,1,end);byte marker=b.B(p++);string cls=null,path=null;if(marker==2){cls=Str(ref p,end);path=Str(ref p,end);}else Bin.Require(marker==0,"Unknown resource marker "+marker);int k=tree.Add(field,label,"resource",s,p-s,"Decoded",marker==0?"Empty resource":cls+": "+path);tree.Nodes[k].resourceClass=cls;tree.Nodes[k].resourcePath=path;continue;}
+     if(code==128){Range(p,1,end);byte marker=b.B(p++);string cls=null,path=null;
+      if(marker==2){cls=Str(ref p,end);path=Str(ref p,end);}else Bin.Require(marker==0,"Unknown resource marker "+marker);
+      // Framing of the observed two-string record is independent of text encoding.
+      // Do not expose a resource lookup for a pair whose class or path is unidentified.
+      bool valid=marker==0||cls!=null&&path!=null;
+      int k=tree.Add(field,label,"resource",s,p-s,valid?"Decoded":"Opaque",marker==0?"Zero custom parameters":valid?cls+": "+path:"Unknown custom string encoding; original bytes retained");
+      tree.Nodes[k].typeCode=128;
+      if(valid){tree.Nodes[k].resourceClass=cls;tree.Nodes[k].resourcePath=path;}continue;}
      if(code==14){while(p<end&&b.B(p)!=0)p++;Bin.Require(p<end,"XFS unterminated string");int stringBytes=p-s;p++;string v;string status="Decoded";try{v=new UTF8Encoding(false,true).GetString(b.Data,s,stringBytes);}catch(DecoderFallbackException){v="Non-UTF-8 string; source bytes retained";status="Opaque";}tree.Add(field,label,"string",s,p-s,status,v);continue;}
      int expected=XfsFixedValueView.Width(code);if(expected==0)throw new InvalidDataException("Unknown XFS property type "+code);
      Bin.Require(width==expected,"Unexpected XFS element width");Range(p,width,end);p+=width;

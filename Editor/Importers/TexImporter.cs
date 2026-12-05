@@ -3,7 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(4,"tex",-300)]
+ [ScriptedImporter(5,"tex",-300)]
  public sealed class TexImporter : ScriptedImporter {
   public enum ColorSpaceMode { ByName, SRGB, Linear }
   public ColorSpaceMode colorSpace=ColorSpaceMode.ByName;
