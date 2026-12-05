@@ -5,37 +5,43 @@ namespace UnityMT {
  // No triangle, hierarchy, material, or layout acceptance gate is required to retain a record.
  // Indexed source views: aliases share the same byte window; no per-vertex asset duplication.
  [Serializable] public sealed class ModelVertexAttribute {
-  public string name,encoding; public int descriptorOffset,offset,componentBytes,componentCount;
+  public string name,encoding,originalFormat,originalMemberName; public int structureSlot,structureMemberIndex=-1,weightStart=-1; public int descriptorOffset,offset,componentBytes,componentCount;
   public int ByteWidth => componentBytes*componentCount;
+  public int storageFormatCode,destinationStart,decodedComponentsPerElement;
   internal static ModelVertexAttribute Create(ShaderInputElement e,int stride){
-   if(e.alternateStreamCandidate)return null;
-   int size,count;string kind;
-   switch(e.formatWord & ~63){
-    case 0x1840: if(e.name!="Position")return null;size=4;count=3;kind="float32";break;
-    case 0x1940: if(e.name!="Position")return null;size=2;count=3;kind="quantized uint16 words";break;
-    case 0x1080: if(e.name!="Joint"&&e.name!="TexCoord"&&!e.name.StartsWith("UV_",StringComparison.Ordinal))return null;size=2;count=2;kind=e.name=="Joint"?"joint uint16 words (encoding unresolved)":"half candidate";break;
-    case 0x8c0: if(e.name!="Joint")return null;size=2;count=1;kind="joint uint16 word";break;
-    case 0x940: if(e.name!="Weight")return null;size=2;count=1;kind="weight uint16 word (encoding unresolved)";break;
-    case 0xac0: if(e.name!="Normal")return null;size=4;count=1;kind="packed normal word (encoding unresolved)";break;
-    case 0x1a40: case 0x1b40: size=1;count=3;kind="raw bytes";break;
-    case 0xa40: case 0xa80: size=1;count=1;kind="raw byte";break;
-    case 0x2240: size=1;count=4;kind="raw bytes";break;
-    case 0x2200: case 0x4200: if(e.name!="Joint")return null;size=1;count=(e.formatWord&~63)==0x2200?4:8;kind="joint byte candidates";break;
-    case 0x41080: case 0x141080: if(e.name!="Weight")return null;size=2;count=2;kind="weight uint16 words (encoding unresolved)";break;
-    case 0x42280: if(e.name!="Weight")return null;size=1;count=4;kind="weight byte candidates";break;
-    default:return null;
-   }
-   if(e.byteOffsetCandidate<0||e.byteOffsetCandidate+size*count>stride)return null;
-   return new ModelVertexAttribute{name=e.name,encoding=kind,descriptorOffset=e.descriptorOffset,offset=e.byteOffsetCandidate,componentBytes=size,componentCount=count};
+   // Stream 1 is not part of the MOD group's interleaved source window.
+   if(e.alternateStreamCandidate||!e.storageWindowValid||e.byteOffsetCandidate<0||e.storedElementCount*e.storageElementBytes>stride-e.byteOffsetCandidate)return null;
+   return new ModelVertexAttribute{name=e.name,encoding=e.storageFormatName,originalFormat=e.originalFormat,originalMemberName=e.originalMemberName,structureSlot=e.structureSlot,structureMemberIndex=e.structureMemberIndex,weightStart=e.weightStart,descriptorOffset=e.descriptorOffset,offset=e.byteOffsetCandidate,componentBytes=e.storageElementBytes,componentCount=e.storedElementCount,storageFormatCode=e.storageFormatCode,destinationStart=e.destinationStart,decodedComponentsPerElement=e.decodedComponentsPerElement};
   }
   internal uint[] ReadWords(byte[] source,ModelSourceGroup group,int vertex){
-   var b=new Bin(source);Bin.Require(vertex>=0&&vertex<group.vertexCount&&group.vertexOffset>=0&&offset>=0&&componentCount>0&&componentCount<=8&&(componentBytes==1||componentBytes==2||componentBytes==4)&&ByteWidth<=group.stride-offset,"Invalid attribute view");
+   var b=new Bin(source);Bin.Require(vertex>=0&&vertex<group.vertexCount&&group.vertexOffset>=0&&offset>=0&&componentCount>0&&componentCount<=127&&(componentBytes==1||componentBytes==2||componentBytes==4)&&ByteWidth<=group.stride-offset,"Invalid attribute view");
    long p=(long)group.vertexOffset+(long)vertex*group.stride+offset;
    Bin.Require(p+ByteWidth<=(long)group.vertexOffset+group.vertexLength,"Attribute exceeds vertex window");b.Range(p,ByteWidth);var words=new uint[componentCount];for(int i=0;i<words.Length;i++){int q=(int)p+i*componentBytes;words[i]=componentBytes==1?b.B(q):componentBytes==2?b.U16(q):b.U32(q);}return words;
   }
+  // CPU reader interpretation, not GPU vertex-fetch parity or a mesh conversion.
+  // Original raw words remain the authoritative representation. F16 uses ordinary
+  // IEEE binary16 conversion; exceptional values remain inspectable as words.
   internal float[] ReadFiniteValues(byte[] source,ModelSourceGroup group,int vertex){
-   if(encoding!="float32"&&encoding!="half candidate")return null;
-   var words=ReadWords(source,group,vertex);var values=new float[words.Length];try{for(int i=0;i<values.Length;i++){uint w=words[i];if(encoding=="float32"){values[i]=BitConverter.Int32BitsToSingle(unchecked((int)w));if(float.IsNaN(values[i])||float.IsInfinity(values[i]))return null;}else{int exp=(int)(w>>10&31),fraction=(int)(w&1023);if(exp==31)return null;values[i]=(float)((w>=32768?-1:1)*(exp==0?fraction*Math.Pow(2,-24):(1+fraction/1024.0)*Math.Pow(2,exp-15)));}}return values;}catch(OverflowException){return null;}
+   int code=storageFormatCode;if(code<1||code>=ShaderInputElement.StorageSizes.Length||componentBytes!=ShaderInputElement.StorageSizes[code]||decodedComponentsPerElement!=ShaderInputElement.OutputCounts[code])return null;
+   var words=ReadWords(source,group,vertex);var values=new float[words.Length*decodedComponentsPerElement];
+   for(int i=0;i<words.Length;i++){uint w=words[i];int j=i*decodedComponentsPerElement;
+    switch(code){
+     case 1:values[j]=BitConverter.Int32BitsToSingle(unchecked((int)w));break;
+     case 2:int exp=(int)(w>>10&31),fraction=(int)(w&1023);if(exp==31)return null;values[j]=(float)((w>=32768?-1:1)*(exp==0?fraction*Math.Pow(2,-24):(1+fraction/1024.0)*Math.Pow(2,exp-15)));break;
+     case 3:values[j]=unchecked((short)w);break;
+     case 4:values[j]=w;break;
+     case 5:values[j]=unchecked((short)w)*(1f/32767f);break;
+     case 6:values[j]=w*(1f/65535f);break;
+     case 7:values[j]=unchecked((sbyte)w);break;
+     case 8:values[j]=w;break;
+     case 9:values[j]=unchecked((sbyte)w)*(1f/127f);break;
+     case 10:values[j]=w*(1f/255f);break;
+     case 11:case 12:for(int k=0;k<3;k++){int q=(int)(w>>(10*k)&1023);values[j+k]=code==11?(q-511)*(1f/511f):q*(1f/1023f);}break;
+     case 13:float x=w*(1f/255f);values[j]=x/(1.001f-x);break;
+     case 14:for(int k=0;k<4;k++)values[j+k]=(w>>(8*k)&255)*(1f/255f);break;
+    }
+   }
+   foreach(float v in values)if(float.IsNaN(v)||float.IsInfinity(v))return null;return values;
   }
  }
  [Serializable] public sealed class ModelSourceGroup {
@@ -70,7 +76,7 @@ namespace UnityMT {
     var r=package?.Resolve(unchecked((int)g.layoutHash),137);if(r==null)continue;g.pcInputLayoutName=r.name;
     if(r.inputElements.Length==0||r.inputStride!=g.stride){g.pcInputLayoutStatus="Layout matched; descriptor expansion or stride mismatch";continue;}
     g.pcInputElements=r.inputElements;
-    var views=new System.Collections.Generic.List<ModelVertexAttribute>();foreach(var e in r.inputElements){var view=ModelVertexAttribute.Create(e,g.stride);if(view!=null)views.Add(view);}g.pcAttributeViews=views.ToArray();g.pcInputLayoutStatus="Exact PC handle and stride; original semantic names; offset/format interpretation candidate";
+    var views=new System.Collections.Generic.List<ModelVertexAttribute>();foreach(var e in r.inputElements){var view=ModelVertexAttribute.Create(e,g.stride);if(view!=null)views.Add(view);}g.pcAttributeViews=views.ToArray();g.pcInputLayoutStatus="Exact PC handle and stride; original semantic names; PS4 CPU input-reader storage fields; "+r.inputStructureStatus;
    }
   }
   static int[] Words(Bin b,int p,int n){var a=new int[n];for(int i=0;i<n;i++)a[i]=unchecked((int)b.U32(p+4*i));return a;}

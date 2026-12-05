@@ -9,6 +9,22 @@ namespace UnityMT {
  [Serializable] public sealed class ShaderInputElement {
   public string name; public int descriptorOffset,nameOffset,packedWord,byteOffsetCandidate,formatWord,semanticIndexCandidate;
   public bool alternateStreamCandidate;
+  // PS4 nDraw::InputLayout::read and getFormatSize/getElementCount, checked against PC MFX.
+  public int storageFormatCode,storedElementCount,destinationStart,storageElementBytes,decodedComponentsPerElement;
+  public bool storageWindowValid;
+  public string storageFormatName;
+  internal static readonly int[] StorageSizes={0,4,2,2,2,2,2,1,1,1,1,4,4,1,4};
+  internal static readonly int[] OutputCounts={0,1,1,1,1,1,1,1,1,1,1,3,3,1,4};
+  static readonly string[] StorageNames={null,"F32","F16","S16","U16","S16N","U16N","S8","U8","S8N","U8N","SCMP3N","format 12 (unsigned packed 10:10:10)","U8NL","COLOR4N"};
+  internal void DecodeStorage(int stride){storageWindowValid=false;storageElementBytes=decodedComponentsPerElement=0;storageFormatName=null;uint w=unchecked((uint)packedWord);storageFormatCode=(int)(w>>6&31);storedElementCount=(int)(w>>11&127);destinationStart=(int)(w>>18&15);
+   if(storageFormatCode<=0||storageFormatCode>=StorageSizes.Length)return;
+   storageElementBytes=StorageSizes[storageFormatCode];decodedComponentsPerElement=OutputCounts[storageFormatCode];storageFormatName=StorageNames[storageFormatCode];
+   storageWindowValid=storedElementCount>0&&byteOffsetCandidate>=0&&storedElementCount*storageElementBytes<=stride-byteOffsetCandidate;
+  }
+  // Cross-record correspondence, not a replacement for the packed descriptor.
+  public int structureSlot,structureMemberIndex=-1,structureMemberOffset=-1,formatAnnotationOffset=-1,weightStart=-1;
+  public string originalMemberName,originalFormat,originalSemantic;
+  public int originalClassType=-1,originalDataType=-1,originalColumns=-1,originalRows=-1,originalElements=-1;
  }
  // Original packed state payload, with only name-correlated candidate fields.
  [Serializable] public sealed class ShaderRenderState {
@@ -20,10 +36,32 @@ namespace UnityMT {
  }
  [Serializable] public sealed class ShaderNamedDescriptor {
   public string name; public int offset,nameOffset; public int[] words;
+  // Declared VARIABLE shape, not inferred expression result type.
+  public int declaredClass=-1,declaredData=-1,declaredColumns=-1,declaredRows=-1,declaredElements=-1,declaredStructureSlot;
+  public int declaredSizeCode=-1,declaredAttributeBits=-1;
+  public string declaredTypeStatus;
+ }
+ [Serializable] public sealed class ShaderStructureAnnotation {
+  public ShaderNamedDescriptor descriptor; public int valueOffset,rawValue; public string stringValue;
+ }
+ [Serializable] public sealed class ShaderStructureMember {
+  public ShaderNamedDescriptor descriptor; public string semanticName;
+  public int classType,sizeCode,attributeBits,dataType=-1,columnCount=-1,rowCount=-1,elementCount=-1,structureSlot;
+  public ShaderStructureAnnotation[] annotations=Array.Empty<ShaderStructureAnnotation>();
+ }
+ [Serializable] public sealed class ShaderStructureRecord {
+  public int packedHeader,sizeCode,referenceCount,memberOffset;
+  public ShaderStructureMember[] members;
+ }
+ [Serializable] public sealed class ShaderFunctionReference {
+  public int targetSlot,objectTableOffset=-1,dependencyTableOffset=-1;
+  public int[] callTokenIndices=Array.Empty<int>(); // one-based indices into original AST
  }
  [Serializable] public sealed class ShaderFunctionRecord {
   public int[] directoryWords,sectionOffsets;
+  public ShaderAstSourceGraph ast; public string astStatus;
   public ShaderNamedDescriptor firstDescriptor;
+  public ShaderFunctionReference[] references=Array.Empty<ShaderFunctionReference>();
   public ShaderNamedDescriptor[] descriptors=Array.Empty<ShaderNamedDescriptor>();
  }
  [Serializable] public sealed class ShaderTechniquePass {
@@ -37,9 +75,9 @@ namespace UnityMT {
  }
  [Serializable] public sealed class ShaderPackageRecord {
   public string name; public int slot,offset,length,nameOffset,handleWord,typeCode; public int[] headerWords;
-  public int inputStride; public ShaderInputElement[] inputElements=Array.Empty<ShaderInputElement>();
+  public int inputStride; public string inputStructureStatus; public ShaderInputElement[] inputElements=Array.Empty<ShaderInputElement>();
   public ShaderRenderState renderState;
-  public ShaderFunctionRecord function; public ShaderTechniqueRecord technique;
+  public ShaderFunctionRecord function; public ShaderTechniqueRecord technique; public ShaderStructureRecord structure;
   public int constantWordCount,defaultValueOffset=-1;
   public ShaderPackageMember[] members=Array.Empty<ShaderPackageMember>();
  }
@@ -53,17 +91,57 @@ namespace UnityMT {
    for(int i=0;i<n;i++){int p=b.I(24+4*i),end=i+1<n?b.I(28+4*i):st;Bin.Require(p>=24+4*n&&end<=st&&end-p>=24&&(p&3)==0&&(end&3)==0,"MFX record span");int slot=i+1;Bin.Require(b.U32(p+12)>>16==(uint)slot,"MFX record slot mismatch");int no=b.I(p);string name=Name(b,st,no);Bin.Require(names.Add(name),"MFX duplicate record name");var r=new ShaderPackageRecord{name=name,slot=slot,offset=p,length=end-p,nameOffset=st+no,handleWord=unchecked((int)((Bin.NameHash(name)&0xfffffu)<<12|(uint)slot)),typeCode=(int)(b.U32(p+8)&255),headerWords=Words(b,p,6)};rs[i]=r;
     // The original PC constant-buffer records share this framing.
     if(r.typeCode==0) ReadMembers(b,st,r);
-    if(r.typeCode==2) ReadFunction(b,st,r);
+    if(r.typeCode==2){ReadFunction(b,st,r);if(r.function!=null){try{r.function.ast=ShaderAstSourceGraph.Read(b,r,n);r.function.astStatus="Framed original statements and expression tokens";}catch(Exception e) when(e is InvalidDataException||e is OverflowException){r.function.astStatus=e.Message;}}}
     if(r.typeCode==137) ReadInputLayout(b,st,r);
     if((r.typeCode>=3&&r.typeCode<=6)||r.typeCode==10) ReadState(b,r);
-   }g.records=rs;foreach(var r in rs)if(r.typeCode==7)g.ReadTechnique(b,st,r);g.status="Framed named records; unresolved record payloads retained";
+   }g.records=rs;foreach(var r in rs)if(r.typeCode==7)g.ReadTechnique(b,st,r);else if(r.typeCode==8)g.ReadStructure(b,st,r);g.BindInputStructures();g.BindFunctionTypes();g.BindTokenDeclarations();g.BindFunctionReferences();g.status="Framed named records; unresolved record payloads retained";
   }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){g.status=e.Message;}return g;}
+  // Same VARIABLE declaration union as the original structure members. A malformed
+  // type target remains a raw descriptor; it does not invalidate the function body.
+  void BindFunctionTypes(){foreach(var r in records){if(r.function==null)continue;
+   BindDeclaredType(r.function.firstDescriptor);foreach(var d in r.function.descriptors)BindDeclaredType(d);
+  }}
+  void BindDeclaredType(ShaderNamedDescriptor d){uint w=unchecked((uint)d.words[1]),v=unchecked((uint)d.words[2]);
+   d.declaredClass=(int)(w>>19&7);d.declaredSizeCode=(int)(w>>22);d.declaredAttributeBits=(int)(w&0x7ffff);
+   if(d.declaredClass>=2&&d.declaredClass<=4){int dt=(int)(v&15),col=(int)(v>>4&15),row=(int)(v>>8&15),count=(int)(v>>20);
+    if(dt>=1&&dt<=8&&col>=1&&col<=4&&row>=1&&row<=4&&count>0){d.declaredData=dt;d.declaredColumns=col;d.declaredRows=row;d.declaredElements=count;d.declaredTypeStatus="Original numeric declaration";return;}
+   }else if(d.declaredClass==5){int slot=(int)(v&4095);if(slot>0&&slot<=records.Length&&records[slot-1].typeCode==8){d.declaredStructureSlot=slot;d.declaredTypeStatus="Original structure declaration";return;}}
+   d.declaredTypeStatus="Unresolved declaration union; original words retained";
+  }
+  // Source declarations are independent of the expression's eventual inferred type.
+  // In particular array declarations retain their full element count, not an indexed result.
+  void BindTokenDeclarations(){foreach(var r in records){var f=r.function;if(f==null||f.ast==null)continue;
+   for(int i=0;i<f.ast.tokens.Length;i++){var t=f.ast.tokens[i];int[] words=null;int offset=0,kind=0;
+    if(t.typeCode==1&&t.localIndex>=0&&t.localIndex<f.descriptors.Length){var d=f.descriptors[t.localIndex];words=d.words;offset=d.offset;kind=1;}
+    else if(t.recordSlot>0&&t.recordSlot<=records.Length){var target=records[t.recordSlot-1];
+     if(t.typeCode==1&&target.typeCode==0&&t.memberIndex>=0&&t.memberIndex<target.members.Length){var m=target.members[t.memberIndex];words=m.descriptorWords;offset=m.descriptorOffset;kind=2;}
+     else if(t.typeCode==11&&target.structure!=null&&t.memberIndex>=0&&t.memberIndex<target.structure.members.Length){var d=target.structure.members[t.memberIndex].descriptor;words=d.words;offset=d.offset;kind=3;}
+     else if(t.typeCode==5&&target.function!=null){var d=target.function.firstDescriptor;words=d.words;offset=d.offset;kind=4;}
+    }
+    if(words==null)continue;
+    t.sourceDeclarationKind=kind;t.sourceDeclarationOffset=offset;
+    uint w=unchecked((uint)words[1]),v=unchecked((uint)words[2]);int ct=(int)(w>>19&7);
+    if(ct>=2&&ct<=4){int dt=(int)(v&15),col=(int)(v>>4&15),row=(int)(v>>8&15),count=(int)(v>>20);
+     if(dt>=1&&dt<=8&&col>=1&&col<=4&&row>=1&&row<=4&&count>0){t.sourceClass=ct;t.sourceData=dt;t.sourceColumns=col;t.sourceRows=row;t.sourceElements=count;}}
+    else if(ct==5){int slot=(int)(v&4095);if(slot>0&&slot<=records.Length&&records[slot-1].typeCode==8){t.sourceClass=ct;t.sourceStructureSlot=slot;}}
+    f.ast.tokens[i]=t;
+   }
+  }}
+  // Preserve distinct provenance: a declared dependency is not necessarily a call,
+  // and a direct call is not necessarily a declared dependency. No override evaluation.
+  void BindFunctionReferences(){foreach(var r in records){var f=r.function;var a=f?.ast;if(a==null)continue;
+   var refs=new SortedDictionary<int,ShaderFunctionReference>();var calls=new Dictionary<int,List<int>>();
+   for(int i=0;i<a.objectSlots.Length;i++){int slot=a.objectSlots[i];if(!refs.ContainsKey(slot))refs.Add(slot,new ShaderFunctionReference{targetSlot=slot,objectTableOffset=a.objectOffset+2*i});}
+   for(int i=0;i<a.dependencySlots.Length;i++){int slot=a.dependencySlots[i];if(!refs.TryGetValue(slot,out var entry)){entry=new ShaderFunctionReference{targetSlot=slot};refs.Add(slot,entry);}if(entry.dependencyTableOffset<0)entry.dependencyTableOffset=a.dependencyOffset+2*i;}
+   for(int i=0;i<a.tokens.Length;i++){var token=a.tokens[i];if(token.typeCode!=5)continue;int slot=token.recordSlot;if(!refs.ContainsKey(slot))refs.Add(slot,new ShaderFunctionReference{targetSlot=slot});if(!calls.TryGetValue(slot,out var list)){list=new List<int>();calls.Add(slot,list);}list.Add(i+1);}
+   foreach(var pair in calls)refs[pair.Key].callTokenIndices=pair.Value.ToArray();f.references=new ShaderFunctionReference[refs.Count];refs.Values.CopyTo(f.references,0);
+  }}
   static ShaderNamedDescriptor NamedDescriptor(Bin b,int st,int p){int rel=b.I(p);return new ShaderNamedDescriptor{name=Name(b,st,rel),offset=p,nameOffset=st+rel,words=Words(b,p,7)};}
-  // Only the common descriptor prefix and directory are established. Do not interpret
-  // remaining program-like payloads as native bytecode or assign opcode semantics.
+  // Read the common function prefix before attempting the independently bounded AST.
+  // A malformed AST does not invalidate the original function identity.
   static void ReadFunction(Bin b,int st,ShaderPackageRecord r){try{
    int p=r.offset,end=p+r.length;Bin.Require(r.length>=84,"MFX function header");var dir=Words(b,p+24,8);var sections=Words(b,p+36,5);
-   int table=sections[0],next=sections[1],count=(dir[0]>>8)&255;
+   int table=sections[0],next=sections[1],count=(dir[0]>>8)&4095;
    Bin.Require(table-p==84||table-p==116||table-p==148,"MFX function descriptor start");
    foreach(int a in sections)Bin.Require(a>=table&&a<=end&&(a&3)==0,"MFX function section boundary");
    Bin.Require(table+28L*count<=next&&next<=sections[2]&&next<=sections[3]&&next<=sections[4],"MFX function descriptor prefix");
@@ -82,9 +160,46 @@ namespace UnityMT {
    var ex=new ShaderNamedDescriptor[extras];for(int i=0;i<extras;i++){int a=p+28+40*count+32*i;var d=NamedDescriptor(b,st,a);Bin.Require(d.words[6]==a+28,"MFX technique extra value offset");d.words=Words(b,a,8);ex[i]=d;}
    r.technique=new ShaderTechniqueRecord{packedCount=packed,passes=passes,extraDescriptors=ex};
   }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* Retain original opaque record. */}}
-  static void DescriptorTree(SourceTree t,int parent,ShaderNamedDescriptor d){int n=t.Add(parent,d.name,"named descriptor",d.offset,d.words.Length*4,"Partial",string.Join(", ",Array.ConvertAll(d.words,x=>SourceTree.Hex(unchecked((uint)x)))));t.Add(n,"Original descriptor name","string",d.nameOffset,Encoding.UTF8.GetByteCount(d.name)+1,"Decoded",d.name);}
-  static void FunctionTree(SourceTree t,int n,ShaderFunctionRecord f,ShaderPackageRecord r){int a=t.Add(n,"Function directory","function directory",r.offset+24,32,"Framed","Absolute section offsets: "+string.Join(", ",f.sectionOffsets));DescriptorTree(t,a,f.firstDescriptor);foreach(var d in f.descriptors)DescriptorTree(t,n,d);
-   var boundaries=new SortedSet<int>(f.sectionOffsets);boundaries.Add(r.offset+r.length);int previous=-1;foreach(int q in boundaries){if(previous>=f.sectionOffsets[1]&&q>previous)t.Add(n,"Original function section","opaque",previous,q-previous,"Opaque","Program-like data; opcode semantics unresolved");previous=q;}
+  // STRUCT and VARIABLE, PS4 DWARF 0x26d93253 / 0x26d90593.
+  // PC pointers are 32-bit absolute offsets; preserve all packed descriptor words.
+  void ReadStructure(Bin b,int st,ShaderPackageRecord r){try{
+   int p=r.offset,end=checked(p+r.length);Bin.Require(r.length>=32,"MFX structure header");uint h=b.U32(p+24);int count=(int)(h>>10&4095),start=b.I(p+28);
+   Bin.Require(count>0&&start==p+32&&start+28L*count<=end,"MFX structure member table");int tail=start+28*count;
+   var ms=new ShaderStructureMember[count];var spans=new List<(int start,int end)>();
+   for(int i=0;i<count;i++){
+    int a=start+28*i;var d=NamedDescriptor(b,st,a);uint w=b.U32(a+4),v=b.U32(a+8),flags=b.U32(a+16);int ct=(int)(w>>19&7);
+    var m=new ShaderStructureMember{descriptor=d,classType=ct,sizeCode=(int)(w>>22),attributeBits=(int)(w&0x7ffff),semanticName=d.words[3]==0?null:Name(b,st,d.words[3])};ms[i]=m;
+    if(ct>=2&&ct<=4){m.dataType=(int)(v&15);m.columnCount=(int)(v>>4&15);m.rowCount=(int)(v>>8&15);m.elementCount=(int)(v>>20);}
+    else if(ct==5){int slot=(int)(v&4095);Bin.Require(slot>0&&slot<=records.Length&&records[slot-1].typeCode==8,"MFX nested structure slot");m.structureSlot=slot;}
+    // Observed structure members have no initializer; annotations are scalar values.
+    Bin.Require(d.words[6]==0,"MFX unsupported structure member initializer");int n=(int)(flags>>24),ap=b.I(a+20);
+    Bin.Require(n==0?ap==0:ap>=tail&&(ap&3)==0&&ap+28L*n<=end,"MFX structure annotation table");
+    if(n==0)continue;spans.Add((ap,ap+28*n));m.annotations=new ShaderStructureAnnotation[n];
+    for(int j=0;j<n;j++){int z=ap+28*j;var ad=NamedDescriptor(b,st,z);uint aw=b.U32(z+4),av=b.U32(z+8);int ip=b.I(z+24),dt=(int)(av&15);
+     Bin.Require((aw>>19&7)==2&&(av>>4&15)==1&&(av>>8&15)==1&&(av>>20)==1&&(dt==3||dt==4||dt==7)&&ad.words[5]==0&&(unchecked((uint)ad.words[4])>>24)==0,"MFX structure annotation shape");
+     Bin.Require(ip>=tail&&ip<=end-4&&(ip&3)==0,"MFX structure annotation value");spans.Add((ip,ip+4));
+     m.annotations[j]=new ShaderStructureAnnotation{descriptor=ad,valueOffset=ip,rawValue=unchecked((int)b.U32(ip)),stringValue=dt==7?Name(b,st,b.I(ip)):null};
+    }
+   }
+   spans.Sort((a,b_)=>a.start.CompareTo(b_.start));int cursor=tail;foreach(var range in spans){Bin.Require(range.start==cursor,"MFX structure annotation overlap or gap");cursor=range.end;}Bin.Require(cursor==end,"MFX structure tail boundary");
+   r.structure=new ShaderStructureRecord{packedHeader=unchecked((int)h),sizeCode=(int)(h&1023),referenceCount=(int)(h>>22),memberOffset=start,members=ms};
+  }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* Original record retained. */}}
+  static int[] StructureTree(SourceTree t,int n,ShaderStructureRecord structure){
+   int h=t.Add(n,"Structure header","shader structure header",structure.memberOffset-8,8,"Framed","size "+structure.sizeCode+"; rcount "+structure.referenceCount);t.Nodes[h].integer=unchecked((uint)structure.packedHeader);
+   var nodes=new int[structure.members.Length];for(int i=0;i<nodes.Length;i++){
+    var m=structure.members[i];var d=m.descriptor;int k=t.Add(n,d.name,"shader structure member",d.offset,28,"Partial","ctype "+m.classType+"; dtype "+m.dataType+"; dimensions "+m.columnCount+" x "+m.rowCount+"; element_num "+m.elementCount+"; semantic "+m.semanticName);nodes[i]=k+1;t.Nodes[k].integer=i;t.Nodes[k].objectId=m.structureSlot;DescriptorTree(t,k,d);
+    foreach(var a in m.annotations){int z=DescriptorTree(t,k,a.descriptor);int v=t.Add(z,"Original annotation value","shader annotation value",a.valueOffset,4,"Decoded",a.stringValue??a.rawValue.ToString());t.Nodes[v].integer=unchecked((uint)a.rawValue);}
+   }return nodes;
+  }
+  static int DescriptorTree(SourceTree t,int parent,ShaderNamedDescriptor d){int n=t.Add(parent,d.name,"named descriptor",d.offset,d.words.Length*4,"Partial",string.Join(", ",Array.ConvertAll(d.words,x=>SourceTree.Hex(unchecked((uint)x)))));t.Add(n,"Original descriptor name","string",d.nameOffset,Encoding.UTF8.GetByteCount(d.name)+1,"Decoded",d.name);return n;}
+  static void DeclaredTypeTree(SourceTree t,int parent,ShaderNamedDescriptor d,string label){if(d.declaredTypeStatus==null)return;int k=t.Add(parent,label,"shader declared type",d.offset+4,8,"Partial",d.declaredTypeStatus+"; ctype "+d.declaredClass+"; dtype "+d.declaredData+"; columns "+d.declaredColumns+"; rows "+d.declaredRows+"; elements "+d.declaredElements+"; size code "+d.declaredSizeCode);t.Nodes[k].objectId=d.declaredStructureSlot;}
+  void FunctionTree(SourceTree t,int n,ShaderFunctionRecord f,ShaderPackageRecord r){int a=t.Add(n,"Function directory","function directory",r.offset+24,32,"Framed","Absolute section offsets: "+string.Join(", ",f.sectionOffsets));int ret=DescriptorTree(t,a,f.firstDescriptor);DeclaredTypeTree(t,ret,f.firstDescriptor,"Return declaration");var locals=new int[f.descriptors.Length];for(int i=0;i<locals.Length;i++){locals[i]=DescriptorTree(t,n,f.descriptors[i]);DeclaredTypeTree(t,locals[i],f.descriptors[i],i< (f.directoryWords[0]&255)?"Argument declaration":"Local declaration");}
+   if(f.ast!=null){f.ast.Tree(t,n,records,locals,f.descriptors,r.offset+r.length);
+    int graph=t.Add(n,"Function reference summary","shader reference summary",r.offset,r.length,"Framed","Distinct original object slots, declared dependency slots and direct call sites; no substitutions evaluated");
+    foreach(var link in f.references){var target=records[link.targetSlot-1];int at=link.objectTableOffset>=0?link.objectTableOffset:link.dependencyTableOffset>=0?link.dependencyTableOffset:f.ast.tokens[link.callTokenIndices[0]-1].offset;
+     int k=t.Add(graph,target.name,"shader reference summary link",at,link.objectTableOffset>=0||link.dependencyTableOffset>=0?2:4,"Framed","Object table @ "+link.objectTableOffset+"; dependency table @ "+link.dependencyTableOffset+"; direct call sites "+link.callTokenIndices.Length);t.Nodes[k].objectId=link.targetSlot;t.Nodes[k].integer=link.callTokenIndices.Length;
+    }return;}
+   var boundaries=new SortedSet<int>(f.sectionOffsets);boundaries.Add(r.offset+r.length);int previous=-1;foreach(int q in boundaries){if(previous>=f.sectionOffsets[1]&&q>previous)t.Add(n,"Original function section","opaque",previous,q-previous,"Opaque",f.astStatus??"AST framing unresolved");previous=q;}
   }
   static void TechniqueTree(SourceTree t,int n,ShaderTechniqueRecord tech){foreach(var pass in tech.passes){int a=t.Add(n,pass.name,"technique pass",pass.offset,40,"Framed","Original pass words and exact function references");t.Add(a,"Original pass name","string",pass.nameOffset,Encoding.UTF8.GetByteCount(pass.name)+1,"Decoded",pass.name);for(int i=0;i<6;i++)if(pass.words[i]!=0){int k=t.Add(a,"Function slot "+i,"shader handle",pass.offset+4*i,4,"Decoded",pass.functionNames[i]+" "+SourceTree.Hex(unchecked((uint)pass.words[i])));t.Nodes[k].integer=unchecked((uint)pass.words[i]);}}foreach(var d in tech.extraDescriptors)DescriptorTree(t,n,d);}
   static void ReadState(Bin b,ShaderPackageRecord r){
@@ -109,13 +224,45 @@ namespace UnityMT {
   // Type 0x89: fixed 32-byte header followed by name/packed-word pairs.
   // High bit is separate from the offset candidate (observed instancing records).
   // Format codes are retained, not translated to DXGI types without evidence.
+  // Candidate correspondence only: unique normalized name, identical member count,
+  // ordered offsets and stream annotations. Never bind partial/mismatched layouts.
+  static string InputNameKey(string name)=>name.Replace("_", "");
+  static ShaderStructureAnnotation UniqueAnnotation(ShaderStructureMember m,string name){
+   ShaderStructureAnnotation result=null;foreach(var a in m.annotations)if(a.descriptor.name==name){if(result!=null)return null;result=a;}return result;
+  }
+  internal void BindInputStructures(){
+   var byName=new Dictionary<string,ShaderPackageRecord>(StringComparer.OrdinalIgnoreCase);
+   foreach(var r in records)if(r.typeCode==8){string key=InputNameKey(r.name);if(byName.ContainsKey(key))byName[key]=null;else byName.Add(key,r);}
+   foreach(var r in records)if(r.typeCode==137){
+    foreach(var e in r.inputElements){e.structureSlot=0;e.structureMemberIndex=e.structureMemberOffset=e.formatAnnotationOffset=e.weightStart=-1;e.originalMemberName=e.originalFormat=e.originalSemantic=null;e.originalClassType=e.originalDataType=e.originalColumns=e.originalRows=e.originalElements=-1;}
+    r.inputStructureStatus="No unique normalized structure name";
+    if(!byName.TryGetValue(InputNameKey(r.name),out var target)||target==null)continue;
+    r.inputStructureStatus="Structure name candidate; annotations or member order unresolved";
+    var members=target.structure?.members;
+    if(members==null||r.inputElements.Length==0||members.Length!=r.inputElements.Length)continue;
+    bool valid=true;
+    for(int i=0;i<members.Length;i++){
+     var m=members[i];var e=r.inputElements[i];var f=UniqueAnnotation(m,"Format");var o=UniqueAnnotation(m,"Offset");var stream=UniqueAnnotation(m,"Instance");
+     if(f==null||string.IsNullOrEmpty(f.stringValue)||o==null||o.stringValue!=null||o.rawValue!=e.byteOffsetCandidate||e.alternateStreamCandidate!=(stream!=null&&stream.rawValue!=0)){valid=false;break;}
+    }
+    if(!valid)continue;
+    for(int i=0;i<members.Length;i++){
+     var m=members[i];var e=r.inputElements[i];var f=UniqueAnnotation(m,"Format");var start=UniqueAnnotation(m,"Start");
+     e.structureSlot=target.slot;e.structureMemberIndex=i;e.structureMemberOffset=m.descriptor.offset;e.formatAnnotationOffset=f.valueOffset;
+     e.originalMemberName=m.descriptor.name;e.originalFormat=f.stringValue;e.originalSemantic=m.semanticName;
+     e.originalClassType=m.classType;e.originalDataType=m.dataType;e.originalColumns=m.columnCount;e.originalRows=m.rowCount;e.originalElements=m.elementCount;
+     if(start!=null&&start.stringValue==null)e.weightStart=start.rawValue;
+    }
+    r.inputStructureStatus="Candidate: unique normalized name, ordered member offsets and stream annotations agree";
+   }
+  }
   static void ReadInputLayout(Bin b,int st,ShaderPackageRecord r){try{
    int p=r.offset;Bin.Require(r.length>=32,"MFX input header");int count=b.U16(p+24),stride=b.U16(p+26);
    Bin.Require(count>0&&stride>0&&32L+8L*count==r.length,"MFX input record size");
    var elements=new ShaderInputElement[count];for(int i=0;i<count;i++){
     int q=p+32+8*i,rel=b.I(q);uint w=b.U32(q+4);int offset=(int)((w>>22)&511);bool alternate=(w&0x80000000u)!=0;
     Bin.Require(offset<stride,"MFX input offset candidate exceeds stride");
-    elements[i]=new ShaderInputElement{name=Name(b,st,rel),nameOffset=st+rel,descriptorOffset=q,packedWord=unchecked((int)w),byteOffsetCandidate=offset,formatWord=(int)(w&0x3fffff),semanticIndexCandidate=(int)(w&63),alternateStreamCandidate=alternate};
+    elements[i]=new ShaderInputElement{name=Name(b,st,rel),nameOffset=st+rel,descriptorOffset=q,packedWord=unchecked((int)w),byteOffsetCandidate=offset,formatWord=(int)(w&0x3fffff),semanticIndexCandidate=(int)(w&63),alternateStreamCandidate=alternate};elements[i].DecodeStorage(stride);
    }r.inputStride=stride;r.inputElements=elements;
   }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* original record remains opaque */}}
   static void ReadMembers(Bin b,int st,ShaderPackageRecord r){try{
@@ -131,6 +278,6 @@ namespace UnityMT {
    }r.constantWordCount=words;r.defaultValueOffset=defaults;r.members=members;
   }catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){/* Keep full record, decline member expansion. */}}
   internal ShaderPackageRecord Resolve(int word,int type){uint h=unchecked((uint)word);int slot=(int)(h&4095);if(slot<1||slot>records.Length)return null;var r=records[slot-1];return r.handleWord==word&&r.typeCode==type?r:null;}
-  internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"MFX shader package");if(records.Length==0){t.Add(0,"Unresolved envelope","opaque",0,bytes.Length,"Opaque",status);return t;}t.Add(0,"Header and offset table","table",0,24+4*records.Length,"Framed",records.Length+" named records");int tab=t.Add(0,"Shader records","table",records[0].offset,stringOffset-records[0].offset,"Framed");var recordNodes=new int[records.Length+1];foreach(var r in records){int n=t.Add(tab,r.slot+" — "+r.name,"shader record",r.offset,r.length,"Partial",$"Handle {SourceTree.Hex(unchecked((uint)r.handleWord))}; type byte {r.typeCode}");recordNodes[r.slot]=n+1;t.Nodes[n].typeCode=r.typeCode;t.Add(n,"Original name","string",r.nameOffset,Encoding.UTF8.GetByteCount(r.name)+1,"Decoded",r.name);if(r.inputElements.Length>0){int a=t.Add(n,"Input layout header","input header",r.offset+24,8,"Partial",$"Stride {r.inputStride}; {r.inputElements.Length} descriptors");foreach(var el in r.inputElements){int k=t.Add(a,el.name,"input element",el.descriptorOffset,8,"Partial",$"Byte offset candidate {el.byteOffsetCandidate}; format {SourceTree.Hex((uint)el.formatWord)}; index candidate {el.semanticIndexCandidate}; alternate stream flag {el.alternateStreamCandidate}");t.Add(k,"Semantic name","string",el.nameOffset,Encoding.UTF8.GetByteCount(el.name)+1,"Decoded",el.name);}}if(r.members.Length>0){foreach(var m in r.members){int k=t.Add(n,m.name,"constant descriptor",m.descriptorOffset,28,"Partial",$"Word {m.wordOffset}; {(m.shapeCandidate?m.wordCount+" candidate words":"unresolved shape")}; bounded {m.boundedWordCount} words; type {SourceTree.Hex(unchecked((uint)m.typeWord))}");t.Add(k,"Default value words","constant words",r.defaultValueOffset+4*m.wordOffset,4*(m.shapeCandidate?m.wordCount:m.boundedWordCount),m.shapeCandidate?"Framed":"Opaque");} }if(r.function!=null)FunctionTree(t,n,r.function,r);if(r.technique!=null)TechniqueTree(t,n,r.technique);if(r.renderState!=null){var state=r.renderState;int a=t.Add(n,"Packed render state","render state",state.payloadOffset,state.words.Length*4,"Framed","Original words; candidate fields are name-correlated, not runtime API enums");for(int i=0;i<state.words.Length;i++)t.Add(a,"Word "+i,"state word",state.payloadOffset+4*i,4,"Decoded",SourceTree.Hex(unchecked((uint)state.words[i])));if(r.typeCode==4){t.Add(a,"Blend candidates","state bits",state.payloadOffset,4,"Partial",$"Enable bit {state.blendEnableBitCandidate}; alpha-to-coverage bit {state.alphaToCoverageBitCandidate}; source code {state.sourceFactorCodeCandidate}; destination code {state.destinationFactorCodeCandidate}; operation code {state.blendOperationCodeCandidate}");if(state.colourWriteMaskCandidates.Length==8)t.Add(a,"Colour write mask candidates","state bits",state.payloadOffset+8,8,"Partial",string.Join(", ",state.colourWriteMaskCandidates));}else if(r.typeCode==5)t.Add(a,"Depth candidates","state bits",state.payloadOffset,4,"Partial",$"Enable bit {state.depthEnableBitCandidate}; write bit {state.depthWriteBitCandidate}");else if(r.typeCode==6)t.Add(a,"Signed depth bias candidate","state word",state.payloadOffset+4,4,"Partial",state.rasterDepthBiasCandidate.ToString());else if(state.samplerExtraLength>0)t.Add(a,"Extended sampler payload","opaque",state.samplerExtraOffset,state.samplerExtraLength,"Opaque");}t.Add(n,"Original record payload","opaque",r.offset+24,r.length-24,"Opaque","Uninterpreted fields retained");}t.Add(0,"String table","table",stringOffset,bytes.Length-stringOffset,"Framed");foreach(var node in t.Nodes)if(node.kind=="shader handle"){var target=Resolve(unchecked((int)node.integer),2);if(target!=null)node.targetNode=recordNodes[target.slot];}return t;}
+  internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"MFX shader package");if(records.Length==0){t.Add(0,"Unresolved envelope","opaque",0,bytes.Length,"Opaque",status);return t;}t.Add(0,"Header and offset table","table",0,24+4*records.Length,"Framed",records.Length+" named records");int tab=t.Add(0,"Shader records","table",records[0].offset,stringOffset-records[0].offset,"Framed");var recordNodes=new int[records.Length+1];var structureNodes=new int[records.Length+1][];var constantNodes=new int[records.Length+1][];foreach(var r in records){int n=t.Add(tab,r.slot+" — "+r.name,"shader record",r.offset,r.length,"Partial",$"Handle {SourceTree.Hex(unchecked((uint)r.handleWord))}; type byte {r.typeCode}");recordNodes[r.slot]=n+1;t.Nodes[n].typeCode=r.typeCode;t.Add(n,"Original name","string",r.nameOffset,Encoding.UTF8.GetByteCount(r.name)+1,"Decoded",r.name);if(r.inputElements.Length>0){int a=t.Add(n,"Input layout header","input header",r.offset+24,8,"Partial",$"Stride {r.inputStride}; {r.inputElements.Length} descriptors");foreach(var el in r.inputElements){int k=t.Add(a,el.name,"input element",el.descriptorOffset,8,"Partial",$"Byte offset candidate {el.byteOffsetCandidate}; format {SourceTree.Hex((uint)el.formatWord)}; index candidate {el.semanticIndexCandidate}; alternate stream flag {el.alternateStreamCandidate}; original format {el.originalFormat??"unresolved"}; member {el.originalMemberName}; storage {el.storageFormatCode} {el.storageFormatName}; stored elements {el.storedElementCount} × {el.storageElementBytes} bytes; output {el.decodedComponentsPerElement} per element; destination start {el.destinationStart}; bounded {el.storageWindowValid}");t.Nodes[k].objectId=el.structureSlot;t.Nodes[k].integer=el.structureMemberIndex;t.Add(k,"Semantic name","string",el.nameOffset,Encoding.UTF8.GetByteCount(el.name)+1,"Decoded",el.name);}}if(r.members.Length>0){constantNodes[r.slot]=new int[r.members.Length];for(int mi=0;mi<r.members.Length;mi++){var m=r.members[mi];int k=t.Add(n,m.name,"constant descriptor",m.descriptorOffset,28,"Partial",$"Word {m.wordOffset}; {(m.shapeCandidate?m.wordCount+" candidate words":"unresolved shape")}; bounded {m.boundedWordCount} words; type {SourceTree.Hex(unchecked((uint)m.typeWord))}");constantNodes[r.slot][mi]=k+1;t.Add(k,"Default value words","constant words",r.defaultValueOffset+4*m.wordOffset,4*(m.shapeCandidate?m.wordCount:m.boundedWordCount),m.shapeCandidate?"Framed":"Opaque");} }if(r.structure!=null)structureNodes[r.slot]=StructureTree(t,n,r.structure);if(r.function!=null)FunctionTree(t,n,r.function,r);if(r.technique!=null)TechniqueTree(t,n,r.technique);if(r.renderState!=null){var state=r.renderState;int a=t.Add(n,"Packed render state","render state",state.payloadOffset,state.words.Length*4,"Framed","Original words; candidate fields are name-correlated, not runtime API enums");for(int i=0;i<state.words.Length;i++)t.Add(a,"Word "+i,"state word",state.payloadOffset+4*i,4,"Decoded",SourceTree.Hex(unchecked((uint)state.words[i])));if(r.typeCode==4){t.Add(a,"Blend candidates","state bits",state.payloadOffset,4,"Partial",$"Enable bit {state.blendEnableBitCandidate}; alpha-to-coverage bit {state.alphaToCoverageBitCandidate}; source code {state.sourceFactorCodeCandidate}; destination code {state.destinationFactorCodeCandidate}; operation code {state.blendOperationCodeCandidate}");if(state.colourWriteMaskCandidates.Length==8)t.Add(a,"Colour write mask candidates","state bits",state.payloadOffset+8,8,"Partial",string.Join(", ",state.colourWriteMaskCandidates));}else if(r.typeCode==5)t.Add(a,"Depth candidates","state bits",state.payloadOffset,4,"Partial",$"Enable bit {state.depthEnableBitCandidate}; write bit {state.depthWriteBitCandidate}");else if(r.typeCode==6)t.Add(a,"Signed depth bias candidate","state word",state.payloadOffset+4,4,"Partial",state.rasterDepthBiasCandidate.ToString());else if(state.samplerExtraLength>0)t.Add(a,"Extended sampler payload","opaque",state.samplerExtraOffset,state.samplerExtraLength,"Opaque");}t.Add(n,"Original record payload","opaque",r.offset+24,r.length-24,"Opaque","Uninterpreted fields retained");}t.Add(0,"String table","table",stringOffset,bytes.Length-stringOffset,"Framed");foreach(var node in t.Nodes)if(node.kind=="shader handle"){var target=Resolve(unchecked((int)node.integer),2);if(target!=null)node.targetNode=recordNodes[target.slot];}else if(node.kind=="input element"&&node.objectId>0&&node.objectId<structureNodes.Length){var members=structureNodes[node.objectId];if(members!=null&&node.integer>=0&&node.integer<members.Length)node.targetNode=members[(int)node.integer];}else if((node.kind=="shader reference summary link"||node.kind=="shader record index"||node.kind=="shader expression token"||node.kind=="shader structure member"||node.kind=="shader declared type")&&node.objectId>0&&node.objectId<recordNodes.Length){node.targetNode=recordNodes[node.objectId];if(node.kind=="shader expression token"&&node.typeCode==11){int index=(int)(unchecked((uint)node.integer)>>4&4095);var members=structureNodes[node.objectId];if(members!=null&&index<members.Length)node.targetNode=members[index];}else if(node.kind=="shader expression token"&&node.typeCode==1&&records[node.objectId-1].typeCode==0){int index=(int)(unchecked((uint)node.integer)>>20);var members=constantNodes[node.objectId];if(members!=null&&index<members.Length)node.targetNode=members[index];}}return t;}
  }
 }

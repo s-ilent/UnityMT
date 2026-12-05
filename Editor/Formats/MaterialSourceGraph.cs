@@ -31,6 +31,7 @@ namespace UnityMT {
   public int index,offset,hashWord; public int[] headerWords;
   public int commandOffset=-1,declaredCommandCount,payloadOffset=-1,payloadLength;
   public string status;
+  public MaterialShaderSelectionGraph shaderSelectionGraph;
   public MaterialSourceCommand[] commands=Array.Empty<MaterialSourceCommand>();
   public MaterialSourceSpan[] candidateConstants=Array.Empty<MaterialSourceSpan>();
  }
@@ -136,6 +137,7 @@ namespace UnityMT {
   internal void BindShaderPackage(ShaderPackageSourceGraph package,string sha256){
    shaderPackageSha256=sha256;int[] types={2,0,3,1};foreach(var r in records){foreach(var c in r.commands){c.pcShaderObjectName=null;c.pcFunctionSelectionName=null;c.pcShaderObjectRecordOffset=-1;c.pcFunctionSelectionRecordOffset=-1;if(c.kind<0||c.kind>=types.Length||(unchecked((uint)c.thirdWord)&4095)!=(uint)c.slot)continue;var obj=package.Resolve(c.thirdWord,types[c.kind]);if(obj==null)continue;c.pcShaderObjectName=obj.name;c.pcShaderObjectRecordOffset=obj.offset;if(c.kind==0){var sel=package.Resolve(c.valueWord,2);if(sel!=null){c.pcFunctionSelectionName=sel.name;c.pcFunctionSelectionRecordOffset=sel.offset;}}}
     for(int i=0;i<r.candidateConstants.Length;i++){var span=r.candidateConstants[i];span.pcMembers=Array.Empty<MaterialSourceMember>();var refs=r.commands.Where(c=>c.constantSpanIndex==i).ToArray();if(refs.Length==0||refs.Any(c=>c.kind!=1||c.thirdWord!=refs[0].thirdWord||c.pcShaderObjectName==null))continue;var obj=package.Resolve(refs[0].thirdWord,0);if(obj==null||obj.members.Length==0||span.words==null||span.words.Length!=obj.constantWordCount||span.length!=4*obj.constantWordCount)continue;var members=new List<MaterialSourceMember>();foreach(var m in obj.members){int count=m.shapeCandidate?m.wordCount:m.boundedWordCount;if(count<=0||m.wordOffset<0||count>span.words.Length-m.wordOffset)continue;var words=new int[count];Array.Copy(span.words,m.wordOffset,words,0,words.Length);members.Add(new MaterialSourceMember{name=m.name,offset=span.offset+4*m.wordOffset,relativeOffset=4*m.wordOffset,componentCount=count,words=words,finiteFloats=m.shapeCandidate&&(m.typeWord&15)==1?Floats(words):null,evidence="PC MFX descriptor at 0x"+m.descriptorOffset.ToString("x")+"; original type 0x"+unchecked((uint)m.typeWord).ToString("x8")+(m.shapeCandidate?"; member shape candidate":"; opaque bounded member window")});}span.pcMembers=members.ToArray();}
+    r.shaderSelectionGraph=MaterialShaderSelectionGraph.Build(r,package);
    }
   }
   internal static MaterialSourceGraph Build(byte[] bytes){
