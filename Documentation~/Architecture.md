@@ -32,6 +32,20 @@ parsers live in it. There is no runtime assembly.
 lets the native harness compile those exact files into a plain `net8.0` executable
 (`Tests~/Core`) and test the shipped parsers without Unity.
 
+## Material translation
+
+The backend-neutral `MaterialOperationGraph` consumes an already bound PC MRL/MFX
+source graph. It retains one result per function-selection command, with exact source
+identity and explicit rejection status. The initial expression subset is a single return
+of a float scalar/vector expression: exact authored PC buffer members, finite literal
+words, and same-shape add/subtract/multiply/divide. Operands retain original order;
+property values and literal bits are separate. No calls, control flow, implicit casts,
+textures, UVs, pass activation or original lighting are evaluated. An expression key
+includes package identity, original selection identities, operation topology and literal
+words, but excludes authored property values. It is not a full shader-sharing key.
+The synthetic mechanism checks run through `dotnet run --project Tests~/Core --
+--material-source-graph`. Retail eligibility and backend compilation are separate gates.
+
 ## Import pipeline
 
 Unity resolves a resource against the importer registered for its extension. Three

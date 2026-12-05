@@ -113,7 +113,15 @@ internal static class Commands {
     string jsonl = Path.Combine(outDir, "audit-" + tag + ".jsonl");
     var agg = new Aggregator();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    long archives = 0, bytes = 0, payloadBytes = 0, skippedUnknown = 0;
+    long archives = 0, bytes = 0, payloadBytes = 0, skippedUnknown = 0, indexFailures = 0;
+    // Count every reached entry, including those outside Audit.Detect.
+    // Group by actual extraction dispatch and audit verdict, never by a guessed class name.
+    var coverage = new System.Collections.Concurrent.ConcurrentDictionary<
+      (uint type, string extension, string kind, string status), (long count, long bytes)>();
+    void Cover(Arc.Entry e, string extension, string kind, string status) {
+      var key = (e.Type, extension, kind, status);
+      coverage.AddOrUpdate(key, (1L, (long)e.Size), (_, old) => (old.count + 1, old.bytes + e.Size));
+    }
     object writeLock = new object();
     using (var w = new StreamWriter(jsonl, append: false, new UTF8Encoding(false), 1 << 20)) {
       int done = 0;
@@ -129,9 +137,15 @@ internal static class Commands {
             try { data = arc.Read(e); }
             catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException || ex is IOException) {
               var r = new Rec { Archive = Corpus.Relative(root, file), Entry = e.Path, Kind = "ARC", Size = e.Size, Status = Status.Fail, Cls = "payload", Message = ex.Message };
-              r.Signature = "ARC|payload|" + ex.Message; local.Add(r.ToJson()); agg.Add(r); continue;
+              r.Signature = "ARC|payload|" + ex.Message; local.Add(r.ToJson()); agg.Add(r);
+              Cover(e, "", "", "payload-read-failed"); continue;
             }
             var rec = Audit.Evaluate(Corpus.Relative(root, file), e, data);
+            string extension = Arc.Extension(data, e.Type);
+            string status = rec == null
+              ? (extension.StartsWith(".res_", StringComparison.Ordinal) ? "no-dispatch" : "dispatch-not-audited")
+              : rec.Status == Status.Ok ? "ok" : rec.Status == Status.Unsupported ? "unsupported" : "fail";
+            Cover(e, extension, rec?.Kind ?? "", status);
             if (rec == null) { unknown++; continue; }
             pbytes += data.Length; local.Add(rec.ToJson()); agg.Add(rec);
           }
@@ -139,6 +153,7 @@ internal static class Commands {
         } catch (Exception ex) {
           var r = new Rec { Archive = Corpus.Relative(root, file), Entry = "", Kind = "ARCHIVE", Size = new FileInfo(file).Length, Status = Status.Fail, Cls = "index", Message = ex.GetType().Name + ": " + ex.Message };
           r.Signature = "ARCHIVE|index|" + ex.Message; local.Add(r.ToJson()); agg.Add(r);
+        Interlocked.Increment(ref indexFailures);
         }
         Interlocked.Add(ref payloadBytes, pbytes); Interlocked.Add(ref skippedUnknown, unknown);
         lock (writeLock) { foreach (string s in local) w.WriteLine(s); }
@@ -154,6 +169,17 @@ internal static class Commands {
     var summary = agg.Summarise(section, files.Count, (int)archives, bytes, payloadBytes, skippedUnknown, sw.Elapsed.TotalSeconds);
     File.WriteAllText(Path.Combine(outDir, "summary-" + tag + ".json"), summary.ToJson());
     File.WriteAllText(Path.Combine(outDir, "failures-" + tag + ".json"), summary.FailuresJson());
+    var coverageRows = coverage.OrderBy(k => k.Key.type).ThenBy(k => k.Key.extension, StringComparer.Ordinal)
+      .ThenBy(k => k.Key.kind, StringComparer.Ordinal).ThenBy(k => k.Key.status, StringComparer.Ordinal)
+      .Select(k => new { arcType = "0x" + k.Key.type.ToString("x8"), extension = k.Key.extension,
+        auditKind = k.Key.kind, status = k.Key.status, occurrences = k.Value.count, declaredBytes = k.Value.bytes }).ToArray();
+    // Archive-level index failures carry no entries, so they are reported beside the
+    // entry rows rather than inside them. audit lines = entry rows + indexFailures.
+    var coverageReport = new { section, limit, selectedArchives = files.Count, readableArchives = archives,
+      emptyOrIndexFailedArchives = indexFailures,
+      entries = coverageRows.Sum(r => r.occurrences), rows = coverageRows };
+    File.WriteAllText(Path.Combine(outDir, "resource-coverage-" + tag + ".json"),
+      System.Text.Json.JsonSerializer.Serialize(coverageReport, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine(summary.ConsoleTable());
     Console.WriteLine($"elapsed={sw.Elapsed.TotalSeconds:F1}s  archives={archives}/{files.Count}  read={bytes / 1048576}MB  payload={payloadBytes / 1048576}MB");
     return 0;
