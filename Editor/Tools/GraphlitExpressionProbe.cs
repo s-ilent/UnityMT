@@ -94,6 +94,11 @@ namespace UnityMT {
   public static void GenerateAndValidateExpression(string path){
    const string name="UnityMT/Generated/GraphlitExpressionProbe";
    var first=Lower(SyntheticExpression(1f),9,name);var second=Lower(SyntheticExpression(4f),9,name);
+   void Reject(MaterialOperationExpression expr,int port,string label){try{Lower(expr,port,name);}catch(InvalidOperationException){return;}throw new InvalidOperationException(label);}
+   var invalid=SyntheticExpression(1f);invalid.expressionKey=null;Reject(invalid,9,"Unresolved expression accepted");
+   invalid=SyntheticExpression(1f);invalid.operations[2].inputs=new[]{2,1};Reject(invalid,9,"Forward/cyclic operand accepted");
+   invalid=SyntheticExpression(1f);invalid.operations[1].words[0]=0x7fc00000;Reject(invalid,9,"Nonfinite literal accepted");
+   Reject(SyntheticExpression(1f),4,"Unsupported surface port accepted");
    Require(JsonUtility.ToJson(first.graph)==JsonUtility.ToJson(second.graph),"Changing authored values changed the graph");
    Require(first.graph.nodes.Length==22&&first.graph.data.properties.Length==1,"Expected property, twelve scalars, four Append, four arithmetic and output nodes");
    Require(first.graph.nodes.Select(n=>n.guid).Distinct().Count()==first.graph.nodes.Length,"Duplicate node IDs");
@@ -103,7 +108,7 @@ namespace UnityMT {
     Vector4 V(int[] w)=>new Vector4(FloatWord(w[0]),FloatWord(w[1]),FloatWord(w[2]),0);
     var a=V(first.assignments[p.referenceName]);var b=V(second.assignments[p.referenceName]);
     var other=new Material(m.shader);
-    try{m.SetVector(p.referenceName,a);other.SetVector(p.referenceName,b);Require(m.GetVector(p.referenceName)==a&&other.GetVector(p.referenceName)==b&&m.shader==other.shader,"Independent material assignments failed");}
+    try{m.SetVector(p.referenceName,a);other.SetVector(p.referenceName,b);Require(m.GetVector(p.referenceName).Equals(a)&&other.GetVector(p.referenceName).Equals(b)&&m.shader==other.shader,"Independent material assignments failed");}
     finally{UnityEngine.Object.DestroyImmediate(other);}
    });
    Debug.Log("UnityMT Graphlit expression probe PASS: original synthetic selection -> typed IR -> native nodes; two independent assignments share one graph. No render equivalence asserted.");

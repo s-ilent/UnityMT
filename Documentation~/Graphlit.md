@@ -70,6 +70,10 @@ Subtract and Divide nodes. Scalar constants are used for vector components to av
 vector constant node's formatted-vector text path. The scalar JSON round-trip must retain
 original bits; GPU precision and arithmetic results still require rendering checks.
 The generator supports float1–4 leaves and equal-width arithmetic; the probe uses float3.
+It also rejects unresolved expressions, forward/cyclic operands, nonfinite literals and
+unsupported surface ports. Graphlit vector property defaults use formatted vector text;
+the basic probe uses two-decimal-exact values, and expression graph defaults are zero.
+Authored material assignments are separate numeric values, not shader defaults.
 The graph has neutral property defaults and separately retained authored assignments.
 Two synthetic source materials with different values must produce identical graph JSON
 and distinct property assignments on two temporary materials sharing the shader. Both

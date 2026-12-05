@@ -31,7 +31,7 @@ namespace UnityMT {
   static Property MakeProperty(string id,string name,string label,string value)=>new Property{guid=id,referenceName=name,displayName=label,_value=value};
   static Node MakePropertyNode(string id,string property,int y)=>new Node{type="Graphlit.Float3PropertyNode",guid=id,x=-360,y=y,data=JsonUtility.ToJson(new PropertyRef{_ref=property})};
   static Graph CreateGraph()=>new Graph{
-   data=new Data{shaderName=ShaderName,properties=new[]{MakeProperty(AlbedoId,Albedo,"Probe Albedo","(0.25, 0.5, 0.75, 0)"),MakeProperty(EmissionId,Emission,"Probe Emission","(0.125, 0.25, 0.5, 0)")}},
+   data=new Data{shaderName=ShaderName,properties=new[]{MakeProperty(AlbedoId,Albedo,"Probe Albedo","(0.25, 0.5, 0.75, 0)"),MakeProperty(EmissionId,Emission,"Probe Emission","(0.5, 0.25, 0.75, 0)")}},
    nodes=new[]{MakePropertyNode(AlbedoNode,AlbedoId,0),MakePropertyNode(EmissionNode,EmissionId,200),
     new Node{type="Graphlit.LitTemplate",guid=OutputNode,x=0,y=0,data="{}",connections=new[]{new Edge{a=0,b=3,node=AlbedoNode},new Edge{a=0,b=9,node=EmissionNode}}}}
   };
@@ -78,7 +78,7 @@ namespace UnityMT {
     foreach(var p in expected.data.properties){
      Require(m.HasProperty(p.referenceName),"Missing property "+p.referenceName);
      if(p.type==1)Require(m.GetFloat(p.referenceName)==float.Parse(p._value,CultureInfo.InvariantCulture),"Scalar default mismatch");
-     else{var a=p._value.Trim('(',')').Split(',').Select(x=>float.Parse(x,CultureInfo.InvariantCulture)).ToArray();Require(a.Length==4,"Vector default shape");Require(m.GetVector(p.referenceName)==new Vector4(a[0],a[1],a[2],a[3]),"Vector default mismatch: "+p.referenceName);}
+     else{var a=p._value.Trim('(',')').Split(',').Select(x=>float.Parse(x,CultureInfo.InvariantCulture)).ToArray();Require(a.Length==4,"Vector default shape");Require(m.GetVector(p.referenceName).Equals(new Vector4(a[0],a[1],a[2],a[3])),"Vector default mismatch: "+p.referenceName);}
     }
     check?.Invoke(m);
    }finally{UnityEngine.Object.DestroyImmediate(m);}
