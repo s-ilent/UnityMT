@@ -2,6 +2,42 @@ using System;
 using System.Collections.Generic;
 
 namespace UnityMT {
+ // Read-only cross-version serializer candidates. The current DDON PC
+ // parser's raw descriptor width, object markers and traversal are unchanged.
+ // CLASSDATA: original PC declaration; identity/null semantics from DDON PS4.
+ // PROPERTYDATA / OBJECTDATA: recovered native packed words, not PC wire proof.
+ internal static class XfsSerializerEvidence {
+  internal static int TagType(uint tag)=>(int)((tag>>1)&0x7fff);
+  internal static int TagId(uint tag)=>(int)(tag>>16);
+  internal static bool TagInstance(uint tag)=>(tag&1)!=0;
+  internal static int PropertyWidth(uint word)=>(int)((word>>16)&0x7fff);
+  internal static bool PropertyDisable(uint word)=>(word&0x80000000u)!=0;
+  internal static int ClassPropertyCount(uint word)=>(int)(word&0x7fff);
+  internal static bool ClassInit(uint word)=>(word&0x8000)!=0;
+  internal static int ClassReserved(uint word)=>(int)(word>>16);
+
+  // An ID belongs to the entire stream, not to a per-class namespace.
+  // Duplicate definitions are ambiguous even if one has the expected type.
+  internal static Dictionary<int,XfsSourceObject> DefinitionIndex(XfsSourceObject[] objects){
+   var index=new Dictionary<int,XfsSourceObject>();
+   foreach(var o in objects){
+    if(index.ContainsKey(o.objectId))index[o.objectId]=null;
+    else index.Add(o.objectId,o);
+   }
+   return index;
+  }
+  internal static string ReferenceCandidate(uint tag,int typeCount,Dictionary<int,XfsSourceObject> definitions,out XfsSourceObject target){
+   target=null;
+   if(tag==0x0000fffeu)return "null-candidate";
+   if(TagInstance(tag))return "instance-tag";
+   int type=TagType(tag);
+   if(type>=typeCount||type==0x7fff)return "type-outside-schema";
+   if(!definitions.TryGetValue(TagId(tag),out var definition))return "definition-not-recovered";
+   if(definition==null)return "ambiguous-id";
+   if(definition.typeIndex!=type)return "type-mismatch";
+   target=definition;return "matching-definition-candidate";
+  }
+ }
  // Fixed-width rules and read-only views of framed values.
  // The node's original byte range and unsigned integer field remain authoritative.
  internal static class XfsFixedValueView {
