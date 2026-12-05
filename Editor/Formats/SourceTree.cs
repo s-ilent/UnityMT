@@ -62,7 +62,8 @@ namespace UnityMT {
      if(code==14){while(p<end&&b.B(p)!=0)p++;Bin.Require(p<end,"XFS unterminated string");int stringBytes=p-s;p++;string v;string status="Decoded";try{v=new UTF8Encoding(false,true).GetString(b.Data,s,stringBytes);}catch(DecoderFallbackException){v="Non-UTF-8 string; source bytes retained";status="Opaque";}tree.Add(field,label,"string",s,p-s,status,v);continue;}
      int expected=XfsFixedValueView.Width(code);if(expected==0)throw new InvalidDataException("Unknown XFS property type "+code);
      Bin.Require(width==expected,"Unexpected XFS element width");Range(p,width,end);p+=width;
-     if(code==12||code==20){var v=new float[width/4];bool finite=true;for(int j=0;j<v.Length;j++){v[j]=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(s+4*j)));finite&=!float.IsNaN(v[j])&&!float.IsInfinity(v[j]);}int k=tree.Add(field,label,"float components",s,width,finite?"Decoded":"Opaque",SourceTree.Floats(v));if(finite)tree.Nodes[k].floats=v;}
+     if(code==12||code==20||code==21){var v=new float[width/4];bool finite=true;for(int j=0;j<v.Length;j++){v[j]=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(s+4*j)));finite&=!float.IsNaN(v[j])&&!float.IsInfinity(v[j]);}int k=tree.Add(field,label,"float components",s,width,finite?"Decoded":"Opaque",SourceTree.Floats(v));if(finite)tree.Nodes[k].floats=v;}
+     else if(code==7){ulong v=b.U32(s)|((ulong)b.U32(s+4)<<32);tree.Add(field,label,"unsigned 64-bit value",s,width,"Decoded",v.ToString(CultureInfo.InvariantCulture)+" (0x"+v.ToString("x16")+")");}
      else if(width<=4){uint v=width==1?b.B(s):width==2?b.U16(s):b.U32(s);int k=tree.Add(field,label,"integer / packed bits",s,width,"Decoded",v.ToString()+" ("+SourceTree.Hex(v)+")");tree.Nodes[k].integer=v;}
      else tree.Add(field,label,"fixed-width payload",s,width,"Opaque","Known width; component semantics unresolved");
      tree.Nodes[tree.Nodes.Count-1].typeCode=code; // Element code, distinct from an object node's schema index.

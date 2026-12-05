@@ -21,12 +21,13 @@ namespace UnityMT {
   void DrawXfsValue(SourceNode n){
    if(XfsFixedValueView.TrySigned(bytes,n,out long signed))
     Field("Signed integer candidate",signed.ToString(System.Globalization.CultureInfo.InvariantCulture));
+   if(XfsFixedValueView.TryUnsigned64(bytes,n,out ulong unsigned))Field("Unsigned 64-bit value",unsigned.ToString(System.Globalization.CultureInfo.InvariantCulture));
    var words=XfsFixedValueView.ReadWords(bytes,n);
    if(words==null)return;
    Field("Original 32-bit words",string.Join(" ",Array.ConvertAll(words,w=>w.ToString("X8"))));
-   if(n.typeCode==12||n.typeCode==20||n.typeCode==47||n.typeCode==57){
+   if(n.typeCode==12||n.typeCode==20||n.typeCode==21||n.typeCode==19||n.typeCode==45||n.typeCode==47||n.typeCode==48||n.typeCode==49||n.typeCode==57){
     var values=Array.ConvertAll(words,w=>BitConverter.Int32BitsToSingle(unchecked((int)w)));
-    Field(n.typeCode==47||n.typeCode==57?"Float bitcasts (candidate; semantics unresolved)":"Float bitcasts (all lanes)",SourceTree.Floats(values));
+    Field(n.kind=="fixed-width payload"?"Float bitcasts (candidate; semantics unresolved)":"Float bitcasts (all lanes)",SourceTree.Floats(values));
    }
   }
   void DrawMaterialShaderSource(MaterialSourceGraph graph,SourceNode n){

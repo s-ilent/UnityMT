@@ -7,8 +7,8 @@ static class XfsSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
  static void FixedValues(){
   // Synthetic values exercise the view without claiming new retail decoding.
-  int[] codes={3,4,5,6,9,10,12,15,20,47,57};
-  int[] widths={1,1,2,4,2,4,4,4,16,32,64};
+  int[] codes={3,4,5,6,7,8,9,10,12,15,19,20,21,45,47,48,49,57};
+  int[] widths={1,1,2,4,8,1,2,4,4,4,64,16,16,16,32,80,48,64};
   int nameStart=36+24*codes.Length, dataStart=nameStart+2*codes.Length;
   int end=dataStart+8+4*codes.Length+widths.Sum();
   var bytes=new byte[end];
@@ -25,7 +25,7 @@ static class XfsSourceGraphChecks {
   for(int j=0;j<codes.Length;j++){
    W(p,1);p+=4;
    for(int k=0;k<widths[j];k++)bytes[p+k]=0xff;
-   if(codes[j]==20){W(p,0x3f800000);W(p+4,0x7fc01234);W(p+8,0x40000000);W(p+12,0x80000000);}
+   if(codes[j]==20||codes[j]==21){W(p,0x3f800000);W(p+4,0x7fc01234);W(p+8,0x40000000);W(p+12,0x80000000);}
    p+=widths[j];
   }
   var tree=XfsValues.Build(bytes,new XfsSchema(bytes));
@@ -44,10 +44,13 @@ static class XfsSourceGraphChecks {
     for(int k=0;k<words.Length;k++)Check(words[k]==BitConverter.ToUInt32(bytes,n.offset+k*4),"Original word parity");
    }
    bool signed=XfsFixedValueView.TrySigned(bytes,n,out long candidate);
-   Check(signed==(codes[j]==9||codes[j]==10),"Signed view restricted to known signed codes");
-   if(signed)Check(candidate==-1&&n.integer==(codes[j]==9?65535L:4294967295L),"Signed candidate preserves raw unsigned value");
-   if(codes[j]==20)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
-   if(codes[j]==47||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
+   Check(signed==(codes[j]==8||codes[j]==9||codes[j]==10),"Signed view restricted to known signed codes");
+   if(signed)Check(candidate==-1&&n.integer==(codes[j]==8?255L:codes[j]==9?65535L:4294967295L),"Signed candidate preserves raw unsigned value");
+   bool u64=XfsFixedValueView.TryUnsigned64(bytes,n,out ulong unsigned);
+   Check(u64==(codes[j]==7),"Unsigned view restricted to U64");
+   if(u64)Check(unsigned==ulong.MaxValue&&n.value.StartsWith("18446744073709551615"),"Full unsigned range");
+   if(codes[j]==20||codes[j]==21)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
+   if(codes[j]==19||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
   }
   // A property node or forged length cannot be used as a fixed-value view.
   Check(XfsFixedValueView.ReadWords(bytes,nodes[props[3].propertyNode-1])==null,"Property is not an element");

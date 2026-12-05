@@ -125,11 +125,15 @@ to their schema definitions. Markers and typed resource values are indexed separ
 marker is assumed to be an object reference.
 
 Already framed fixed-width value nodes carry their original property code. The inspector
-shows signed candidates for type 9 and 10 alongside unchanged unsigned bits, and reads
+shows signed candidates for types 8, 9 and 10 alongside unchanged unsigned bits, and reads
 32-bit words from the retained snapshot for word-sized or larger fixed elements. Float
-bitcasts include nonfinite values and all original lanes. For types 47 and 57 these are
-candidate views of opaque payloads, not geometric or curve semantics. The views add no
-new wire codecs and do not change frame boundaries.
+bitcasts include nonfinite values and all original lanes. For types 19, 45, 47, 48, 49 and 57 these are
+candidate views of opaque payloads, not matrix, geometric or curve semantics. U64 values
+are read as unsigned 64-bit integers; the snapshot preserves all eight bytes.
+Fixed-width handling for types 7, 8, 19, 21, 45, 48 and 49 requires the exact descriptor
+width observed in the PC corpus (8, 1, 64, 16, 16, 80 and 48 respectively). These widths
+are candidate codecs pending independent retail frame validation. Do not infer arbitrary
+widths from descriptor defaults.
 
 The original byte snapshot is attached for XFS and ZON, including unsupported envelopes,
 outer prefixes and tails. Only the first embedded XFS stream in ZON is framed.
