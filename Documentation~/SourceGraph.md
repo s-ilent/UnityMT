@@ -196,6 +196,9 @@ The graph additionally persists the original type vocabulary and shared cross-ve
 dynamic-width candidates alongside raw descriptor words, separate candidate serializer
 bitfields, marker records with optional unique definition candidates, and custom parameter
 counts and exact NUL-inclusive spans for the already framed 0/2 resource subset.
+The two-string framing is retained even if either string is not UTF-8; the resource
+node stays opaque and does not expose a dependency lookup. Exact parameter spans
+are preserved independently. No new custom count is accepted.
 Zero parameters is not equivalent to a proven null resource; the explicit null/empty
 pair is a separate candidate. Native property attribute names annotate the serialized
 low byte only, not full native flags or mode eligibility. None of these views changes
