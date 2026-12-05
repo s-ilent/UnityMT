@@ -20,6 +20,55 @@ namespace UnityMT {
   static float FloatWord(int word){float f=BitConverter.Int32BitsToSingle(word);Require(!float.IsNaN(f)&&!float.IsInfinity(f),"Nonfinite literal/property");return f;}
   static string PropertyName(MaterialOperation op)=>"_MT_"+unchecked((uint)op.bufferHandle).ToString("x8",CultureInfo.InvariantCulture)+"_"+op.memberIndex.ToString(CultureInfo.InvariantCulture);
 
+  // Read actual material graph rather than a stale tag or assumed primary UV.
+  // Only the generator's canonical Lit subset qualifies. Unknown/custom nodes,
+  // implicit sampling coordinates or edited/extended serialization fail closed.
+  internal static int MaterialUVReads(UnityEditor.AssetImporters.AssetImportContext ctx,Material material){
+   if(!material||!material.shader)return -1;
+   var shader=material.shader;string materialPath=UnityEditor.AssetDatabase.GetAssetPath(material);
+   string path=UnityEditor.AssetDatabase.GetAssetPath(shader);
+   if(!string.IsNullOrEmpty(materialPath)&&materialPath!=ctx.assetPath&&materialPath.StartsWith("Assets/",StringComparison.Ordinal))ctx.DependsOnArtifact(materialPath);
+   // Unity's built-in Standard variants use UV0 plus optional UV1 detail.
+   // Do not generalize this to custom shaders with similar property names.
+   if((path=="Resources/unity_builtin_extra"||path=="Library/unity default resources"||string.IsNullOrEmpty(path))&&(shader.name=="Standard"||shader.name=="Standard (Specular setup)")&&material.HasProperty("_UVSec")){
+    float detail=material.GetFloat("_UVSec");
+    if(detail==0)return BakeUVLayout.PairMask(0,"xy");
+    if(detail==1)return BakeUVLayout.PairMask(0,"xy")|BakeUVLayout.PairMask(1,"xy");
+    return -1;
+   }
+   if(string.IsNullOrEmpty(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||!path.EndsWith(".graphlit",StringComparison.Ordinal)||!shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal))return -1;
+   ctx.DependsOnSourceAsset(path);ctx.DependsOnArtifact(path);
+   try{
+    var info=new System.IO.FileInfo(path);if(!info.Exists||info.Length>8*1024*1024)return -1;
+    return GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
+   }catch(Exception e) when(e is System.IO.IOException||e is ArgumentException||e is UnauthorizedAccessException){return -1;}
+  }
+  static int GraphUVReads(string json,string shaderName){
+   var graph=JsonUtility.FromJson<Graph>(json);
+   if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\\n"!=json)return -1;
+   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
+   var ids=new HashSet<string>(graph.nodes.Select(n=>n.guid),StringComparer.Ordinal);
+   if(graph.nodes.Any(n=>n.connections.Any(c=>c==null||!ids.Contains(c.node))))return -1;
+   if(graph.nodes.Count(n=>n.type=="Graphlit.LitTemplate")!=1)return -1;
+   var allowed=new HashSet<string>(StringComparer.Ordinal){
+    "VertexColorNode","SwizzleNode","AppendNode","FloatNode","FloatPropertyNode","Float2PropertyNode","Float3PropertyNode","Float4PropertyNode","Texture2DPropertyNode",
+    "AddNode","SubtractNode","MultiplyNode","DivideNode","AbsNode","ACosNode","ASinNode","ATanNode","Atan2Node","CeilNode","ClampNode","CosNode","CrossNode","DistanceNode","DotNode","FloorNode","FmodNode","FracNode","LerpNode","MaxNode","MinNode","NormalizeNode","PowNode","RoundNode","SaturateNode","SinNode","SmoothstepNode","SqrtNode","StepNode","TanNode"
+   };
+   int mask=0;
+   foreach(var node in graph.nodes){
+    if(node.type=="Graphlit.UVNode"){
+     var uv=JsonUtility.FromJson<UVSettings>(node.data);
+     if(uv==null||uv._uv<0||uv._uv>3||(uv._channels!=2&&uv._channels!=4)||node.connections.Length!=0||JsonUtility.ToJson(uv)!=node.data)return -1;
+     mask|=BakeUVLayout.PairMask(uv._uv,"xy");
+     if(uv._channels==4)mask|=BakeUVLayout.PairMask(uv._uv,"zw");
+    }else if(node.type=="Graphlit.LitTemplate"){
+     if(node.data!="{}"||node.connections.Any(c=>MaterialSurfacePlan.PortWidth(c.b)==0))return -1;
+    }else if(node.type=="Graphlit.SampleTexture2DNode"||node.type=="Graphlit.SampleTexture2DLodNode"||node.type=="Graphlit.SampleTexture2DBiasNode"){
+     if(node.data!=JsonUtility.ToJson(new SamplingSettings())||node.connections.Count(c=>c.b==0)!=1||node.connections.Count(c=>c.b==1)!=1||node.connections.Count(c=>c.b==8)!=1)return -1;
+    }else if(string.IsNullOrEmpty(node.type)||!node.type.StartsWith("Graphlit.",StringComparison.Ordinal)||!allowed.Contains(node.type.Substring(9)))return -1;
+   }
+   return mask;
+  }
   static LoweredExpression Lower(MaterialOperationExpression e,int litPort,string shaderName){
    Require(e!=null&&e.expressionKey?.Length==64&&e.expressionKey.All(Uri.IsHexDigit)&&e.operations!=null&&e.operations.Length>0&&e.operations.Length<=256&&e.root==e.operations.Length-1,"Unresolved or invalid expression");
    Require((litPort==3||litPort==9)&&e.operations[e.root]?.components==3,"Only explicit float3 albedo/emission inputs supported");

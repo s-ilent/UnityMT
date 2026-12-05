@@ -37,9 +37,13 @@ internal static class MaterialSurfacePlanChecks {
   uv.uvPair="xz";Reject(()=>Build(),"Unsupported UV component pair");uv.uvPair=null;
   var dims=new[]{2,2,4,4,4,2,2,0};var formats=Enumerable.Repeat(true,8).ToArray();
   var layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="PackUV1"&&layout.sourceUV1Channel==0&&layout.sourceUV1Pair=="zw","Pack secondary with primary");
+  Check(BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(0,"xy")).sourceUV1Channel==0,"Primary-only material permits packing");
+  Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(1,"xy")).CanUnwrap,"Source UV1 material rejects lightmap replacement");
+  Check(!BakeUVLayout.Plan(dims,formats,-1).CanUnwrap,"Unknown material rejects unwrap");
+  Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(0,"zw")).CanUnwrap,"Do not populate material-read zw");
   dims[0]=4;Check(!BakeUVLayout.Plan(dims,formats).CanUnwrap,"Never overwrite occupied zw or use UV2");
   dims[3]=2;layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="PackUV1"&&layout.sourceUV1Channel==3,"Alternate packed UV3");
-  dims[3]=0;layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="MoveUV1"&&layout.sourceUV1Channel==3&&layout.sourceUV1Pair=="xy","Vacant UV3");
+  dims[3]=0;Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(3,"xy")).CanUnwrap,"Do not populate material-read vacant UV3");layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="MoveUV1"&&layout.sourceUV1Channel==3&&layout.sourceUV1Pair=="xy","Vacant UV3");
   formats[1]=false;Check(!BakeUVLayout.Plan(dims,formats).CanUnwrap,"Reject non-float32 source");
   dims[1]=0;Check(BakeUVLayout.Plan(dims,formats).mode=="FreeUV1","Free UV1 needs no relocation");
   binding.producer=3;Reject(()=>Build(),"Context cycle accepted");binding.producer=4;Reject(()=>Build(),"Wrong context width accepted");binding.producer=2;

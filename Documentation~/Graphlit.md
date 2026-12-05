@@ -716,8 +716,14 @@ The MOD importer exposes Lightmap Mode. Preserve (default) keeps the original
 projection and receiver behavior. GenerateIfFree unwraps only when source UV1 is
 absent. GenerateWithPackedUVs also allows the allocation above; select it only
 when the material UV1 consumers are configured for the corresponding packed or
-relocated binding. The original source graph stays intact. No automatic retarget
-of external materials is attempted. ProbeOnly preserves original UVs and uses
+relocated binding. The original source graph stays intact. On import, the allocator checks actual
+material UV dependencies: the known generated Graphlit Lit subset is inspected
+from canonical serialized graph data, including explicit UV nodes and sampling
+coordinates. Unity's built-in Standard detail UV switch is also recognized.
+Unknown/custom/edited graphs, original UV1 readers and occupied destination
+pairs refuse the projection rather than silently changing texture sampling.
+A float4 UV read conservatively reserves both pairs, even if a later swizzle
+only uses one. No automatic retarget of external materials is attempted. ProbeOnly preserves original UVs and uses
 probe receiving. Unsupported or rejected unwraps also use probe receiving and
 retain the original mesh. Generated mesh subasset IDs and group associations stay
 stable; each non-Preserve group exposes lighting metadata with actual layout,
@@ -746,3 +752,13 @@ then generates a native material. Combine this with RunBakeUVIntegrationBatch
 (packed/moved/free source UV1) and a GPU comparison using distinct xy/zw coordinate
 patterns on the same mesh. The mesh and shader checks alone do not prove that
 lightmap charts are nonoverlapping or that the material samples match on screen.
+
+Material compatibility is checked per material and cached within a MOD import.
+The importer depends on the material/shader graph assets so a changed UV consumer
+can invalidate the projection. Current automatic primary-UV recipes need no
+retargeting when original secondary coordinates are packed. Explicit secondary
+consumers that require a different physical binding remain probe-only until a
+shared logical-coordinate mapping can be established across all consumers; a
+packed recipe is not assumed to describe the relocated secondary coordinate.
+This is intentionally conservative rather than silently sampling lightmap UVs
+as original texture coordinates.

@@ -93,6 +93,7 @@ namespace UnityMT {
   public bool recalculateNormals=true,recalculateTangents=true;
   public bool useSourceNormals=true, useSourceTangents=false, preservePackedChannels=true;
   public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);ModelSourceGraph projectionGraph=null;if(experimentalNamedPrimaryUV&&shaderPackage&&shaderPackage.shaderPackageGraph!=null){string shaderPath=AssetDatabase.GetAssetPath(shaderPackage);if(!string.IsNullOrEmpty(shaderPath)){ctx.DependsOnArtifact(shaderPath);projectionGraph=ModelSourceGraph.Build(bytes);projectionGraph?.BindShaderPackage(shaderPackage.shaderPackageGraph,shaderPackage.sourceSha256);}}Model d;try{d=ReadStaticModel(bytes,projectionGraph,experimentalNamedPrimaryUV,message=>ctx.LogImportWarning(message));}catch(Exception e) when(e is InvalidDataException||e is OverflowException){if(experimentalRigidSkinPreview&&TryRigidPreview(ctx,bytes,e.Message))return;AttachModelSource(ctx,ModelSourceTree.Build(bytes,e.Message),true);ctx.LogImportWarning("MOD source inspection only: "+e.Message);return;}var tree=ModelSourceTree.Build(bytes,"Static projection supported");var sourceAsset=AttachModelSource(ctx,tree);if(!(scale>0)||float.IsInfinity(scale))throw new InvalidDataException("Scale must be finite and positive");string name=Path.GetFileNameWithoutExtension(ctx.assetPath);var lib=ImportPaths.Resolve<MaterialLibrary>(ctx,Path.ChangeExtension(ctx.assetPath,".mrl"));var root=new GameObject(name);var materials=new Material[d.Names.Length];for(int i=0;i<materials.Length;i++){materials[i]=lib?lib.Find(Bin.NameHash(d.Names[i])):null;if(!materials[i]){ctx.LogImportWarning("Unresolved material: "+d.Names[i]);var shader=Shader.Find("Standard");if(!shader)throw new InvalidDataException("Missing Standard shader");materials[i]=new Material(shader){name=d.Names[i]};ctx.AddObjectToAsset("fallback_"+i,materials[i]);}}
+   var materialUVReads=new System.Collections.Generic.Dictionary<Material,int>();
    // Keep each source group independently inspectable; compact into its declared vertex range.
    for(int i=0;i<d.Groups.Length;i++){var g=d.Groups[i];string id="mesh_"+i.ToString("D4");var mesh=new Mesh{name=id,indexFormat=g.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};var v=new Vector3[g.Count];var uv=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=g.First+j;v[j]=new Vector3(d.Positions[3*k],d.Positions[3*k+1],d.Positions[3*k+2]*(mirrorZ?-1:1))*scale;uv[j]=new Vector2(d.UV[2*k],flipV?1-d.UV[2*k+1]:d.UV[2*k+1]);}var indices=new int[g.IndexCount];for(int j=0;j<indices.Length;j++)indices[j]=d.Indices[g.Start+j]-g.First;if(mirrorZ^reverseWinding)for(int j=0;j<indices.Length;j+=3){int x=indices[j+1];indices[j+1]=indices[j+2];indices[j+2]=x;}
     if(experimentalNamedPrimaryUV&&g.SelectedUVOffset!=g.UVOffset)ctx.LogImportWarning(id+": experimental named primary UV +"+g.SelectedUVOffset+" (legacy +"+g.UVOffset+")");
@@ -105,7 +106,12 @@ namespace UnityMT {
     BakeMeshProjection lighting=null;
     if(lightmapMode!=ModLightmapMode.Preserve){
      int originalCount=mesh.vertexCount;
-     var prepared=BakeMeshBuilder.Prepare(mesh,lightmapMode,out var layout,out bool generated,out string status);
+     int reads=-1;var material=materials[g.Material];
+     if(lightmapMode!=ModLightmapMode.ProbeOnly&&!materialUVReads.TryGetValue(material,out reads)){
+      reads=GraphlitProbe.MaterialUVReads(ctx,material);
+      materialUVReads.Add(material,reads);
+     }
+     var prepared=BakeMeshBuilder.Prepare(mesh,lightmapMode,out var layout,out bool generated,out string status,reads);
      if(prepared!=mesh){UnityEngine.Object.DestroyImmediate(mesh);mesh=prepared;}
      lighting=ScriptableObject.CreateInstance<BakeMeshProjection>();lighting.name=id+"_lighting";
      lighting.mesh=mesh;lighting.layout=layout;lighting.generated=generated;lighting.status=status;

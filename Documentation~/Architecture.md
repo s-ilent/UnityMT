@@ -56,7 +56,8 @@ with matching material UV bindings, rather than re-unwrap the original subasset.
 The optional MOD importer projection implements this for a bounded static subset
 with stable mesh subasset IDs. Preserve is the default; GenerateIfFree never
 relocates source UV1, and GenerateWithPackedUVs requires matching material UV
-bindings. Failed or unsupported unwraps retain the original projection and use
+bindings, checked against actual known material graph UV reads on import.
+Failed, incompatible or unsupported unwraps retain the original projection and use
 probe-only receiving. Use probe/Light Volumes-only receivers where no safe
 unwrap is available or desired;
 lightmaps are optional, not a prerequisite for native lighting. Native lighting

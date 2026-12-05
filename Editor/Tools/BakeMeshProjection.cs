@@ -19,7 +19,7 @@ namespace UnityMT {
  internal static class BakeMeshBuilder {
   static void Require(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
   static VertexAttribute UVAttribute(int i)=>(VertexAttribute)((int)VertexAttribute.TexCoord0+i);
-  static BakeUVLayout UVLayout(Mesh mesh){
+  static BakeUVLayout UVLayout(Mesh mesh,int materialReads=0){
    var dimensions=new int[8];var formats=new bool[8];
    for(int i=0;i<8;i++){
     var attribute=UVAttribute(i);
@@ -28,7 +28,7 @@ namespace UnityMT {
      formats[i]=mesh.GetVertexAttributeFormat(attribute)==VertexAttributeFormat.Float32;
     }
    }
-   return BakeUVLayout.Plan(dimensions,formats);
+   return BakeUVLayout.Plan(dimensions,formats,materialReads);
   }
   static List<Vector4>[] UVs(Mesh mesh){
    var result=new List<Vector4>[8];
@@ -91,8 +91,8 @@ namespace UnityMT {
     }
    }
   }
-  internal static Mesh BuildBakeMesh(Mesh source,out BakeUVLayout layout){
-   CheckMeshBudget(source);layout=UVLayout(source);Require(layout.CanUnwrap,layout.reason+"; use probe-only lighting");
+  internal static Mesh BuildBakeMesh(Mesh source,out BakeUVLayout layout,int materialReads=0){
+   CheckMeshBudget(source);layout=UVLayout(source,materialReads);Require(layout.CanUnwrap,layout.reason+"; use probe-only lighting");
    var before=UVs(source);
    for(int ch=0;ch<8;ch++)Require(before[ch].Count==0||before[ch].Count==source.vertexCount&&before[ch].All(FiniteUV),"Invalid source UV channel "+ch);
    var mesh=UnityEngine.Object.Instantiate(source);
@@ -111,15 +111,15 @@ namespace UnityMT {
   }
   // Only used on newly constructed, nonpersistent importer-owned meshes.
   // Never change an existing imported mesh or external material.
-  internal static Mesh Prepare(Mesh source,ModLightmapMode mode,out BakeUVLayout layout,out bool generated,out string status){
-   layout=UVLayout(source);generated=false;
+  internal static Mesh Prepare(Mesh source,ModLightmapMode mode,out BakeUVLayout layout,out bool generated,out string status,int materialReads=-1){
+   layout=UVLayout(source,mode==ModLightmapMode.Preserve||mode==ModLightmapMode.ProbeOnly?0:materialReads);generated=false;
    if(mode==ModLightmapMode.ProbeOnly){status="Probe-only requested";return source;}
    if(mode==ModLightmapMode.Preserve){status="Original UV layout preserved";return source;}
    if(mode!=ModLightmapMode.GenerateIfFree&&mode!=ModLightmapMode.GenerateWithPackedUVs)throw new InvalidDataException("Invalid MOD lightmap mode");
    if(!layout.CanUnwrap){status=layout.reason;return source;}
    if(mode==ModLightmapMode.GenerateIfFree&&layout.mode!="FreeUV1"){status="Original UV1 occupied; packed material bindings not selected";return source;}
    try{
-    var result=BuildBakeMesh(source,out layout);generated=true;status="Generated lightmap UV1; overlap/bake not certified";return result;
+    var result=BuildBakeMesh(source,out layout,materialReads);generated=true;status="Generated lightmap UV1; overlap/bake not certified";return result;
    }catch(Exception e) when(e is InvalidDataException||e is ArgumentException||e is InvalidOperationException||e is UnityException||e is OverflowException){
     status="Lightmap unwrap rejected: "+e.Message;return source;
    }
@@ -148,8 +148,12 @@ namespace UnityMT {
     src.SetUVs(1,new List<Vector2>());dst=BakeMeshBuilder.BuildBakeMesh(src,out plan);Require(plan.mode=="FreeUV1"&&!src.HasVertexAttribute(VertexAttribute.TexCoord1),"Free-channel bake projection failed");
     UnityEngine.Object.DestroyImmediate(dst);dst=null;
     src.uv2=original;
-    var preserved=BakeMeshBuilder.Prepare(src,ModLightmapMode.GenerateIfFree,out plan,out bool generated,out string status);
+    var preserved=BakeMeshBuilder.Prepare(src,ModLightmapMode.GenerateIfFree,out plan,out bool generated,out string status,BakeUVLayout.PairMask(0,"xy"));
     Require(preserved==src&&!generated&&src.uv2.SequenceEqual(original),"Occupied original UV1 must remain unchanged in safe mode");
+    preserved=BakeMeshBuilder.Prepare(src,ModLightmapMode.GenerateWithPackedUVs,out plan,out generated,out status,BakeUVLayout.PairMask(1,"xy"));
+    Require(preserved==src&&!generated&&src.uv2.SequenceEqual(original),"Material reading source UV1 must keep original mesh");
+    preserved=BakeMeshBuilder.Prepare(src,ModLightmapMode.GenerateWithPackedUVs,out plan,out generated,out status);
+    Require(preserved==src&&!generated,"Unknown material contract must keep original mesh");
     var go=new GameObject("Bake receiver fixture");
     try{var renderer=go.AddComponent<MeshRenderer>();BakeMeshBuilder.ConfigureReceiver(renderer,false);
      Require(renderer.receiveGI==ReceiveGI.LightProbes&&renderer.scaleInLightmap==0,"Probe-only receiver");}
