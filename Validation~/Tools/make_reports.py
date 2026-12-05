@@ -167,11 +167,15 @@ def main() -> int:
             "remapTest": unity.get("remapTest"),
         }
 
+    client_root = os.environ.get("DDON_ROOT")
+    if not client_root:
+        raise SystemExit("DDON_ROOT must be set to the Dragon's Dogma Online install directory")
+
     document = {
         "schema": "unitymt-validation-summary/1",
         "generatedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "package": {"name": pkg.get("name"), "version": pkg.get("version"), "auditCommit": commit, "auditedParsers": os.environ.get("AUDITED_PARSERS")},
-        "client": {"root": os.environ.get("DDON_ROOT", "M:\\Windows Games\\Dragon's Dogma Online"), "season": "3 (PC)"},
+        "client": {"root": client_root, "season": "3 (PC)"},
         "environment": {"unity": "6000.0.67f1", "dotnetSdk": "10.0.404", "harnessTarget": "net8.0"},
         "corpus": {
             "archivesEnumerated": summary["archivesEnumerated"],

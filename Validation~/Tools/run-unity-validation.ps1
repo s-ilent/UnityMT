@@ -7,8 +7,8 @@
 #
 #   pwsh -File run-unity-validation.ps1 -Stages st0322,st0330
 param(
-  [string]$Unity = 'C:\Program Files\Unity\Hub\Editor\6000.0.67f1\Editor\Unity.exe',
-  [string]$Install = "M:\Windows Games\Dragon's Dogma Online",
+  [string]$Unity = '',
+  [string]$Install = '',
   [string]$Stages = 'st0322',
   [int]$Region = 5,
   [int]$Collision = 1,
@@ -30,6 +30,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Unity) { throw '-Unity <path to Unity.exe> is required' }
+if (-not $Install) { throw '-Install <Dragon''s Dogma Online install directory> is required' }
 $here = Split-Path -Parent $PSScriptRoot           # Validation~
 $project = Join-Path $here 'Project'
 $results = Join-Path $here 'Results'

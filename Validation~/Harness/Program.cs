@@ -56,6 +56,13 @@ internal static class Program {
 internal static class Opts {
   internal static string Get(Dictionary<string, List<string>> o, string k, string dflt) =>
     o.TryGetValue(k, out var v) && v.Count > 0 ? v[0] : dflt;
+
+  // The game installation is machine-specific, so it has no default.
+  internal static string Root(Dictionary<string, List<string>> o) {
+    string r = Get(o, "root", null);
+    if (string.IsNullOrWhiteSpace(r)) throw new ArgumentException("--root <Dragon's Dogma Online install directory> is required");
+    return Corpus.Normalize(r);
+  }
   internal static int Int(Dictionary<string, List<string>> o, string k, int dflt) =>
     o.TryGetValue(k, out var v) && v.Count > 0 && int.TryParse(v[0], out int r) ? r : dflt;
   internal static List<string> All(Dictionary<string, List<string>> o, string k) =>
@@ -66,7 +73,7 @@ internal static class Commands {
 
   // ---- index -------------------------------------------------------------
   internal static int Index(Dictionary<string, List<string>> opt) {
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     string outDir = Opts.Get(opt, "out", Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Results"));
     Directory.CreateDirectory(outDir);
     var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -91,7 +98,7 @@ internal static class Commands {
 
   // ---- audit -------------------------------------------------------------
   internal static int AuditCorpus(Dictionary<string, List<string>> opt) {
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     string outDir = Opts.Get(opt, "out", Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Results"));
     string section = Opts.Get(opt, "section", "all");
     int dop = Opts.Int(opt, "dop", Math.Max(2, Environment.ProcessorCount - 1));
@@ -183,7 +190,7 @@ internal static class Commands {
       if (!string.Equals(currentArchive, archive, StringComparison.Ordinal)) {
         currentArchive = archive;
         string full = Path.Combine(Opts.Get(opt, "root", ""), archive);
-        if (!File.Exists(full)) full = Path.Combine(Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online")), archive);
+        if (!File.Exists(full)) full = Path.Combine(Opts.Root(opt), archive);
         arc = File.Exists(full) ? new Arc(File.ReadAllBytes(full)) : null;
       }
       if (arc == null) continue;
@@ -221,7 +228,7 @@ internal static class Commands {
 
   // ---- placements --------------------------------------------------------
   internal static int Placements(Dictionary<string, List<string>> opt) {
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     string outDir = Opts.Get(opt, "out", Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Results"));
     string from = Opts.Get(opt, "from", Path.Combine(outDir, "audit-all.jsonl"));
     Directory.CreateDirectory(outDir);
@@ -243,7 +250,7 @@ internal static class Commands {
   internal static int Pack(Dictionary<string, List<string>> opt) {
     string listPath = Opts.Get(opt, "list", null);
     string outDir = Opts.Get(opt, "out", "bundle");
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     if (listPath == null) { Console.Error.WriteLine("--list <selection.json> is required"); return 2; }
     var items = System.Text.Json.JsonSerializer.Deserialize<List<PackItem>>(File.ReadAllText(listPath));
     Directory.CreateDirectory(outDir);
@@ -298,7 +305,7 @@ internal static class Commands {
     string jsonl = Opts.Get(opt, "from", null);
     string outPath = Opts.Get(opt, "outfile", null);
     string statusFilter = Opts.Get(opt, "status", "fail");
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     if (jsonl == null) { Console.Error.WriteLine("--from <audit.jsonl> is required"); return 2; }
     var targets = new List<(string archive, string path)>();
     foreach (string line in File.ReadLines(jsonl)) {
@@ -476,7 +483,7 @@ internal static class Commands {
 
   // ---- stages ------------------------------------------------------------
   internal static int Stages(Dictionary<string, List<string>> opt) {
-    string root = Corpus.Normalize(Opts.Get(opt, "root", @"M:\Windows Games\Dragon's Dogma Online"));
+    string root = Opts.Root(opt);
     string outDir = Opts.Get(opt, "out", Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Results"));
     Directory.CreateDirectory(outDir);
     return StageGraph.Run(root, outDir);

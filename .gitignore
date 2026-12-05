@@ -1,70 +1,67 @@
-*.zip
+# Unity-generated project state. The isolated validation project keeps only its
+# manifest and editor version; everything Unity creates there is local.
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]serSettings/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Mm]emoryCaptures/
+[Rr]ecordings/
 
-# Validation run outputs. Regenerable from the harness; only the small evidence
-# files (facts.txt, stages.json, stage-unity.json, summaries) are tracked.
-Validation~/Results/*.jsonl
-Validation~/Results/*.log
+# Unity-generated project files. The harness, compile-check and test projects are
+# hand-written and tracked under Tests~ and Validation~.
+/*.csproj
+/*.sln
+/*.unityproj
+/*.pidb
+/*.user
+/.vs/
+/.idea/
 
-# Isolated Unity validation project: ProjectVersion.txt and Packages/manifest.json
-# are tracked, everything Unity generates is not.
-Validation~/Project/Library/
-Validation~/Project/Temp/
-Validation~/Project/Logs/
-Validation~/Project/UserSettings/
-Validation~/Project/Obj/
+# Isolated validation project: ProjectVersion.txt and Packages/manifest.json are
+# tracked; the rest of the project is generated on first open.
 Validation~/Project/Assets/
 Validation~/Project/ProjectSettings/*
 !Validation~/Project/ProjectSettings/ProjectVersion.txt
+Validation~/Project/*.csproj
+Validation~/Project/*.sln
 
-# Build outputs
-Validation~/Harness/bin/
-Validation~/Harness/obj/
-Validation~/EditorCompileCheck/bin/
-Validation~/EditorCompileCheck/obj/
-Tests~/Core/bin/
-Tests~/Core/obj/
+# .NET build output
+bin/
 
-# Staged upstream package dumps used only for diffing
-Validation~/Pkg-0.4.9/
-Validation~/Pkg-0.4.10/
-Validation~/Results-0.4.10/
-Validation~/Research-0.4.10/*.zip
-
-# Every validation run directory keeps only small evidence files.
-Validation~/Results*/
-Validation~/Pkg-*/
+# Versioned build directories from earlier harness runs
 Validation~/Harness/bin*/
 Validation~/Harness/obj*/
 
-# Research bundles carry original game payloads: keep them local, never tracked.
-Validation~/Research-*/bundle/
-Validation~/Research-*/*.zip
-Validation~/Results-*/
-!Validation~/Results-*/facts.txt
-!Validation~/Results-*/stages.json
-!Validation~/Results-*/stage-unity.json
+# Python caches
+__pycache__/
+*.py[cod]
 
-# Never track game-derived data dumps. Reports at the package root are the
-# deliverables; per-run audit outputs and bundle selections are regenerable
-# and contain resource inventories, so they stay out of the repository.
-Validation~/Results*/
+# Research bundles and staged upstream packages contain original game payloads.
+# They are reproduction inputs only and stay local.
+*.zip
+*.bundle
+Validation~/Pkg-*/
 Validation~/Research-*/
+Validation~/probes/
+Validation~/sja0134/
+Validation~/gpl-samples/
+Validation~/omp-samples/
+Validation~/sja-samples/
+Validation~/*.json
+Validation~/*.sja
 
-# JSON reports stay as deliverables on disk but are not tracked: they enumerate
-# game resource paths. Only the Markdown report and the harness sources are tracked.
+# Validation run output is regenerated per run and enumerates game resource
+# paths, so no part of a run directory is tracked.
+Validation~/Results*/
+Validation~/Renders-*/
+
+# Generated corpus reports at the package root.
 /validation-summary*.json
 /validation-failures*.json
 
-# Local repository backup bundles (rewrite safety net)
-*.bundle
-
-# No generated validation output, screenshots, binary samples or selection dumps.
-Validation~/Renders-*/
-Validation~/sja-samples/
-Validation~/omp-samples/
-Validation~/gpl-samples/
-Validation~/*.json
-Tests~/Reference/__pycache__/
-
-Validation~/sja0134/
-Validation~/*.sja
+# OS metadata
+.DS_Store
+Thumbs.db
