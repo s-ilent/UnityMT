@@ -29,7 +29,9 @@ Three levels are distinguished throughout:
 | EFL/EPV/EAN/EFS | PC Season 3 | Inspectable, preview | Effect source trees, atlas rectangles, single-entry preview |
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
-| SBC-adjacent: COL/RBD | — | Unsupported | Opaque payload retained |
+| COL | v110 candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
+| RBD | — | Unsupported | Opaque payload retained |
+| FMD/MSD/MSL/STS/WAL/LCD/NMP/NCI/NCS/NSP/STA/OMP/OCC/ALI/ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; retail PC parity pending |
 | NAV | v33 | Inspectable | Framed geometry and links, no NavMesh |
 | GPL | v70 | Inspectable (partial) | Group framing, no composition |
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
@@ -210,6 +212,29 @@ record carrying a packed ID, a child count, 16-byte child entries and an 81-byte
 Child words resolve to stage LOT filenames, which supports group references but not
 independent wall meshes or visibility semantics. Three files with additional counters remain
 opaque, and no scene composition is projected.
+
+## World source candidate profiles
+
+Exact type IDs and compatible headers recognize these earlier Season 2 source
+profiles; only exact count/EOF matches expose typed candidate row windows.
+
+| Profile | Revision | Candidate row bytes |
+|---|---:|---:|
+| FMD | 18 | 41 |
+| MSD / MSL | 0 / 0 | 25 / 4 |
+| STS / WAL | 0 / 352 | 9 / 29 |
+| LCD | 16 | 33 |
+| NMP / NCI / NCS / NSP / STA | 0 / 2 / 5 / 1 / 0 | 12 / 8 / 22 / 9 / 4 |
+| OMP | 56 | 351 |
+| OCC | 3411 | 65 |
+| ALI / ELI | 1 / 3 | 44 / 32 |
+
+COL candidate v110 has nested 7-byte index, 73-byte geometry and 16-byte
+node suffix records, plus 275-byte opaque attack row candidates. A size match
+is not proof of field semantics, resource-path encoding, runtime ownership or
+PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
+require the full 32-bit revision word to match; this is a conservative candidate
+header assumption, not proof of a native field width.
 
 ## Effect, weather, motion and shader formats
 
