@@ -68,6 +68,12 @@ Two auxiliary layouts have named PS4 DWARF fields:
 
 Guarded primitive-layout samples contain 27 exact 32-byte correction spans, all with nested offsets zero, and 53 culling spans: 52 exact 48-byte spans and one 96-byte span with an unexplained 48-byte residual. Named float fields are finite. Shared offsets, too-short spans, unsupported nested correction offsets and nonfinite fields stay opaque; residual tails are retained. The auxiliary audit covers 81 payloads and rejects 11 malformed cases. No pattern-number stream occurs in the guarded sample set, and no particle playback, culling or material-conversion policy is inferred.
 
+### Inline polyline parameters
+
+The original PC type-1 polyline blocks contain native line-mode-dependent parameters after the 432-byte subclass prefix. Four mode-2 (fixed end) blocks have a bounded 16-byte release-distance structure. Thirty mode-4 (length) blocks contain an 80-byte rotation/length parameter structure; 25 have no nested offsets and five have a 256-byte total pre-target window. In the latter, the rotation U32 at particle +508 points to +512 and the length U16 at particle +482 points to +640. The next enclosing target or end is +688. These offsets are relative to the entire particle block, not the line structure.
+
+The five animated blocks contain 20 vector rotation keys (header `0x40000004`, 28-byte stride, 12 residual bytes per stream) and 15 scalar length keys (header `0x40000203`, 12-byte stride, eight residual bytes per stream). All sampled frames begin at zero and increase; the independent audit checks 40 malformed/aliased nested-offset cases. Unknown line modes, overlapping offsets, ambiguous prefix boundaries and unknown stream encodings remain opaque. Raw fields, bounded references and keys are indexed in the typed source graph without playback, interpolation, units or cloth simulation assumptions.
+
 ## Movement, lifetime and keyframe streams
 
 PS4 DWARF places the `nEffect` `MOVE_TYPE` enumerators at `0x2579fbc0` and `LIFE_TYPE` at `0x25728e7e`. A separate shorter `MOVE_TYPE` enum is at `0x25764546`; type 3 there is `CUSTOM`, not `PATH_STRIP`. The independently audited PC EFL `0x20120306` correspondences are:
