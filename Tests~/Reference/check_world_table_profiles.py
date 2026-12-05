@@ -48,6 +48,9 @@ def parse(data, profile):
             signature, actual, count = struct.unpack_from('<III', data)
             require(signature == magic, 'signature')
             start = 12
+        # Retail WAL v353 is a separate opaque-row framing profile.
+        if profile == 'wal' and actual == 353:
+            version, stride = 353, 33
         require(actual == version, 'revision')
         require(count <= 1000000 and start + count * stride == len(data), 'count / EOF')
         return [[0, -1, 0, start, start, count, stride]]
@@ -110,6 +113,10 @@ def selftest():
     assert rows[-1][4] + 275 == len(col)
     assert not compare(col+b'\0', 'col')['exact_candidate']
     samples.append(('col', col))
+    wal = struct.pack('<II', 353, 2) + bytes(66)
+    assert parse(wal, 'wal') == [[0, -1, 0, 8, 8, 2, 33]]
+    assert not compare(struct.pack('<II', 353, 2) + bytes(58), 'wal')['exact_candidate']
+    samples.append(('wal', wal))
     truncations = 0
     for profile, data in samples:
         for length in range(len(data)):

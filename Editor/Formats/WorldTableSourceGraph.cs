@@ -185,6 +185,10 @@ namespace UnityMT {
      F("mEnv1","f32",24,4),
      F("mEnv2","f32",28,4)))
   };
+  // Retail Season 3 WAL: two original files, 18 and 92 rows, both
+  // 8 + count*33. No proof of where the added four bytes occur.
+  static readonly Profile Wal353=P("wal","rWarpLocation",0x334f284du,353u,0u,"plain",
+   L("WAL v353 original row",33,F("Original row","opaque",0,33)));
   static int HeaderLength(Profile p)=>p.header=="plain"?8:12;
   static bool HeaderMatches(byte[] bytes,Profile p){
    if(bytes.Length<HeaderLength(p))return false;var b=new Bin(bytes);
@@ -194,12 +198,13 @@ namespace UnityMT {
   // Shared-magic TBL and version/count-only tables require exact ARC identity.
   // Header mismatch stays opaque. A recognized candidate is never a validated codec.
   internal static string Extension(byte[] bytes,uint type){
+   if(type==Wal353.id&&HeaderMatches(bytes,Wal353))return ".mtwal";
    foreach(var p in Profiles)if(p.id==type&&HeaderMatches(bytes,p))return ".mt"+p.ext;
    return null;
   }
   internal static WorldTableSourceGraph Build(byte[] bytes,string profile){
    var g=new WorldTableSourceGraph{profile=profile,status="Unresolved candidate envelope"};
-   var b=new Bin(bytes);var p=Array.Find(Profiles,x=>x.ext==profile);
+   var b=new Bin(bytes);var p=profile=="wal"&&HeaderMatches(bytes,Wal353)?Wal353:Array.Find(Profiles,x=>x.ext==profile);
    int words=Math.Min(profile=="col"?8:p==null?8:HeaderLength(p),bytes.Length)/4;
    g.headerWords=new int[words];for(int i=0;i<words;i++)g.headerWords[i]=unchecked((int)b.U32(4*i));
    if(profile=="col")return CollisionCandidate(bytes,g);
@@ -212,11 +217,12 @@ namespace UnityMT {
    // Each asset owns its own serializable descriptors, not mutable shared records.
    var copy=L(p.layout.name,p.layout.stride,Array.ConvertAll(p.layout.fields,f=>F(f.name,f.kind,f.offset,f.width,f.resourceClassCandidate)));
    g.layouts=new[]{copy};g.sections=new[]{new WorldTableSection{layoutIndex=0,headerOffset=0,headerLength=header,offset=header,count=(int)count}};
-   g.sourceEnd=bytes.Length;g.exactCandidateFraming=true;g.status="Exact earlier-source candidate framing; PC semantics unverified";return g;
+   g.sourceEnd=bytes.Length;g.exactCandidateFraming=true;g.status=p==Wal353?"Exact retail-derived v353 row framing; fields opaque":"Exact earlier-source candidate framing; PC semantics unverified";return g;
   }
   static WorldTableSourceGraph CollisionCandidate(byte[] bytes,WorldTableSourceGraph g){
    g.classCandidate="rObjCollision";g.typeWordCandidate=unchecked((int)0x199c56c0u);g.versionCandidate=110;
-   var b=new Bin(bytes);if(bytes.Length<8||b.U32(0)!=0x004c4f43u||b.U16(4)!=110)return g;
+   var b=new Bin(bytes);if(bytes.Length<8||b.U32(0)!=0x004c4f43u)return g;
+   if(b.U16(4)!=110){g.versionCandidate=b.U16(4);g.status="Unresolved COL revision; native v110 profile not applicable";return g;}
    g.sourceEnd=8;
    var layouts=new[]{L("rCollIndex",7,F("mNode","s16",0,2),
      F("mAttack","s16",2,2),

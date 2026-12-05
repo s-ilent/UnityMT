@@ -80,6 +80,11 @@ static class WorldSourceGraphChecks {
    Check(!WorldTableSourceGraph.Build(b.Take(b.Length-1).ToArray(),f.profile).exactCandidateFraming,"Candidate truncation");
    Check(g.Tree(b).Nodes.Count(n=>n.kind=="world candidate table")==1,"Candidate source only tree");
   }
+  var wal=new byte[74];W(wal,0,353);W(wal,4,2);wal[41]=0xa5;
+  var retailWal=WorldTableSourceGraph.Build(wal,"wal");
+  Check(retailWal.exactCandidateFraming&&retailWal.versionCandidate==353&&retailWal.layouts[0].stride==33&&retailWal.layouts[0].fields.Single().kind=="opaque","WAL v353 row framing without semantic promotion");
+  Check(retailWal.FieldBytes(wal,0,1,0)[0]==0xa5&&Arc.Extension(wal,0x334f284d)==".mtwal","WAL original row and exact ARC dispatch");
+  Check(!WorldTableSourceGraph.Build(wal.Take(66).ToArray(),"wal").exactCandidateFraming,"WAL v353 must not reuse v352 row width");
   // COL: one index, two nodes (one geometry and zero geometry), one opaque attack row.
   using var stream=new MemoryStream();using var w=new BinaryWriter(stream);
   void Root(uint n){w.Write(110u);w.Write(n);}
