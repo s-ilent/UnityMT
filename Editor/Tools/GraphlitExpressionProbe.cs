@@ -11,6 +11,7 @@ namespace UnityMT {
   // Only an explicitly selected float3 Lit input, not automatic original surface mapping.
   sealed class LoweredExpression {public Graph graph;public Dictionary<string,int[]> assignments;public Dictionary<string,MaterialOperation> textures;}
   [Serializable] sealed class ScalarLiteral {public float _value;}
+  [Serializable] sealed class LegacyFunctionSettings {public string _code;public bool _useFile=false;}
   [Serializable] sealed class SwizzleSettings {public string swizzle;}
   static string StableId(string key,string role){
    using(var sha=SHA256.Create()){var bytes=sha.ComputeHash(Encoding.UTF8.GetBytes("UnityMT.Graphlit.v1|"+key+"|"+role));var id=new byte[16];Array.Copy(bytes,id,16);return new Guid(id).ToString();}
@@ -19,12 +20,63 @@ namespace UnityMT {
   static float FloatWord(int word){float f=BitConverter.Int32BitsToSingle(word);Require(!float.IsNaN(f)&&!float.IsInfinity(f),"Nonfinite literal/property");return f;}
   static string PropertyName(MaterialOperation op)=>"_MT_"+unchecked((uint)op.bufferHandle).ToString("x8",CultureInfo.InvariantCulture)+"_"+op.memberIndex.ToString(CultureInfo.InvariantCulture);
 
+  // Read actual material graph rather than a stale tag or assumed primary UV.
+  // Only the generator's canonical Lit subset qualifies. Unknown/custom nodes,
+  // implicit sampling coordinates or edited/extended serialization fail closed.
+  internal static int MaterialUVReads(UnityEditor.AssetImporters.AssetImportContext ctx,Material material){
+   if(!material||!material.shader)return -1;
+   var shader=material.shader;string materialPath=UnityEditor.AssetDatabase.GetAssetPath(material);
+   string path=UnityEditor.AssetDatabase.GetAssetPath(shader);
+   if(!string.IsNullOrEmpty(materialPath)&&materialPath!=ctx.assetPath&&materialPath.StartsWith("Assets/",StringComparison.Ordinal))ctx.DependsOnArtifact(materialPath);
+   // Unity's built-in Standard variants use UV0 plus optional UV1 detail.
+   // Do not generalize this to custom shaders with similar property names.
+   if((path=="Resources/unity_builtin_extra"||path=="Library/unity default resources"||string.IsNullOrEmpty(path))&&(shader.name=="Standard"||shader.name=="Standard (Specular setup)")&&material.HasProperty("_UVSec")){
+    float detail=material.GetFloat("_UVSec");
+    if(detail==0)return BakeUVLayout.PairMask(0,"xy");
+    if(detail==1)return BakeUVLayout.PairMask(0,"xy")|BakeUVLayout.PairMask(1,"xy");
+    return -1;
+   }
+   if(string.IsNullOrEmpty(path)||!path.StartsWith("Assets/",StringComparison.Ordinal)||!path.EndsWith(".graphlit",StringComparison.Ordinal)||!shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal))return -1;
+   ctx.DependsOnSourceAsset(path);ctx.DependsOnArtifact(path);
+   try{
+    var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
+    if(package==null||package.name!="com.z3y.graphlit"||package.version!=Version)return -1;
+    var info=new System.IO.FileInfo(path);if(!info.Exists||info.Length>8*1024*1024)return -1;
+    return GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
+   }catch(Exception e) when(e is System.IO.IOException||e is ArgumentException||e is UnauthorizedAccessException){return -1;}
+  }
+  static int GraphUVReads(string json,string shaderName){
+   var graph=JsonUtility.FromJson<Graph>(json);
+   if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\n"!=json)return -1;
+   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
+   var ids=new HashSet<string>(graph.nodes.Select(n=>n.guid),StringComparer.Ordinal);
+   if(graph.nodes.Any(n=>n.connections.Any(c=>c==null||!ids.Contains(c.node))))return -1;
+   if(graph.nodes.Count(n=>n.type=="Graphlit.LitTemplate")!=1)return -1;
+   var allowed=new HashSet<string>(StringComparer.Ordinal){
+    "VertexColorNode","SwizzleNode","AppendNode","FloatNode","FloatPropertyNode","Float2PropertyNode","Float3PropertyNode","Float4PropertyNode","Texture2DPropertyNode",
+    "AddNode","SubtractNode","MultiplyNode","DivideNode","AbsNode","ACosNode","ASinNode","ATanNode","Atan2Node","CeilNode","ClampNode","CosNode","CrossNode","DistanceNode","DotNode","FloorNode","FmodNode","FracNode","LerpNode","MaxNode","MinNode","NormalizeNode","PowNode","RoundNode","SaturateNode","SinNode","SmoothstepNode","SqrtNode","StepNode","TanNode"
+   };
+   int mask=0;
+   foreach(var node in graph.nodes){
+    if(node.type=="Graphlit.UVNode"){
+     var uv=JsonUtility.FromJson<UVSettings>(node.data);
+     if(uv==null||uv._uv<0||uv._uv>3||(uv._channels!=2&&uv._channels!=4)||node.connections.Length!=0||JsonUtility.ToJson(uv)!=node.data)return -1;
+     mask|=BakeUVLayout.PairMask(uv._uv,"xy");
+     if(uv._channels==4)mask|=BakeUVLayout.PairMask(uv._uv,"zw");
+    }else if(node.type=="Graphlit.LitTemplate"){
+     if(node.data!="{}"||node.connections.Any(c=>MaterialSurfacePlan.PortWidth(c.b)==0))return -1;
+    }else if(node.type=="Graphlit.SampleTexture2DNode"||node.type=="Graphlit.SampleTexture2DLodNode"||node.type=="Graphlit.SampleTexture2DBiasNode"){
+     if(node.data!=JsonUtility.ToJson(new SamplingSettings())||node.connections.Count(c=>c.b==0)!=1||node.connections.Count(c=>c.b==1)!=1||node.connections.Count(c=>c.b==8)!=1)return -1;
+    }else if(string.IsNullOrEmpty(node.type)||!node.type.StartsWith("Graphlit.",StringComparison.Ordinal)||!allowed.Contains(node.type.Substring(9)))return -1;
+   }
+   return mask;
+  }
   static LoweredExpression Lower(MaterialOperationExpression e,int litPort,string shaderName){
    Require(e!=null&&e.expressionKey?.Length==64&&e.expressionKey.All(Uri.IsHexDigit)&&e.operations!=null&&e.operations.Length>0&&e.operations.Length<=256&&e.root==e.operations.Length-1,"Unresolved or invalid expression");
    Require((litPort==3||litPort==9)&&e.operations[e.root]?.components==3,"Only explicit float3 albedo/emission inputs supported");
    return LowerOperations(e.operations,new[]{new MaterialSurfaceRoot{port=litPort,operation=e.root}},e.expressionKey+"|"+litPort.ToString(CultureInfo.InvariantCulture),shaderName);
   }
-  static LoweredExpression LowerOperations(MaterialOperation[] operations,MaterialSurfaceRoot[] roots,string key,string shaderName){
+  static LoweredExpression LowerOperations(MaterialOperation[] operations,MaterialSurfaceRoot[] roots,string key,string shaderName,string lighting="ModernLit"){
    Require(operations!=null&&operations.Length>0&&operations.Length<=4096&&roots!=null&&roots.Length>0&&roots.Select(r=>r.port).Distinct().Count()==roots.Length,"Invalid composed graph");
    var nodes=new List<Node>();var props=new List<Property>();var assignments=new Dictionary<string,int[]>(StringComparer.Ordinal);
    var textures=new Dictionary<string,MaterialOperation>(StringComparer.Ordinal);
@@ -36,10 +88,21 @@ namespace UnityMT {
     var op=operations[i];Require(op!=null&&op.components>=1&&op.components<=4&&op.inputs!=null,"Invalid operation shape");widths[i]=op.components;
     string role="op:"+i.ToString(CultureInfo.InvariantCulture);
     Node node;int output=0;
-    if(op.kind=="ContextInput")throw new InvalidOperationException("Original context input requires an explicit producer binding; no default is inferred");
-    if(op.kind=="UV"){
+    if(op.kind=="ContextInput"||op.kind=="ArgumentInput")throw new InvalidOperationException("Original symbolic input requires an explicit producer binding; no default is inferred");
+    if(op.kind=="VertexColor"){
+     Require(op.components==4&&op.inputs.Length==0,"Invalid explicit vertex color");
+     node=Make(role,"VertexColorNode",-900,i*160,"{}");
+    }else if(op.kind=="UVPackedZW"){
+     Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid packed UV binding");
+     var uv4=Make(role+":uv4","UVNode",-1160,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel,_channels=4}));nodes.Add(uv4);
+     node=Make(role,"SwizzleNode",-900,i*160,JsonUtility.ToJson(new SwizzleSettings{swizzle="zw"}),Link((uv4.guid,0),0));output=1;depths[i]=1;
+    }else if(op.kind=="UV"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid explicit UV");
      node=Make(role,"UVNode",-900,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel}));
+    }else if(op.kind=="UnitySH"){
+     Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==3&&op.components==3,"Invalid Unity SH normal");
+     depths[i]=1+depths[op.inputs[0]];
+     node=Make(role,"CustomFunctionNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=LegacyLightingEquations.UnityAmbientHlsl}),Link(outputs[op.inputs[0]],0));output=99;
     }else if(op.kind=="NormalAG"){
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==4&&op.components==3,"Invalid AG normal input");
      // Conventional preview unpack: xy = AG*2-1; z = sqrt(1-saturate(dot(xy,xy))).
@@ -102,8 +165,8 @@ namespace UnityMT {
      node=Make(role,kind+"Node",-900+depths[i]*270,i*160,"",op.inputs.Select((x,j)=>Link(outputs[x],j)).ToArray());
      // Passthrough unary output=1; binary expression output=2; Clamp/Lerp output=3.
      output=op.inputs.Length;
-    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"){
-     Require((op.kind=="Parameter"?op.parameterIndex>=0:op.contextParameterIndex>=0&&op.memberIndex>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
+    }else if(op.kind=="Parameter"||op.kind=="ContextBinding"||op.kind=="ArgumentBinding"||op.kind=="LocalRead"||op.kind=="LocalWrite"){
+     Require((op.kind=="Parameter"||op.kind=="ArgumentBinding"?op.parameterIndex>=0:op.kind=="ContextBinding"?op.contextParameterIndex>=0&&op.memberIndex>=0:op.localIndex>=0&&op.localDeclarationOffset>=0)&&op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==op.components,"Invalid parameter binding");
      outputs[i]=outputs[op.inputs[0]];depths[i]=depths[op.inputs[0]];continue;
     }else if(op.kind=="Construct"){
      Require(op.components>=2&&op.inputs.Length>=1&&op.inputs.Length<=4&&op.inputs.All(x=>x>=0&&x<i)&&op.inputs.Sum(x=>widths[x])==op.components,"Invalid vector constructor operands");
@@ -137,10 +200,22 @@ namespace UnityMT {
     }
     nodes.Add(node);outputs[i]=(node.guid,output);
    }
-   Require(roots.All(r=>r.operation>=0&&r.operation<operations.Length&&MaterialSurfacePlan.PortWidth(r.port)==widths[r.operation]),"Invalid surface roots");
+   Require(roots.All(r=>r.operation>=0&&r.operation<operations.Length&&MaterialSurfacePlan.OutputWidth(lighting,r.port)==widths[r.operation]),"Invalid surface roots");
    var reachable=new HashSet<int>();var todo=new Stack<int>(roots.Select(r=>r.operation));while(todo.Count>0){int i=todo.Pop();if(reachable.Add(i))foreach(int x in operations[i].inputs)todo.Push(x);}
    Require(reachable.Count==operations.Length,"Disconnected operations");
-   nodes.Add(Make("output","LitTemplate",-900+(roots.Max(r=>depths[r.operation])+1)*270,roots.Max(r=>r.operation)*160,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
+   int endX=-900+(roots.Max(r=>depths[r.operation])+1)*270,endY=roots.Max(r=>r.operation)*160;
+   if(lighting=="LegacyDirectPreview"||lighting=="LegacyForwardPreview"){
+    bool forward=lighting=="LegacyForwardPreview";
+    var ids=forward?new[]{3,10,14,100,101,102,9,105,106,107,108}:new[]{3,10,14,100,101,102,9,103,104};
+    var links=ids.Select((port,j)=>Link(outputs[roots.Single(r=>r.port==port).operation],j)).ToArray();
+    var light=Make("legacy:direct","CustomFunctionNode",endX,endY,JsonUtility.ToJson(new LegacyFunctionSettings{_code=forward?LegacyLightingEquations.ForwardPreviewHlsl:LegacyLightingEquations.DirectPreviewHlsl}),links);
+    nodes.Add(light);
+    var targetLinks=new List<Edge>{Link((light.guid,99),3)};
+    targetLinks.AddRange(roots.Where(r=>r.port==4||r.port==5).Select(r=>Link(outputs[r.operation],r.port)));
+    // Unlit avoids a second BRDF. Custom lighting enables Graphlit light passes
+    // for the Unity-driven variant; neither variant claims MT light traversal.
+    nodes.Add(Make("output","UnlitTemplate",endX+330,endY,forward?"{\"_customLighting\":true}":"{}",targetLinks.ToArray()));
+   }else nodes.Add(Make("output","LitTemplate",endX,endY,"{}",roots.OrderBy(r=>r.port).Select(r=>Link(outputs[r.operation],r.port)).ToArray()));
    return new LoweredExpression{graph=new Graph{data=new Data{shaderName=shaderName,properties=props.OrderBy(x=>x.referenceName,StringComparer.Ordinal).ToArray()},nodes=nodes.ToArray()},assignments=assignments,textures=textures};
   }
 

@@ -459,3 +459,306 @@ resource names or opens/saves a scene. Add --apply-remaps only when explicitly
 intending to replace generated fallbacks for eligible library entries. Reported
 post-action dependency counts and prefab renderer material slots are diagnostic,
 not an assertion of rendered parity. No stage file or prefab override is edited.
+
+## Straight-line shader bodies
+
+The bounded expression translator accepts a flat block of float scalar/vector
+local declarations (with or without an initializer), direct local assignments and arithmetic compound assignments, ending
+in one return. LocalRead/LocalWrite alias nodes retain original declaration and statement
+identity, and lower to earlier graph outputs. Parameter writes, partial writes, unknown
+flags, reads of uninitialized locals, unsupported control flow and disconnected operations remain
+rejected. No branch or loop is linearized. The shared token and operation limits remain
+in force. This is a candidate pure numeric translation, not an interpreter for arbitrary
+shader side effects. Corpus coverage must establish the gain.
+
+Numeric root arguments with exact unflagged float signatures now become ArgumentInput
+leaves, preserving parameter ordinal and declaration offset. Recipes can bind them
+with `argumentBindings: [{"consumer":1,"parameterIndex":0,"producer":0}]` to an
+explicit producer of the same width (for example a UV node). Composition validates
+complete, acyclic, used bindings and aliases the bound values. The lowerer refuses
+unbound numeric arguments. The coverage survey distinguishes symbolic argument and
+straight-line local selections from input-free expressions. No automatic mapping of
+original numeric arguments to Unity semantics is made.
+
+The corpus report also includes selectedFunctionProfiles and selectedFunctionOutcomes
+for prioritizing actual distinct functions rather than treating repeated material
+selection occurrences as independent bodies. Return declaration rejection is now
+separate from body framing, unsupported control flow and assignment failures.
+
+## Original-lighting equation primitives and controlled direct preview
+
+The PC MFX rendering equation audit in the research repository
+(native/ddon-season2/serialization-v0.1/RENDER-SHADER-EQUATIONS-AUDIT-20.md,
+commit b944c87) establishes the numerical forms of distance/angle attenuation,
+half-Lambert diffuse and exponent specular, five distance fog variants, tone curves
+and logarithmic light accumulation. LegacyLightingEquations exposes these scalar
+primitives separately from the modern material path. No assumed runtime pass,
+light conversion, exposure or default parameter value is attached to them.
+
+An explicit surface recipe can set lightingModel to LegacyDirectPreview (omitted
+or ModernLit keeps the existing Lit path and keys). This uses a native Graphlit
+CustomFunctionNode connected to an Unlit target, avoiding a second BRDF. It accepts
+explicit output producers: 3 albedo float3, 9 emission float3, 10 tangent-space normal
+float3, 14 specular color float3, 100 shininess float, 101 half-Lambert blend float,
+102 ambient float3, 103 world-space direction toward a controlled light float3,
+104 light RGB float3. All nine are mandatory. Alpha/cutoff ports 4/5 retain the existing
+mode requirements. Geometry normal/tangent/bitangent and view direction use Graphlit
+world-space bindings; the caller supplies valid normalized lighting inputs and
+nondegenerate half vector. The recovered diffuse and specular weights feed an
+explicit direct RGB sum. That composition, dot clamp for numerical robustness and
+normalization are preview choices, not original FLighting or forward gate behavior.
+No Unity light enumeration, shadows, actual MT light accumulation, ambient SH,
+reflection, fog, tone mapping, layer gating or half-Lambert flag mapping is enabled.
+Use a controlled comparison recipe; do not automatically apply it to retail stages.
+The other equation primitives are numerical reference functions for subsequent
+lighting/post-process implementation, not automatically applied rendering effects.
+
+Run the existing material-source-graph native checks for numerical endpoint/curve
+cases and explicit target validation. Add --legacy-direct-test to the consolidated
+RunSurfaceIntegrationBatch invocation for a fourth controlled Graphlit graph/material
+using the existing test texture. The gate requires the Unlit target and one custom
+function, checks compilation/property/state/identity, and leaves pixel comparison to
+controlled rendering tests. The original three modern modes are unchanged.
+
+## Explicit authored property modulation and layering
+
+Source inspection and recipe preflight expose boundProperties from the same strict
+MRL constant binding path used by translated AST property reads. A Property producer
+selects bufferHandle (full signed int32 identity) and memberIndex (original ordinal).
+Only finite scalar/vector float values from corroborated bounded original material
+spans qualify; defaults and unbound buffers do not. The property value is editable
+and excluded from graph identity. This permits mapping recovered equations without
+waiting for general context mutation and shader control-flow translation.
+
+A Combine producer takes operation and ordered operands (producer IDs). Supported
+operations are Add, Subtract, Multiply, Divide (exact widths or scalar broadcast),
+Construct (exact component concatenation), and the supported exact intrinsic names
+with their original intrinsicCode. For example, multiply a sampled RGB producer 1
+by authored property producer 2 with
+`{"id":3,"kind":"Combine","operation":"Multiply","operands":[1,2]}`.
+For layered blending, Lerp uses intrinsicCode 40 and three equal-width float inputs.
+These are explicit recipe operations, not inferred original albedo or blend policies.
+The automatic primary-UV policy remains unchanged until exact material function
+semantics are confirmed. Native tests exercise full handle identity, operation widths,
+property assignment-independent keys and rejection of mismatched intrinsic IDs.
+
+## Audited albedo modulation preview
+
+PrimaryUVModulatedPreview is an opt-in second automatic policy. Material audit 21
+(research commit e64b351) recovered FAlbedoMap RGB multiplication by authored albedo.
+The policy is restricted to the audited PC package SHA-256, exact FAlbedoMap slot
+1393/offset 378932, and a unique original bound $Globals fAlbedoColor float3 at
+word offset 1, referenced by the function AST. It emits sampled RGB multiplied by
+the authored value as editable graph operations. No guessed white fallback.
+It deliberately retains the earlier alpha/AG normal/sampler/modern lighting preview
+limitations; original context transparency and final combiner are not reconstructed.
+The primary UV selection and ordinary sample restrictions still apply. The existing
+PrimaryUVTexturePreview policy, graph keys and output names are unchanged.
+
+Use the same library/stage batch command with --preview-policy PrimaryUVModulatedPreview
+and a fresh output folder. Existing external remaps are preserved, so remove only
+previous generated preview remaps in the isolated project before applying the new
+policy. New material filenames include the policy to avoid collisions. The native
+--material-auto-preview command accepts the policy as an optional final argument.
+The corpus survey reports modulatedPreviewPlanCandidatesUV0, modulatedPreviewStatuses
+and modulatedPreviewDistinctGraphKeys independently of the baseline counts.
+Synthetic policy tests establish the guards, not retail coverage or visual correctness.
+
+## Unity-driven legacy forward preview
+
+LegacyForwardPreview uses the recovered material combiner from audit 21, with
+Graphlit's native Unlit custom-lighting target and its pinned Unity light adapter.
+It requires explicit albedo (3), emission (9), tangent-space normal (10), specular
+color (14), shininess (100), half-Lambert blend (101), ambient (102), occlusion (105),
+scalar Fresnel (106), diffuse color (107) and reflection RGB (108). It does not accept
+the controlled direction/color inputs 103/104. All inputs are mandatory; no material
+defaults are inferred. It computes diffuse=(direct+ambient)*diffuseColor*occlusion,
+specular=(direct*specularColor+reflection)*occlusion and albedo*diffuse+specular*fresnel,
+with explicitly supplied emission added as a preview choice. Unity supplies main and
+additional light inputs, shadows and attenuation through Graphlit; Built-in additive
+passes suppress ambient, reflection and emission. URP uses the pinned Graphlit light-loop
+pattern (including Forward+ inputData and additional light layer filtering). This is
+an original-equation/Unity-light hybrid, NOT the original MT light groups, attenuation,
+forward gating, deferred buffer pipeline, environment probes or fog implementation.
+Actual shader variants and output remain unvalidated. Test the integrated gate with
+--legacy-forward-test (separately from --legacy-direct-test) in graphics-enabled Built-in
+and URP, then compare a lit test mesh under moving directional and point lights.
+LegacyLightingEquations also contains exact scalar Schlick, diffuse/specular/final
+combiner and seven-float4 packed SH reference evaluation. Native SHFACTOR packing and
+coefficient conversion are not assumed; SH is not automatically applied to shaders.
+
+## Automatic legacy diffuse scene preview
+
+PrimaryUVLegacyDiffusePreview builds on the audited modulated policy. It requires
+exact FBRDF -> FBRDF (slot 1370, offset 355588), no authored half-Lambert flag,
+FDiffuse -> FDiffuse (slot 1433, offset 393536), FAmbient or FAmbientSH selection,
+and FSpecular -> FSpecularDisable with corroborated direct zero literal writes to
+the original specular member. The diffuse color is an exact original bound float3
+property referenced by FDiffuse. Direct emission must already qualify. This is an
+explicit diffuse-only hybrid; Unity SH replaces original ambient coefficients,
+lightmaps and ambient occlusion; unit occlusion is an explicit preview choice.
+The zero specular/reflection and inert shininess/Fresnel inputs are not generalized
+material defaults. Normal/alpha/UV/sampler and active-pass limitations remain.
+The UnitySH recipe producer accepts a float3 tangent-space normal and uses Graphlit
+SampleSH with its world-space frame and position. This does not claim native SHFACTOR
+conversion or original coefficient equality. The previous two automatic policies
+and shader keys remain unchanged. Use --preview-policy PrimaryUVLegacyDiffusePreview
+with the existing library/stage tool in a separate validation output folder. The
+same policy is accepted by the optional final native auto-preview argument; survey
+reports legacyDiffusePreviewPlanCandidatesUV0 and rejection reasons separately.
+No eligibility or rendered result is asserted until the corpus and Unity gates run.
+
+For the consolidated gate use --legacy-scene-test (separate invocation from the
+legacy-direct and legacy-forward modes) to exercise the extra UnitySH custom node.
+The synthetic complete-policy fixture checks original/effective command identity,
+diffuse property binding, specular write evidence, and the half-Lambert flag.
+The stage policy is deliberately not a coverage-maximizing fallback; compare its
+eligibility against the prior two policies and do not relax gates merely to increase
+counts. Confirm actual shader pass compilation and render response to scene lights
+and probes in the local Unity project.
+
+## Explicit layered material recipes
+
+Vegetation audit 22 (research commit 0b7c18f) recovered several original layer
+functions, including FAlbedoMapBlendVertexAlpha, BlendTransparencyMap, BlendMaxAlpha
+and constant Blend. The explicit recipe path now supports VertexColor (Unity float4
+vertex input) and LayerBlend (ordered base, overlay and scalar weight producers;
+RGB or RGBA, explicit scalar broadcast and lerp, no implicit weight clamp).
+For two independently tinted RGBA samples, use Sample2D, Property and Combine
+Multiply, then LayerBlend. Its blended RGBA output can feed separate RGB and alpha
+swizzles. Original BlendVertexAlpha uses context.transparency as weight and
+multiplies transparency by blended alpha. BlendTransparencyMap instead weights
+by transparency-map sample times blend-color alpha and multiplies transparency by
+base alpha only. BlendMaxAlpha uses overlay alpha times blend factor and multiplies
+transparency by max(base,overlay alpha). These distinctions must be represented
+explicitly; do not substitute a single generic alpha output for all variants.
+No automatic vertex-color/context-transparency or secondary UV mapping is enabled.
+The --legacy-scene-test gate includes a native vertex-color and scalar-weight layer
+blend in the synthetic scene graph. Actual original terrain recipes await exact
+material selection, vertex channel and context initialization evidence.
+
+## Unity-native lighting as the primary integration target
+
+Original shading functions are preserved as evidence and optional comparison targets,
+not a requirement for reconstruction. ModernLit delegates lighting to the pinned
+Graphlit Lit target, including its Meta pass, lightmap variants, probes and optional
+VRC Light Volumes integration (when its compatible package is installed). The original
+material operations remain independent of host lighting; legacy forward and direct
+previews do not have equivalent native GI coverage. Do not automatically translate
+original ambient or specular accumulation into Lit emission.
+
+The explicit generation request may include nativeLighting with vrcLightVolumes
+and/or bakedEmission set true. These are material assignment flags, not graph topology;
+identical graphs retain their existing key. VRC Light Volumes requires the Graphlit
+recognized include Packages/red.sim.lightvolumes/Shaders/LightVolumes.cginc, an actual
+shader property and a valid local keyword; the tool enables _VRC_LightVolumes and
+_VRC_LIGHTVOLUMES together. No package is installed automatically. Baked emission
+requires an explicit emission output, opaque/cutout mode and a Lit Meta pass; it sets
+MaterialGlobalIlluminationFlags.BakedEmissive. Neither option changes scene settings,
+initiates a bake or implies a valid lightmap unwrap. The library/stage batch accepts
+--vrc-light-volumes and --baked-emission with the Lit preview policies; the latter is
+applied only to entries with an explicit emission output. Existing remaps are still
+preserved and output material filenames distinguish opt-in flags. Existing assets
+with different requested settings are not overwritten. The native options are
+rejected for legacy custom-lighting targets.
+
+Run the consolidated gate with --native-lighting-test, optionally adding
+--vrc-light-volumes in a project with the compatible integration installed. This
+checks the native flag persistence and reuse of the existing opaque Lit graph, not
+lighting output. Validate baked indirect, directional lightmaps, mixed shadows,
+light probes, reflection probes and optional Light Volumes on a named scene. Preserve
+original UV channels; establish bake UV availability and non-overlapping charts
+before baking. No original BRDF selection should prevent a native Lit conversion
+solely because the original lighting equation is unsupported.
+
+### Bake geometry preflight
+
+ModImporter currently projects original secondary coordinates to mesh.uv2 (Unity
+UV1), retains packed data in channels 2–4 when enabled, and named extra views in
+channels 5–6. UV1 occupancy is therefore not evidence of a lightmap chart layout.
+Never call secondary unwrap in-place on an existing imported asset. The optional
+MOD import projection prepares a temporary mesh, verifies it, and publishes it
+with the original group subasset ID. Source UVs and material UV bindings must
+agree. Reversible geometry projection is independent of BRDF.
+
+Run the read-only stage audit before any bake:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunNativeLightingAuditBatch
+--stage-asset <imported prefab-like stage under Assets/>
+```
+
+It counts unique meshes and channel occupancy, imported MOD UV1 versus absent or
+other UV1, invalid/out-of-range coordinates, degenerate UV triangles, renderer GI
+flags and assigned lightmap indices, Meta passes and optional native material flags.
+It neither opens a scene nor changes assets or settings. Index and vertex scans are
+bounded. The audit does not certify chart overlap, padding, density, or a valid
+lightmap; those require real unwrap and bake validation on derived geometry.
+
+### Optional on-import lightmap UVs and packed coordinates
+
+The allocation policy preserves source UV1 as follows: when absent, reserve UV1
+directly; when it is a float32 pair, prefer a float32 UV0.xy + original UV1.zw
+packing, alternatively pack into UV3.zw or move into vacant UV3.xy. It never
+clobbers occupied zw, packed channels, or UV2 (which may be used for dynamic
+lightmaps). Other cases are ProbeOnly candidates. The read-only stage audit reports
+these candidate layouts, not verified bake eligibility.
+
+An explicit UV producer may specify uvPair: "xy" (the existing default and key)
+or "zw" (Graphlit float4 UV plus native swizzle). This is a physical Unity vertex
+binding and does not imply an original semantic. Original UV0 remains xy when
+UV1 is packed into UV0.zw. The explicit zw operation is available for separately
+validated coordinate layouts; it does not authorize relocating an existing
+material's source UV1 reads. The importer conservatively rejects a relocation
+that changes any currently read physical pair.
+
+The MOD importer exposes Lightmap Mode. Preserve (default) keeps the original
+projection and receiver behavior. GenerateIfFree unwraps only when source UV1 is
+absent and the material does not read it. GenerateWithPackedUVs also allows the
+allocation above when it preserves existing material reads. The original source
+graph stays intact. On import, the allocator checks actual
+material UV dependencies: the known generated Graphlit Lit subset is inspected
+from canonical serialized graph data, including explicit UV nodes and sampling
+coordinates. Unity's built-in Standard detail UV switch is also recognized.
+Unknown/custom/edited graphs, original UV1 readers and occupied destination
+pairs refuse the projection rather than silently changing texture sampling.
+A float4 UV read conservatively reserves both pairs, even if a later swizzle
+only uses one. No automatic retarget of external materials is attempted. ProbeOnly preserves original UVs and uses
+probe receiving. Unsupported or rejected unwraps also use probe receiving and
+retain the original mesh. Generated mesh subasset IDs and group associations stay
+stable; each non-Preserve group exposes lighting metadata with actual layout,
+status and vertex counts.
+
+The importer prepares and verifies a temporary mesh in memory. Only a successful
+unwrap replaces the newly constructed projection before AddObjectToAsset. It
+refuses skinning/blend shapes, unsupported channels, nontriangle or over-budget
+meshes and unwraps that fail the ordered triangle-corner preservation checks.
+Generated UV1 is checked for finite in-range nondegenerate triangles, not chart
+overlap or packing density. No external files, user materials or scene settings
+are written. The renderer receives Lightmaps for successful unwraps, LightProbes
+with scaleInLightmap=0 otherwise. ContributeGI remains a stage/scene choice, not
+an automatic static flag for every reusable model. Rigid/skinned preview is
+unchanged. Lightmaps are optional; probe/volume lighting remains first-class.
+
+The validation-only RunBakeUVIntegrationBatch exercises actual Unity unwrap,
+packed/moved/free UV1 and safe fallback. Validate the same importer settings on
+a representative MOD and reimport dependent stages, preserving group IDs and
+material associations. Compare source and packed UV sampling and perform a bake
+before claiming lightmap readiness.
+
+The consolidated RunSurfaceIntegrationBatch also accepts --packed-uv-test, which
+checks the distinct graph key, Graphlit float4 UV node and explicit zw selection,
+then generates a native material. Combine this with RunBakeUVIntegrationBatch
+(packed/moved/free source UV1) and a GPU comparison using distinct xy/zw coordinate
+patterns on the same mesh. The mesh and shader checks alone do not prove that
+lightmap charts are nonoverlapping or that the material samples match on screen.
+
+Material compatibility is checked per material and cached within a MOD import.
+The importer depends on the material/shader graph assets so a changed UV consumer
+can invalidate the projection. Current automatic primary-UV recipes need no
+retargeting when original secondary coordinates are packed. Explicit secondary
+consumers that require a different physical binding remain probe-only until a
+shared logical-coordinate mapping can be established across all consumers; a
+packed recipe is not assumed to describe the relocated secondary coordinate.
+This is intentionally conservative rather than silently sampling lightmap UVs
+as original texture coordinates.

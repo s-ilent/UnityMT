@@ -89,6 +89,8 @@ static class MaterialSourceGraphChecks {
   var rec=new MaterialSourceRecord{index=0,commands=new[]{c,b},declaredCommandCount=2,candidateConstants=new[]{span},shaderSelectionGraph=new MaterialShaderSelectionGraph{selections=new[]{sel}}};
   var source=new MaterialSourceGraph{shaderPackageSha256=sha,records=new[]{rec}};
   MaterialOperationExpression Build()=>MaterialOperationGraph.Build(source,rec,package,sha).expressions.Single();
+  var authored=MaterialOperationGraph.Build(source,rec,package,sha,true).boundProperties;
+  Check(authored.Length==1&&authored[0].bufferHandle==buffer.handleWord&&authored[0].memberIndex==0&&authored[0].words.SequenceEqual(words),"Exact authored property producer inventory");
   var e=Build();Check(e.root==2&&e.operations.Length==3&&e.operations[0].kind=="Property"&&e.operations[1].kind=="Literal"&&e.operations[2].kind=="Multiply"&&e.operations[2].inputs.SequenceEqual(new[]{0,1})&&e.expressionKey.Length==64,"Typed expression");
   var key=e.expressionKey;words[0]=value.words[0]=0x40400000;value.finiteFloats[0]=3;Check(Build().expressionKey==key,"Property changes do not change expression topology");
   ast.immediateWords[0]=0x40000000;Check(Build().expressionKey!=key,"Literal changes expression key");
@@ -199,6 +201,46 @@ static class MaterialSourceGraphChecks {
   fn.function.ast.operandTokenIndices[0]=2;Check(Build().root==-1,"Wrong context operand");fn.function.ast.operandTokenIndices[0]=1;
   context.structure.members[0].elementCount=2;Check(Build().root==-1,"Context array rejected");context.structure.members[0].elementCount=1;
   fn.function.ast.tokens[3].operatorCode=61;Check(Build().root==-1,"Context mutation rejected");fn.function.ast.tokens[3].operatorCode=42;
+  // Straight-line local declaration, compound update and return.
+  var local=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
+  fn.function.descriptors=new[]{local};fn.function.directoryWords=new[]{0,0,0,0,0,0,0,0};
+  obj.function.descriptors=Array.Empty<ShaderNamedDescriptor>();obj.function.directoryWords=new int[8];
+  ShaderAstToken LocalToken()=>new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=1000,sourceClass=3,sourceData=1,sourceColumns=3,sourceRows=1,sourceElements=1};
+  var straight=new ShaderAstSourceGraph{statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,4,5}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,childIndices=new[]{3}},
+   new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=1,tokenCount=3,expressionRoots=new[]{4}},
+   new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{6}},
+   new ShaderAstStatement{typeCode=3,parentIndex=5,firstToken=4,tokenCount=1,expressionRoots=new[]{5}}},
+   tokens=new[]{Literal(),LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=129,operandCount=2,firstOperand=0},LocalToken()},
+   immediateWords=new[]{0x3f800000,0x40000000,0x40400000},operandTokenIndices=new[]{2,3}};
+  fn.function.ast=straight;
+  e=Build();Check(e.root==5&&e.operations[1].kind=="LocalWrite"&&e.operations[3].kind=="Multiply"&&e.operations[3].inputs.SequenceEqual(new[]{1,2})&&e.operations[4].kind=="LocalWrite"&&e.operations[5].kind=="LocalRead"&&e.operations[5].inputs.SequenceEqual(new[]{4}),"Straight-line local versions and compound update");
+  straight.tokens[3].operatorCode=61;Check(Build().root==-1&&Build().status.Contains("disconnected"),"Dead overwritten initializer remains rejected");straight.tokens[3].operatorCode=129;
+  straight.tokens[4].sourceDeclarationOffset=1001;Check(Build().root==-1,"Wrong local declaration rejected");straight.tokens[4].sourceDeclarationOffset=1000;
+  straight.statements[3].typeCode=4;Check(Build().root==-1,"Control flow not silently linearized");straight.statements[3].typeCode=3;
+  straight.operandTokenIndices[0]=3;Check(Build().root==-1,"Assignment operand order checked");
+  // Declaration without an initializer is allowed only when assigned before use.
+  var uninitialized=new ShaderAstSourceGraph{statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,3,4}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,childIndices=new[]{0}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=0,tokenCount=3,expressionRoots=new[]{3}},
+   new ShaderAstStatement{typeCode=11,parentIndex=1,childIndices=new[]{5}},
+   new ShaderAstStatement{typeCode=3,parentIndex=4,firstToken=3,tokenCount=1,expressionRoots=new[]{4}}},
+   tokens=new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2},LocalToken()},immediateWords=new[]{0x3f800000,0x40000000,0x40400000},operandTokenIndices=new[]{1,2}};
+  fn.function.ast=uninitialized;Check(Build().root==2,"Uninitialized declaration followed by direct assignment");
+  uninitialized.tokens[2].operatorCode=129;Check(Build().root==-1,"Uninitialized compound assignment rejected");
+  // An exact numeric root argument can be a symbolic producer input.
+  var numeric=new ShaderNamedDescriptor{declaredClass=3,declaredData=1,declaredColumns=3,declaredRows=1,declaredElements=1,declaredAttributeBits=0,offset=1000};
+  foreach(var f in new[]{obj,fn}){f.function.descriptors=new[]{numeric};f.function.directoryWords=new[]{1,0,0,0,0,0,0,0};}
+  fn.function.ast=Body(new[]{LocalToken(),Literal(),new ShaderAstToken{typeCode=2,operatorCode=43,operandCount=2}},new[]{1,2},Array.Empty<int>(),new[]{0x3f800000,0x40000000,0x40400000});fn.function.ast.argumentCount=1;
+  e=Build();Check(e.root==2&&e.requiresArguments&&!e.requiresContext&&e.operations[0].kind=="ArgumentInput"&&e.operations[0].parameterIndex==0,"Symbolic numeric root parameter");
+  var plan=MaterialSurfacePlan.Compose(MaterialOperationGraph.Build(source,rec,package,sha),Array.Empty<MaterialSamplingSite>(),new MaterialSurfaceRecipe{surfaceMode="Opaque",
+   producers=new[]{new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f800000,0x3f800000,0x3f800000}},new MaterialSurfaceProducer{id=1,kind="Expression",commandIndex=0}},
+   argumentBindings=new[]{new MaterialArgumentBinding{consumer=1,parameterIndex=0,producer=0}},outputs=new[]{new MaterialSurfaceOutput{port=3,producer=1}}});
+  Check(plan.operations.Length==4&&plan.operations[1].kind=="ArgumentBinding"&&plan.operations[1].inputs.SequenceEqual(new[]{0}),"Numeric argument composition");
+  numeric.declaredAttributeBits=1;Check(Build().root==-1,"Flagged numeric root parameter rejected");numeric.declaredAttributeBits=0;
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 

@@ -32,6 +32,56 @@ parsers live in it. There is no runtime assembly.
 lets the native harness compile those exact files into a plain `net8.0` executable
 (`Tests~/Core`) and test the shipped parsers without Unity.
 
+## Lighting and material reconstruction
+
+Unity-native lighting is a first-class target, not a fallback for incomplete MT
+Framework reverse engineering. Source records and reconstructed surface operations
+are independent of the lighting model. The same decoded textures, authored constants,
+UV operations, layering and geometry should be usable with Graphlit Lit (the primary
+Unity integration target) or an optional original-equation/custom-lighting target.
+Preserve original BRDF selection and parameters as source evidence; do not require
+a specific original BRDF before exposing reconstructed materials to native lighting.
+Baked lighting, directional lightmaps, light/shadow probes, reflection probes, Unity
+real-time lights and optional VRChat Light Volumes should use the host pipeline and
+Graphlit's existing integrations where supported. Do not bake original light
+accumulation into material colors or add a second ambient/BRDF pass to Lit.
+Do not require optional VRChat packages in UnityMT or alter project lighting settings.
+Native settings belong to explicit material generation/authoring, separate from
+source interpretation and shared shader identity. A bake-ready mesh needs a separately
+validated lightmap UV channel; original MT texture UVs must not be overwritten
+or confused with Unity's lightmap UV convention. In particular the existing MOD
+projection uses mesh.uv2 (UV1) for original secondary texture coordinates. A future
+bake-ready derived projection must preserve and relocate source channels explicitly,
+with matching material UV bindings, rather than re-unwrap the original subasset.
+The optional MOD importer projection implements this for a bounded static subset
+with stable mesh subasset IDs. Preserve is the default; GenerateIfFree never
+relocates source UV1, and GenerateWithPackedUVs requires matching material UV
+bindings, checked against actual known material graph UV reads on import.
+Failed, incompatible or unsupported unwraps retain the original projection and use
+probe-only receiving. Use probe/Light Volumes-only receivers where no safe
+unwrap is available or desired;
+lightmaps are optional, not a prerequisite for native lighting. Native lighting
+acceptance requires actual rendered baked and real-time tests, not merely shader
+compilation.
+
+## Environment integration boundaries
+
+Original environment data is independent of the material lighting target. Keep
+weather ID selection/blend and time-of-day keys separate; authored local fog
+overrides, analytic atmospheric aerial perspective, sky/cloud resources and
+water color/reflection controls are not interchangeable global lighting values.
+The host Unity environment may supply lighting, sky, reflection probes and fog
+instead of the original renderer. Original weather script effect/sound phases
+and effect color correction tracks should remain separate consumers of the
+source data, not baked into textures, intrinsic particle colors or a material BRDF.
+Sky optical-depth/scattering LUTs, sky bodies and geometry clouds, water
+surface/scene-composite effects and weather control can be implemented as
+independent optional consumers. Do not assume reconstructed native resource
+layouts establish PC wire parity or that original render-target scheduling and
+runtime state selection are known. Preserve authored values and source resource
+references even when host-native replacements are used. Do not add runtime
+assemblies or change global environment settings from source importers.
+
 ## Material translation
 
 The backend-neutral `MaterialOperationGraph` consumes an already bound PC MRL/MFX

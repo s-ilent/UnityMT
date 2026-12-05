@@ -8,20 +8,21 @@ using UnityMT;
 internal static class MaterialSurfaceCli {
  static readonly JsonSerializerOptions Json=new JsonSerializerOptions{IncludeFields=true,WriteIndented=true};
  static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
- internal static int Auto(string mfxPath,string mrlPath,string indexArg,string uvArg){
+ internal static int Auto(string mfxPath,string mrlPath,string indexArg,string uvArg,string policy=MaterialSurfaceAutoPreview.Policy){
+  if(!MaterialSurfaceAutoPreview.Supports(policy))throw new InvalidDataException("Unknown preview policy");
   byte[] mfx=File.ReadAllBytes(mfxPath),mrl=File.ReadAllBytes(mrlPath);
   string packageSha=Hash(mfx),materialSha=Hash(mrl);
   var package=ShaderPackageSourceGraph.Build(mfx);var source=MaterialSourceGraph.Build(mrl);
   int index=int.Parse(indexArg,System.Globalization.CultureInfo.InvariantCulture),uv=int.Parse(uvArg,System.Globalization.CultureInfo.InvariantCulture);
   if(package.records.Length==0||source.version!=34||index<0||index>=source.records.Length||uv<0||uv>3)throw new InvalidDataException("Unsupported source framing/index/UV");
   source.BindShaderPackage(package,packageSha);var record=source.records[index];
-  var ir=MaterialOperationGraph.Build(source,record,package,packageSha);
+  var ir=MaterialOperationGraph.Build(source,record,package,packageSha,MaterialSurfaceAutoPreview.NeedsProperties(policy));
   var samples=MaterialSamplingBindings.Build(source,record,package,packageSha);
   var passes=MaterialSurfaceAudit.Build(source,record,package,packageSha);
-  bool eligible=MaterialSurfaceAutoPreview.TryBuild(record,ir,samples,passes,uv,out var recipe,out string status);
+  bool eligible=MaterialSurfaceAutoPreview.TryBuild(record,ir,samples,passes,uv,out var recipe,out string status,policy,package);
   MaterialSurfacePlan plan=eligible?MaterialSurfacePlan.Compose(ir,samples,recipe):null;
   var request=eligible?new SurfaceGenerationRequest{materialIndex=index,packageSha256=packageSha,materialSha256=materialSha,recipe=recipe,textures=plan.operations.Where(o=>o.kind=="Sample2D").GroupBy(o=>o.textureIndex).Select(g=>new SurfaceTextureAssignment{textureIndex=g.Key,sourcePath=g.First().texturePath}).ToArray()}:null;
-  Console.WriteLine(JsonSerializer.Serialize(new{policy=MaterialSurfaceAutoPreview.Policy,eligible,status,request,plan},Json));return eligible?0:2;
+  Console.WriteLine(JsonSerializer.Serialize(new{policy,eligible,status,request,plan},Json));return eligible?0:2;
  }
  internal static int Run(string mfxPath,string mrlPath,string arg,bool plan){
   byte[] mfx=File.ReadAllBytes(mfxPath),mrl=File.ReadAllBytes(mrlPath);
@@ -37,10 +38,10 @@ internal static class MaterialSurfaceCli {
   }else index=int.Parse(arg,System.Globalization.CultureInfo.InvariantCulture);
   if(index<0||index>=source.records.Length)throw new InvalidDataException("Invalid material index");
   source.BindShaderPackage(package,packageSha);var record=source.records[index];
-  var expressions=MaterialOperationGraph.Build(source,record,package,packageSha);
+  var expressions=MaterialOperationGraph.Build(source,record,package,packageSha,true);
   var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
   if(plan){
-   var result=MaterialSurfacePlan.Compose(expressions,sampling,request.recipe);
+   var result=MaterialSurfacePlan.Compose(expressions,sampling,request.recipe);NativeLightingOptions.Validate(result,request.nativeLighting);
    var used=result.operations.Where(o=>o.kind=="Sample2D").GroupBy(o=>o.textureIndex).ToArray();
    if(request.textures==null||request.textures.Any(t=>t==null)||request.textures.Select(t=>t.textureIndex).Distinct().Count()!=request.textures.Length||request.textures.Length!=used.Length)throw new InvalidDataException("Texture assignment count mismatch");
    foreach(var group in used){

@@ -35,9 +35,13 @@ internal static class MaterialOperationCoverage {
   var surfacePasses=new Dictionary<string,long>(StringComparer.Ordinal);
   var previewStatuses=new Dictionary<string,long>(StringComparer.Ordinal);
   var previewKeys=new HashSet<string>(StringComparer.Ordinal);
+  var modulatedStatuses=new Dictionary<string,long>(StringComparer.Ordinal);var modulatedKeys=new HashSet<string>(StringComparer.Ordinal);
+  var legacyDiffuseStatuses=new Dictionary<string,long>(StringComparer.Ordinal);var legacyDiffuseKeys=new HashSet<string>(StringComparer.Ordinal);
   var contextMembers=new Dictionary<string,long>(StringComparer.Ordinal);
   var contextProducers=new Dictionary<string,long>(StringComparer.Ordinal);
   var contextUsers=new Dictionary<string,long>(StringComparer.Ordinal);
+  var functionProfiles=new Dictionary<int,object>();
+  var functionOutcomes=new Dictionary<string,long>(StringComparer.Ordinal);
   var keys=new HashSet<string>(StringComparer.Ordinal);
   var functions=new HashSet<int>();var translatedFunctions=new HashSet<int>();
   foreach(var path in Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).Where(p=>string.Equals(Path.GetExtension(p),".mrl",StringComparison.OrdinalIgnoreCase))){
@@ -74,24 +78,39 @@ internal static class MaterialOperationCoverage {
        Add(surfaceConsumers,call.roleCandidate+" | "+(call.destinationMember!=null?call.destinationStructure+"."+call.destinationMember:call.consumer??"<unresolved>"));
       }
      }
-     var ir=MaterialOperationGraph.Build(source,record,package,sha);
+     var ir=MaterialOperationGraph.Build(source,record,package,sha,true);
      if(MaterialSurfaceAutoPreview.TryBuild(record,ir,samplingSites,pixelPasses,0,out var preview,out string previewStatus)){
       try{var plan=MaterialSurfacePlan.Compose(ir,samplingSites,preview);Add(counts,"autoPreviewPlanCandidatesUV0");previewKeys.Add(plan.key);Add(previewStatuses,previewStatus);}
       catch(InvalidDataException){Add(previewStatuses,"Recipe composition rejected");}
      }else Add(previewStatuses,previewStatus);
+     if(MaterialSurfaceAutoPreview.TryBuild(record,ir,samplingSites,pixelPasses,0,out var modulated,out string modulatedStatus,MaterialSurfaceAutoPreview.ModulatedPolicy,package)){
+      try{var plan=MaterialSurfacePlan.Compose(ir,samplingSites,modulated);Add(counts,"modulatedPreviewPlanCandidatesUV0");modulatedKeys.Add(plan.key);Add(modulatedStatuses,modulatedStatus);}
+      catch(InvalidDataException){Add(modulatedStatuses,"Recipe composition rejected");}
+     }else Add(modulatedStatuses,modulatedStatus);
+     if(MaterialSurfaceAutoPreview.TryBuild(record,ir,samplingSites,pixelPasses,0,out var legacyDiffuse,out string legacyStatus,MaterialSurfaceAutoPreview.LegacyDiffusePolicy,package)){
+      try{var plan=MaterialSurfacePlan.Compose(ir,samplingSites,legacyDiffuse);Add(counts,"legacyDiffusePreviewPlanCandidatesUV0");legacyDiffuseKeys.Add(plan.key);Add(legacyDiffuseStatuses,legacyStatus);}
+      catch(InvalidDataException){Add(legacyDiffuseStatuses,"Recipe composition rejected");}
+     }else Add(legacyDiffuseStatuses,legacyStatus);
      Add(counts,"representedSelections",ir.expressions.Length);
      if(ir.expressions.Length!=expected){Add(counts,"materialsWithSelectionAccountingGap");Add(reasons,Category(ir.status));}
      if(expected==0)Add(counts,"materialsWithoutFramedSelections");
      if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0))Add(counts,"materialsWithAllFramedSelectionsTranslated");
-     if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0&&!e.requiresContext))Add(counts,"materialsWithAllFramedSelectionsTranslatedWithoutContext");
+     if(expected>0&&ir.expressions.Length==expected&&ir.expressions.All(e=>e.root>=0&&!e.requiresContext&&!e.requiresArguments))Add(counts,"materialsWithAllFramedSelectionsTranslatedWithoutContextOrArguments");
      foreach(var e in ir.expressions){
       bool ok=e.root>=0;
       Add(counts,ok?"translatedSelections":"untranslatedSelections");
       var fn=package.Resolve(e.selectionHandle,2);
       string identity=(e.objectName??"<unresolved>")+" -> "+(e.selectionName??"<unresolved>")+" ["+unchecked((uint)e.selectionHandle).ToString("x8")+"]";
       Add(selections,identity);
-      if(fn!=null){functions.Add(fn.handleWord);if(ok)translatedFunctions.Add(fn.handleWord);}
-      if(ok){keys.Add(e.expressionKey);Add(counts,e.requiresContext?"translatedSymbolicContextSelections":"translatedSelectionsWithoutContext");continue;}
+      if(fn!=null){
+       functions.Add(fn.handleWord);if(ok)translatedFunctions.Add(fn.handleWord);
+       Add(functionOutcomes,identity+" | "+(ok?"Translated":Category(e.status)));
+       if(!functionProfiles.ContainsKey(fn.handleWord)){
+        var f=fn.function;var a=f?.ast;var ret=f?.firstDescriptor;
+        functionProfiles.Add(fn.handleWord,new{fn.name,handle=unchecked((uint)fn.handleWord).ToString("x8"),returnClass=ret?.declaredClass,returnData=ret?.declaredData,returnColumns=ret?.declaredColumns,returnRows=ret?.declaredRows,returnElements=ret?.declaredElements,argumentCount=a?.argumentCount,descriptorCount=f?.descriptors?.Length,tokenCount=a?.tokens?.Length,statementKinds=a?.statements?.GroupBy(st=>st.typeCode).OrderBy(g=>g.Key).Select(g=>new{type=g.Key,count=g.Count()}).ToArray()});
+       }
+      }
+      if(ok){keys.Add(e.expressionKey);Add(counts,e.requiresContext?"translatedSymbolicContextSelections":"translatedSelectionsWithoutContext");if(e.requiresArguments)Add(counts,"translatedSymbolicArgumentSelections");if(e.operations.Any(n=>n.kind=="LocalWrite"))Add(counts,"translatedStraightLineLocalSelections");if(!e.requiresContext&&!e.requiresArguments)Add(counts,"translatedSelectionsWithoutSymbolicInputs");continue;}
       Add(reasons,Category(e.status));Add(blocked,identity+" | "+Category(e.status));
       // Inventory the entire rejected function, not just its first blocker.
       if(fn?.function?.ast?.tokens!=null)foreach(var token in fn.function.ast.tokens)Add(tokens,"kind "+token.typeCode+(token.typeCode==2?" operator "+token.operatorCode:token.typeCode==7?" intrinsic "+token.intrinsicCode:""));
@@ -102,7 +121,7 @@ internal static class MaterialOperationCoverage {
    }
   }
   counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
-  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers),autoPreviewPolicy=MaterialSurfaceAutoPreview.Policy,autoPreviewCandidateUVChannel=0,autoPreviewStatuses=Sorted(previewStatuses),autoPreviewDistinctGraphKeys=previewKeys.Count};
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers),autoPreviewPolicy=MaterialSurfaceAutoPreview.Policy,autoPreviewCandidateUVChannel=0,autoPreviewStatuses=Sorted(previewStatuses),autoPreviewDistinctGraphKeys=previewKeys.Count,modulatedPreviewPolicy=MaterialSurfaceAutoPreview.ModulatedPolicy,modulatedPreviewStatuses=Sorted(modulatedStatuses),modulatedPreviewDistinctGraphKeys=modulatedKeys.Count,legacyDiffusePreviewPolicy=MaterialSurfaceAutoPreview.LegacyDiffusePolicy,legacyDiffusePreviewStatuses=Sorted(legacyDiffuseStatuses),legacyDiffusePreviewDistinctGraphKeys=legacyDiffuseKeys.Count,selectedFunctionProfiles=functionProfiles.OrderBy(x=>unchecked((uint)x.Key)).Select(x=>x.Value).ToArray(),selectedFunctionOutcomes=Sorted(functionOutcomes)};
   Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
   return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
  }
