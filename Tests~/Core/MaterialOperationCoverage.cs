@@ -28,6 +28,9 @@ internal static class MaterialOperationCoverage {
   var sampleReasons=new Dictionary<string,long>(StringComparer.Ordinal);
   var sampleMethods=new Dictionary<string,long>(StringComparer.Ordinal);
   var samplerWords=new Dictionary<string,long>(StringComparer.Ordinal);
+  var surfaceRoles=new Dictionary<string,long>(StringComparer.Ordinal);
+  var surfaceConsumers=new Dictionary<string,long>(StringComparer.Ordinal);
+  var surfacePasses=new Dictionary<string,long>(StringComparer.Ordinal);
   var keys=new HashSet<string>(StringComparer.Ordinal);
   var functions=new HashSet<int>();var translatedFunctions=new HashSet<int>();
   foreach(var path in Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).Where(p=>string.Equals(Path.GetExtension(p),".mrl",StringComparison.OrdinalIgnoreCase))){
@@ -45,6 +48,14 @@ internal static class MaterialOperationCoverage {
       Add(counts,"candidateSamplingSites");Add(sampleReasons,site.status);Add(sampleMethods,site.methodName??site.methodCode.ToString());
       if(site.textureIndex>=0)Add(counts,"samplingSitesWithTextureBinding");
       if(site.samplerCommandIndex>=0){Add(counts,"samplingSitesWithExplicitSamplerBinding");Add(samplerWords,site.samplerName+" | "+unchecked((uint)site.samplerCommandWord).ToString("x8"));}
+     }
+     foreach(var pass in MaterialSurfaceAudit.Build(source,record,package,sha)){
+      Add(surfacePasses,pass.name+" | "+pass.status);Add(counts,"candidatePixelPasses");
+      Add(counts,"pixelStageCallOccurrences",pass.calls.Length);Add(counts,"unresolvedPixelStageCalls",pass.unresolvedCalls);
+      foreach(var call in pass.calls)if(call.roleCandidate!=null){
+       Add(surfaceRoles,call.roleCandidate+" | "+call.originalName+" -> "+(call.effectiveName??"<unresolved>"));
+       Add(surfaceConsumers,call.roleCandidate+" | "+(call.destinationMember!=null?call.destinationStructure+"."+call.destinationMember:call.consumer??"<unresolved>"));
+      }
      }
      var ir=MaterialOperationGraph.Build(source,record,package,sha);
      Add(counts,"representedSelections",ir.expressions.Length);
@@ -69,7 +80,7 @@ internal static class MaterialOperationCoverage {
    }
   }
   counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
-  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords)};
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers)};
   Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
   return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
  }

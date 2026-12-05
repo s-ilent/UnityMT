@@ -190,3 +190,22 @@ different filtering/address settings and checks independent assignments, shader 
 types, exact serialized edges, deterministic generation and reimport identity. It does
 not measure pixel results or prove the GPU uses the carrier state. Do not map MT UV
 semantics to UV1 or MT sampler words to this carrier without additional evidence.
+
+## Candidate surface operation audit
+
+The native coverage command additionally walks direct call tokens from each declared
+pixel entry (stage index 1), applying exact one-step material selections corroborated
+by the technique closure. It does not treat vertex-only dependencies or every object
+listed in a material as a pixel call. Each function is visited once per material/pass;
+call occurrences are syntactic, not dynamic execution counts. The audit keeps the
+original/effective handles, call and statement offsets, immediate operand consumer,
+and direct assignment destination structure/member when bounded. It labels exact
+original FAlbedoMap, FEmission, FTransparency/FTransparencyAlpha, FBumpNormalMap and
+FDiffuse objects as role candidates. These are not automatic Lit port assignments.
+The latter is a diffuse-lighting candidate, not a proven base-colour output. No
+specular-to-metallic, reflectivity-to-roughness, or opacity inference is made.
+Synthetic checks verify pixel-root traversal, immediate assignment identity and
+contradictory closure rejection. Use the corpus report's pixelPassStatuses,
+surfaceRoleCandidates and surfaceImmediateConsumers to select actual functions for
+independent dataflow and surface-output mapping. Runtime pass activation, full
+assignment/alias analysis, and native shader output remain separate gates.

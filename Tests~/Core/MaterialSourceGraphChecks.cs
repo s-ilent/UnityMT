@@ -48,7 +48,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -170,6 +170,24 @@ static class MaterialSourceGraphChecks {
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 
+ static void CheckSurfaceAudit(){
+  const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+  var ctx=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=1,handleWord=0x101001,typeCode=8,structure=new ShaderStructureRecord{members=new[]{new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticEmission"}}}}};
+  var emission=new ShaderPackageRecord{name="FEmission",slot=2,handleWord=0x102002,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>(),statements=Array.Empty<ShaderAstStatement>()}}};
+  var ast=new ShaderAstSourceGraph{objectSlots=new[]{1,2},tokens=new[]{new ShaderAstToken{typeCode=1},new ShaderAstToken{typeCode=11,recordSlot=1,memberIndex=0,operandCount=1,firstOperand=0},new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=0},new ShaderAstToken{typeCode=2,operatorCode=61,operandCount=2,firstOperand=1}},operandTokenIndices=new[]{1,2,3},statements=new[]{new ShaderAstStatement{typeCode=3,firstToken=0,tokenCount=4,expressionRoots=new[]{4}}}};
+  var pixel=new ShaderPackageRecord{name="SyntheticPS",slot=3,handleWord=0x103003,typeCode=2,function=new ShaderFunctionRecord{ast=ast}};
+  var package=new ShaderPackageSourceGraph{records=new[]{ctx,emission,pixel}};
+  var edge=new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=2,effectiveSlot=2};
+  var pass=new MaterialShaderPassReference{name="Synthetic",originalHandles=new[]{0,pixel.handleWord,0,0,0,0},effectiveSlots=new[]{0,3,0,0,0,0},reachableSlots=new[]{1,2,3}};
+  var r=new MaterialSourceRecord{index=0,commands=Array.Empty<MaterialSourceCommand>(),shaderSelectionGraph=new MaterialShaderSelectionGraph{technique=new MaterialShaderTechniqueGraph{passes=new[]{pass},edges=new[]{edge}}}};
+  var source=new MaterialSourceGraph{records=new[]{r},shaderPackageSha256=sha};
+  MaterialSurfacePass Scan()=>MaterialSurfaceAudit.Build(source,r,package,sha).Single();
+  var s=Scan();var c=s.calls.Single();Check(s.visitedFunctions==2&&c.roleCandidate=="Emission candidate"&&c.effectiveHandle==emission.handleWord&&c.destinationStructure=="MATERIAL_CONTEXT"&&c.destinationMember=="syntheticEmission"&&c.consumerOperand==1,"Pixel call and immediate assignment provenance");
+  edge.effectiveSlot=3;Check(Scan().unresolvedCalls==1&&Scan().calls.Single().effectiveHandle==0,"Contradictory pass closure rejected");edge.effectiveSlot=2;
+  ast.operandTokenIndices[2]=1;Check(Scan().calls.Single().destinationMember==null,"Unrelated assignment not attributed");ast.operandTokenIndices[2]=3;
+  pass.originalHandles[1]=0;Check(Scan().calls.Length==0,"Absent pixel entry not traversed");pass.originalHandles[1]=pixel.handleWord;
+  Check(MaterialSurfaceAudit.Build(source,r,package,new string('0',64)).Length==0,"Surface package guard");
+ }
  static void CheckSamplingBindings(){
   const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   var tex=new ShaderPackageRecord{name="SyntheticTexture",slot=1,handleWord=0x101001,typeCode=1,offset=100,texture=new ShaderTextureRecord{typeCode=2}};
