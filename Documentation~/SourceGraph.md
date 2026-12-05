@@ -122,6 +122,19 @@ indices and decoded values where established; compressed bytes and unknown descr
 remain accessible in the original snapshot. No keys are fabricated for unknown encodings.
 
 Every framed track preserves its nine raw descriptor words; every motion preserves fifteen.
+These are now typed arrays as well as source nodes. Original key spans, derived
+frame deltas, constant-reference links, native encoding-name candidates and exact
+shared descriptor/track/payload/quantization span owners are retained. Candidate
+loop, base-transform, attribute and sequence/keyframe fields annotate the raw
+motion descriptor without following unverified offsets.
+
+`characterGraph` stores earlier-source candidate indexed windows for joint,
+motion/IK, character palette, swing and deformation data, including variable
+joint-order arrays and DWM per-LOD simulation buffers. All original bytes
+remain in the snapshot; rows are paged on demand. Failed candidates expose
+opaque bytes only. The EDT profile recognizes the header without traversing
+its delegated payload. No resource ID is resolved or native simulation created.
+See [Motion](Motion.md) for profile details and limitations.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
 
 ## Spatial schemas — XFS v15 and ZON
