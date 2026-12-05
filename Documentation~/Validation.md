@@ -129,6 +129,40 @@ not extracted payloads, and belong outside version control. A completed census m
 include unsupported schemas and partial streams; nonzero exit indicates unreadable
 nonempty archives, payload errors or rejected graph traversal.
 
+## Experimental XFS serializer profiles
+
+```powershell
+python Tests~/Reference/check_xfs_serializer_profiles.py --selftest
+python Tests~/Reference/check_xfs_serializer_profiles.py --root <extracted-xfs-dir> --out <new-report.jsonl>
+```
+
+This independent strict walker compares three hypotheses on the same standalone
+PC XFS v15 samples. Baseline uses the existing marker and raw-width rules;
+identity treats in-range even tags as reference-only records and the exact
+0xfffe tag as a null candidate; descriptor additionally masks the upper width
+bit for known fixed-width elements. It does not skip disabled fields, mask
+class counts, use PS4 pointer-width labels, or infer new property codecs.
+Baseline is a strict comparison model, not identical to the shipped
+partial-recovery traversal. All three share the same name and schema guards
+and fixed expansion budget.
+
+The JSONL reports sample digests, framing outcomes, first failure locations,
+reference-site metadata and candidate matching definitions, masked widths,
+object-count agreement and framing gains/losses. Complete framing and identity
+consistency are separate: an unresolved reference, type mismatch or declared
+count discrepancy cannot count as a consistent gain. The baseline does not
+assert identity consistency. Forward and backward candidates are resolved
+after the walk; no recursive following of links. Duplicate definitions stop
+the experimental walk. No resynchronisation or bytes exported. The last row
+is a summary, not a sample. Exit zero means a nonempty comparison report was
+written, not that all hypotheses passed. Output must be a new file outside the
+input directory.
+
+This tool is a hypothesis test, not retail validation or a replacement for the
+native harness. Compare results with the XFS census on the same originals;
+inspect changed outcomes before altering production framing. No ZON envelope
+or additional platform profile is assumed.
+
 ## Resource type coverage report
 
 The `audit` command also emits `resource-coverage-<section>.json`. It groups reached ARC
