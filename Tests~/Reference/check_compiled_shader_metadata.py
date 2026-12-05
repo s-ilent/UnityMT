@@ -157,3 +157,16 @@ for row in variants:
 assert kinds_seen=={'pair':19869,'constant':88988,'special':1143}
 assert len(coverage)==24234 and short==21 and odd==8 and direct==44902
 print('PASS PC stage slices:',2*len(variants),'stages;',sum(kinds_seen.values()),'bindings;',short,'short shared windows;',direct,'named members')
+
+# Reproduce the metadata-only original fixture manifest, without writing any payload.
+import hashlib, json
+report=dict(spkg_sha256=hashlib.sha256(b).hexdigest(),mfx_sha256=hashlib.sha256(m).hexdigest(),
+    stage_instances=2*len(variants),bindings=sum(kinds_seen.values()),
+    sampler_texture_pairs=kinds_seen['pair'],ordinary_constants=kinds_seen['constant'],
+    generated_constants=kinds_seen['special'],covered_parameter_words=len(coverage),
+    short_windows=short,odd_ordinary_words=odd,named_member_occurrences=direct)
+fixture=Path(__file__).with_name('pc_shader_bindings_expected.json')
+assert report==json.loads(fixture.read_text(encoding='utf-8'))
+if len(sys.argv)==4:
+    with Path(sys.argv[3]).open('x',encoding='utf-8') as out:
+        json.dump(report,out,indent=2);out.write('\n')
