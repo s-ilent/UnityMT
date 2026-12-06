@@ -271,20 +271,19 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
-## Source resource-reference collection
+## Opaque ARC identity checks
 
 ```powershell
-dotnet run --project Tests~/Core -- --source-resource-references
+dotnet run --project Tests~/Core -- --arc-resource-identities Tests~/Reference/arc_resource_identities_expected.json
+python Tests~/Reference/check_arc_resource_identities.py <correlation.csv> <new-manifest.json>
 ```
 
-The synthetic gate exercises independently framed material texture rows when material
-commands are invalid, generated LUT exclusion, multi-key SDL paths with a rejected strict
-descriptor, exact ARC type constraints, unsupported STI prefixes, E2D candidate paths,
-and grouping of repeated evidence. This reuses established source decoders; it introduces
-no new wire-layout claim. In the existing stage collection workflow, compare reports for
-an inn and an outdoor region before and after the change; inspect candidate, ambiguous
-and unresolved groups and confirm known typed matches and extraction safety. Do not
-treat a unique collected candidate as a verified runtime dependency.
+The manifest is metadata only, generated from the correlated PC inventory and native-ID
+catalogue. The core check compares every exact ID/name/extension/status and verifies
+opaque extraction suffix parsing, malformed names, typed extension stability and unknown
+IDs. Unity acceptance must additionally exercise both existing extraction routes and
+confirm that opaque source snapshots survive reimport. No file renaming or migration is
+performed by the importer.
 
 ## Retail source corrections
 
