@@ -64,7 +64,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();MaterialSurfacePlanChecks.Run();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();CheckLayerGeometryJoin();MaterialSurfacePlanChecks.Run();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -260,6 +260,21 @@ static class MaterialSourceGraphChecks {
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 
+ static void CheckLayerGeometryJoin(){
+  // Exact importer-style name hash, not ordinal or cross-library identity.
+  var record=new MaterialSourceRecord{index=0,hashWord=unchecked((int)Bin.NameHash("synthetic_layer"))};
+  var source=new MaterialSourceGraph{materialCount=1,records=new[]{record}};
+  var mesh=new ModelSourceGroup{index=0,materialIndex=1,uv0Offset=20,uv1Offset=24,pcAttributeViews=new[]{
+   new ModelVertexAttribute{name="UV_Primary",offset=20,storageFormatCode=2,componentBytes=2,componentCount=2,decodedComponentsPerElement=1},
+   new ModelVertexAttribute{name="UV_Extend",offset=24,storageFormatCode=2,componentBytes=2,componentCount=2,decodedComponentsPerElement=1}}};
+  var model=new ModelSourceGraph{materialCount=2,groupCount=2,materialNames=new[]{"unrelated","synthetic_layer"},groups=new[]{mesh,new ModelSourceGroup{index=1,materialIndex=0}}};
+  Check(MaterialOperationCoverage.MatchingGroups(model,source,record,out _).SequenceEqual(new[]{mesh}),"Layer geometry joins by exact material name hash, not MRL ordinal");
+  Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Primary",mesh.uv0Offset)=="Exact source byte-pair correspondence"&&MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv1Offset)=="Exact source byte-pair correspondence","Exact named source windows");
+  Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv0Offset)=="Different source byte pair","Wrong projected offset not certified");
+  mesh.pcAttributeViews[1].storageFormatCode=1;Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv1Offset)=="Unsupported named view shape","Wrong storage not certified");
+  source.records=new[]{record,new MaterialSourceRecord{index=1,hashWord=record.hashWord}};source.materialCount=2;
+  Check(MaterialOperationCoverage.MatchingGroups(model,source,record,out string status).Length==0&&status=="Ambiguous MRL hash","Duplicate MRL hash rejected");
+ }
  static void CheckSurfaceAudit(){
   const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   var ctx=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=1,handleWord=0x101001,typeCode=8,structure=new ShaderStructureRecord{members=new[]{new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticEmission"}}}}};

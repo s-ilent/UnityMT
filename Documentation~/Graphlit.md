@@ -866,3 +866,19 @@ arithmetic assignments are recorded as ReadWrite with the original operator
 and RHS producer. No execution order, alias/liveness or final alpha is inferred.
 Use these candidates to choose actual MRL/MOD fixtures for the existing explicit
 layer recipes; do not infer a retail conversion policy from name counts alone.
+
+The same survey now joins layered candidates to the sibling .mod using the
+current importer's exact material-name hash relationship. It refuses duplicate
+MRL hashes and ambiguous MOD names, never joins globally by material ordinal or
+hash, and reports absent/unframed/over-budget sibling geometry independently.
+For each matched group the geometry signature includes full layout handle,
+stride, named input layout and source-byte correspondence of UV_Primary,
+UV_Secondary and UV_Extend with the legacy projected pair offsets. Named views
+must have matching F16 pair shape and a unique offset. The example includes
+all bounded attribute descriptors (including Color/Occlusion where present),
+group/material indices, relative paths and framed coordinate availability.
+Counts describe candidate material-group occurrences, not unique scene renderer
+instances. This establishes a source-window comparison, not a GPU input-layout
+or FUV function semantic mapping. The existing coverage invocation now emits
+layerCandidateGeometryJoinStatuses, layerCandidateGeometryGroupOccurrences and
+up to 256 deterministic layerCandidateGeometryExamples. No new authoring UI.
