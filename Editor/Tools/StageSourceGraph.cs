@@ -10,10 +10,10 @@ namespace UnityMT {
    internal readonly Dictionary<string,uint> ResourceTypes=new Dictionary<string,uint>(StringComparer.OrdinalIgnoreCase);
    internal readonly HashSet<string> Archives=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal readonly List<string> Notes=new List<string>();
-   internal int Edges,Resolved,Unresolved,Ambiguous,CandidateMatches,Opaque,HashLookups,HashCandidateReports,ArchiveReadFailures,DecoderIssues,VerifiedIdentities,EmptySeedArchives;
+   internal int Edges,Resolved,Unresolved,Ambiguous,CandidateMatches,Opaque,HashLookups,HashCandidateReports,ArchiveReadFailures,DecoderIssues,VerifiedIdentities,EmptySeedArchives,PathCandidateReports,PathCandidateUnique,PathCandidateAmbiguous,PathCandidateMissing;
    internal bool IndexBuilt,IndexComplete;
    internal bool KnownEdgesClosed=>IndexBuilt&&IndexComplete&&Unresolved==0&&Ambiguous==0&&ArchiveReadFailures==0&&DecoderIssues==0;
-   internal string Summary=>$"Source graph: {Resources.Count} resources; {Opaque} opaque; {Resolved}/{Edges} reference groups have a unique collected match ({CandidateMatches} candidate); {Unresolved} unresolved; {Ambiguous} ambiguous. {HashLookups} hash lookups; {HashCandidateReports} candidate-only reports. {Archives.Count} archives read; {VerifiedIdentities} verified dependency identities; {EmptySeedArchives} empty seed archives; {ArchiveReadFailures} seed archive failures; {DecoderIssues} decoder issues. Directory index: {(IndexBuilt?(IndexComplete?"complete":"incomplete"):"not required")}. Known-edge closure: {(KnownEdgesClosed?"verified":"not established")}. This is not proof of full stage coverage.";
+   internal string Summary=>$"Source graph: {Resources.Count} resources; {Opaque} opaque; {Resolved}/{Edges} reference groups have a unique collected match ({CandidateMatches} candidate); {Unresolved} unresolved; {Ambiguous} ambiguous. {HashLookups} hash lookups; {HashCandidateReports} hash candidate-only reports; {PathCandidateReports} path candidate-only reports ({PathCandidateUnique} unique, {PathCandidateAmbiguous} ambiguous, {PathCandidateMissing} unavailable). {Archives.Count} archives read; {VerifiedIdentities} verified dependency identities; {EmptySeedArchives} empty seed archives; {ArchiveReadFailures} seed archive failures; {DecoderIssues} decoder issues. Directory index: {(IndexBuilt?(IndexComplete?"complete":"incomplete"):"not required")}. Known-edge closure: {(KnownEdgesClosed?"verified":"not established")}. This is not proof of full stage coverage.";
    internal string Report=>Summary+"\n"+string.Join("\n",Notes);
   }
   // Stage and region selection is shared by Unity and the read-only CLI.
@@ -60,14 +60,9 @@ namespace UnityMT {
    // proves every indexed occurrence is available and byte-identical.
    IEnumerable<byte[]> ReadHashCopies(string path,string stem,uint type){
     var info=new FileInfo(path);
-    if(!info.Exists||info.Length==0)throw new InvalidDataException("Indexed hash archive missing or empty");
-    if(info.Length>512L*1024*1024)throw new InvalidDataException("Hash archive budget exceeded");
-    var arc=new Arc(File.ReadAllBytes(path));result.Archives.Add(path);
-    foreach(var e in arc.Entries){
-     if(e.Type!=type||!string.Equals(e.Path,stem,StringComparison.Ordinal))continue;
-     if(e.Size>256*1024*1024||e.Compressed<0||e.Compressed>256*1024*1024)throw new InvalidDataException("Hash payload budget exceeded");
-     yield return arc.Read(e);
-    }
+    if(!info.Exists||info.Length==0)throw new InvalidDataException("Indexed archive missing or empty");
+    result.Archives.Add(path);
+    foreach(var data in Arc.ReadExactCopies(path,stem,type,256*1024*1024))yield return data;
    }
    // One bounded directory scan serves exact path and hash references.
    var hashIndex=new HashedResourceIndex();
@@ -116,8 +111,22 @@ namespace UnityMT {
     Publish(paths[0],edge.TypeId.Value,key,data);
     result.Resolved++;Report(paths[0]+" (unique indexed stem; all copies verified)");
    }
+   void ReportPathCandidate(string from,ResourceReferences.Edge edge){
+    result.PathCandidateReports++;
+    BuildIndex();
+    string[] alternatives=new[]{edge.Path,edge.AlternativePath}.Where(p=>!string.IsNullOrEmpty(p)).Distinct(StringComparer.Ordinal).ToArray();
+    var matches=alternatives.Where(p=>edge.TypeId.HasValue&&hashIndex.FindExactPath(p,edge.TypeId.Value).Length!=0).ToArray();
+    string status;
+    if(!hashIndex.Complete||matches.Length==0){result.PathCandidateMissing++;status=hashIndex.Complete?"no exact indexed path":"incomplete directory index";}
+    else if(matches.Length>1){result.PathCandidateAmbiguous++;status="both orientations indexed";}
+    else{result.PathCandidateUnique++;status="unique indexed candidate (not proof of split semantics)";}
+    result.Notes.Add("Candidate-only path: "+from+" → "+string.Join(" / ",alternatives)+"; "+status+
+     "; matches "+string.Join(", ",matches.Select(p=>p+(result.ResourceTypes.TryGetValue(p+".lot",out uint id)&&id==edge.TypeId.Value?" [already collected]":"")))+
+     "; source 0x"+edge.Offset.ToString("x")+"+"+edge.Length+"; "+edge.Reason+"; no target followed");
+   }
    void Resolve(string from,ResourceReferences.Edge edge){
     if(edge.PathHash.HasValue){ResolveHash(from,edge);return;}
+    if(edge.LookupOnly){ReportPathCandidate(from,edge);return;}
     result.Edges++;string stem;
     try{stem=SourceResourcePath.SafeRelative(edge.Path);}catch(InvalidDataException e){result.Unresolved++;result.Notes.Add("Invalid reference from "+from+": "+e.Message);return;}
     string evidence=edge.Reason+(edge.Offset>=0?$"; source 0x{edge.Offset:x}+{edge.Length}":"")+(edge.TypeId.HasValue?"; type "+SourceTree.Hex(edge.TypeId.Value):"");
@@ -136,10 +145,10 @@ namespace UnityMT {
     if(selectedKey==null){result.Unresolved++;Report("No exact original ARC match");return;}
     // LOT identity is an authored ID plus an observed path convention. Check
     // the corresponding OMPP header ID before following its dependencies.
-    if(edge.Class=="rOmParamPart"&&edge.Reason.StartsWith("LOT object ",StringComparison.Ordinal)){
+    if(edge.Class=="rOmParamPart"&&(edge.Reason.StartsWith("LOT object ",StringComparison.Ordinal)||edge.Reason.StartsWith("PLT object ",StringComparison.Ordinal))){
      var graph=ObjectSourceGraph.Build(selectedData);
      if(graph.references.Length==0||!string.Equals(stem,"obj/om/ompp/omp"+graph.idWord.ToString(System.Globalization.CultureInfo.InvariantCulture),StringComparison.Ordinal)){
-      result.Unresolved++;Report("LOT object ID disagrees with OMPP payload");return;
+      result.Unresolved++;Report("Placement object ID disagrees with OMPP payload");return;
      }
     }
     Publish(stem,selectedType,selectedKey,selectedData);
@@ -148,7 +157,7 @@ namespace UnityMT {
    }
    foreach(var p in existing)Register(p.Key,p.Value);
    foreach(var archive in seedArchives.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x,StringComparer.OrdinalIgnoreCase)){Progress(Path.GetFileName(archive));if(!ReadArchive(archive)){result.ArchiveReadFailures++;result.Notes.Add("Seed archive incomplete or unavailable: "+archive);}}
-   if(region!=null){void Seed(string path,string ext){if(!string.IsNullOrEmpty(path))Resolve("Selected SJA region",new ResourceReferences.Edge{Path=path,Reason="Region field",Extensions=string.IsNullOrEmpty(ext)?Array.Empty<string>():new[]{ext}});}Seed(region.Model,".sdl");Seed(region.Light,".sdl");Seed(region.Navigation,".nav");Seed(region.Metadata,null);Seed(region.Sound,null);Seed(region.Effect,null);foreach(var p in region.Collision)Seed(p,".sbc");}
+   if(region!=null){void Seed(string path,string ext,string cls=null){if(!string.IsNullOrEmpty(path))Resolve("Selected SJA region",new ResourceReferences.Edge{Path=path,Reason="Region field",Class=cls,TypeId=ResourceReferences.ClassType(cls),Extensions=string.IsNullOrEmpty(ext)?Array.Empty<string>():new[]{ext}});}Seed(region.Model,".sdl","rScheduler");Seed(region.Light,".sdl","rScheduler");Seed(region.Navigation,".nav","rNavigationMesh");Seed(region.Metadata,null);Seed(region.Sound,null);Seed(region.Effect,null);foreach(var p in region.Collision)Seed(p,".sbc","rCollision");}
    int count=0;while(queue.Count>0){string key=queue.Dequeue();if(!processed.Add(key)||conflicts.Contains(key))continue;if((count++&63)==0)Progress("Following references: "+count+" / "+result.Resources.Count);ResourceReferences.Result refs;try{refs=ResourceReferences.ReadDetailed(key,result.Resources[key]);}catch(Exception e) when(Expected(e)){result.DecoderIssues++;result.Notes.Add("Decoder incomplete: "+key+": "+e.Message);continue;}foreach(var issue in refs.Issues){result.DecoderIssues++;result.Notes.Add("Decoder incomplete: "+key+": "+issue);}foreach(var edge in ResourceReferences.GroupForCollection(refs.Edges))Resolve(key,edge);}
    if(conflicts.Count>0)throw new InvalidDataException("Source graph contains conflicting resource payloads: "+string.Join(", ",conflicts.Take(8))+". No additional resources written.");return result;
   }

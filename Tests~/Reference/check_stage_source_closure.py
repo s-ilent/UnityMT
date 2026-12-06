@@ -69,20 +69,36 @@ def fixtures():
         'ObjArc': arc([('obj/om/ompp/omp123456', 0x52650ba4, obj)]),
         'TexArc': arc([('tex/synthetic', 0x241f5deb, b'TEX\0')]),
         'ConflictArc': arc([('tex/synthetic', 0x241f5deb, b'TEX\0different')]),
+        'MultiArc': arc([('tex/synthetic', 0x241f5deb, b'TEX\0'),
+                         ('tex/synthetic', 0x2749c8a8, b'MRL\0'),
+                         ('tex/synthetic', 0x241f5deb, b'TEX\0'),
+                         ('tex/Synthetic', 0x241f5deb, b'TEX\0other')]),
     }
 
 
+def read_all(data):
+    assert data[:6] == b'ARCC\x07\0'
+    count, = struct.unpack_from('<H', data, 6)
+    result = []
+    for i in range(count):
+        path, typ, compressed, length, offset = struct.unpack('<64sIIII', crypt(data[8+80*i:88+80*i], True))
+        assert offset >= 8 + 80*count and offset + compressed <= len(data)
+        payload = zlib.decompress(crypt(data[offset:offset+compressed], True))
+        assert len(payload) == length
+        result.append((path.split(b'\0')[0].decode('ascii').replace('\\', '/'), typ, payload))
+    return result
+
 def read(data):
-    assert data[:8] == b'ARCC\x07\0\x01\0'
-    path, typ, compressed, length, offset = struct.unpack('<64sIIII', crypt(data[8:88], True))
-    payload = zlib.decompress(crypt(data[offset:offset+compressed], True))
-    assert len(payload) == length
-    return path.split(b'\0')[0].decode('ascii').replace('\\', '/'), typ, payload
+    row, = read_all(data)
+    return row
 
 
 def main():
     generated = fixtures()
-    resources = {name: read(data) for name, data in generated.items()}
+    resources = {name: read(data) for name, data in generated.items() if name != 'MultiArc'}
+    multi = read_all(generated['MultiArc'])
+    assert multi == [('tex/synthetic', 0x241f5deb, b'TEX\0'), ('tex/synthetic', 0x2749c8a8, b'MRL\0'),
+                     ('tex/synthetic', 0x241f5deb, b'TEX\0'), ('tex/Synthetic', 0x241f5deb, b'TEX\0other')]
     gpl = resources['RootArc']
     assert gpl[:2] == ('scr/st0322/etc/st0322_p', 0x2a37242d)
     assert struct.unpack_from('<6I', gpl[2], 2100) == (3, 1, 322, 11, 0, 0)

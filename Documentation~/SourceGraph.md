@@ -501,3 +501,21 @@ dotnet run --project Validation~/Harness -- placement-evidence --root <install> 
 ```
 
 The placement evidence pass reports every reached LOT/GPL occurrence and selects digest-distinct examples of unresolved LOT stop types/terminal lengths and extended GPL counter masks/group-count classes. Add `--payloads` only for a private local acquisition; it exports bounded original sample payloads under digest filenames (512 samples / 32 MiB maximum). Never commit original game bytes. Output paths must be new and outside the install. The directory scope is top-level PC ARC; nested archives are not included. The synthetic encrypted fixture generator is optional and uses Python cryptography only to regenerate the test data, not to run Unity or the C# harness.
+
+### Environment dependency follow-up
+
+Framed PLT tree group IDs now generate typed OMPP candidates even when a later
+point array is truncated; empty groups do not trigger dependencies. The exact
+OMPP header identity is checked for both LOT and PLT. Bounded GRS texture tokens
+remain scan-derived typed candidates; unframed template bytes are not decoded.
+Known original class names map to explicit retail ARC type IDs, including render
+target textures and weather resources, not just filename extensions.
+
+Dependency copy verification reopens one ARC directory and reads only the exact
+matching encrypted payload blocks. It preserves all duplicate entries and checks
+case, numeric type, compressed/decompressed limits, zlib framing and Adler-32.
+Seed reading is unchanged. Nonzero GPL split links and the extended first-group
+prefix produce lookup-only comparisons of both row/column orientations against
+the original typed directory; a unique indexed name is evidence, not semantic
+proof, and neither orientation is followed automatically. The closure summary
+separates unique, ambiguous and unavailable candidate path reports.

@@ -63,9 +63,21 @@ static class ResourceReferenceChecks {
   W(gpl,2108,322);W(gpl,2112,11);
   W(gpl,2124,322);W(gpl,2128,12);W(gpl,2132,1);gpl[2146]=gpl[2147]=0xcd;
   r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
-  Check(r.Edges.Count==1&&r.Edges[0].Path=="scr/st0322/etc/st0322_00m00n_p11"&&r.Edges[0].TypeId==0x15302ef4u&&r.Edges[0].Offset==2108&&r.Issues.Count==1,"Corroborated zero split only; regional link unresolved");
+  Check(r.Edges.Count==2&&r.Edges[0].Path=="scr/st0322/etc/st0322_00m00n_p11"&&r.Edges[0].TypeId==0x15302ef4u&&r.Edges[0].Offset==2108&&!r.Edges[0].LookupOnly&&r.Issues.Count==1,"Corroborated zero split only; regional link unresolved");
+  Check(r.Edges[1].LookupOnly&&r.Edges[1].Path=="scr/st0322/etc/st0322_00m01n_p12"&&r.Edges[1].AlternativePath=="scr/st0322/etc/st0322_01m00n_p12","Both original split orientations retained as lookup candidates");
   W(gpl,2068,1);r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
-  Check(r.Edges.Count==0&&r.Issues.Count>0,"Extended candidate never followed");
+  Check(r.Edges.Count==2&&r.Edges.All(e=>e.LookupOnly)&&r.Issues.Count>0,"Extended candidates never followed");
+ }
+ static void VegetationLinks(){
+  var plt=new byte[68];Text(plt,0,"plt\0");W(plt,4,2);W(plt,8,2);
+  W(plt,16,123456);W(plt,20,1);W(plt,60,123457);W(plt,64,1);
+  var r=ResourceReferences.ReadDetailed("test.plt",plt);
+  Check(r.Edges.Count==1&&r.Edges[0].Path=="obj/om/ompp/omp123456"&&r.Edges[0].TypeId==0x52650ba4u&&r.Edges[0].Offset==16&&r.Edges[0].Length==4&&r.Issues.Count==1,"Partial PLT source dependency");
+  W(plt,16,0);Check(ResourceReferences.ReadDetailed("test.plt",plt).Edges.Count==0,"Invalid tree ID not traversed");
+  byte[] grs=new byte[29+32];Text(grs,0,"GRS\0");W(grs,4,0x0fd0);W(grs,8,1);W(grs,17,8);
+  Text(grs,29,"scr\\forest\\grass_BM\0");r=ResourceReferences.ReadDetailed("test.grs",grs);
+  Check(r.Edges.Count==1&&r.Edges[0].Path=="scr/forest/grass_BM"&&r.Edges[0].TypeId==0x241f5debu&&r.Edges[0].Candidate&&r.Edges[0].Offset==29,"GRS texture source token");
+  Check(ResourceReferences.ClassType("rRenderTargetTexture")==0x7808ea10u&&ResourceReferences.ClassType("rWeatherParamInfoTbl")==0x735d81fau&&ResourceReferences.ClassType("rUnknown")==null,"Typed class identities not guessed");
  }
  static void Grouping(){
   var weak=new ResourceReferences.Edge{Path="a",Candidate=true,Offset=4,Extensions=new[]{".tex"},TypeId=1};
@@ -76,5 +88,5 @@ static class ResourceReferenceChecks {
   var caseDistinct=new ResourceReferences.Edge{Path="A",Candidate=true,Extensions=new[]{".tex"},TypeId=1};
   Check(ResourceReferences.GroupForCollection(new[]{strong,caseDistinct}).Count()==2,"Original path case preserved");
  }
- internal static int Run(){Materials();SchedulerKeys();StageAndEffect();PlacementLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
+ internal static int Run(){Materials();SchedulerKeys();StageAndEffect();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
 }

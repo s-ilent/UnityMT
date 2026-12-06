@@ -7,7 +7,7 @@ namespace UnityMT {
  // evidence and group only for collection, not for source-record identity.
  internal static class ResourceReferences {
   internal sealed class Edge {
-   internal string Path,Reason,Class;
+   internal string Path,AlternativePath,Reason,Class;
    internal string[] Extensions=Array.Empty<string>();
    internal bool Candidate;
    internal uint? TypeId,PathHash;
@@ -19,6 +19,28 @@ namespace UnityMT {
    internal readonly List<string> Issues=new List<string>();
   }
   internal static string[] Typed(string cls){switch(cls){case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static uint? ClassType(string cls){
+   switch(cls){
+    case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
+    case "rTexture":return 0x241f5debu;case "rRenderTargetTexture":return 0x7808ea10u;
+    case "rGrass":return 0x2739b57cu;case "rPlantTree":return 0x3efa7724u;
+    case "rScheduler":return 0x4c0db839u;case "rNavigationMesh":return 0x4ef19843u;
+    case "rCollision":return 0x51fc779fu;case "rZone":return 0x1b520b68u;
+    case "rMotionList":return 0x76820d81u;case "rEffectList":return 0x6d5ae854u;
+    case "rEffectAnim":return 0x4e397417u;case "rEffectProvider":return 0x12191ba1u;
+    case "rSoundBank":return 0x15d782fbu;case "rSoundRequest":return 0x1bcc4966u;
+    case "rSoundSourceMSADPCM":return 0x724df879u;case "rSoundStreamRequest":return 0x167dbbffu;
+    case "rSoundAreaInfo":return 0x2243c1dcu;case "rSoundReverb":return 0x232e228cu;
+    case "rSoundSequenceSe":return 0x271d08feu;case "rSoundMotionSe":return 0x4ca26828u;
+    case "rWeatherStageInfo":return 0x14a7b5c9u;case "rWeatherEffectParam":return 0x6186627du;
+    case "rWeatherFogInfo":return 0x2fc59f45u;case "rWeatherInfoTbl":return 0x7e7111a3u;
+    case "rWeatherParamInfoTbl":return 0x735d81fau;case "rWeatherParamEfcInfo":return 0x418ee289u;
+    case "rDarkSkyParam":return 0x79baebbau;case "rSky":return 0x5ea7a3e9u;
+    case "rOmParamPart":return 0x52650ba4u;case "rLayout":return 0x15302ef4u;
+    case "rLayoutGroupParamList":return 0x2a37242du;
+    default:return null;
+   }
+  }
   static string[] ByType(uint id){
    switch(id){
     case 0x58a15856u:return Typed("rModel");
@@ -43,7 +65,7 @@ namespace UnityMT {
   internal static IEnumerable<Edge> GroupForCollection(IEnumerable<Edge> edges){
    // Group repeated evidence without making a scanned candidate stronger than
    // an authored reference. Distinct numeric type constraints remain distinct.
-   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path)+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
+   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path+"|"+(e.AlternativePath??""))+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
     .Select(g=>g.OrderBy(e=>e.LookupOnly).ThenBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
   }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
@@ -51,7 +73,7 @@ namespace UnityMT {
    var result=new Result();
    void Add(string path,string reason,bool candidate,string[] extensions,string cls=null,uint? type=null,int offset=-1,int length=0){
     if(string.IsNullOrEmpty(path))return;
-    result.Edges.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions,Class=cls,TypeId=type,Offset=offset,Length=length});
+    result.Edges.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions,Class=cls,TypeId=type??ClassType(cls),Offset=offset,Length=length});
    }
    void Scan(string reason,Action read){try{read();}catch(Exception e) when(Expected(e)){result.Issues.Add(reason+": "+e.Message);}}
    void Tree(SourceTree t){
@@ -69,7 +91,7 @@ namespace UnityMT {
      // duplicate hashes or a generated LUT prevent the strict projection.
      var g=MaterialSourceGraph.Build(bytes);
      if(g.textureStatus!="Framed"){result.Issues.Add("MRL texture table: "+(g.textureStatus??"unresolved envelope"));break;}
-     foreach(var x in g.textures)if(x.dtiWord!=0)Add(x.path,"Material texture table row "+x.index,x.dtiWord!=unchecked((int)0x241f5debu),Typed("rTexture"),"rTexture",type:unchecked((uint)x.dtiWord)==0x241f5debu?(uint?)0x241f5debu:null,offset:x.offset+12,length:64);
+     foreach(var x in g.textures)if(x.dtiWord!=0)Add(x.path,"Material texture table row "+x.index,x.dtiWord!=unchecked((int)0x241f5debu),Typed("rTexture"),unchecked((uint)x.dtiWord)==0x241f5debu?"rTexture":null,type:unchecked((uint)x.dtiWord)==0x241f5debu?(uint?)0x241f5debu:null,offset:x.offset+12,length:64);
      break;
     }
     case ".sdl":{
@@ -108,12 +130,28 @@ namespace UnityMT {
       if(!f.pathSlot||!f.validAscii||string.IsNullOrEmpty(f.value))continue;
       if(f.name.StartsWith("Collision ",StringComparison.Ordinal)){
        // Same collision path constraint as the strict parser.
-       if(f.value.Contains("\\collision\\"))Add(f.value,f.name,false,new[]{".sbc"},offset:f.offset,length:f.length);
+       if(f.value.Contains("\\collision\\"))Add(f.value,f.name,false,new[]{".sbc"},"rCollision",offset:f.offset,length:f.length);
        else result.Issues.Add("Unresolved STI collision slot "+f.name);
       }else Add(f.value,f.name,Typed(f.resourceClass).Length==0,Typed(f.resourceClass),f.resourceClass,offset:f.offset,length:f.length);
      }
      foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,Array.Empty<string>(),offset:f.offset,length:f.length);
-     Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"});});
+     Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"},"rScheduler");});
+     break;
+    }
+    case ".plt":{
+     var g=VegetationSourceGraph.Build(bytes);
+     if(!g.complete)result.Issues.Add("PLT: "+g.diagnostic);
+     foreach(var group in g.groups){
+      if(group.pointCount==0)continue;
+      if(group.objectId<100000||group.objectId>999999){result.Issues.Add("PLT tree group at "+group.offset+": object ID outside observed range");continue;}
+      Add("obj/om/ompp/omp"+group.objectId.ToString(System.Globalization.CultureInfo.InvariantCulture),"PLT object "+group.objectId,true,new[]{".mtompp"},"rOmParamPart",offset:group.offset,length:4);
+     }
+     break;
+    }
+    case ".grs":{
+     var g=VegetationSourceGraph.Build(bytes);
+     if(!g.complete)result.Issues.Add("GRS: "+g.diagnostic);
+     foreach(var token in g.textureTokens)Add(token.path,"GRS texture token",true,Typed("rTexture"),"rTexture",offset:token.offset,length:token.length);
      break;
     }
     case ".lot":{
@@ -126,21 +164,32 @@ namespace UnityMT {
     }
     case ".gpl":{
      var g=GplSourceGraph.Build(OtherResources.Build(bytes));
-     if(!g.simpleFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are not followed");
+     if(!g.simpleFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are lookup-only");
      // Only same-stage, zero-split links have original naming corroboration.
      // Do not pull all other regions into a selected-region import.
      string[] parts=stem.Split('/');
      string leaf=parts[parts.Length-1];
      if(parts.Length!=4||parts[0]!="scr"||parts[2]!="etc"||leaf.Length!=8||parts[1]!=leaf.Substring(0,6)||!leaf.StartsWith("st",StringComparison.Ordinal)||leaf[6]!='_'||"spent".IndexOf(leaf[7])<0||
       !int.TryParse(leaf.Substring(2,4),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int stage)){
-      if(g.groups.Length!=0)result.Issues.Add("GPL owner naming unresolved; no inferred LOT paths");break;
+      if(g.groups.Length!=0||g.firstGroupPrefixCandidate!=null)result.Issues.Add("GPL owner naming unresolved; no inferred LOT paths");break;
      }
-     foreach(var group in g.groups)foreach(var child in group.children){
-      if(child.stageWord!=stage||child.splitXWord!=0||child.splitZWord!=0||child.groupWord<0||child.groupWord>9999){
-       result.Issues.Add("GPL child at "+child.offset+": cross-stage/nonzero split or group naming unverified");continue;
+     var groups=g.simpleFramed?g.groups:g.firstGroupPrefixCandidate!=null?new[]{g.firstGroupPrefixCandidate}:Array.Empty<GplSourceGroup>();
+     foreach(var group in groups)foreach(var child in group.children){
+      if(child.stageWord!=stage||child.groupWord<0||child.groupWord>9999||child.splitXWord<0||child.splitXWord>9999||child.splitZWord<0||child.splitZWord>9999){
+       result.Issues.Add("GPL child at "+child.offset+": cross-stage or group/split naming unverified");continue;
       }
-      string target=string.Join("/",parts.Take(3))+"/"+parts[1]+"_00m00n_"+leaf[7]+child.groupWord.ToString("D2",System.Globalization.CultureInfo.InvariantCulture);
-      Add(target,"GPL child of slot "+group.slot,true,new[]{".lot"},"rLayout",0x15302ef4u,child.offset,child.length);
+      string Format(int n)=>n.ToString("D2",System.Globalization.CultureInfo.InvariantCulture);
+      string Target(int row,int col)=>string.Join("/",parts.Take(3))+"/"+parts[1]+"_"+Format(row)+"m"+Format(col)+"n_"+leaf[7]+Format(child.groupWord);
+      string target=Target(child.splitZWord,child.splitXWord);
+      if(g.simpleFramed&&child.splitXWord==0&&child.splitZWord==0){
+       Add(target,"GPL child of slot "+group.slot,true,new[]{".lot"},"rLayout",0x15302ef4u,child.offset,child.length);continue;
+      }
+      // Native names suggest Z-row/X-column, but neither nonzero PC child
+      // word nor the extended group boundary has been verified. Compare
+      // both orientations against original directory identities only.
+      string swapped=Target(child.splitXWord,child.splitZWord);
+      result.Edges.Add(new Edge{Path=target,AlternativePath=target==swapped?null:swapped,Reason="GPL slot "+group.slot+" split/extended candidate",Class="rLayout",TypeId=0x15302ef4u,Extensions=new[]{".lot"},Candidate=true,LookupOnly=true,Offset=child.offset,Length=child.length});
+      if(g.simpleFramed)result.Issues.Add("GPL child at "+child.offset+": nonzero split orientation unverified");
      }
      break;
     }
@@ -164,8 +213,8 @@ namespace UnityMT {
      if(!g.spanCandidatesFramed)result.Issues.Add("E2D parameter spans: "+g.status);
      break;
     }
-    case ".mtsbk":Scan("Sound bank",()=>{foreach(var e in new SoundBank(bytes).Elements)if(e.Type==SoundResources.WaveType)Add(e.Path,"Bank waveform",false,new[]{".mtwav"});});break;
-    case ".mtsrq":Scan("Sound request",()=>{foreach(var p in new SoundRequest(bytes).Banks)Add(p,"Request bank",false,new[]{".mtsbk"});});break;
+    case ".mtsbk":Scan("Sound bank",()=>{foreach(var e in new SoundBank(bytes).Elements)if(e.Type==SoundResources.WaveType)Add(e.Path,"Bank waveform",false,new[]{".mtwav"},"rSoundSourceMSADPCM");});break;
+    case ".mtsrq":Scan("Sound request",()=>{foreach(var p in new SoundRequest(bytes).Banks)Add(p,"Request bank",false,new[]{".mtsbk"},"rSoundBank");});break;
     case ".mtsar":Scan("Sound area",()=>Sound(new SoundArea(bytes).References));break;
     case ".xfs":
      Scan("XFS schema",()=>Tree(XfsValues.Build(bytes,new XfsSchema(bytes))));

@@ -56,6 +56,7 @@ namespace UnityMT.Validation {
    var summary=new{stage,region=joints==null?(int?)null:region,seedArchives=seeds.Select(p=>Corpus.Relative(root,p)).OrderBy(p=>p,StringComparer.Ordinal).ToArray(),
     resources=result.Resources.Count,result.Opaque,result.Edges,result.Resolved,result.Unresolved,result.Ambiguous,result.CandidateMatches,result.HashLookups,result.HashCandidateReports,
     result.ArchiveReadFailures,result.EmptySeedArchives,result.DecoderIssues,result.VerifiedIdentities,result.IndexBuilt,result.IndexComplete,result.KnownEdgesClosed,
+    result.PathCandidateReports,result.PathCandidateUnique,result.PathCandidateAmbiguous,result.PathCandidateMissing,
     lots,completeLots,records,declaredRecords,gpls,completeGpls,extendedPrefixes,groups,
     scope="Top-level PC ARC directory; known-edge closure only, not complete stage decoding or Unity projection"};
    using(var writer=new StreamWriter(new FileStream(Path.Combine(output,"summary.json"),FileMode.CreateNew)))writer.WriteLine(JsonSerializer.Serialize(summary,new JsonSerializerOptions{WriteIndented=true}));
@@ -70,11 +71,24 @@ namespace UnityMT.Validation {
   const string ObjArc="QVJDQwcAAQBIkpB47cZg4a/V5J2IsRJ4Mg4/F5oLeG2MpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXb8J8DAb8tRptoGSrPM3XztkIGDXsEGtGdMmkSP7VzAx3P/JZ08X7S/ZNXS7B0HOapN53leVF41KE=";
   const string TexArc="QVJDQwcAAQBbhh53MbIW2N1uiG3iU8IRjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbLsxu1j25uEUhy9RvpSUL5p7RMWJnJC2HAP7wdrrx714=";
   const string ConflictArc="QVJDQwcAAQBbhh53MbIW2N1uiG3iU8IRjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbk4CSkQB8xPtcOaOs9IY5iI68osLFmnW8NMneTnT9aIFUoqg2U5sMVg==";
+  const string MultiArc="QVJDQwcABABbhh53MbIW2N1uiG3iU8IRjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbLsxu1j25uEWyZoyNFXw+UluGHncxshbY3W6IbeJTwhGMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBdv9wRjgWolLUnjkRFrk1RRnW4YedzGyFtjdboht4lPCEYyluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF2y7MbtY9ubhFeFm8NKYR2XYQX/zhRZW1Xd1uiG3iU8IRjKW5M0XnBduMpbkzRecF24yluTNF5wXbjKW5M0XnBduMpbkzRecF24yluTNF5wXbk4CSkQB8xPt0VLeUAvCUE57RMWJnJC2HAP7wdrrx715RaUdr1B/rinFzlJLIqjcEntExYmckLYcA/vB2uvHvXs+NOuCWQI5yUnA6qRnwwZ9+xRD3pggj1g==";
   internal static int SelfTest(){
    string dir=Path.Combine(Path.GetTempPath(),"unitymt-stage-closure-"+Guid.NewGuid().ToString("N"));
    Directory.CreateDirectory(dir);
    try{
     string Write(string name,string content){string path=Path.Combine(dir,name+".arc");File.WriteAllBytes(path,Convert.FromBase64String(content));return path;}
+    string multi=Write("multi",MultiArc);
+    var full=new Arc(File.ReadAllBytes(multi));
+    var copies=Arc.ReadExactCopies(multi,"tex/synthetic",0x241f5debu,1024).ToArray();
+    Check(copies.Length==2&&copies.All(x=>x.SequenceEqual(new byte[]{84,69,88,0})),"Targeted read preserves duplicate exact typed copies");
+    Check(full.Entries.Where(e=>e.Type==0x241f5debu&&e.Path=="tex/synthetic").Select(full.Read).Zip(copies,(x,y)=>x.SequenceEqual(y)).All(x=>x),"Whole and targeted read parity");
+    Check(Arc.ReadExactCopies(multi,"tex/Synthetic",0x241f5debu,1024).Single().Length==9,"Case sibling not collapsed");
+    Check(Arc.ReadExactCopies(multi,"tex/synthetic",0x2749c8a8u,1024).Single()[0]==77,"Type sibling not collapsed");
+    Check(!Arc.ReadExactCopies(multi,"tex/SYNTHETIC",0x241f5debu,1024).Any(),"Absent exact identity");
+    bool budget=false;try{Arc.ReadExactCopies(multi,"tex/synthetic",0x241f5debu,3).ToArray();}catch(InvalidDataException){budget=true;}Check(budget,"Targeted payload budget");
+    var truncated=File.ReadAllBytes(multi);File.WriteAllBytes(multi,truncated.Take(truncated.Length-1).ToArray());
+    bool shortArc=false;try{Arc.ReadExactCopies(multi,"tex/synthetic",0x241f5debu,1024).ToArray();}catch(InvalidDataException){shortArc=true;}Check(shortArc,"Incomplete archive directory cannot grant closure");
+    File.Delete(multi);
     string seed=Write("root",RootArc);Write("lot",LotArc);Write("obj",ObjArc);string tex=Write("tex",TexArc);string duplicate=Write("copy",TexArc);
     StageSourceGraph.Result Collect()=>StageSourceGraph.Collect(dir,new[]{seed},new Dictionary<string,byte[]>(),null);
     var result=Collect();
@@ -85,7 +99,7 @@ namespace UnityMT.Validation {
     bool conflict=false;try{Collect();}catch(InvalidDataException){conflict=true;}Check(conflict,"Divergent copies reject closure");
     File.Delete(duplicate);string corrupt=Path.Combine(dir,"broken.arc");File.WriteAllBytes(corrupt,new byte[]{1,2,3});
     result=Collect();Check(!result.IndexComplete&&!result.KnownEdgesClosed&&result.Resources.Count==1,"Incomplete index never publishes target");
-    Console.WriteLine("PASS synthetic stage dependency chain, identical copies, missing target, conflicting copies and incomplete index");
+    Console.WriteLine("PASS targeted ARC reads and synthetic stage dependency chain, identical copies, missing target, conflicting copies and incomplete index");
     return 0;
    }finally{Directory.Delete(dir,true);}
   }
