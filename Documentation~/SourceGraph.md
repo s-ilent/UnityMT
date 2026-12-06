@@ -231,8 +231,7 @@ and split words, candidate priority/flag bits from the earlier source profile, a
 bounded group header and child-list candidate, separately from fully framed groups;
 its suffix and all subsequent groups stay opaque. No guessed group boundaries.
 Empty 2064-byte zero-group files are complete. The opt-in source collector follows
-only corroborated same-stage zero-split LOT name candidates; no activation or
-nonzero-split traversal. A LOT bounded prefix retains its original unresolved
+corroborated same-stage zero-split LOT paths and lookup-only nonzero-split links; no activation or unscoped subdivision traversal. A LOT bounded prefix retains its original unresolved
 record header and terminal EOF extent candidate. Known object identities in that
 prefix can lead to an exact typed OMPP resource independently of projection.
 The collector verifies all indexed copies of an exact original path/type before
