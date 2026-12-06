@@ -42,6 +42,27 @@ static class WeatherSourceGraphChecks {
   var copy=JsonSerializer.Deserialize<EnvironmentSourceGraph>(JsonSerializer.Serialize(EnvironmentSourceGraph.Build(stc,"stc"),new JsonSerializerOptions{IncludeFields=true}),new JsonSerializerOptions{IncludeFields=true});
   Check(copy.RowWords(stc,1,0)[0]==0x7fc01234,"Environment graph round trip");
  }
+ internal static int RunRetail(string root,string manifest){
+  root=Path.GetFullPath(root);int samples=0,exact=0;
+  foreach(string line in File.ReadLines(manifest)){
+   using var doc=JsonDocument.Parse(line);var record=doc.RootElement;if(record.TryGetProperty("summary",out _))continue;
+   string path=Path.GetFullPath(Path.Combine(root,record.GetProperty("file").GetString()));
+   string relative=Path.GetRelativePath(root,path);Check(!Path.IsPathRooted(relative)&&relative!=".."&&!relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal),"Sample outside root");
+   byte[] bytes=File.ReadAllBytes(path);Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant()==record.GetProperty("sha256").GetString(),"Sample digest");
+   var graph=EnvironmentSourceGraph.Build(bytes,record.GetProperty("profile").GetString());Check(graph.exactCandidateFraming==record.GetProperty("exact_candidate").GetBoolean(),"Candidate framing parity: "+relative);samples++;
+   if(!graph.exactCandidateFraming)continue;exact++;
+   var refs=record.GetProperty("references");Check(refs.GetArrayLength()==graph.references.Length,"Reference count parity: "+relative);
+   for(int j=0;j<graph.references.Length;j++){
+    var reference=graph.references[j];var expected=refs[j];
+    if(expected.ValueKind==JsonValueKind.Null){Check(reference.pathOffset==-1&&reference.classLength==1,"Null slot parity");continue;}
+    Check(reference.resourceClass==expected[0].GetString()&&reference.path==expected[1].GetString()&&reference.pathOffset==expected[2].GetInt32()&&reference.pathLength==expected[3].GetInt32(),"Reference range parity: "+relative);
+   }
+   var rows=record.GetProperty("rows");
+   if(rows.ValueKind==JsonValueKind.Null)Check(graph.rowOffset==-1,"No array expected");
+   else Check(graph.rowOffset==rows[0].GetInt32()&&graph.rowCount==rows[1].GetInt32()&&graph.rowStride==rows[2].GetInt32(),"Original row window parity");
+  }
+  Check(samples>0,"No environment samples");Console.WriteLine($"PASS environment framing parity: {exact}/{samples} exact candidates (not semantic validation)");return 0;
+ }
  internal static int Run(){
   EnvironmentProfiles();
   var b=new byte[12+6*(4+40)];Encoding.ASCII.GetBytes("wep\0").CopyTo(b,0);
