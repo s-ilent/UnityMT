@@ -104,6 +104,8 @@ namespace UnityMT {
  }
  [Serializable] public sealed class PlacementSourceGraph {
   public int version,declaredCountWord,sourceEnd;
+  public int unresolvedRecordOffset=-1,unresolvedIndexWord,unresolvedTypeWord,unresolvedTailLength;
+  public bool unresolvedRecordHeaderAvailable,terminalRecordCandidate;
   public int[] headerWords=Array.Empty<int>();
   public PlacementSourceRecord[] records=Array.Empty<PlacementSourceRecord>();
   public PlacementCandidateLayout[] candidateLayouts=Array.Empty<PlacementCandidateLayout>();
@@ -132,6 +134,13 @@ namespace UnityMT {
    var layouts=new List<PlacementCandidateLayout>();var seen=new HashSet<int>();
    foreach(var r in records)if(seen.Add(r.type))layouts.Add(PlacementCandidateLayout.Build(r.type));
    g.candidateLayouts=layouts.ToArray();g.complete=(uint)records.Count==declared&&o==bytes.Length;
+   if(!g.complete){
+    g.unresolvedTailLength=bytes.Length-o;
+    if((uint)records.Count<declared&&o<=bytes.Length-8){
+     g.unresolvedRecordOffset=o;g.unresolvedIndexWord=unchecked((int)b.U32(o));g.unresolvedTypeWord=unchecked((int)b.U32(o+4));g.unresolvedRecordHeaderAvailable=true;
+     g.terminalRecordCandidate=(uint)records.Count+1==declared&&g.unresolvedIndexWord==records.Count;
+    }
+   }
    g.status=g.complete?"Complete record framing; not a projection decision":"Bounded prefix; remainder opaque (unknown framing, invalid identity, truncation or budget)";return g;
   }
  }
@@ -150,7 +159,14 @@ namespace UnityMT {
     for(int j=0;j<9;j++)Word(tree,t,"Component bits "+j,r.transformOffset+4*j,r.transformWords[j]);
     e=r.transformOffset+36;if(r.endMarkerOffset>e)tree.Add(n,"Remaining record bytes","opaque",e,r.endMarkerOffset-e,"Opaque");Word(tree,n,"Observed marker",r.endMarkerOffset,r.endMarkerWord);e=r.endMarkerOffset+4;if(e<r.offset+r.length)tree.Add(n,"Remaining record bytes","opaque",e,r.offset+r.length-e,"Opaque");
    }
-   if(g.sourceEnd<bytes.Length)tree.Add(0,"Unresolved placement records","opaque",g.sourceEnd,bytes.Length-g.sourceEnd,"Opaque",g.status);return tree;
+   if(g.sourceEnd<bytes.Length){
+    int start=g.sourceEnd;
+    if(g.unresolvedRecordHeaderAvailable){
+     int n=tree.Add(0,"Unresolved record header candidate","layout unresolved header",start,8,"Partial",g.terminalRecordCandidate?"Last declared record; EOF bounds a candidate, not a proven record length":"First unresolved record; no resynchronization");
+     Word(tree,n,"Original index word",start,g.unresolvedIndexWord);Word(tree,n,"Original type word",start+4,g.unresolvedTypeWord);start+=8;
+    }
+    if(start<bytes.Length)tree.Add(0,"Unresolved placement records","opaque",start,bytes.Length-start,"Opaque",g.status);
+   }return tree;
   }
  }
 }

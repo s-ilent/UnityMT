@@ -271,6 +271,50 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
+## Hashed resource reference checks
+
+```powershell
+python Tests~/Reference/check_resource_path_hashes.py --props Tests~/Reference/props_expected.json --out <new-manifest.json>
+dotnet run --project Tests~/Core -- --hashed-resource-references Tests~/Reference/resource_path_hashes_expected.json Tests~/Reference/props_expected.json
+```
+
+The independent CRC vectors include a real synthetic same-type hash collision,
+different case, and both slash conventions. The C# checks retain all distinct
+stems, distinguish repeated archive occurrences and exact ARC types, reject
+incomplete indices as a collection prerequisite, and preserve original OMPP
+canonical and candidate-only pairs independently of the object ID. The older
+prop fixture provides original path/hash metadata; it does not contain game
+payloads.
+
+For a full top-level PC directory census:
+
+```powershell
+dotnet run --project Validation~/Harness -- hash-census --root <install> --out <new-report-directory>
+```
+
+The census reads only directory tables and exact OMPP type 0x52650ba4 payloads.
+It records source pair offsets, original numeric hashes/types, distinct matching
+stems, archive occurrence counts and separate candidate/null/unknown statuses.
+It never exports payloads, infers character-table packing or asserts that matching
+archive copies contain identical data. `--limit` is a smoke test and explicitly
+marks the index incomplete. The report refuses overwrite. Unity acceptance must check the existing source collection workflow
+with OMPP resources, duplicate copies and unresolved/candidate reports.
+
+## Source resource-reference collection
+
+```powershell
+dotnet run --project Tests~/Core -- --source-resource-references
+```
+
+The synthetic gate exercises independently framed material texture rows when material
+commands are invalid, generated LUT exclusion, multi-key SDL paths with a rejected strict
+descriptor, exact ARC type constraints, unsupported STI prefixes, E2D candidate paths,
+and grouping of repeated evidence. This reuses established source decoders; it introduces
+no new wire-layout claim. In the existing stage collection workflow, compare reports for
+an inn and an outdoor region before and after the change; inspect candidate, ambiguous
+and unresolved groups and confirm known typed matches and extraction safety. Do not
+treat a unique collected candidate as a verified runtime dependency.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

@@ -1,0 +1,28 @@
+{
+  "vectors": [
+    {
+      "path": "synthetic/model",
+      "hash": "c7fae69d"
+    },
+    {
+      "path": "Synthetic/model",
+      "hash": "4f3fd803"
+    },
+    {
+      "path": "synthetic\\model",
+      "hash": "c7fae69d"
+    },
+    {
+      "path": "123456789",
+      "hash": "340bc6d9"
+    },
+    {
+      "path": "synthetic/d83dd58d3b274577",
+      "hash": "11669e71"
+    },
+    {
+      "path": "synthetic/e5c306fe478f7db2",
+      "hash": "11669e71"
+    }
+  ]
+}
