@@ -3,26 +3,127 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 namespace UnityMT {
- // Shared by the Inspector and the graph collector. A candidate is not a proven dependency.
+ // Source references are separate from preview eligibility. Preserve individual
+ // evidence and group only for collection, not for source-record identity.
  internal static class ResourceReferences {
-  internal sealed class Edge {internal string Path,Reason;internal string[] Extensions;internal bool Candidate;}
+  internal sealed class Edge {
+   internal string Path,Reason,Class;
+   internal string[] Extensions=Array.Empty<string>();
+   internal bool Candidate;
+   internal uint? TypeId;
+   internal int Offset=-1,Length;
+  }
+  internal sealed class Result {
+   internal readonly List<Edge> Edges=new List<Edge>();
+   internal readonly List<string> Issues=new List<string>();
+  }
   internal static string[] Typed(string cls){switch(cls){case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
-  internal static IEnumerable<Edge> Read(string key,byte[] bytes){var result=new List<Edge>();
-   void Add(string path,string reason,bool candidate,params string[] extensions){if(!string.IsNullOrEmpty(path))result.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions});}
-   void Tree(SourceTree t){foreach(var n in t.Nodes)if(!string.IsNullOrEmpty(n.resourcePath)){bool c=n.kind=="path candidate";var exts=c?OtherResources.CandidateExtensions(n.resourcePath):Typed(n.resourceClass);Add(n.resourcePath,n.name,c||exts.Length==0,exts);}}
-   void Sound(IEnumerable<SoundReference> refs){foreach(var r in refs)Add(r.Path,r.Class+" (class/path scan)",true,Typed(r.Class));}
+  static string[] ByType(uint id){
+   switch(id){
+    case 0x58a15856u:return Typed("rModel");
+    case 0x2739b57cu:return Typed("rGrass");
+    case 0x241f5debu:return Typed("rTexture");
+    case 0x6d5ae854u:return Typed("rEffectList");
+    case 0x4e397417u:return Typed("rEffectAnim");
+    case 0x12191ba1u:return Typed("rEffectProvider");
+    default:return Array.Empty<string>();
+   }
+  }
+  static bool Expected(Exception e)=>e is InvalidDataException||e is OverflowException||e is System.Text.DecoderFallbackException;
+  // If an explicit source type is available, an actual ARC type takes priority
+  // over an extension guess. Unknown types never match arbitrary same-stem files.
+  // A typed existing file without ARC provenance is only an extension match.
+  internal static bool Matches(Edge edge,string key,uint? arcType){
+   if(edge.TypeId.HasValue&&arcType.HasValue)return edge.TypeId.Value==arcType.Value;
+   if(edge.Extensions.Length==0)return !edge.TypeId.HasValue;
+   return edge.Extensions.Any(e=>key.EndsWith(e,StringComparison.OrdinalIgnoreCase));
+  }
+  internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
+  internal static Result ReadDetailed(string key,byte[] bytes){
+   var result=new Result();
+   void Add(string path,string reason,bool candidate,string[] extensions,string cls=null,uint? type=null,int offset=-1,int length=0){
+    if(string.IsNullOrEmpty(path))return;
+    result.Edges.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions,Class=cls,TypeId=type,Offset=offset,Length=length});
+   }
+   void Scan(string reason,Action read){try{read();}catch(Exception e) when(Expected(e)){result.Issues.Add(reason+": "+e.Message);}}
+   void Tree(SourceTree t){
+    foreach(var n in t.Nodes)if(!string.IsNullOrEmpty(n.resourcePath)){
+     bool c=n.kind=="path candidate";var exts=c?OtherResources.CandidateExtensions(n.resourcePath):Typed(n.resourceClass);
+     Add(n.resourcePath,n.name,c||exts.Length==0,exts,n.resourceClass,offset:n.offset,length:n.length);
+    }
+   }
+   void Sound(IEnumerable<SoundReference> refs){foreach(var r in refs)Add(r.Path,r.Class+" (class/path scan)",true,Typed(r.Class),r.Class);}
    string stem=key.Substring(0,key.Length-Path.GetExtension(key).Length);
    switch(Path.GetExtension(key).ToLowerInvariant()){
-    case ".mtmod":Add(stem,"Sibling material library",true,".mrl");break;
-    case ".mrl":foreach(var p in new MaterialData(bytes).Textures)Add(p,"Material texture",false,".tex");break;
-    case ".sdl":foreach(var t in new Scheduler(bytes).Tracks)if(t.Resource!=null){string cls=t.ResourceType==0x58a15856u?"rModel":t.ResourceType==0x2739b57cu?"rGrass":t.ResourceType==0x241f5debu?"rTexture":null;Add(t.Resource,t.Name,cls==null,Typed(cls));}break;
-    case ".sti":var s=new StageInfo(bytes);Add(s.Model,"Render scheduler",false,".sdl");Add(s.Filter,"Filter scheduler",false,".sdl");Add(s.Light,"Light scheduler (typed path scan)",true,".sdl");Add(s.Navigation,"Navigation",false,".nav");Add(s.Occluder,"Occluder",true);foreach(var p in s.Collisions)Add(p,"Collision",false,".sbc");foreach(var p in s.Paths)Add(p,"STI path candidate",true);break;
-    case ".mtsbk":foreach(var e in new SoundBank(bytes).Elements)if(e.Type==SoundResources.WaveType)Add(e.Path,"Bank waveform",false,".mtwav");break;
-    case ".mtsrq":foreach(var p in new SoundRequest(bytes).Banks)Add(p,"Request bank",false,".mtsbk");break;
-    case ".mtsar":Sound(new SoundArea(bytes).References);break;
-    case ".xfs":Tree(XfsValues.Build(bytes,new XfsSchema(bytes)));Sound(SoundReference.Scan(bytes,0));break;
-    case ".zon":var z=new ZoneEnvelope(bytes);Tree(XfsValues.Build(bytes,z.Schema));Sound(z.References);break;
-    case ".mtepv":case ".mtefl":case ".mtefs":case ".mtwsi":Tree(OtherResources.Build(bytes));break;
+    case ".mtmod":Add(stem,"Sibling material library",true,new[]{".mrl"});break;
+    case ".mrl":{
+     // The texture table is independently framed even when material commands,
+     // duplicate hashes or a generated LUT prevent the strict projection.
+     var g=MaterialSourceGraph.Build(bytes);
+     if(g.textureStatus!="Framed"){result.Issues.Add("MRL texture table: "+(g.textureStatus??"unresolved envelope"));break;}
+     foreach(var x in g.textures)if(x.dtiWord!=0)Add(x.path,"Material texture table row "+x.index,x.dtiWord!=unchecked((int)0x241f5debu),Typed("rTexture"),"rTexture",offset:x.offset+12,length:64);
+     break;
+    }
+    case ".sdl":{
+     // Do not let an unrelated invalid track erase resource records. Strict
+     // single-key results remain corroboration, not a gate for candidate paths.
+     Scheduler strict=null;
+     Scan("SDL strict reader",()=>strict=new Scheduler(bytes));
+     var g=SchedulerSourceGraph.Build(bytes);
+     if(!g.framed){result.Issues.Add("SDL source descriptor table: "+g.status);break;}
+     foreach(var t in g.tracks){
+      if(t.kind!=13)continue;
+      var old=strict==null?null:strict.Tracks[t.index];
+      bool represented=false;
+      foreach(var k in t.keys){
+       if(k.resourceRecordOffset<0||string.IsNullOrEmpty(k.resourcePath))continue;
+       uint type=unchecked((uint)k.resourceTypeWord);
+       bool corroborated=old!=null&&old.Decoded&&old.ResourceType==type&&old.Resource==k.resourcePath&&t.count==1&&k.valueWords[0]!=0;
+       represented|=old!=null&&old.ResourceType==type&&old.Resource==k.resourcePath;
+       Add(k.resourcePath,(t.name??"SDL track "+t.index)+" (resource key)",!corroborated||ByType(type).Length==0,ByType(type),type:type,offset:k.valueOffset,length:k.valueLength);
+      }
+      // Preserve the previously supported single-key path if shared/padded
+      // storage has not been exposed by the source span walker.
+      if(old!=null&&old.Decoded&&!represented&&old.Resource!=null){
+       var ext=ByType(old.ResourceType);
+       Add(old.Resource,(old.Name??"SDL track "+t.index)+" (strict single key)",true,ext,type:old.ResourceType,offset:old.ValueOffset,length:4);
+      }
+      if(t.keys.Length==0&&old?.Resource==null&&t.count>0)result.Issues.Add("SDL resource track "+t.index+" has unresolved value span");
+     }
+     break;
+    }
+    case ".sti":{
+     // The bounded prefix and token inventory survive a rejected strict STI.
+     var g=StageDefinitionSourceGraph.Build(bytes);
+     foreach(var f in g.fields){
+      if(!f.pathSlot||!f.validAscii||string.IsNullOrEmpty(f.value))continue;
+      if(f.name.StartsWith("Collision ",StringComparison.Ordinal)){
+       // Same collision path constraint as the strict parser.
+       if(f.value.Contains("\\collision\\"))Add(f.value,f.name,false,new[]{".sbc"},offset:f.offset,length:f.length);
+       else result.Issues.Add("Unresolved STI collision slot "+f.name);
+      }else Add(f.value,f.name,Typed(f.resourceClass).Length==0,Typed(f.resourceClass),f.resourceClass,offset:f.offset,length:f.length);
+     }
+     foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,OtherResources.CandidateExtensions(f.value.Replace('\\','/')),offset:f.offset,length:f.length);
+     Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"});});
+     break;
+    }
+    case ".mte2d":{
+     var g=Effect2dSourceGraph.Build(bytes);
+     if(!g.descriptorTableFramed){result.Issues.Add("E2D unit/index candidate: "+g.status);break;}
+     foreach(var p in g.unitPaths)if(p.terminated&&p.utf8)
+      Add(p.text,p.name+" (E2D candidate)",true,Typed(p.classCandidate),p.classCandidate,offset:p.offset,length:p.length);
+     if(!g.spanCandidatesFramed)result.Issues.Add("E2D parameter spans: "+g.status);
+     break;
+    }
+    case ".mtsbk":Scan("Sound bank",()=>{foreach(var e in new SoundBank(bytes).Elements)if(e.Type==SoundResources.WaveType)Add(e.Path,"Bank waveform",false,new[]{".mtwav"});});break;
+    case ".mtsrq":Scan("Sound request",()=>{foreach(var p in new SoundRequest(bytes).Banks)Add(p,"Request bank",false,new[]{".mtsbk"});});break;
+    case ".mtsar":Scan("Sound area",()=>Sound(new SoundArea(bytes).References));break;
+    case ".xfs":
+     Scan("XFS schema",()=>Tree(XfsValues.Build(bytes,new XfsSchema(bytes))));
+     Scan("XFS sound token scan",()=>Sound(SoundReference.Scan(bytes,0)));break;
+    case ".zon":
+     Scan("Zone envelope",()=>{var z=new ZoneEnvelope(bytes);Sound(z.References);Scan("Zone XFS",()=>Tree(XfsValues.Build(bytes,z.Schema)));});break;
+    case ".mtepv":case ".mtefl":case ".mtefs":case ".mtwsi":Scan("Effect/weather source tree",()=>Tree(OtherResources.Build(bytes)));break;
    }
    return result;
   }
