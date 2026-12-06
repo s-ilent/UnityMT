@@ -38,6 +38,12 @@ namespace UnityMT {
    if(edge.Extensions.Length==0)return !edge.TypeId.HasValue;
    return edge.Extensions.Any(e=>key.EndsWith(e,StringComparison.OrdinalIgnoreCase));
   }
+  internal static IEnumerable<Edge> GroupForCollection(IEnumerable<Edge> edges){
+   // Group repeated evidence without making a scanned candidate stronger than
+   // an authored reference. Distinct numeric type constraints remain distinct.
+   return edges.GroupBy(e=>e.Path+"|"+string.Join(",",e.Extensions.OrderBy(x=>x,StringComparer.OrdinalIgnoreCase))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.OrdinalIgnoreCase)
+    .Select(g=>g.OrderBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
+  }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
   internal static Result ReadDetailed(string key,byte[] bytes){
    var result=new Result();
@@ -61,7 +67,7 @@ namespace UnityMT {
      // duplicate hashes or a generated LUT prevent the strict projection.
      var g=MaterialSourceGraph.Build(bytes);
      if(g.textureStatus!="Framed"){result.Issues.Add("MRL texture table: "+(g.textureStatus??"unresolved envelope"));break;}
-     foreach(var x in g.textures)if(x.dtiWord!=0)Add(x.path,"Material texture table row "+x.index,x.dtiWord!=unchecked((int)0x241f5debu),Typed("rTexture"),"rTexture",offset:x.offset+12,length:64);
+     foreach(var x in g.textures)if(x.dtiWord!=0)Add(x.path,"Material texture table row "+x.index,x.dtiWord!=unchecked((int)0x241f5debu),Typed("rTexture"),"rTexture",type:unchecked((uint)x.dtiWord)==0x241f5debu?(uint?)0x241f5debu:null,offset:x.offset+12,length:64);
      break;
     }
     case ".sdl":{
