@@ -53,6 +53,7 @@ static class PlacementSourceGraphChecks {
   var tree=PlacementGraphTree.Build(b,g,false);Check(tree.Nodes.Count(n=>n.kind=="layout record")==2&&tree.Nodes.Count(n=>n.name.StartsWith("Component bits"))==18,"Graph inspection");
   var opt=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<PlacementSourceGraph>(JsonSerializer.Serialize(g,opt),opt);Check(copy.complete&&copy.records[0].transformWords[0]==0x7fc00000,"LOT graph round trip");Check(copy.candidateLayouts.Length==1&&copy.candidateLayouts[0].type==40&&copy.candidateLayouts[0].fields.Length==31,"Shared candidate layout round trip");var oc=JsonSerializer.Deserialize<ObjectSourceGraph>(JsonSerializer.Serialize(og,opt),opt);Check(oc.references[11].hashWord==int.MinValue,"OMPP graph round trip");
   W(b,204,99);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.sourceEnd==200&&g.records.Length==1,"Unknown framing stops at exact boundary");
+  Check(g.unresolvedRecordHeaderAvailable&&g.unresolvedRecordOffset==200&&g.unresolvedIndexWord==1&&g.unresolvedTypeWord==99&&g.unresolvedTailLength==100&&g.terminalRecordCandidate,"Terminal candidate preserves original header and EOF extent without claiming framing");
   W(b,204,40);W(b,96,uint.MaxValue);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.records.Length==2&&g.declaredCountWord==-1,"Oversized declared count retained");
   Console.WriteLine("PASS placement/object source graphs, invalid ID, nonfinite words, unknown framing, count and round trips");return 0;
  }

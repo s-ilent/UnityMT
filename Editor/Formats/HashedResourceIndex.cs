@@ -15,6 +15,7 @@ namespace UnityMT {
    internal Location(string path,string archive){Path=path;Archive=archive;}
   }
   readonly Dictionary<(uint hash,uint type),List<Location>> rows=new Dictionary<(uint,uint),List<Location>>();
+  readonly Dictionary<string,HashSet<uint>> pathTypes=new Dictionary<string,HashSet<uint>>(StringComparer.Ordinal);
   readonly int budget;
   internal int Count {get;private set;}
   internal bool Complete {get;private set;}=true;
@@ -27,7 +28,9 @@ namespace UnityMT {
    if(string.IsNullOrEmpty(path)||path.Any(c=>c<32||c>126)){MarkIncomplete();return false;}
    var key=(ResourcePathHash.Compute(path),type);
    if(!rows.TryGetValue(key,out var list))rows.Add(key,list=new List<Location>());
-   list.Add(new Location(path,archive));Count++;return true;
+   list.Add(new Location(path,archive));
+   if(!pathTypes.TryGetValue(path,out var types))pathTypes.Add(path,types=new HashSet<uint>());
+   types.Add(type);Count++;return true;
   }
   internal enum CopyStatus { Verified, MissingOrChangedCopies, ConflictingPayload }
   // Publication is separate from reading. A failed or incomplete read must
@@ -50,6 +53,10 @@ namespace UnityMT {
   }
   internal int CollisionGroups=>rows.Values.Count(list=>list.Count>1&&list.Any(hit=>!string.Equals(hit.Path,list[0].Path,StringComparison.Ordinal)));
   internal Location[] Find(uint hash,uint type)=>hash!=0&&rows.TryGetValue((hash,type),out var list)?list.ToArray():Array.Empty<Location>();
+  // An authored path disambiguates a hash collision; zero CRC is valid here.
+  internal uint[] TypesAtPath(string path)=>pathTypes.TryGetValue(path,out var types)?types.OrderBy(x=>x).ToArray():Array.Empty<uint>();
+  internal Location[] FindExactPath(string path,uint type)=>rows.TryGetValue((ResourcePathHash.Compute(path),type),out var list)?
+   list.Where(x=>string.Equals(x.Path,path,StringComparison.Ordinal)).ToArray():Array.Empty<Location>();
   internal static string[] DistinctPaths(IEnumerable<Location> hits)=>hits.Select(h=>h.Path).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
  }
 }

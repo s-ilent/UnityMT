@@ -34,6 +34,8 @@ static class HashedResourceChecks {
   Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good,good},out var duplicate)==HashedResourceIndex.CopyStatus.Verified&&duplicate.SequenceEqual(good),"Same-archive occurrences verified individually");
   Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good},out var removed)==HashedResourceIndex.CopyStatus.MissingOrChangedCopies&&removed==null,"Removed same-archive occurrence is not verified");
   index.Add(b,model,"archive-d");
+  Check(index.FindExactPath(a,model).Length==2&&index.FindExactPath(b,model).Length==1,"Authored path disambiguates same-type hash collision");
+  Check(index.TypesAtPath(b).SequenceEqual(new[]{tex,model}.OrderBy(x=>x))&&index.TypesAtPath(a.ToUpperInvariant()).Length==0,"Exact stem and all original numeric types");
   Check(HashedResourceIndex.DistinctPaths(index.Find(collision,model)).SequenceEqual(new[]{a,b}),"Same-type CRC collision is ambiguous");
   Check(index.Find(0,model).Length==0&&index.Find(collision,0).Length==0,"Null and exact unknown type");
   Check(ResourcePathHash.Compute("Synthetic/model")!=ResourcePathHash.Compute("synthetic/model"),"Case preserved");

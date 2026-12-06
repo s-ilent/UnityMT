@@ -225,8 +225,19 @@ Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded k
 `gplGraph` indexes the already framed PC v70 simple group records. It preserves all
 512 slot words, the nine allocation words, exact group and child spans, child stage/group
 and split words, candidate priority/flag bits from the earlier source profile, and the
-81-byte unresolved suffix. Extended groups are still opaque; no LOT is resolved or
-activated from candidate split words.
+81-byte unresolved suffix. A nonzero extended-counter profile can expose the first
+bounded group header and child-list candidate, separately from fully framed groups;
+its suffix and all subsequent groups stay opaque. No guessed group boundaries.
+Empty 2064-byte zero-group files are complete. The opt-in source collector follows
+only corroborated same-stage zero-split LOT name candidates; no activation or
+nonzero-split traversal. A LOT bounded prefix retains its original unresolved
+record header and terminal EOF extent candidate. Known object identities in that
+prefix can lead to an exact typed OMPP resource independently of projection.
+The collector verifies all indexed copies of an exact original path/type before
+publishing a dependency, checks LOT identity against the OMPP payload, and uses
+one directory index for paths and hashes. Incomplete index, missing/ambiguous
+matches, seed failures and decoder issues are explicitly reported; known-edge
+closure is not full-stage coverage.
 
 `navigationGraph` indexes the existing validated NAV v33 geometry walk, without copying
 the vertex stream: header words, name/count fields, indexed vertex windows including

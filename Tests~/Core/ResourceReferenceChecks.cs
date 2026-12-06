@@ -52,12 +52,29 @@ static class ResourceReferenceChecks {
   Check(r.Edges.Any(e=>e.Path=="render/target"&&e.Class=="rRenderTargetTexture"),"Render-target class candidate");
   W(e2d,12,1);Check(ResourceReferences.ReadDetailed("test.mte2d",e2d).Edges.Count==0,"Incomplete candidate table not followed");
  }
+ static void PlacementLinks(){
+  var lot=new byte[208];Text(lot,0,"lot\0");W(lot,4,138);W(lot,96,2);W(lot,104,40);
+  lot[135]=3;Text(lot,147,"om123456\0");W(lot,156,123456);W(lot,196,uint.MaxValue);W(lot,200,1);W(lot,204,99);
+  var r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_00m00n_s01.lot",lot);
+  Check(r.Edges.Count==1&&r.Edges[0].Path=="obj/om/ompp/omp123456"&&r.Edges[0].TypeId==0x52650ba4u&&r.Edges[0].Offset==147&&r.Issues.Count==1,"Partial LOT retains typed object dependency");
+  W(lot,156,123457);Check(ResourceReferences.ReadDetailed("test.lot",lot).Edges.Count==0,"Invalid object identity not traversed");
+  var gpl=new byte[2221];Text(gpl,0,"gpl\0");W(gpl,4,70);W(gpl,8,512);
+  W(gpl,24,0x80000000);W(gpl,2060,1);W(gpl,2064,2);W(gpl,2100,3);W(gpl,2104,2);
+  W(gpl,2108,322);W(gpl,2112,11);
+  W(gpl,2124,322);W(gpl,2128,12);W(gpl,2132,1);gpl[2146]=gpl[2147]=0xcd;
+  r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
+  Check(r.Edges.Count==1&&r.Edges[0].Path=="scr/st0322/etc/st0322_00m00n_p11"&&r.Edges[0].TypeId==0x15302ef4u&&r.Edges[0].Offset==2108&&r.Issues.Count==1,"Corroborated zero split only; regional link unresolved");
+  W(gpl,2068,1);r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
+  Check(r.Edges.Count==0&&r.Issues.Count>0,"Extended candidate never followed");
+ }
  static void Grouping(){
   var weak=new ResourceReferences.Edge{Path="a",Candidate=true,Offset=4,Extensions=new[]{".tex"},TypeId=1};
-  var strong=new ResourceReferences.Edge{Path="A",Candidate=false,Offset=12,Extensions=new[]{".tex"},TypeId=1};
+  var strong=new ResourceReferences.Edge{Path="a",Candidate=false,Offset=12,Extensions=new[]{".tex"},TypeId=1};
   var other=new ResourceReferences.Edge{Path="a",Candidate=true,Offset=20,Extensions=new[]{".tex"},TypeId=2};
   var result=ResourceReferences.GroupForCollection(new[]{weak,strong,other}).ToArray();
   Check(result.Length==2&&result[0]==strong&&result[1]==other,"Collection grouping preserves strongest evidence and distinct type IDs");
+  var caseDistinct=new ResourceReferences.Edge{Path="A",Candidate=true,Extensions=new[]{".tex"},TypeId=1};
+  Check(ResourceReferences.GroupForCollection(new[]{strong,caseDistinct}).Count()==2,"Original path case preserved");
  }
- internal static int Run(){Materials();SchedulerKeys();StageAndEffect();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
+ internal static int Run(){Materials();SchedulerKeys();StageAndEffect();PlacementLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
 }

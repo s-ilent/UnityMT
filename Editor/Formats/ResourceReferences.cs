@@ -43,7 +43,7 @@ namespace UnityMT {
   internal static IEnumerable<Edge> GroupForCollection(IEnumerable<Edge> edges){
    // Group repeated evidence without making a scanned candidate stronger than
    // an authored reference. Distinct numeric type constraints remain distinct.
-   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path)+"|"+string.Join(",",e.Extensions.OrderBy(x=>x,StringComparer.OrdinalIgnoreCase))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.OrdinalIgnoreCase)
+   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path)+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
     .Select(g=>g.OrderBy(e=>e.LookupOnly).ThenBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
   }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
@@ -63,7 +63,7 @@ namespace UnityMT {
    void Sound(IEnumerable<SoundReference> refs){foreach(var r in refs)Add(r.Path,r.Class+" (class/path scan)",true,Typed(r.Class),r.Class);}
    string stem=key.Substring(0,key.Length-Path.GetExtension(key).Length);
    switch(Path.GetExtension(key).ToLowerInvariant()){
-    case ".mtmod":Add(stem,"Sibling material library",true,new[]{".mrl"});break;
+    case ".mtmod":Add(stem,"Sibling material library",true,new[]{".mrl"},"rMaterial",0x2749c8a8u);break;
     case ".mrl":{
      // The texture table is independently framed even when material commands,
      // duplicate hashes or a generated LUT prevent the strict projection.
@@ -114,6 +114,34 @@ namespace UnityMT {
      }
      foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,Array.Empty<string>(),offset:f.offset,length:f.length);
      Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"});});
+     break;
+    }
+    case ".lot":{
+     var g=PlacementSourceGraph.Build(bytes);
+     if(!g.complete)result.Issues.Add("LOT: "+g.status+"; stop at "+g.sourceEnd);
+     // A framed prefix is independent of strict projection and of unknown later records.
+     foreach(var p in g.records)if(p.environmentalObjectCandidate)
+      Add("obj/om/ompp/omp"+p.identifier.Substring(2),"LOT object "+p.index,true,new[]{".mtompp"},"rOmParamPart",0x52650ba4u,p.identifierOffset,p.identifierLength);
+     break;
+    }
+    case ".gpl":{
+     var g=GplSourceGraph.Build(OtherResources.Build(bytes));
+     if(!g.simpleFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are not followed");
+     // Only same-stage, zero-split links have original naming corroboration.
+     // Do not pull all other regions into a selected-region import.
+     string[] parts=stem.Split('/');
+     string leaf=parts[parts.Length-1];
+     if(parts.Length!=4||parts[0]!="scr"||parts[2]!="etc"||leaf.Length!=8||parts[1]!=leaf.Substring(0,6)||!leaf.StartsWith("st",StringComparison.Ordinal)||leaf[6]!='_'||"spent".IndexOf(leaf[7])<0||
+      !int.TryParse(leaf.Substring(2,4),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int stage)){
+      if(g.groups.Length!=0)result.Issues.Add("GPL owner naming unresolved; no inferred LOT paths");break;
+     }
+     foreach(var group in g.groups)foreach(var child in group.children){
+      if(child.stageWord!=stage||child.splitXWord!=0||child.splitZWord!=0||child.groupWord<0||child.groupWord>9999){
+       result.Issues.Add("GPL child at "+child.offset+": cross-stage/nonzero split or group naming unverified");continue;
+      }
+      string target=string.Join("/",parts.Take(3))+"/"+parts[1]+"_00m00n_"+leaf[7]+child.groupWord.ToString("D2",System.Globalization.CultureInfo.InvariantCulture);
+      Add(target,"GPL child of slot "+group.slot,true,new[]{".lot"},"rLayout",0x15302ef4u,child.offset,child.length);
+     }
      break;
     }
     case ".mtompp":{
