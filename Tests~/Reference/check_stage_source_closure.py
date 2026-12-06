@@ -66,6 +66,9 @@ def fixtures():
     return {
         'RootArc': arc([('scr/st0322/etc/st0322_p', 0x2a37242d, gpl)]),
         'LotArc': arc([('scr/st0322/etc/st0322_00m00n_p11', 0x15302ef4, lot)]),
+        'RegionLotArc': arc([('scr/st0322/etc/st0322_00m01n_p12', 0x15302ef4, lot)]),
+        'RegionOtherArc': arc([('scr/st0322/etc/st0322_01m00n_p13', 0x15302ef4, lot),
+                               ('scr/st0322/etc/st0322_01m01n_p14', 0x15302ef4, lot)]),
         'ObjArc': arc([('obj/om/ompp/omp123456', 0x52650ba4, obj)]),
         'TexArc': arc([('tex/synthetic', 0x241f5deb, b'TEX\0')]),
         'ConflictArc': arc([('tex/synthetic', 0x241f5deb, b'TEX\0different')]),
@@ -95,7 +98,7 @@ def read(data):
 
 def main():
     generated = fixtures()
-    resources = {name: read(data) for name, data in generated.items() if name != 'MultiArc'}
+    resources = {name: read(data) for name, data in generated.items() if name not in ('MultiArc', 'RegionOtherArc')}
     multi = read_all(generated['MultiArc'])
     assert multi == [('tex/synthetic', 0x241f5deb, b'TEX\0'), ('tex/synthetic', 0x2749c8a8, b'MRL\0'),
                      ('tex/synthetic', 0x241f5deb, b'TEX\0'), ('tex/Synthetic', 0x241f5deb, b'TEX\0other')]
@@ -107,6 +110,10 @@ def main():
     assert lot[:2] == ('scr/st0322/etc/st0322_00m00n_p11', 0x15302ef4)
     assert struct.unpack_from('<3I', lot[2], 96) == (1, 0, 40)
     assert lot[2][147:156] == b'om123456\0' and struct.unpack_from('<I', lot[2], 156)[0] == 123456
+    assert resources['RegionLotArc'] == ('scr/st0322/etc/st0322_00m01n_p12', 0x15302ef4, lot[2])
+    assert read_all(generated['RegionOtherArc']) == [
+        ('scr/st0322/etc/st0322_01m00n_p13', 0x15302ef4, lot[2]),
+        ('scr/st0322/etc/st0322_01m01n_p14', 0x15302ef4, lot[2])]
     obj = resources['ObjArc']
     tex = resources['TexArc']
     assert obj[:2] == ('obj/om/ompp/omp123456', 0x52650ba4)

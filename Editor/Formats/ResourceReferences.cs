@@ -12,6 +12,9 @@ namespace UnityMT {
    internal bool Candidate;
    internal uint? TypeId,PathHash;
    internal bool LookupOnly;
+   // Set only for a child of a completely framed GPL. Scope is evaluated by the collector.
+   internal bool GplChild;
+   internal int GplStage,SplitX,SplitZ;
    internal int Offset=-1,Length;
   }
   internal sealed class Result {
@@ -165,8 +168,8 @@ namespace UnityMT {
     case ".gpl":{
      var g=GplSourceGraph.Build(OtherResources.Build(bytes));
      if(!g.completeFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are lookup-only");
-     // Only same-stage, zero-split links have original naming corroboration.
-     // Do not pull all other regions into a selected-region import.
+     // Complete PC groups establish the child identity and split orientation.
+     // Nonzero links require an explicit SJA scope before collection.
      string[] parts=stem.Split('/');
      string leaf=parts[parts.Length-1];
      if(parts.Length!=4||parts[0]!="scr"||parts[2]!="etc"||leaf.Length!=8||parts[1]!=leaf.Substring(0,6)||!leaf.StartsWith("st",StringComparison.Ordinal)||leaf[6]!='_'||"spent".IndexOf(leaf[7])<0||
@@ -181,15 +184,13 @@ namespace UnityMT {
       string Format(int n)=>n.ToString("D2",System.Globalization.CultureInfo.InvariantCulture);
       string Target(int row,int col)=>string.Join("/",parts.Take(3))+"/"+parts[1]+"_"+Format(row)+"m"+Format(col)+"n_"+leaf[7]+Format(child.groupWord);
       string target=Target(child.splitZWord,child.splitXWord);
-      if(g.completeFramed&&child.splitXWord==0&&child.splitZWord==0){
-       Add(target,"GPL child of slot "+group.slot,true,new[]{".lot"},"rLayout",0x15302ef4u,child.offset,child.length);continue;
-      }
-      // Original PC joins corroborate Z-row/X-column for complete groups.
-      // Keep nonzero split edges lookup-only in this pass: the selected
-      // region must not collect every other cell referenced by stage GPL.
-      // For unframed prefixes retain both candidate orientations.
+      bool global=child.splitXWord==0&&child.splitZWord==0;
       string swapped=Target(child.splitXWord,child.splitZWord);
-      result.Edges.Add(new Edge{Path=target,AlternativePath=g.completeFramed||target==swapped?null:swapped,Reason="GPL slot "+group.slot+(g.completeFramed?" region-scoped split link":" unresolved prefix candidate"),Class="rLayout",TypeId=0x15302ef4u,Extensions=new[]{".lot"},Candidate=true,LookupOnly=true,Offset=child.offset,Length=child.length});
+      result.Edges.Add(new Edge{Path=target,AlternativePath=g.completeFramed||target==swapped?null:swapped,
+       Reason="GPL slot "+group.slot+(g.completeFramed?" child":" unresolved prefix candidate"),
+       Class="rLayout",TypeId=0x15302ef4u,Extensions=new[]{".lot"},Candidate=true,
+       LookupOnly=!g.completeFramed||!global,GplChild=g.completeFramed,GplStage=stage,SplitX=child.splitXWord,SplitZ=child.splitZWord,
+       Offset=child.offset,Length=child.length});
      }
      break;
     }
