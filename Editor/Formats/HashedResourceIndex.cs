@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace UnityMT {
+ // Original PC OMPP path-hash rule, independently established by check_props.py.
+ // Hash the original case-sensitive resource stem, never a Unity asset filename.
+ internal static class ResourcePathHash {
+  internal static uint Compute(string path)=>Bin.NameHash(path.Replace('/','\\'));
+  internal static bool Matches(uint hash,uint type,string path,uint actualType)=>hash!=0&&type==actualType&&Compute(path)==hash;
+ }
+ // Metadata-only, invocation-local ARC directory index. No payloads are read.
+ internal sealed class HashedResourceIndex {
+  internal readonly struct Location {
+   internal readonly string Path,Archive;
+   internal Location(string path,string archive){Path=path;Archive=archive;}
+  }
+  readonly Dictionary<(uint hash,uint type),List<Location>> rows=new Dictionary<(uint,uint),List<Location>>();
+  readonly int budget;
+  internal int Count {get;private set;}
+  internal bool Complete {get;private set;}=true;
+  internal HashedResourceIndex(int budget=1000000){if(budget<=0)throw new ArgumentOutOfRangeException(nameof(budget));this.budget=budget;}
+  internal void MarkIncomplete()=>Complete=false;
+  internal bool Add(string path,uint type,string archive){
+   if(Count>=budget){MarkIncomplete();return false;}
+   // ARC path decoding currently normalizes separators and uses UTF-8.
+   // Do not claim an exact byte hash for replacement/non-ASCII characters.
+   if(string.IsNullOrEmpty(path)||path.Any(c=>c<32||c>126)){MarkIncomplete();return false;}
+   var key=(ResourcePathHash.Compute(path),type);
+   if(!rows.TryGetValue(key,out var list))rows.Add(key,list=new List<Location>());
+   list.Add(new Location(path,archive));Count++;return true;
+  }
+  internal Location[] Find(uint hash,uint type)=>hash!=0&&rows.TryGetValue((hash,type),out var list)?list.ToArray():Array.Empty<Location>();
+  internal static string[] DistinctPaths(IEnumerable<Location> hits)=>hits.Select(h=>h.Path).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+ }
+}
