@@ -853,7 +853,10 @@ The existing material-source coverage survey now counts exact direct UV call
 operands by bound texture, original function and selected function. A UV call
 must be the actual sample coordinate operand and agree with exact package and
 MRL closure identities; a function elsewhere in the closure is not enough.
-Local-variable and computed UV expressions remain unresolved by this view.
+A local float2 initializer with an exact direct call can also be associated when
+it precedes the sample in the same flat block and no other references to that
+local intervene. The report separates this candidate from direct operands.
+Arbitrary assignments, aliases and computed UV expressions remain unresolved.
 This is not a semantic mapping to a MOD vertex attribute or Unity UV channel.
 The survey additionally groups candidate pixel-stage layered functions by their
 sample roles and UV-call identities, counting material occurrences and retaining

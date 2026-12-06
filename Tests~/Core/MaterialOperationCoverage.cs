@@ -47,7 +47,7 @@ internal static class MaterialOperationCoverage {
   var functionOutcomes=new Dictionary<string,long>(StringComparer.Ordinal);
   var keys=new HashSet<string>(StringComparer.Ordinal);
   var functions=new HashSet<int>();var translatedFunctions=new HashSet<int>();
-  foreach(var path in Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).Where(p=>string.Equals(Path.GetExtension(p),".mrl",StringComparison.OrdinalIgnoreCase))){
+  foreach(var path in Directory.EnumerateFiles(root,"*",SearchOption.AllDirectories).Where(p=>string.Equals(Path.GetExtension(p),".mrl",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p,StringComparer.Ordinal)){
    Add(counts,"filesSeen");
    try{
     var source=MaterialSourceGraph.Build(File.ReadAllBytes(path));
@@ -63,7 +63,7 @@ internal static class MaterialOperationCoverage {
      foreach(var site in samplingSites){
       Add(counts,"candidateSamplingSites");Add(sampleReasons,site.status);Add(sampleMethods,site.methodName??site.methodCode.ToString());
       Add(samplingUV,(site.textureName??"<unresolved>")+" | "+(site.uvOriginalName??"<noncall>")+" -> "+(site.uvEffectiveName??"<unresolved>")+" | "+site.uvCallStatus);
-      if(site.uvEffectiveHandle!=0)Add(counts,"samplingSitesWithExactDirectUVCall");
+      if(site.uvEffectiveHandle!=0)Add(counts,site.uvInitializerOffset>=0?"samplingSitesWithExactUVInitializerCall":"samplingSitesWithExactDirectUVCall");
       if(site.textureIndex>=0)Add(counts,"samplingSitesWithTextureBinding");
       if(site.samplerCommandIndex>=0){Add(counts,"samplingSitesWithExplicitSamplerBinding");Add(samplerWords,site.samplerName+" | "+unchecked((uint)site.samplerCommandWord).ToString("x8"));}
      }
@@ -93,7 +93,7 @@ internal static class MaterialOperationCoverage {
       Add(layerCandidates,signature);
       if(!layerExamples.ContainsKey(signature)&&layerExamples.Count<256){
        var accesses=pixelPasses.SelectMany(p=>p.contextAccesses).Where(a=>a.ownerHandle==group.Key||a.memberName=="transparency").GroupBy(a=>(a.ownerHandle,a.tokenIndex)).Select(g=>g.First()).Take(128).ToArray();
-       layerExamples.Add(signature,new{relativeMrl=Path.GetRelativePath(root,path).Replace('\\','/'),materialIndex=record.index,materialHash=unchecked((uint)record.hashWord).ToString("x8"),function=first.effectiveName,sites=sites.Select(s=>new{s.functionHandle,s.tokenIndex,s.textureName,s.textureIndex,s.textureCommandIndex,s.uvOriginalName,s.uvEffectiveName,s.uvCallStatus,s.status}),context=accesses.Select(a=>new{a.ownerName,a.memberName,a.access,a.assignmentOperator,a.tokenOffset,a.producerName,a.producerTokenKind})});
+       layerExamples.Add(signature,new{relativeMrl=Path.GetRelativePath(root,path).Replace('\\','/'),materialIndex=record.index,materialHash=unchecked((uint)record.hashWord).ToString("x8"),function=first.effectiveName,sites=sites.Select(s=>new{s.functionHandle,s.tokenIndex,s.textureName,s.textureIndex,s.textureCommandIndex,s.uvOriginalName,s.uvEffectiveName,s.uvCallStatus,s.uvCallTokenIndex,s.uvInitializerOffset,s.status}),context=accesses.Select(a=>new{a.ownerName,a.memberName,a.access,a.assignmentOperator,a.tokenOffset,a.producerName,a.producerTokenKind})});
       }
      }
      var ir=MaterialOperationGraph.Build(source,record,package,sha,true);
