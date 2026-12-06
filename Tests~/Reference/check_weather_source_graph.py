@@ -8,8 +8,8 @@ def survey(b):
     assert len(b) >= 12
     if b[:4] == b'wep\0':
         assert u(4) == 3
-        p = 12; curves = []
-        for _ in range(6):
+        p = 8; curves = []
+        for _ in range(7):
             n = u(p); p += 4
             assert n <= (len(b)-p)//40
             keys = []
@@ -48,6 +48,6 @@ def main(root):
             curves += len(result); keys += sum(map(len,result)); scalars += 7*sum(map(len,result))
         else: sky += 1; scalars += len(result[1]); assert len(result[1]) == ref['sky_values']
         print('PASS',path)
-    assert (curves,keys,sky,scalars) == (24,120,1,851)
+    assert (curves,keys,sky,scalars) == (28,120,1,851)
     print(f'PASS {len(rs)} resources, {curves} curves, {keys} keys, {sky} sky profile, {scalars} scalar words')
 if __name__=='__main__': main(Path(sys.argv[1]))
