@@ -43,6 +43,7 @@ namespace UnityMT {
    for(int pad=0;pad<8&&z.Length-pad>=6;pad++){int p=z.Length-pad-4;uint t=(uint)(z[p]<<24|z[p+1]<<16|z[p+2]<<8|z[p+3]);if(t==adler){found=true;break;}}Bin.Require(found,"ARC Adler-32 mismatch");return data;
   }
   internal static string Extension(byte[] d,uint type) {
+   var environment=EnvironmentSourceGraph.Extension(d,type);if(environment!=null)return environment;
    var world=WorldTableSourceGraph.Extension(d,type);if(world!=null)return world;
    var character=CharacterSourceGraph.Extension(d,type);if(character!=null)return character;
    if(type==0x6143e1bdu&&GraphPatchSourceGraph.HasMagic(d))return ".mtgpt";
