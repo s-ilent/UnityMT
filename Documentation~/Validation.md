@@ -284,7 +284,20 @@ stems, distinguish repeated archive occurrences and exact ARC types, reject
 incomplete indices as a collection prerequisite, and preserve original OMPP
 canonical and candidate-only pairs independently of the object ID. The older
 prop fixture provides original path/hash metadata; it does not contain game
-payloads. Unity acceptance must check the existing source collection workflow
+payloads.
+
+For a full top-level PC directory census:
+
+```powershell
+dotnet run --project Validation~/Harness -- hash-census --root <install> --out <new-report-directory>
+```
+
+The census reads only directory tables and exact OMPP type 0x52650ba4 payloads.
+It records source pair offsets, original numeric hashes/types, distinct matching
+stems, archive occurrence counts and separate candidate/null/unknown statuses.
+It never exports payloads, infers character-table packing or asserts that matching
+archive copies contain identical data. `--limit` is a smoke test and explicitly
+marks the index incomplete. The report refuses overwrite. Unity acceptance must check the existing source collection workflow
 with OMPP resources, duplicate copies and unresolved/candidate reports.
 
 ## Source resource-reference collection

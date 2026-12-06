@@ -29,6 +29,7 @@ namespace UnityMT {
    if(!rows.TryGetValue(key,out var list))rows.Add(key,list=new List<Location>());
    list.Add(new Location(path,archive));Count++;return true;
   }
+  internal int CollisionGroups=>rows.Values.Count(list=>list.Count>1&&list.Any(hit=>!string.Equals(hit.Path,list[0].Path,StringComparison.Ordinal)));
   internal Location[] Find(uint hash,uint type)=>hash!=0&&rows.TryGetValue((hash,type),out var list)?list.ToArray():Array.Empty<Location>();
   internal static string[] DistinctPaths(IEnumerable<Location> hits)=>hits.Select(h=>h.Path).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
  }

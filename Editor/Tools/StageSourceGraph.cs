@@ -22,18 +22,20 @@ namespace UnityMT {
    void Register(string key,byte[] data,uint? arcType=null){key=ImportPaths.SafeRelative(key);if(arcType.HasValue){if(arcTypes.TryGetValue(key,out uint priorType)&&priorType!=arcType.Value){conflicts.Add(key);result.Notes.Add("Conflicting ARC type IDs: "+key);}else arcTypes[key]=arcType.Value;}if(result.Resources.TryGetValue(key,out var prior)){if(!ArchiveTools.Equal(prior,data)){conflicts.Add(key);result.Notes.Add("Conflicting payload: "+key);}return;}if(result.Resources.Count>=MaxResources||bytes+data.LongLength>MaxBytes)throw new InvalidOperationException("Source graph resource/memory budget exceeded; no additional resources written.");result.Resources.Add(key,data);bytes+=data.LongLength;queue.Enqueue(key);string stem=Stem(key);if(!stems.TryGetValue(stem,out var list))stems[stem]=list=new List<string>();list.Add(key);if(key.EndsWith(".mtres",StringComparison.OrdinalIgnoreCase))result.Opaque++;}
    bool Expected(Exception e)=>e is IOException||e is InvalidDataException||e is OverflowException||e is System.Text.DecoderFallbackException;
    void Progress(string message){if(EditorUtility.DisplayCancelableProgressBar("UnityMT source graph",message,0.5f))throw new OperationCanceledException("Source graph collection cancelled; no additional resources written.");}
-   bool ReadArchive(string path,string onlyStem=null,uint? exactType=null){
-    if(!File.Exists(path)||new FileInfo(path).Length==0)return false;
-    try{var a=new Arc(File.ReadAllBytes(path));result.Archives.Add(path);bool found=false;
+   bool ReadArchive(string path,string onlyStem=null,uint? exactType=null,Action<byte[]> observe=null){
+    try{if(!File.Exists(path)||new FileInfo(path).Length==0)return false;
+     if(exactType.HasValue&&new FileInfo(path).Length>512L*1024*1024){result.Notes.Add("Hash archive budget exceeded: "+path);return false;}
+     var a=new Arc(File.ReadAllBytes(path));result.Archives.Add(path);bool found=false;
      foreach(var e in a.Entries){
       if(onlyStem!=null&&!string.Equals(e.Path,onlyStem,exactType.HasValue?StringComparison.Ordinal:StringComparison.OrdinalIgnoreCase))continue;
       if(exactType.HasValue&&e.Type!=exactType.Value)continue;
-      found=true;var data=a.Read(e);string ext=Arc.Extension(data,e.Type);Register(e.Path+ext+(ext.StartsWith(".res_",StringComparison.Ordinal)?".mtres":""),data,e.Type);
+      if(exactType.HasValue&&(e.Size>256*1024*1024||e.Compressed>256*1024*1024)){result.Notes.Add("Hash payload budget exceeded: "+e.Path);return false;}
+      found=true;var data=a.Read(e);observe?.Invoke(data);string ext=Arc.Extension(data,e.Type);Register(e.Path+ext+(ext.StartsWith(".res_",StringComparison.Ordinal)?".mtres":""),data,e.Type);
      }
      return found;
     }catch(Exception e) when(Expected(e)){result.Notes.Add("Archive collection issue: "+path+": "+e.Message);return false;}
    }
-   // Index tables lazily, once for this invocation, including cross-stage and shared archives.
+   // Index directory tables lazily; a later hash request can require a second pass.
    bool built=false,hashBuilt=false;var hashIndex=new HashedResourceIndex();
    void BuildIndex(bool hashes=false){
     if(built&&(!hashes||hashBuilt))return;
@@ -52,6 +54,7 @@ namespace UnityMT {
    }
    var searched=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    string[] Matches(string stem,ResourceReferences.Edge edge)=>stems.TryGetValue(stem,out var list)?list.Where(k=>!conflicts.Contains(k)&&ResourceReferences.Matches(edge,k,arcTypes.TryGetValue(k,out uint id)?(uint?)id:null)).OrderBy(k=>k,StringComparer.OrdinalIgnoreCase).ToArray():Array.Empty<string>();
+   var hashReads=new Dictionary<(uint hash,uint type),bool>();
    void ResolveHash(string from,ResourceReferences.Edge edge){
     result.HashLookups++;
     string evidence=edge.Reason+"; source 0x"+edge.Offset.ToString("x")+"+"+edge.Length+"; hash "+SourceTree.Hex(edge.PathHash.Value)+"; type "+(edge.TypeId.HasValue?SourceTree.Hex(edge.TypeId.Value):"unresolved");
@@ -65,9 +68,18 @@ namespace UnityMT {
     if(edge.LookupOnly){Report(paths[0]+" (unique indexed candidate; not collected)");return;}
     // Check all occurrences of this exact stem/type. The existing conflict
     // guard refuses differing payloads; do not pick a preferred archive.
-    bool complete=true;
-    foreach(var archive in hits.Select(h=>h.Archive).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal))
-     complete=ReadArchive(archive,paths[0],edge.TypeId.Value)&&complete;
+    var pair=(edge.PathHash.Value,edge.TypeId.Value);
+    if(!hashReads.TryGetValue(pair,out bool complete)){
+     complete=true;byte[] canonical=null;
+     foreach(var archive in hits.Select(h=>h.Archive).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal)){
+      Progress("Following typed hash: "+paths[0]);
+      complete=ReadArchive(archive,paths[0],edge.TypeId.Value,data=>{
+       if(canonical==null)canonical=data;
+       else if(!ArchiveTools.Equal(canonical,data)){conflicts.Add(paths[0]+" (same hash/type, different payload)");throw new InvalidDataException("Conflicting typed hash payload");}
+      })&&complete;
+     }
+     hashReads[pair]=complete;
+    }
     if(!complete){result.Unresolved++;Report("one or more indexed copies unavailable: "+paths[0]);return;}
     result.Resolved++;Report(paths[0]+" (unique indexed stem; all copies read)");
    }
