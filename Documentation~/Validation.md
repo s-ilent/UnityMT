@@ -271,6 +271,22 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
+## Hashed resource reference checks
+
+```powershell
+python Tests~/Reference/check_resource_path_hashes.py --props Tests~/Reference/props_expected.json --out <new-manifest.json>
+dotnet run --project Tests~/Core -- --hashed-resource-references Tests~/Reference/resource_path_hashes_expected.json Tests~/Reference/props_expected.json
+```
+
+The independent CRC vectors include a real synthetic same-type hash collision,
+different case, and both slash conventions. The C# checks retain all distinct
+stems, distinguish repeated archive occurrences and exact ARC types, reject
+incomplete indices as a collection prerequisite, and preserve original OMPP
+canonical and candidate-only pairs independently of the object ID. The older
+prop fixture provides original path/hash metadata; it does not contain game
+payloads. Unity acceptance must check the existing source collection workflow
+with OMPP resources, duplicate copies and unresolved/candidate reports.
+
 ## Source resource-reference collection
 
 ```powershell

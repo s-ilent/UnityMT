@@ -38,6 +38,30 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
+## Hashed resource references
+
+The original OMPP name hash is CRC-32 without its final XOR, over the original
+case-sensitive path with backslash separators and no imported asset extension.
+The source collector uses the same hash rule as the existing strict OMPP
+resolver, but indexes exact (hash, ARC type ID) pairs from archive directories
+instead of relying on the object ID or a guessed sibling path. Zero hash remains
+a null reference. Unaligned canonical slots retain their original offsets.
+
+A hash lookup distinguishes repeated occurrences of the same exact stem from
+different stems with the same hash/type. Only one distinct stem in a complete
+top-level directory index is eligible for collection. Every indexed archive copy
+of that stem/type is read, with the existing conflicting-payload guard retained.
+The index preserves case, has a one-million-entry budget, and refuses automatic
+hash traversal if any nonempty archive index is rejected, the budget is exceeded
+or a path has uncorroborated non-ASCII encoding. This is a top-level index, not
+evidence of nested or loose-file coverage. Hash lookups may require a second
+directory scan if ordinary path lookup already built its index.
+
+Earlier-source OMPP candidate slots with matching expected type may be reported
+against the same index, but their targets are not collected solely on that basis.
+The original character/world `respath-u64` fields remain opaque candidate words;
+no assumption about their packing or resolution is made.
+
 ## Resource-reference collection
 
 The opt-in stage source collector consumes the original source representation rather than
