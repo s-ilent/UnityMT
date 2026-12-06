@@ -166,9 +166,7 @@ transforms at the positions recorded for each type. Identity, nonnegative strict
 transform and exact end-of-record checks are mandatory; the walk stops at the first unknown
 or malformed record rather than resynchronising.
 
-Type 2 carries 88- or 116-byte NPC records and remains unsupported, as are layouts whose
-record walk does not complete. A partially decoded layout can expose its prefix for
-inspection but never emits GameObjects, and never grants projection.
+Type 2 NPC records are inspectable: a bounded NUL-terminated event-script path follows the NPC ID, then a 27-byte opaque prefix and the observed `Npc` coordinate tail. Original sampled lengths are 88, 116 and 117 bytes. Types 19 (112 bytes) and 20 (104 bytes) retain object identities and candidate fields corroborated by the earlier navigation and heal serializers. These three types are source-only; they do not grant projection. A partially decoded layout can expose its prefix for inspection but never emits GameObjects, and never grants projection.
 
 Positions are centimetres converted to metres. Euler interpretation is provisional, and
 rotation order still needs visual verification. Props are mapped from OMPP hashes, not from
