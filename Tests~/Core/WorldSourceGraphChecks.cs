@@ -80,6 +80,56 @@ static class WorldSourceGraphChecks {
    Check(!WorldTableSourceGraph.Build(b.Take(b.Length-1).ToArray(),f.profile).exactCandidateFraming,"Candidate truncation");
    Check(g.Tree(b).Nodes.Count(n=>n.kind=="world candidate table")==1,"Candidate source only tree");
   }
+  foreach(var f in new (string profile,uint id,uint revision,int stride)[]{
+   ("ach",0x7f92d75bu,3u,4),
+   ("acv",0x37336731u,2u,14),
+   ("alp",0x4e5da7ffu,5u,804),
+   ("amr",0x6fce0d46u,4u,9),
+   ("blow_save",0x5e9971c1u,2u,8),
+   ("cda",0x7bea8828u,1u,8),
+   ("cdarate",0x5ac4b200u,1u,8),
+   ("cdl",0x3b5b24bbu,17u,26),
+   ("cdl_pawn",0x0e17edebu,2u,12),
+   ("damage_save",0x7a201f35u,2u,16),
+   ("damage_spadj",0x353bb82bu,2u,4),
+   ("dja",0x18aaf296u,9u,64),
+   ("dja_pawn",0x6ea2e537u,2u,16),
+   ("ero_addtime",0x2a4169e6u,1u,8),
+   ("sbv",0x2979ff46u,2u,24),
+   ("crs",0x4083fa81u,65u,324),
+   ("fng",0x7f65a700u,1u,13),
+   ("fni",0x027bc061u,1u,12),
+   ("fnl",0x032417b3u,1u,14),
+   ("csl",0x65b7b85bu,1u,16),
+   ("slm",0x231009fdu,2u,12),
+   ("ir_adj",0x575e584au,1u,8),
+   ("ir_adj_pl",0x2af779f8u,1u,8),
+   ("osp",0x7f9fe4e7u,23u,30),
+   ("wpn_ofs",0x30e3be3au,3u,132),
+   ("equip_preset",0x7106d076u,7u,4),
+   ("fedt_jntpreset",0x06b6711au,256u,40),
+   ("tco",0x5fc0f1e5u,272u,20),
+   ("hmpre",0x11e53b6bu,7u,19),
+   ("hmeq",0x1f533df3u,3u,44),
+   ("hmeparam",0x49da82cau,10u,92),
+   ("osp",0x7f9fe4e7u,37u,30)}){
+   var b=new byte[8+2*f.stride];W(b,0,f.revision);W(b,4,2);
+   for(int j=8;j<b.Length;j++)b[j]=unchecked((byte)j);
+   var candidateGraph=WorldTableSourceGraph.Build(b,f.profile);
+   Check(candidateGraph.exactCandidateFraming&&candidateGraph.sections.Single().count==2&&candidateGraph.layouts.Single().stride==f.stride,"Fixed candidate "+f.profile);
+   Check(Arc.Extension(b,f.id)==".mt"+f.profile&&WorldTableSourceGraph.Extension(b,0)==null,"Exact new ARC dispatch");
+   var l=candidateGraph.layouts[0];int offset=0;
+   for(int j=0;j<l.fields.Length;j++){
+    var field=l.fields[j];Check(field.offset==offset&&field.width>0&&candidateGraph.FieldBytes(b,0,1,j).SequenceEqual(b.Skip(8+f.stride+offset).Take(field.width)),"Original candidate bytes");offset+=field.width;
+   }
+   Check(offset==f.stride,"Complete candidate row coverage");
+   if(f.profile=="osp"&&f.revision==37)Check(l.fields.Single().kind=="opaque","Retail OSP fields not promoted");
+   foreach(var invalid in new[]{b.Take(b.Length-1).ToArray(),b.Concat(new byte[1]).ToArray()}){
+    Check(!WorldTableSourceGraph.Build(invalid,f.profile).exactCandidateFraming&&WorldTableSourceGraph.Extension(invalid,f.id)==null,"New profile exact EOF");
+   }
+   W(b,4,uint.MaxValue);Check(WorldTableSourceGraph.Extension(b,f.id)==null&&!WorldTableSourceGraph.Build(b,f.profile).exactCandidateFraming,"Count overflow guard");
+   W(b,4,2);W(b,0,f.revision|0x10000u);Check(WorldTableSourceGraph.Extension(b,f.id)==null&&!WorldTableSourceGraph.Build(b,f.profile).exactCandidateFraming,"Full revision word");
+  }
   var wal=new byte[74];W(wal,0,353);W(wal,4,2);wal[41]=0xa5;
   var retailWal=WorldTableSourceGraph.Build(wal,"wal");
   Check(retailWal.exactCandidateFraming&&retailWal.versionCandidate==353&&retailWal.layouts[0].stride==33&&retailWal.layouts[0].fields.Single().kind=="opaque","WAL v353 row framing without semantic promotion");
@@ -97,7 +147,7 @@ static class WorldSourceGraphChecks {
   var opts=new JsonSerializerOptions{IncludeFields=true};var restored=JsonSerializer.Deserialize<WorldTableSourceGraph>(JsonSerializer.Serialize(graph,opts),opts);
   Check(restored.sections[2].offset==graph.sections[2].offset&&restored.layouts[1].fields.Length==graph.layouts[1].fields.Length,"Candidate graph round trip");
  }
- internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and 16 table candidates");return 0;}
+ internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and fixed/nested table candidates");return 0;}
  internal static int RunRetail(string root,string manifest){
   int samples=0,matched=0;
   foreach(string line in File.ReadLines(manifest)){

@@ -260,6 +260,52 @@ PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
 require the full 32-bit revision word to match; this is a conservative candidate
 header assumption, not proof of a native field width.
 
+## Additional fixed source tables
+
+The same bounded table graph exposes earlier-source field candidates for
+achievement, area rank, combat adjustment, furniture, enemy configuration,
+equipment presets, facial joints, weapon offsets and cursor offsets. Exact
+ARC identity, full revision, count and EOF are required for these extensions.
+Inventory size/count agreement corroborates row widths, not the revision or
+field semantics of individual retail files. OSP v37 is an opaque 30-byte row
+candidate, separate from the earlier v23 field mapping.
+
+| Profile | Earlier revision | Candidate row bytes |
+|---|---:|---:|
+| ACH | 3 | 4 |
+| ACV | 2 | 14 |
+| ALP | 5 | 804 |
+| AMR | 4 | 9 |
+| BLOW_SAVE | 2 | 8 |
+| CDA | 1 | 8 |
+| CDARATE | 1 | 8 |
+| CDL | 17 | 26 |
+| CDL_PAWN | 2 | 12 |
+| DAMAGE_SAVE | 2 | 16 |
+| DAMAGE_SPADJ | 2 | 4 |
+| DJA | 9 | 64 |
+| DJA_PAWN | 2 | 16 |
+| ERO_ADDTIME | 1 | 8 |
+| SBV | 2 | 24 |
+| CRS | 65 | 324 |
+| FNG | 1 | 13 |
+| FNI | 1 | 12 |
+| FNL | 1 | 14 |
+| CSL | 1 | 16 |
+| SLM | 2 | 12 |
+| IR_ADJ | 1 | 8 |
+| IR_ADJ_PL | 1 | 8 |
+| OSP | 23 / 37 (opaque) | 30 |
+| WPN_OFS | 3 | 132 |
+| EQUIP_PRESET | 7 | 4 |
+| FEDT_JNTPRESET | 256 | 40 |
+| TCO | 272 | 20 |
+| HMPRE | 7 | 19 |
+| HMEQ | 3 | 44 |
+| HMEPARAM | 10 | 92 |
+
+No gameplay, equipment or animation simulation is implemented by these readers.
+
 ## Effect, weather, motion and shader formats
 
 These have dedicated research documents: `Documentation~/Effects.md`,
