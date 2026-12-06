@@ -64,9 +64,9 @@ static class ResourceReferenceChecks {
   W(gpl,2124,322);W(gpl,2128,12);W(gpl,2132,1);gpl[2146]=gpl[2147]=0xcd;
   r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
   Check(r.Edges.Count==2&&r.Edges[0].Path=="scr/st0322/etc/st0322_00m00n_p11"&&r.Edges[0].TypeId==0x15302ef4u&&r.Edges[0].Offset==2108&&!r.Edges[0].LookupOnly&&r.Issues.Count==0,"Corroborated zero split and region-scoped lookup");
-  Check(r.Edges[1].LookupOnly&&r.Edges[1].Path=="scr/st0322/etc/st0322_00m01n_p12"&&r.Edges[1].AlternativePath==null,"PC-verified Z-before-X orientation retained without unscoped collection");
+  Check(r.Edges[1].LookupOnly&&r.Edges[1].Path=="scr/st0322/etc/st0322_00m01n_p12"&&r.Edges[1].AlternativePath==null&&r.Edges[1].GplChild&&r.Edges[1].GplStage==322&&r.Edges[1].SplitX==1&&r.Edges[1].SplitZ==0,"PC-verified Z-before-X orientation and scoped coordinates retained without unscoped collection");
   W(gpl,2068,1);r=ResourceReferences.ReadDetailed("scr/st0322/etc/st0322_p.gpl",gpl);
-  Check(r.Edges.Count==2&&r.Edges.All(e=>e.LookupOnly)&&r.Edges[1].AlternativePath=="scr/st0322/etc/st0322_01m00n_p12"&&r.Issues.Count>0,"Unframed prefix candidates retain both orientations and are never followed");
+  Check(r.Edges.Count==2&&r.Edges.All(e=>e.LookupOnly&&!e.GplChild)&&r.Edges[1].AlternativePath=="scr/st0322/etc/st0322_01m00n_p12"&&r.Issues.Count>0,"Unframed prefix candidates retain both orientations and are never followed");
  }
  static void VegetationLinks(){
   var plt=new byte[68];Text(plt,0,"plt\0");W(plt,4,2);W(plt,8,2);
