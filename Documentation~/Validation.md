@@ -271,6 +271,10 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
+## Retail source corrections
+
+Run the existing XFS, geometry and model source graph checks. WEP track correction is handled separately in the effects work. Re-run the XFS census on the same PC client, especially the 13 previously partial occurrences; code 35 is now accepted at exactly 12 bytes. The remaining `rQuestList` count disagreement is not relaxed. Re-run original TEX and MOD evidence comparisons from checkpoints 27–28. No projected shader or mesh behavior should change.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

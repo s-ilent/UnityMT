@@ -219,6 +219,8 @@ NPC, occlusion or gameplay projection consumes these candidate records.
 
 ## Spatial schemas — XFS v15 and ZON
 
+Retail `rCnsIK` evidence supports property code 35 (`TYPE_FLOAT3` native name) at exactly 12 bytes. The production walker accepts that width and retains the three original words as a fixed-width payload. No IK value evaluation is introduced. The earlier serializer profile probe remains a historical baseline comparison. The independent strict fixed-value walker also accepts code 35.
+
 `xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
 ordinals, exact descriptor words, name-node links, object IDs and type indices, original
 tags and sizes, nested object and property links, property count words (including
