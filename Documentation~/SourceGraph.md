@@ -224,15 +224,8 @@ Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded k
 
 ## World relationships and candidate tables
 
-`gplGraph` indexes the already framed PC v70 simple group records. It preserves all
-512 slot words, the nine allocation words, exact group and child spans, child stage/group
-and split words, candidate priority/flag bits from the earlier source profile, and the
-81-byte unresolved suffix. A nonzero extended-counter profile can expose the first
-bounded group header and child-list candidate, separately from fully framed groups;
-its suffix and all subsequent groups stay opaque. No guessed group boundaries.
-Empty 2064-byte zero-group files are complete. The opt-in source collector follows
-only corroborated same-stage zero-split LOT name candidates; no activation or
-nonzero-split traversal. A LOT bounded prefix retains its original unresolved
+`gplGraph` indexes complete PC v70 group records, including the observed spatial group profile. It preserves all 512 slot words, nine allocation words, exact group and child spans, stage/group/split words, priority/flag candidates, and counted activation shapes, life-area lists and kill shapes. Empty-name type-1 area records retain raw scalar and four-lane vertex words with exact source offsets. Other names, shape tags and unsupported counts remain unframed; only the bounded first child-list candidate can be exposed after a failed extended walk. Unknown condition fields remain opaque. No guessed group boundaries. `completeFramed` distinguishes complete groups from the older zero-shape `simpleFramed` profile.
+Empty 2064-byte zero-group files are complete. The opt-in source collector follows corroborated same-stage zero-split LOT paths and reports nonzero-split links without following them; no activation or unscoped subdivision traversal. A LOT bounded prefix retains its original unresolved
 record header and terminal EOF extent candidate. Known object identities in that
 prefix can lead to an exact typed OMPP resource independently of projection.
 The collector verifies all indexed copies of an exact original path/type before
@@ -516,8 +509,4 @@ target textures and weather resources, not just filename extensions.
 Dependency copy verification reopens one ARC directory and reads only the exact
 matching encrypted payload blocks. It preserves all duplicate entries and checks
 case, numeric type, compressed/decompressed limits, zlib framing and Adler-32.
-Seed reading is unchanged. Nonzero GPL split links and the extended first-group
-prefix produce lookup-only comparisons of both row/column orientations against
-the original typed directory; a unique indexed name is evidence, not semantic
-proof, and neither orientation is followed automatically. The closure summary
-separates unique, ambiguous and unavailable candidate path reports.
+Seed reading is unchanged. Complete GPL group nonzero split links use the original PC-corroborated Z-before-X filename convention for lookup-only reports; unframed first-group prefixes retain both orientation candidates. Neither is followed automatically outside the stage/region seed scope. The closure summary separates unique, ambiguous and unavailable candidate path reports.

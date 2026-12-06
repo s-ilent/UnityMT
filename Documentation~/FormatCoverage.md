@@ -212,12 +212,7 @@ ordinary adjacency must not be assumed and no NavMesh is generated.
 
 ## Gimmicks — GPL
 
-v70 group framing is understood for ten simple variants across 13 files: 702 flagged group
-records and 1,084 child entries, with the header count matching the flagged slots and each
-record carrying a packed ID, a child count, 16-byte child entries and an 81-byte suffix.
-Child words resolve to stage LOT filenames, which supports group references but not
-independent wall meshes or visibility semantics. Three files with additional counters remain
-opaque, and no scene composition is projected.
+v70 group framing is established for all 13 original probe files: 1,365 groups, 2,209 child entries, 492 life areas and 1,195 empty-name type-1 extruded area records. The 81-byte simple suffix is the zero-shape case of counted activation, life and kill lists. Original shape words, vertices, height/bottom and concavity fields are preserved; remaining condition fields are opaque. All 293 available LOT paths join exactly once, including 84 nonzero subdivisions in Z-before-X filename order. Other shape profiles remain unresolved. No activation simulation or scene projection is implemented.
 
 ## Retail source evidence
 
