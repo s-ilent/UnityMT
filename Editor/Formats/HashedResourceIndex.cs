@@ -29,6 +29,25 @@ namespace UnityMT {
    if(!rows.TryGetValue(key,out var list))rows.Add(key,list=new List<Location>());
    list.Add(new Location(path,archive));Count++;return true;
   }
+  internal enum CopyStatus { Verified, MissingOrChangedCopies, ConflictingPayload }
+  // Publication is separate from reading. A failed or incomplete read must
+  // never expose even the first successfully read copy to dependency traversal.
+  internal static CopyStatus VerifyCopies(Location[] hits,Func<string,IEnumerable<byte[]>> read,out byte[] payload){
+   payload=null;
+   if(hits.Length==0||DistinctPaths(hits).Length!=1)return CopyStatus.MissingOrChangedCopies;
+   byte[] canonical=null;
+   foreach(var group in hits.GroupBy(h=>h.Archive,StringComparer.Ordinal).OrderBy(g=>g.Key,StringComparer.Ordinal)){
+    int count=0,expected=group.Count();
+    foreach(var data in read(group.Key)){
+     if(data==null||++count>expected)return CopyStatus.MissingOrChangedCopies;
+     if(canonical==null)canonical=data;
+     else if(!canonical.SequenceEqual(data))return CopyStatus.ConflictingPayload;
+    }
+    if(count!=expected)return CopyStatus.MissingOrChangedCopies;
+   }
+   if(canonical==null)return CopyStatus.MissingOrChangedCopies;
+   payload=canonical;return CopyStatus.Verified;
+  }
   internal int CollisionGroups=>rows.Values.Count(list=>list.Count>1&&list.Any(hit=>!string.Equals(hit.Path,list[0].Path,StringComparison.Ordinal)));
   internal Location[] Find(uint hash,uint type)=>hash!=0&&rows.TryGetValue((hash,type),out var list)?list.ToArray():Array.Empty<Location>();
   internal static string[] DistinctPaths(IEnumerable<Location> hits)=>hits.Select(h=>h.Path).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();

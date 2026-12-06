@@ -19,6 +19,20 @@ static class HashedResourceChecks {
   index.Add(a,model,"archive-a");index.Add(a,model,"archive-b");index.Add(b,tex,"archive-c");
   Check(index.Find(collision,model).Length==2&&HashedResourceIndex.DistinctPaths(index.Find(collision,model)).SequenceEqual(new[]{a}),"Repeated stem is not a hash collision");
   Check(index.Find(collision,tex).Single().Path==b,"Separate ARC types");
+  var copies=index.Find(collision,model);
+  byte[] good={1,2,3},bad={1,2,4};
+  Check(HashedResourceIndex.VerifyCopies(copies,_=>new[]{good},out var verifiedBytes)==HashedResourceIndex.CopyStatus.Verified&&verifiedBytes.SequenceEqual(good),"Verified all indexed copies");
+  Check(HashedResourceIndex.VerifyCopies(copies,archive=>archive=="archive-b"?Array.Empty<byte[]>():new[]{good},out var missing)==HashedResourceIndex.CopyStatus.MissingOrChangedCopies&&missing==null,"Late missing copy cannot publish earlier payload");
+  Check(HashedResourceIndex.VerifyCopies(copies,archive=>new[]{archive=="archive-b"?bad:good},out var divergent)==HashedResourceIndex.CopyStatus.ConflictingPayload&&divergent==null,"Divergent copy cannot publish earlier payload");
+  Check(HashedResourceIndex.VerifyCopies(copies,_=>new[]{good,good},out var excess)==HashedResourceIndex.CopyStatus.MissingOrChangedCopies&&excess==null,"New duplicate invalidates directory count");
+  byte[] failed=null;
+  bool threw=false;
+  try{HashedResourceIndex.VerifyCopies(copies,archive=>archive=="archive-b"?throw new IOException("Synthetic failed read"):new[]{good},out failed);}
+  catch(IOException){threw=true;}
+  Check(threw&&failed==null,"Late I/O failure cannot publish earlier payload");
+  var duplicates=new[]{new HashedResourceIndex.Location(a,"archive-a"),new HashedResourceIndex.Location(a,"archive-a")};
+  Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good,good},out var duplicate)==HashedResourceIndex.CopyStatus.Verified&&duplicate.SequenceEqual(good),"Same-archive occurrences verified individually");
+  Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good},out var removed)==HashedResourceIndex.CopyStatus.MissingOrChangedCopies&&removed==null,"Removed same-archive occurrence is not verified");
   index.Add(b,model,"archive-d");
   Check(HashedResourceIndex.DistinctPaths(index.Find(collision,model)).SequenceEqual(new[]{a,b}),"Same-type CRC collision is ambiguous");
   Check(index.Find(0,model).Length==0&&index.Find(collision,0).Length==0,"Null and exact unknown type");
