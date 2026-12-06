@@ -5,6 +5,29 @@ using System.Linq;
 namespace UnityMT {
  // Opt-in collection of source resources, not an assertion that the game graph is fully understood.
  internal static class StageSourceGraph {
+  internal enum GplScope { Global, SelectedCell, OtherRegion, UnassignedCell, OutsideGrid, OtherStage }
+  // Source grid is the authority for spatial subdivision ownership. (0,0)
+  // is the observed global-layout sentinel, not a cell test. No inferred
+  // activation-volume intersection or position-based pruning of global records.
+  internal sealed class RegionScope {
+   internal readonly int Stage,Region;
+   internal readonly StageJoints Joints;
+   internal RegionScope(string stage,StageJoints joints,int region){
+    if(stage==null||stage.Length!=6||!stage.StartsWith("st",StringComparison.Ordinal)||
+     !int.TryParse(stage.Substring(2),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int id))throw new ArgumentException("Expected stNNNN stage ID");
+    if(joints==null||region<0||region>=joints.Regions.Length||joints.Diagnostics.Count!=0)throw new ArgumentException("Region scope requires a valid SJA grid");
+    Stage=id;Region=region;Joints=joints;
+   }
+   internal GplScope Classify(int stage,int x,int z){
+    if(stage!=Stage)return GplScope.OtherStage;
+    if(x==0&&z==0)return GplScope.Global;
+    if(x<0||z<0||x>=Joints.Width||z>=Joints.Height)return GplScope.OutsideGrid;
+    int cell=Joints.Grid[z*Joints.Width+x];
+    if(cell==-1)return GplScope.UnassignedCell;
+    if(cell==Region)return GplScope.SelectedCell;
+    return GplScope.OtherRegion;
+   }
+  }
   internal sealed class Result {
    internal readonly Dictionary<string,byte[]> Resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
    internal readonly Dictionary<string,uint> ResourceTypes=new Dictionary<string,uint>(StringComparer.OrdinalIgnoreCase);
@@ -12,9 +35,12 @@ namespace UnityMT {
    internal readonly List<string> Notes=new List<string>();
    internal int Edges,Resolved,Unresolved,Ambiguous,CandidateMatches,Opaque,HashLookups,HashCandidateReports,ArchiveReadFailures,DecoderIssues,VerifiedIdentities,EmptySeedArchives,PathCandidateReports,PathCandidateUnique,PathCandidateAmbiguous,PathCandidateMissing;
    internal bool IndexBuilt,IndexComplete;
+   internal int GplGlobal,GplGlobalResolved,GplSelected,GplSelectedResolved,GplOtherRegion,GplUnassigned,GplOtherStage,GplOutsideGrid;
+   internal bool RegionScoped;
    internal bool KnownEdgesClosed=>IndexBuilt&&IndexComplete&&Unresolved==0&&Ambiguous==0&&ArchiveReadFailures==0&&DecoderIssues==0;
    internal string Summary=>$"Source graph: {Resources.Count} resources; {Opaque} opaque; {Resolved}/{Edges} reference groups have a unique collected match ({CandidateMatches} candidate); {Unresolved} unresolved; {Ambiguous} ambiguous. {HashLookups} hash lookups; {HashCandidateReports} hash candidate-only reports; {PathCandidateReports} path candidate-only reports ({PathCandidateUnique} unique, {PathCandidateAmbiguous} ambiguous, {PathCandidateMissing} unavailable). {Archives.Count} archives read; {VerifiedIdentities} verified dependency identities; {EmptySeedArchives} empty seed archives; {ArchiveReadFailures} seed archive failures; {DecoderIssues} decoder issues. Directory index: {(IndexBuilt?(IndexComplete?"complete":"incomplete"):"not required")}. Known-edge closure: {(KnownEdgesClosed?"verified":"not established")}. This is not proof of full stage coverage.";
-   internal string Report=>Summary+"\n"+string.Join("\n",Notes);
+   internal string RegionReport=>RegionScoped?$"GPL scoped identities: {GplGlobalResolved}/{GplGlobal} global and {GplSelectedResolved}/{GplSelected} selected cell links resolved; {GplOtherRegion} other-region, {GplUnassigned} unassigned-cell, {GplOtherStage} other-stage links not followed; {GplOutsideGrid} outside-grid links unresolved.":"No explicit SJA region scope; nonzero GPL child links remain lookup-only.";
+   internal string Report=>Summary+"\n"+RegionReport+"\n"+string.Join("\n",Notes);
   }
   // Stage and region selection is shared by Unity and the read-only CLI.
   // No expansion to other regions merely because a GPL exists in the main archive.
@@ -39,8 +65,9 @@ namespace UnityMT {
   }
   // Limit transient memory and runaway dependency chains. No files are written by this pass.
   const int MaxResources=20000;const long MaxBytes=1024L*1024*1024;
-  internal static Result Collect(string rom,IEnumerable<string> seedArchives,Dictionary<string,byte[]> existing,StageJoints.Region region,Action<string> progress=null){
-   var result=new Result();var queue=new Queue<string>();var processed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var originalKeys=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflicts=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var arcTypes=result.ResourceTypes;long bytes=0;
+  internal static Result Collect(string rom,IEnumerable<string> seedArchives,Dictionary<string,byte[]> existing,StageJoints.Region region,Action<string> progress=null,RegionScope scope=null){
+   if(scope!=null&&!ReferenceEquals(region,scope.Joints.Regions[scope.Region]))throw new ArgumentException("SJA region scope differs from selected region fields");
+   var result=new Result{RegionScoped=scope!=null};var queue=new Queue<string>();var processed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var originalKeys=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflicts=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var arcTypes=result.ResourceTypes;long bytes=0;
    void Register(string key,byte[] data,uint? arcType=null){key=SourceResourcePath.SafeRelative(key);if(arcType.HasValue){if(arcTypes.TryGetValue(key,out uint priorType)&&priorType!=arcType.Value){conflicts.Add(key);result.Notes.Add("Conflicting ARC type IDs: "+key);}else arcTypes[key]=arcType.Value;}if(result.Resources.TryGetValue(key,out var prior)){if(arcType.HasValue&&originalKeys.TryGetValue(key,out var original)&&original!=key){conflicts.Add(key);result.Notes.Add("Case-distinct original paths share an extraction destination: "+original+" / "+key);}if(!prior.SequenceEqual(data)){conflicts.Add(key);result.Notes.Add("Conflicting payload: "+key);}return;}if(result.Resources.Count>=MaxResources||bytes+data.LongLength>MaxBytes)throw new InvalidOperationException("Source graph resource/memory budget exceeded; no additional resources written.");result.Resources.Add(key,data);originalKeys[key]=key;bytes+=data.LongLength;queue.Enqueue(key);if(key.EndsWith(".mtres",StringComparison.OrdinalIgnoreCase))result.Opaque++;}
    bool Expected(Exception e)=>e is IOException||e is InvalidDataException||e is OverflowException||e is System.Text.DecoderFallbackException||e is UnauthorizedAccessException;
    void Progress(string message)=>progress?.Invoke(message);
@@ -125,6 +152,28 @@ namespace UnityMT {
      "; source 0x"+edge.Offset.ToString("x")+"+"+edge.Length+"; "+edge.Reason+"; no target followed");
    }
    void Resolve(string from,ResourceReferences.Edge edge){
+    if(scope!=null&&edge.GplChild){
+     var kind=scope.Classify(edge.GplStage,edge.SplitX,edge.SplitZ);
+     void Skip(string why)=>result.Notes.Add("Scoped GPL link: "+from+" → "+edge.Path+"; "+why+"; source 0x"+edge.Offset.ToString("x")+"+"+edge.Length+"; no target followed");
+     switch(kind){
+      case GplScope.OtherRegion:result.GplOtherRegion++;Skip("other SJA region");return;
+      case GplScope.UnassignedCell:result.GplUnassigned++;Skip("unassigned SJA cell");return;
+      case GplScope.OtherStage:result.GplOtherStage++;Skip("outside selected stage");return;
+      case GplScope.OutsideGrid:result.GplOutsideGrid++;result.Edges++;result.Unresolved++;Skip("outside original SJA grid");return;
+     }
+     int before=result.Resolved;
+     // Fully framed and same-stage, selected-cell links are required typed
+     // identities. Use the same exact directory/copy verification as globals.
+     // GroupForCollection returned a per-read edge; no persisted source data changes.
+     edge.LookupOnly=false;
+     if(kind==GplScope.Global)result.GplGlobal++;else result.GplSelected++;
+     ResolvePath(from,edge);
+     if(result.Resolved>before){if(kind==GplScope.Global)result.GplGlobalResolved++;else result.GplSelectedResolved++;}
+     return;
+    }
+    ResolvePath(from,edge);
+   }
+   void ResolvePath(string from,ResourceReferences.Edge edge){
     if(edge.PathHash.HasValue){ResolveHash(from,edge);return;}
     if(edge.LookupOnly){ReportPathCandidate(from,edge);return;}
     result.Edges++;string stem;
