@@ -15,6 +15,7 @@ namespace UnityMT {
   public Effect2dSourceGraph effect2dGraph;
   public GraphPatchSourceGraph graphPatchGraph;
   public CharacterSourceGraph characterGraph;
+  public ArcResourceIdentity arcIdentity;
   public MotionSourceGraph motionGraph;
   public ModelSourceGraph modelGraph;
   public MaterialSourceGraph materialGraph;

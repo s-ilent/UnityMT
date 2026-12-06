@@ -223,6 +223,10 @@ opaque, and no scene composition is projected.
 
 ## Retail source evidence
 
+The opaque ARC importer exposes a 333-ID metadata catalogue reconciled by exact IDs:
+269 existing PC catalogue entries, 61 cross-version native candidates and three
+unidentified observed IDs. These are identities only, not additional decoded formats.
+
 A full Season 3 PC acquisition indexed 33,698 readable archives (119 empty
 placeholders), 557,649 resource occurrences, 139,100 unique payloads and 333
 ARC type IDs. Two scanners agreed. The original acquisition report found
@@ -317,6 +321,9 @@ JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, EDT_MUSCLE, CAIP,
 EDT_COLOR_DEF, EDT_VOICE_PAL, EDT_MOD_PAL, EDT_TEX_PAL, EDT_PSET_PAL, SWM
 and DWM have guarded earlier-source candidate profiles. EDT is header-only.
 These are inspectable candidates, not verified retail PC format support.
+Retail inventory sizes corroborate unchanged candidate row widths for
+EDT_MOD_PAL, EDT_TEX_PAL and EDT_PSET_PAL at apparent revision 35; exact
+revision-word and count/EOF guards apply. Full retail byte parity remains pending.
 See [Motion](Motion.md) for revisions, row widths and limitations.
 
 ## Reproduce the corpus audit

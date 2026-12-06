@@ -16,7 +16,12 @@ static class WorldSourceGraphChecks {
   Check(g.simpleFramed&&g.sourceEnd==b.Length&&g.groups.Length==1&&g.slotWords[3]==int.MinValue,"GPL typed table");
   var row=g.groups.Single();Check(row.slot==3&&row.priorityCandidate==42&&row.disableSplitCandidate&&row.unknownHighBits==1&&row.children.Length==2,"GPL raw/flag view");
   Check(row.children[0].stageWord==322&&row.children[0].splitXWord==-1&&row.children[1].groupWord==12&&row.suffixLength==81,"GPL child records and suffix");
-  W(b,2068,1);g=GplSourceGraph.Build(OtherResources.Build(b));Check(!g.simpleFramed&&g.groups.Length==0&&g.counterWords[1]==1,"GPL extended stays opaque");
+  W(b,2068,1);g=GplSourceGraph.Build(OtherResources.Build(b));Check(!g.simpleFramed&&g.groups.Length==0&&g.counterWords[1]==1&&g.firstGroupPrefixCandidate?.children.Length==2&&g.sourceEnd==2140,"GPL extended bounded prefix only");
+  Check(g.firstGroupPrefixCandidate.children[1].groupWord==12&&g.firstGroupPrefixCandidate.suffixLength==0,"Extended child words without suffix inference");
+  W(b,2104,uint.MaxValue);g=GplSourceGraph.Build(OtherResources.Build(b));
+  Check(g.firstGroupPrefixCandidate==null&&g.sourceEnd==2100,"Extended invalid count remains opaque");
+  var empty=new byte[2064];W(empty,0,0x006c7067);W(empty,4,70);W(empty,8,512);
+  g=GplSourceGraph.Build(OtherResources.Build(empty));Check(g.simpleFramed&&g.groups.Length==0&&g.sourceEnd==2064,"Exact zero-group GPL");
  }
  static void Nav(){
   using var stream=new MemoryStream();using var w=new BinaryWriter(stream);

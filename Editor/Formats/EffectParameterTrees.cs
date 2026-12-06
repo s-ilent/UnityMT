@@ -382,10 +382,20 @@ namespace UnityMT {
   struct SubRef { internal int Offset,Width; internal string Name; internal SubRef(int o,int w,string n){Offset=o;Width=w;Name=n;} }
   static SubRef S16(int o,string n)=>new SubRef(o,2,n);
   static SubRef S32(int o,string n)=>new SubRef(o,4,n);
+  // Derive the halfword addresses from the same LSB-relative field schema
+  // used for inspection. Original DWARF bit offsets are MSB-relative.
+  static SubRef[] PolylineRefs(){
+   var result=new System.Collections.Generic.List<SubRef>();
+   foreach(var f in SubPOLYLINE){
+    if(f.Kind!='b'||f.Bits!=16||!f.Name.EndsWith("ParamOffset",StringComparison.Ordinal))continue;
+    result.Add(S16(368+f.Offset+f.Shift/8,f.Name.Substring(0,f.Name.Length-"ParamOffset".Length)));
+   }
+   return result.ToArray();
+  }
   static SubRef[] SubRefs(int type){
    switch(type){
     case 0:return new[]{S32(408,"KeyframeAngle"),S32(412,"ShadeLight")};
-    case 1:return new[]{S16(424,"KeyframeHeadSize"),S16(426,"KeyframePlaceColor"),S16(428,"TexScroll"),S16(430,"KeyframePlaceSize")};
+    case 1:return PolylineRefs();
     case 2:case 23:return new[]{S32(424,"TexScroll"),S32(428,"KeyframeRot"),S32(432,"KeyframeWidth"),S32(436,"KeyframeHeight"),S32(444,"KeyframeModelScale")};
     case 4:return new[]{S16(86,"KeyframePlaceColor")};
     case 5:return new[]{S16(304,"KeyframeRot"),S16(306,"KeyframeModelScale"),S16(308,"TexScroll"),S16(310,"SubTexScroll"),S16(312,"PatAnim")};
@@ -398,6 +408,40 @@ namespace UnityMT {
   }
   static readonly Field[] TexScrollFields={F("TexScrollOffsetU",0,2),F("TexScrollOffsetV",8,2),F("TexScrollSpeedU",16,2),F("TexScrollSpeedV",24,2),F("TexScrollSpeedCoef",32,1),F("ParamTexScroll3224",36,1),F("ParamTexScroll3228",40,1),F("ParamTexScroll322c",44,1),U("KeyframeTexScrollUParamOffset",48),U("KeyframeTexScrollVParamOffset",52),U("KeyframeTexScrollSpeedUParamFlag",56),U("KeyframeTexScrollSpeedVParamFlag",60)};
   static readonly Field[] LensFlareFields={B("SeqNo",0,0,8),B("PatNo",0,8,8),B("AnimFlag",0,16,16),U("Color",4),B("PatCenterX",8,0,16),B("PatCenterY",8,16,16),B("OcclusionFactor",12,0,8),B("ParamLensFlare080d",12,8,8),B("ParamLensFlare080e",12,16,8),B("ParamLensFlare080f",12,24,8),F("Scale",16,1),F("PlaceRate",20,1),F("Angle",24,1),F("AngleCoef",28,1)};
+  // Native line parameter layouts corroborated by PC type-1 polyline spans.
+  static readonly Field[] LineFixEndFields={F("ReleaseDist",0,2),U("ParamLineFixEnd3208",8),U("ParamLineFixEnd320c",12)};
+  static readonly Field[] LineLengthFields={F("Rot",0,6),F("RotAdd",24,6),B("RotAxisType",48,0,4),B("RotOrder",48,4,4),B("DirAxisType",48,8,4),B("ParamLineFix0431",48,12,4),B("KeyframeLengthParamOffset",48,16,16),F("RotAddCoef",52,1),F("Length",56,2),F("LengthAdd",64,2),F("LengthAddCoef",72,1),U("KeyframeRotParamOffset",76)};
+  static void PolylineParameters(SourceTree t,int parent,int p,int limit){
+   const int start=432,prefixEnd=512;var b=new Bin(t.Bytes);
+   int mode=b.B(p+368);
+   if(mode==2&&limit==start+16){Add(t,parent,p+start,16,"EFL_PARAM_LINE_FIX_END",LineFixEndFields);return;}
+   if(mode!=4||limit<prefixEnd)return;
+   uint length=b.U16(p+482),rotation=b.U32(p+508);
+   // Require observed contiguous prefix and bounded, unique particle-relative
+   // targets. Unknown line modes and ambiguous boundaries stay opaque.
+   if(length==0&&rotation==0){if(limit!=prefixEnd)return;}
+   else{
+    if(length!=0&&(length<prefixEnd||length>=(uint)limit))return;
+    if(rotation!=0&&(rotation<prefixEnd||rotation>=(uint)limit))return;
+    if(length==rotation||Math.Min(length==0?(uint)limit:length,rotation==0?(uint)limit:rotation)!=prefixEnd)return;
+   }
+   int root=Add(t,parent,p+start,80,"EFL_PARAM_LINE_LENGTH",LineLengthFields);
+   void Stream(uint raw,uint other,int slot,int width,int components,string name,uint flags){
+    if(raw==0)return;int off=(int)raw,end=other>raw?(int)other:limit,len=end-off,at=p+off;
+    int link=t.Add(root,name+" offset","effect internal offset",p+slot,width,"Partial","Particle-block-relative line parameter target");t.Nodes[link].integer=raw;
+    int target=t.Add(root,name+" target","effect subclass target",at,len,"Opaque","Bounded target; original words retained");t.Nodes[link].targetNode=target+1;
+    if(len<4)return;uint header=b.U32(at);int count=(int)(header&255),stride=4+8*components;
+    if((header&0xffffff00u)!=flags||count==0||count>(len-4)/stride)return;
+    int bytes=4+count*stride;
+    int keys=t.Add(target,name+" keyframes","effect subclass keyframes",at,bytes,"Partial","Observed PC line stream and PS4 evaluator stride; timing and interpolation unresolved");
+    Add(t,keys,at,4,"KEYFRAME_INDEX",KeyIndexFields);
+    for(int i=0;i<count;i++)Add(t,keys,at+4+i*stride,stride,"Key "+i,components==1?ScalarKeyFields:VectorKeyFields);
+    if(bytes<len)t.Add(target,"Unresolved trailing bytes","opaque",at+bytes,len-bytes,"Opaque");
+    t.Nodes[target].status="Partial";
+   }
+   Stream(rotation,length,508,4,3,"Line rotation",0x40000000u);
+   Stream(length,rotation,482,2,1,"Line length",0x40000200u);
+  }
   internal static void ParticleSubclassTargets(SourceTree t,int parent,int p,int size,int type,int fixedSize){
    if(!ParticleSubclassFits(t.Bytes,p,size,type))return;
    var b=new Bin(t.Bytes);var refs=SubRefs(type);var bounds=new System.Collections.Generic.SortedSet<int>{size};
@@ -406,6 +450,7 @@ namespace UnityMT {
    uint Read(SubRef r)=>r.Width==2?b.U16(p+r.Offset):b.U32(p+r.Offset);
    foreach(int slot in type==7||type==10?new[]{56,58,60,62}:new[]{56,58,60,62,66,68})Bound(b.U16(p+slot));
    foreach(var r in refs)Bound(Read(r));
+   if(!invalid&&type==1&&fixedSize==432)PolylineParameters(t,parent,p,bounds.Min);
    // The observed lens flare has an exact counted inline array. Other variants
    // retain their tail, with no speculative array boundary.
    if(type==7){int count=b.B(p+64);int end= size;foreach(int v in bounds){end=v;break;}
@@ -419,12 +464,12 @@ namespace UnityMT {
     int at=p+off,len=end-off;int target=t.Add(parent,"Subclass target +0x"+off.ToString("x"),"effect subclass target",at,len,"Opaque","Bounded referenced span; original bytes retained");targets.Add(off,target);t.Nodes[link].targetNode=target+1;
     if(counts[off]!=1)continue; // Aliased targets have no unique schema evidence.
     if(type==5&&r.Name=="TexScroll"&&len==64){Add(t,target,at,64,"EFL_PARAM_TEX_SCROLL",TexScrollFields);t.Nodes[target].status="Partial";}
-    else if(type==1&&r.Name=="KeyframeHeadSize"&&len>=4){uint header=b.U32(at);int count=(int)(header&255),bytes=4+12*count;
+    else if(type==1&&r.Name=="KeyframePlaceColor"&&len>=4){uint header=b.U32(at);int count=(int)(header&255),bytes=4+12*count;
      if((header&0xffffff00u)!=0x40000200u||count==0||bytes>len)continue;
      // Source framing does not require finite or ordered values; original bits
      // remain available even when a later conversion would reject them.
-     int keys=t.Add(target,"KEYFRAME_F32 (head size)","effect subclass keyframes",at,bytes,"Partial","PS4 KEYFRAME_F32 stride and sampled PC header");Add(t,keys,at,4,"KEYFRAME_INDEX",KeyIndexFields);
-     for(int i=0;i<count;i++)Add(t,keys,at+4+12*i,12,"Key "+i,ScalarKeyFields);
+     int keys=t.Add(target,"Place colour keyframes","effect subclass keyframes",at,bytes,"Partial","Original PS4 member bit offsets and PC packed colour correspondence; channel order unresolved");Add(t,keys,at,4,"KEYFRAME_INDEX",KeyIndexFields);
+     for(int i=0;i<count;i++)Add(t,keys,at+4+12*i,12,"Key "+i,PackedColorKeyFields);
      if(bytes<len)t.Add(target,"Unresolved trailing bytes","opaque",at+bytes,len-bytes,"Opaque");t.Nodes[target].status="Partial";
     }
    }

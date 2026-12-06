@@ -38,6 +38,17 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
+## Opaque ARC resources
+
+Opaque extraction filenames retain the exact eight-digit ARC type ID immediately before
+`.mtres`. Both the standalone ARC extractor and stage collector use this convention.
+The source asset stores the numeric ID, catalogue class/extension candidates and evidence
+status independently of payload parsing, together with its original byte snapshot. The
+catalogue covers 333 observed PC IDs: 269 existing PC catalogue entries, 61 exact native-ID
+candidates and three unidentified observed IDs. An unlisted ID stays unlisted; a catalogue
+match does not activate a decoder or imply PC layout compatibility. Other opaque filenames
+(such as an unsupported STI fallback) are not assigned a fabricated type ID.
+
 ## Models — MOD v210
 
 `SourceDataAsset.modelGraph` retains header words, table offsets, material names, per-group
@@ -171,7 +182,14 @@ motion/IK, character palette, swing and deformation data, including variable
 joint-order arrays and DWM per-LOD simulation buffers. All original bytes
 remain in the snapshot; rows are paged on demand. Failed candidates expose
 opaque bytes only. The EDT profile recognizes the header without traversing
-its delegated payload. No resource ID is resolved or native simulation created.
+its delegated payload. Three palette profiles additionally accept exact revision 35
+with unchanged row framing as a retail-metadata-supported candidate. The
+first IK resource pair is corroborated by inventory header words and an
+independently matched target path/type. The opt-in collector reports only
+lookup candidates from bounded IK and model/texture/preset palette fields
+when the second word matches the expected numeric ARC type. No candidate
+triggers extraction; reversed/mismatched words remain unresolved. No native
+simulation is created.
 See [Motion](Motion.md) for profile details and limitations.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
 
@@ -180,8 +198,19 @@ Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded k
 `gplGraph` indexes the already framed PC v70 simple group records. It preserves all
 512 slot words, the nine allocation words, exact group and child spans, child stage/group
 and split words, candidate priority/flag bits from the earlier source profile, and the
-81-byte unresolved suffix. Extended groups are still opaque; no LOT is resolved or
-activated from candidate split words.
+81-byte unresolved suffix. A nonzero extended-counter profile can expose the first
+bounded group header and child-list candidate, separately from fully framed groups;
+its suffix and all subsequent groups stay opaque. No guessed group boundaries.
+Empty 2064-byte zero-group files are complete. The opt-in source collector follows
+only corroborated same-stage zero-split LOT name candidates; no activation or
+nonzero-split traversal. A LOT bounded prefix retains its original unresolved
+record header and terminal EOF extent candidate. Known object identities in that
+prefix can lead to an exact typed OMPP resource independently of projection.
+The collector verifies all indexed copies of an exact original path/type before
+publishing a dependency, checks LOT identity against the OMPP payload, and uses
+one directory index for paths and hashes. Incomplete index, missing/ambiguous
+matches, seed failures and decoder issues are explicitly reported; known-edge
+closure is not full-stage coverage.
 
 `navigationGraph` indexes the existing validated NAV v33 geometry walk, without copying
 the vertex stream: header words, name/count fields, indexed vertex windows including
@@ -218,6 +247,8 @@ Raw resource-path pairs are not resolved as dependencies. No collision, lighting
 NPC, occlusion or gameplay projection consumes these candidate records.
 
 ## Spatial schemas — XFS v15 and ZON
+
+Retail `rCnsIK` evidence supports property code 35 (`TYPE_FLOAT3` native name) at exactly 12 bytes. The production walker accepts that width and retains the three original words as a fixed-width payload. No IK value evaluation is introduced. The earlier serializer profile probe remains a historical baseline comparison. The independent strict fixed-value walker also accepts code 35.
 
 `xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
 ordinals, exact descriptor words, name-node links, object IDs and type indices, original
@@ -319,7 +350,7 @@ is added.
 
 ## Weather — WEP v3 and WSI v7
 
-`weatherGraph` persists the WEP header and six counted curves with each original ten-word
+`weatherGraph` persists the WEP signature/version header and seven counted curves (including empty index 0) with each original ten-word
 key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
 and observed time-order validity are separate. Nonfinite floats retain their exact bits and
 finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
@@ -327,7 +358,7 @@ curves and an opaque remainder. Expansion is capped at 50,000 keys per resource.
 original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
 or an unrecognised class/path does not prevent retention of a bounded payload.
 
-Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
+Survey: 5 resources, 28 curves (four empty), 120 keys, 851 scalar words.
 
 ## Audio
 
@@ -432,3 +463,34 @@ The C# counterparts are the `--*-source-graph` commands in `Tests~/Core`.
 PC v0x10302 uses 20-byte indices and 256 32-bit buckets if indices exist. The source tree retains the header, package name, original index/hash words, all bucket words, bounded key-name pool and ordered messages, including empty strings. Original bytes are attached. Name offsets resolve only to exact name starts; message and link indices are explicit candidates, not executed hash chains. Invalid UTF-8 remains opaque and does not invalidate framing. Language ID is retained without assuming text language. Other profiles and malformed boundaries fall back to opaque source. No runtime translation, lookup across files or writing is implemented.
 
 Validate with `dotnet run --project Tests~/Core -- --gmd-source`, then generate an independent span manifest from local original samples using `python Tests~/Reference/check_gmd_spans.py --root <sample-dir> --out <manifest.json> <relative-files...>` and compare with `dotnet run --project Tests~/Core -- --gmd-spans <sample-dir> <manifest.json>`. No original strings or payloads in the manifest.
+
+### Stage closure acceptance (read-only CLI)
+
+The validation harness runs the same collector and region seed selection as Unity. No Unity install or scene projection is required. The report separates resource identities, digest and size, framed LOT records, fully framed GPL groups, extended first-group candidates, incomplete index, unresolved edges and decoder failures.
+
+```sh
+dotnet run --project Validation~/Harness -- stage-source-closure-selftest
+dotnet run --project Validation~/Harness -- stage-source-closure --root <install> --stage st0322 --out <new-output-dir>
+dotnet run --project Validation~/Harness -- stage-source-closure --root <install> --stage st0100 --region 5 --out <new-output-dir>
+dotnet run --project Validation~/Harness -- placement-evidence --root <install> --section rom/stage --out <new-output-dir> --samples-per-bucket 3
+```
+
+The placement evidence pass reports every reached LOT/GPL occurrence and selects digest-distinct examples of unresolved LOT stop types/terminal lengths and extended GPL counter masks/group-count classes. Add `--payloads` only for a private local acquisition; it exports bounded original sample payloads under digest filenames (512 samples / 32 MiB maximum). Never commit original game bytes. Output paths must be new and outside the install. The directory scope is top-level PC ARC; nested archives are not included. The synthetic encrypted fixture generator is optional and uses Python cryptography only to regenerate the test data, not to run Unity or the C# harness.
+
+### Environment dependency follow-up
+
+Framed PLT tree group IDs now generate typed OMPP candidates even when a later
+point array is truncated; empty groups do not trigger dependencies. The exact
+OMPP header identity is checked for both LOT and PLT. Bounded GRS texture tokens
+remain scan-derived typed candidates; unframed template bytes are not decoded.
+Known original class names map to explicit retail ARC type IDs, including render
+target textures and weather resources, not just filename extensions.
+
+Dependency copy verification reopens one ARC directory and reads only the exact
+matching encrypted payload blocks. It preserves all duplicate entries and checks
+case, numeric type, compressed/decompressed limits, zlib framing and Adler-32.
+Seed reading is unchanged. Nonzero GPL split links and the extended first-group
+prefix produce lookup-only comparisons of both row/column orientations against
+the original typed directory; a unique indexed name is evidence, not semantic
+proof, and neither orientation is followed automatically. The closure summary
+separates unique, ambiguous and unavailable candidate path reports.
