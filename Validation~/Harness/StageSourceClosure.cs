@@ -30,7 +30,7 @@ namespace UnityMT.Validation {
     Check(regionArg!=null&&int.TryParse(regionArg,NumberStyles.None,CultureInfo.InvariantCulture,out region)&&region<joints.Regions.Length,"SJA stage requires valid --region N");
    }else Check(regionArg==null,"Region requires SJA stage");
    var seeds=StageSourceGraph.Seeds(rom,stage,joints,region);
-   var result=StageSourceGraph.Collect(rom,seeds,new Dictionary<string,byte[]>(),joints==null?null:joints.Regions[region],Console.Error.WriteLine);
+   var result=StageSourceGraph.Collect(rom,seeds,new Dictionary<string,byte[]>(),joints==null?null:joints.Regions[region],Console.Error.WriteLine,joints==null?null:new StageSourceGraph.RegionScope(stage,joints,region));
    Check(result.Edges==result.Resolved+result.Unresolved+result.Ambiguous,"Reference accounting mismatch");
    Directory.CreateDirectory(output);
    int lots=0,completeLots=0,records=0,declaredRecords=0,gpls=0,completeGpls=0,extendedPrefixes=0,groups=0;
@@ -57,11 +57,12 @@ namespace UnityMT.Validation {
     resources=result.Resources.Count,result.Opaque,result.Edges,result.Resolved,result.Unresolved,result.Ambiguous,result.CandidateMatches,result.HashLookups,result.HashCandidateReports,
     result.ArchiveReadFailures,result.EmptySeedArchives,result.DecoderIssues,result.VerifiedIdentities,result.IndexBuilt,result.IndexComplete,result.KnownEdgesClosed,
     result.PathCandidateReports,result.PathCandidateUnique,result.PathCandidateAmbiguous,result.PathCandidateMissing,
+    result.RegionScoped,result.GplGlobal,result.GplGlobalResolved,result.GplSelected,result.GplSelectedResolved,result.GplOtherRegion,result.GplUnassigned,result.GplOtherStage,result.GplOutsideGrid,
     lots,completeLots,records,declaredRecords,gpls,completeGpls,extendedPrefixes,groups,
     scope="Top-level PC ARC directory; known-edge closure only, not complete stage decoding or Unity projection"};
    using(var writer=new StreamWriter(new FileStream(Path.Combine(output,"summary.json"),FileMode.CreateNew)))writer.WriteLine(JsonSerializer.Serialize(summary,new JsonSerializerOptions{WriteIndented=true}));
    using(var writer=new StreamWriter(new FileStream(Path.Combine(output,"references.txt"),FileMode.CreateNew)))writer.Write(result.Report.Replace(root,"<nativePC>",StringComparison.OrdinalIgnoreCase));
-   Console.WriteLine(result.Summary);
+   Console.WriteLine(result.Summary);Console.WriteLine(result.RegionReport);
    return result.KnownEdgesClosed?0:1;
   }
   // Independently generated synthetic ARCC fixtures (standard Blowfish ECB,
