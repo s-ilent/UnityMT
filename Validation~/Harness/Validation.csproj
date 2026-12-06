@@ -23,6 +23,7 @@
     <Compile Include="TypeCensus.cs" />
     <Compile Include="ResourceHashCensus.cs" />
     <Compile Include="StageSourceClosure.cs" />
+    <Compile Include="PlacementEvidence.cs" />
     <Compile Include="../../Editor/Tools/StageSourceGraph.cs" />
     <Compile Include="ArchiveClosure.cs" />
     <Compile Include="LotCensus.cs" />
