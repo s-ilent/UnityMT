@@ -9,8 +9,8 @@ namespace UnityMT {
   // Independent inspection walk: never grants projection eligibility.
   void Inspect(Bin b){int o=100,previousId=-1;for(int i=0;i<DeclaredCount;i++){
    if(o>b.Data.Length-8||!ValidRecordId(b.U32(o),previousId))return;int idWord=b.I(o);uint type=b.U32(o+4);int size,name,t;
-   if(!TrySourceRecordLayout(type,out size,out name,out t)||o>b.Data.Length-size)return;
-   int nameSize=type==3?22:9;string id=b.Text(o+name,nameSize);
+   if(!TrySourceRecordLayout(b,o,type,out size,out name,out t)||o>b.Data.Length-size)return;
+   int nameSize=SourceNameSize(type);string id=b.Text(o+name,nameSize);
    if(!ValidSourceRecordIdentity(b,o,type,size,name,id))return;
    var v=new float[9];for(int j=0;j<9;j++){v[j]=BitConverter.Int32BitsToSingle(unchecked((int)b.U32(o+t+4*j)));if(float.IsNaN(v[j])||float.IsInfinity(v[j]))return;}
    SourceRecords.Add(new SourceRecord{Index=idWord,Type=(int)type,Offset=o,Size=size,NameOffset=name,TransformOffset=t,Name=id,Transform=v});previousId=idWord;o+=size;SourceEnd=o;
@@ -20,9 +20,28 @@ namespace UnityMT {
   // starts); keep duplicate/decreasing IDs outside the accepted profile.
   internal static bool ValidRecordId(uint id,int previousId)=>id<=int.MaxValue&&(int)id>previousId;
   internal static bool TrySourceRecordLayout(uint type,out int size,out int name,out int t){
-   switch(type){case 40:size=100;name=47;t=60;break;case 5:case 8:size=104;name=51;t=64;break;case 6:size=193;name=140;t=153;break;case 7:case 4:size=109;name=56;t=69;break;case 3:size=86;name=8;t=34;break;case 1:size=82;name=29;t=42;break;default:size=name=t=0;return false;}return true;
+   switch(type){case 40:size=100;name=47;t=60;break;case 5:case 8:size=104;name=51;t=64;break;case 6:size=193;name=140;t=153;break;case 7:case 4:size=109;name=56;t=69;break;case 3:size=86;name=8;t=34;break;case 1:size=82;name=29;t=42;break;case 19:size=112;name=59;t=72;break;case 20:size=104;name=51;t=64;break;default:size=name=t=0;return false;}return true;
+  }
+  internal static int SourceNameSize(uint type)=>type==3?22:type==2?4:9;
+  // NPC records have a bounded, variable-length original event script path.
+  // Only the observed Npc coordinate tail is accepted; the changed prefix
+  // remains opaque. No inference of NPC model or runtime behaviour.
+  internal static bool TrySourceRecordLayout(Bin b,int o,uint type,out int size,out int name,out int t){
+   if(type!=2)return TrySourceRecordLayout(type,out size,out name,out t);
+   size=name=t=0;
+   if(o<0||o>b.Data.Length-12)return false;
+   int start=o+12,limit=Math.Min(256,b.Data.Length-start),n=0;
+   for(;n<limit;n++){
+    byte v=b.B(start+n);
+    if(v==0)break;
+    if(!((v>=65&&v<=90)||(v>=97&&v<=122)||(v>=48&&v<=57)||v==95||v==92||v==47||v==46||v==45))return false;
+   }
+   if(n==limit)return false;
+   name=40+n;t=name+8;size=name+48;
+   return o<=b.Data.Length-size;
   }
   internal static bool ValidSourceRecordIdentity(Bin b,int o,uint type,int size,int name,string id){
+   if(type==2)return id=="Npc"&&b.B(o+name+3)==0&&b.U32(o+size-4)==uint.MaxValue;
    if(type==3)return id=="cGeneralPointLifeArea"&&b.B(o+29)==0&&b.U32(o+70)==uint.MaxValue;
    if(id.Length!=8||b.B(o+name+8)!=0||b.U32(o+size-4)!=uint.MaxValue)return false;
    string prefix=type==1?"em":"om";if(!id.StartsWith(prefix,StringComparison.Ordinal))return false;for(int j=2;j<8;j++)if(id[j]<'0'||id[j]>'9')return false;
