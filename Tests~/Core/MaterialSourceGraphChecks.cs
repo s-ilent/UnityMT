@@ -281,6 +281,8 @@ static class MaterialSourceGraphChecks {
   edge.effectiveSlot=3;Check(Scan().unresolvedCalls==1&&Scan().calls.Single().effectiveHandle==0,"Contradictory pass closure rejected");edge.effectiveSlot=2;
   ast.operandTokenIndices[2]=1;Check(Scan().calls.Single().destinationMember==null,"Unrelated assignment not attributed");ast.operandTokenIndices[2]=3;
   // Direct read on an arithmetic RHS, and call argument of unknown direction.
+  ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=129,operandCount=2,firstOperand=1};
+  var update=Scan().contextAccesses.Single();Check(update.access=="ReadWrite"&&update.assignmentOperator==129&&update.producerEffectiveHandle==emission.handleWord,"Compound context update retains producer");
   ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1};
   Check(Scan().contextAccesses.Single().access=="Read","Arithmetic context read");
   ast.tokens[3]=new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=2,operandCount=2,firstOperand=1};
@@ -308,6 +310,22 @@ static class MaterialSourceGraphChecks {
   r.commands=new[]{tc,sc,sc};r.declaredCommandCount=3;Check(Site().samplerCommandIndex==-1,"Duplicate sampler rejected");
   r.commands=new[]{tc,sc};r.declaredCommandCount=2;
   ast.operandTokenIndices[0]=4;Check(Site().textureIndex==-1,"Forward operand rejected");ast.operandTokenIndices[0]=1;
+  // An exact call must be the actual coordinate operand, not just a
+  // function found somewhere in the selection graph.
+  var uvFn=new ShaderPackageRecord{name="SyntheticUV",slot=4,handleWord=0x104004,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>()}}};
+  var selectedUV=new ShaderPackageRecord{name="SyntheticSecondary",slot=5,handleWord=0x105005,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>()}}};
+  p.records=new[]{tex,sampler,fn,uvFn,selectedUV};
+  ast.tokens[2]=new ShaderAstToken{typeCode=5,recordSlot=4};ast.objectSlots=new[]{1,2,4};
+  var uvEdge=new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=4,effectiveSlot=4,selectionCommandIndex=-1};
+  r.shaderSelectionGraph.edges=new[]{uvEdge};
+  Check(Site().uvEffectiveHandle==uvFn.handleWord,"Direct unselected UV call");
+  var cmd=new MaterialSourceCommand{index=2,kind=0,slot=4,thirdWord=uvFn.handleWord,valueWord=selectedUV.handleWord,pcShaderObjectName=uvFn.name,pcFunctionSelectionName=selectedUV.name};
+  r.commands=new[]{tc,sc,cmd};r.declaredCommandCount=3;
+  r.shaderSelectionGraph.selections=new[]{new MaterialShaderSelection{commandIndex=2,objectHandle=uvFn.handleWord,selectionHandle=selectedUV.handleWord,objectSlot=4,selectionSlot=5,objectName=uvFn.name,selectionName=selectedUV.name,status="Exact object and selection handles"}};
+  uvEdge.effectiveSlot=5;uvEdge.selectionCommandIndex=2;
+  Check(Site().uvEffectiveHandle==selectedUV.handleWord&&Site().uvSelectionCommandIndex==2,"Exact selected direct UV call");
+  uvEdge.effectiveSlot=4;Check(Site().uvEffectiveHandle==0,"Contradictory UV closure rejected");uvEdge.effectiveSlot=5;
+  ast.tokens[2]=new ShaderAstToken{typeCode=1,localIndex=0};Check(Site().uvEffectiveHandle==0,"Closure alone does not prove sampled UV");
   Check(MaterialSamplingBindings.Build(source,r,p,new string('0',64)).Length==0,"Sampling package identity guard");
  }
  static void CheckPreviewPolicy(){

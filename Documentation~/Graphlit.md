@@ -846,3 +846,20 @@ reused across distinct texture-binding identities. It tests graph compilation,
 UV-dependency certification, assignment and deterministic identity, not retail
 normal TEX validation, exact original sampling or visual parity. No new authoring
 action is introduced.
+
+### Layered material evidence in the existing corpus survey
+
+The existing material-source coverage survey now counts exact direct UV call
+operands by bound texture, original function and selected function. A UV call
+must be the actual sample coordinate operand and agree with exact package and
+MRL closure identities; a function elsewhere in the closure is not enough.
+Local-variable and computed UV expressions remain unresolved by this view.
+This is not a semantic mapping to a MOD vertex attribute or Unity UV channel.
+The survey additionally groups candidate pixel-stage layered functions by their
+sample roles and UV-call identities, counting material occurrences and retaining
+up to 256 example signatures with relative MRL, material index/hash, sampling
+binding and bounded context-access provenance. Direct whole-context-field
+arithmetic assignments are recorded as ReadWrite with the original operator
+and RHS producer. No execution order, alias/liveness or final alpha is inferred.
+Use these candidates to choose actual MRL/MOD fixtures for the existing explicit
+layer recipes; do not infer a retail conversion policy from name counts alone.

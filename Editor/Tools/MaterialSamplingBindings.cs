@@ -12,6 +12,8 @@ namespace UnityMT {
   public int[] samplerRecordWords=Array.Empty<int>();
   public int uvTokenIndex,uvTokenKind=-1,uvDeclarationOffset=-1,uvDeclaredColumns=-1,uvDeclaredRows=-1;
   public string functionName,methodName,textureName,texturePath,samplerName,status;
+  public int uvOriginalHandle,uvEffectiveHandle,uvSelectionCommandIndex=-1;
+  public string uvOriginalName,uvEffectiveName,uvCallStatus;
  }
  public static class MaterialSamplingBindings {
   static ShaderPackageRecord Object(ShaderPackageSourceGraph p,int slot,int type){
@@ -40,9 +42,47 @@ namespace UnityMT {
      var site=new MaterialSamplingSite{functionHandle=fn.handleWord,functionOffset=fn.offset,functionName=fn.name,tokenIndex=i+1,tokenOffset=t.offset,methodCode=t.methodCode,methodName=t.functionTypeName,status="Unresolved sampling operands"};
      sites.Add(site);
      Inspect(source,record,package,ast,i,site);
+    InspectDirectUV(record,package,fn,ast,site);
     }
    }
    return sites.ToArray();
+  }
+  // A direct function-call UV operand is stronger evidence than a function
+  // merely occurring elsewhere in the owner's closure. This is still syntax,
+  // not a coordinate semantic or a statement/control-flow evaluation.
+  static void InspectDirectUV(MaterialSourceRecord record,ShaderPackageSourceGraph package,ShaderPackageRecord owner,ShaderAstSourceGraph ast,MaterialSamplingSite site){
+   site.uvCallStatus="No direct function-call UV operand";
+   if(site.uvTokenIndex<=0||site.uvTokenIndex>ast.tokens.Length)return;
+   var token=ast.tokens[site.uvTokenIndex-1];
+   if(token.typeCode!=5)return;
+   site.uvCallStatus="Unresolved direct UV call";
+   var original=Object(package,token.recordSlot,2);
+   if(original==null)return;
+   site.uvOriginalHandle=original.handleWord;site.uvOriginalName=original.name;
+   if(ast.objectSlots==null||!ast.objectSlots.Contains(original.slot)||token.argumentCount<0||token.operandCount!=token.argumentCount)return;
+   if(token.operandCount>0){
+    if(ast.operandTokenIndices==null||token.firstOperand<0||token.firstOperand>ast.operandTokenIndices.Length-token.operandCount)return;
+    var args=ast.operandTokenIndices.Skip(token.firstOperand).Take(token.operandCount).ToArray();
+    if(args.Any(x=>x<=0||x>=site.uvTokenIndex)||args.Distinct().Count()!=args.Length)return;
+   }
+   var graph=record.shaderSelectionGraph;
+   var commands=record.commands.Where(c=>c.kind==0&&(c.slot==original.slot||(unchecked((uint)c.thirdWord)&4095)==(uint)original.slot)).ToArray();
+   var effective=original;int command=-1;
+   if(commands.Length>1)return;
+   if(commands.Length==1){
+    var c=commands[0];command=c.index;
+    if(command<0||command>=record.commands.Length||!ReferenceEquals(record.commands[command],c)||c.slot!=original.slot||c.thirdWord!=original.handleWord||c.pcShaderObjectName!=original.name)return;
+    effective=package.Resolve(c.valueWord,2);
+    if(effective==null||effective.name!=c.pcFunctionSelectionName)return;
+    var selections=(graph.selections??Array.Empty<MaterialShaderSelection>()).Where(x=>x!=null&&x.commandIndex==command).ToArray();
+    if(selections.Length!=1)return;
+    var sel=selections[0];
+    if(sel.status!="Exact object and selection handles"||sel.objectHandle!=original.handleWord||sel.selectionHandle!=effective.handleWord||sel.objectSlot!=original.slot||sel.selectionSlot!=effective.slot||sel.objectName!=original.name||sel.selectionName!=effective.name)return;
+   }
+   var edges=(graph.edges??Array.Empty<MaterialShaderClosureEdge>()).Concat(graph.technique?.edges??Array.Empty<MaterialShaderClosureEdge>()).Where(e=>e!=null&&e.ownerSlot==owner.slot&&e.originalSlot==original.slot).ToArray();
+   if(edges.Length==0||edges.Any(e=>e.effectiveSlot!=effective.slot||e.selectionCommandIndex!=command))return;
+   site.uvEffectiveHandle=effective.handleWord;site.uvEffectiveName=effective.name;site.uvSelectionCommandIndex=command;
+   site.uvCallStatus="Exact direct UV call; coordinate semantics unresolved";
   }
   static void Inspect(MaterialSourceGraph source,MaterialSourceRecord record,ShaderPackageSourceGraph package,ShaderAstSourceGraph ast,int i,MaterialSamplingSite site){
    var t=ast.tokens[i];
