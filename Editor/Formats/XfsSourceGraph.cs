@@ -200,6 +200,7 @@ namespace UnityMT {
     case 5:case 9:return 2;
     case 6:case 10:case 12:case 15:return 4;
     case 7:return 8;
+    case 35:return 12; // Retail rCnsIK TYPE_FLOAT3, exact descriptor width required.
     case 20:case 21:case 45:return 16;
     case 47:return 32;
     case 49:return 48;
