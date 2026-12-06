@@ -143,7 +143,7 @@ Survey: 69 OMPP definitions with 183 nonzero typed references. A separate five-b
 LOT survey (293 distinct path/digest pairs) found 184 complete ordinal-only walks versus
 282 with sparse authored IDs, and 130 versus 209 layouts meeting independent projection
 framing checks (4,436 versus 7,120 placements). These are reference checks, not Unity
-import results; see `Tests~/Reference/check_lot_sparse_ids.py`.
+import results; see `Tests~/Reference/check_lot_sparse_ids.py`. Adding bounded variable NPC records and two fixed source-only object profiles frames all 293 sampled layouts (7,555 records) to exact EOF. Type 2 retains NPC ID, script string span and coordinate words; the changed 27-byte prefix remains opaque. Types 19/20 retain object IDs and earlier native field candidates. No new projection eligibility or script traversal is inferred. See `Tests~/Reference/check_lot_remaining_records.py`.
 
 ## Schedulers — SDL v22
 
