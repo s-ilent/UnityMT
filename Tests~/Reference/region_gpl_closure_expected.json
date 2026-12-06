@@ -1,0 +1,63 @@
+{
+  "stage": "st0100",
+  "region": 5,
+  "sjaSha256": "b689004688f5dc1f5efa2212c4b6154ae9d1236b6ac50a233d6a80b64d4c1b31",
+  "gridWidth": 50,
+  "gridHeight": 80,
+  "regionCells": 107,
+  "presentCellArchives": 35,
+  "cellsWithGroupReferences": 35,
+  "cellsWithReferencesAndArchive": 35,
+  "counts": {
+    "global": 654,
+    "globalPresent": 198,
+    "other": 1422,
+    "selected": 84,
+    "selectedPresent": 84,
+    "unassigned": 1
+  },
+  "byCategory": {
+    "e": {
+      "global": 489,
+      "globalPresent": 33
+    },
+    "n": {
+      "other": 38,
+      "selected": 5,
+      "selectedPresent": 5
+    },
+    "p": {
+      "other": 574,
+      "global": 19,
+      "globalPresent": 19,
+      "selected": 39,
+      "selectedPresent": 39,
+      "unassigned": 1
+    },
+    "s": {
+      "global": 146,
+      "globalPresent": 146
+    },
+    "t": {
+      "other": 810,
+      "selected": 40,
+      "selectedPresent": 40
+    }
+  },
+  "distinctRequired": 738,
+  "missingRequired": 456,
+  "missingGlobal": 456,
+  "missingSelected": 0,
+  "invalid": [],
+  "unassigned": [
+    {
+      "path": "scr\\st0100\\etc\\st0100_76m20n_p306",
+      "slot": 306,
+      "x": 20,
+      "z": 76
+    }
+  ],
+  "missingDigest": "064d599c3690124705f976585c6b7952bb013557c3c0fb5c23ef466f592950cd",
+  "unreferencedSampleLots": [],
+  "absentReferencedCells": []
+}
