@@ -882,3 +882,13 @@ instances. This establishes a source-window comparison, not a GPU input-layout
 or FUV function semantic mapping. The existing coverage invocation now emits
 layerCandidateGeometryJoinStatuses, layerCandidateGeometryGroupOccurrences and
 up to 256 deterministic layerCandidateGeometryExamples. No new authoring UI.
+
+For the same layered candidates, layerCandidateUVFunctionProfiles retains bounded
+metadata for the actual selected UV helper bodies and their resolved nested calls.
+It includes statement roots, declaration shapes, operand identities, referenced
+structure/buffer member names and original subscript fields, not raw source bytes
+or interpreted swizzle values. This makes it possible to compare the input member
+used by a UV function with the named MOD attribute window in one coverage run.
+Profiles over the per-function budget are explicitly marked unexpanded. These
+profiles are syntactic and do not establish that the active GPU program uses the
+same vertex-fetch layout or control-flow branch.

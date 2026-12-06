@@ -56,6 +56,7 @@ internal static class MaterialOperationCoverage {
   var layerGeometry=new Dictionary<string,long>(StringComparer.Ordinal);
   var layerJoinStatuses=new Dictionary<string,long>(StringComparer.Ordinal);
   var layerGeometryExamples=new SortedDictionary<string,object>(StringComparer.Ordinal);
+  var layerUVProfiles=new SortedDictionary<string,object>(StringComparer.Ordinal);
   var samplerWords=new Dictionary<string,long>(StringComparer.Ordinal);
   var pixelFunctions=new Dictionary<string,long>(StringComparer.Ordinal);
   var pixelDestinations=new Dictionary<string,long>(StringComparer.Ordinal);
@@ -118,6 +119,31 @@ internal static class MaterialOperationCoverage {
       var first=group.First();var sites=samplingSites.Where(site=>site.functionHandle==group.Key).OrderBy(site=>site.tokenIndex).ToArray();
       string signature=first.effectiveName+" | "+string.Join("; ",sites.Select(site=>(site.textureName??"<unresolved>")+" @ "+(site.uvEffectiveName??"<unresolved>")));
       Add(layerCandidates,signature);
+      // Record the exact bounded UV helper bodies once, including selected
+      // nested calls. Names/indices/offsets are metadata, not shader execution.
+      var pendingUV=new Queue<int>(sites.Where(s=>s.uvEffectiveHandle!=0).Select(s=>s.uvEffectiveHandle).Distinct());
+      var seenUV=new HashSet<int>();
+      var layerPassCalls=pixelPasses.SelectMany(p=>p.calls).ToLookup(call=>call.ownerHandle);
+      while(pendingUV.Count>0&&seenUV.Count<64){
+       int handle=pendingUV.Dequeue();if(!seenUV.Add(handle))continue;
+       var fn=package.Resolve(handle,2);var ast=fn?.function?.ast;
+       if(ast?.tokens==null)continue;
+       foreach(var call in layerPassCalls[handle].Where(call=>call.status=="Resolved syntactic call; execution unknown"&&call.effectiveHandle!=0).Select(call=>call.effectiveHandle).Distinct())if(!seenUV.Contains(call))pendingUV.Enqueue(call);
+       string key=unchecked((uint)handle).ToString("x8");
+       if(layerUVProfiles.ContainsKey(key)||layerUVProfiles.Count>=128)continue;
+       var descriptors=fn.function.descriptors??Array.Empty<ShaderNamedDescriptor>();
+       var statements=ast.statements??Array.Empty<ShaderAstStatement>();
+       var operandIndices=ast.operandTokenIndices??Array.Empty<int>();
+       bool bounded=ast.tokens.Length<=256&&descriptors.Length<=128&&statements.Length<=128&&operandIndices.Length<=1024;
+       object[] tokenProfiles=bounded?ast.tokens.Select((token,i)=>{
+        var target=token.recordSlot>0&&token.recordSlot<=package.records.Length?package.records[token.recordSlot-1]:null;
+        string member=token.typeCode==11&&target?.structure?.members!=null&&token.memberIndex>=0&&token.memberIndex<target.structure.members.Length?target.structure.members[token.memberIndex]?.descriptor?.name:null;
+        if(token.typeCode==1&&target?.members!=null&&token.memberIndex>=0&&token.memberIndex<target.members.Length)member=target.members[token.memberIndex]?.name;
+        var operands=token.operandCount>0&&token.firstOperand>=0&&token.firstOperand<=operandIndices.Length-token.operandCount?operandIndices.Skip(token.firstOperand).Take(token.operandCount).ToArray():Array.Empty<int>();
+        return (object)new{index=i+1,token.offset,token.typeCode,token.operatorCode,token.intrinsicCode,token.methodCode,token.localIndex,token.recordSlot,token.memberIndex,recordName=target?.name,memberName=member,token.sourceDeclarationKind,token.sourceDeclarationOffset,token.sourceColumns,token.sourceRows,token.subscriptCount,token.subscriptX,token.subscriptY,token.subscriptZ,token.subscriptW,token.immediateWordCount,operands};
+       }).ToArray():Array.Empty<object>();
+       layerUVProfiles.Add(key,new{fn.name,fn.slot,fn.offset,ast.argumentCount,bounded,tokenCount=ast.tokens.Length,descriptors=bounded?descriptors.Where(x=>x!=null).Select(x=>new{x.name,x.offset,x.declaredClass,x.declaredData,x.declaredColumns,x.declaredRows,x.declaredElements,x.declaredStructureSlot,x.declaredAttributeBits}).ToArray():null,statements=bounded?statements.Where(x=>x!=null).Select(x=>new{x.offset,x.typeCode,x.parentIndex,x.childIndices,x.variableIndex,x.expressionRoots}).ToArray():null,tokens=tokenProfiles});
+      }
       if(!triedModel){
        triedModel=true;
        try{
@@ -129,7 +155,7 @@ internal static class MaterialOperationCoverage {
          if(model!=null)model.BindShaderPackage(package,sha);
          else modelStatus="Sibling MOD not framed";
         }
-       }catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is OverflowException||e is ArgumentException){modelStatus="Sibling MOD audit failed: "+e.GetType().Name;}
+       }catch(Exception e) when(e is IOException||e is UnauthorizedAccessException||e is OverflowException||e is ArgumentException){model=null;modelStatus="Sibling MOD audit failed: "+e.GetType().Name;}
       }
       string joinStatus=modelStatus;
       var joined=model==null?Array.Empty<ModelSourceGroup>():MatchingGroups(model,source,record,out joinStatus);
@@ -195,7 +221,7 @@ internal static class MaterialOperationCoverage {
    }
   }
   counts["distinctResolvedSelectedFunctions"]=functions.Count;counts["distinctFunctionsTranslatedAtLeastOnce"]=translatedFunctions.Count;counts["distinctExpressionKeys"]=keys.Count;
-  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplingUVCallOccurrences=Sorted(samplingUV),layerCandidateMaterialOccurrences=Sorted(layerCandidates),layerCandidateExamples=layerExamples,layerCandidateGeometryJoinStatuses=Sorted(layerJoinStatuses),layerCandidateGeometryGroupOccurrences=Sorted(layerGeometry),layerCandidateGeometryExamples=layerGeometryExamples,samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers),autoPreviewPolicy=MaterialSurfaceAutoPreview.Policy,autoPreviewCandidateUVChannel=0,autoPreviewStatuses=Sorted(previewStatuses),autoPreviewDistinctGraphKeys=previewKeys.Count,modulatedPreviewPolicy=MaterialSurfaceAutoPreview.ModulatedPolicy,modulatedPreviewStatuses=Sorted(modulatedStatuses),modulatedPreviewDistinctGraphKeys=modulatedKeys.Count,legacyDiffusePreviewPolicy=MaterialSurfaceAutoPreview.LegacyDiffusePolicy,legacyDiffusePreviewStatuses=Sorted(legacyDiffuseStatuses),legacyDiffusePreviewDistinctGraphKeys=legacyDiffuseKeys.Count,selectedFunctionProfiles=functionProfiles.OrderBy(x=>unchecked((uint)x.Key)).Select(x=>x.Value).ToArray(),selectedFunctionOutcomes=Sorted(functionOutcomes)};
+  var report=new{packageSha256=sha,packageRecords=package.records.Length,counts=Sorted(counts),rejectionReasons=Sorted(reasons),selectionOccurrences=Sorted(selections),blockedSelectionOccurrences=Sorted(blocked),tokenOccurrencesInRejectedFunctions=Sorted(tokens),samplingBindingStatuses=Sorted(sampleReasons),samplingMethodOccurrences=Sorted(sampleMethods),samplingUVCallOccurrences=Sorted(samplingUV),layerCandidateMaterialOccurrences=Sorted(layerCandidates),layerCandidateExamples=layerExamples,layerCandidateGeometryJoinStatuses=Sorted(layerJoinStatuses),layerCandidateGeometryGroupOccurrences=Sorted(layerGeometry),layerCandidateGeometryExamples=layerGeometryExamples,layerCandidateUVFunctionProfiles=layerUVProfiles,samplerCommandWordOccurrences=Sorted(samplerWords),pixelPassStatuses=Sorted(surfacePasses),pixelFunctionOccurrences=Sorted(pixelFunctions),pixelDirectAssignmentDestinations=Sorted(pixelDestinations),surfaceRoleCandidates=Sorted(surfaceRoles),surfaceImmediateConsumers=Sorted(surfaceConsumers),contextMemberAccesses=Sorted(contextMembers),contextMemberFunctions=Sorted(contextUsers),contextAssignmentProducers=Sorted(contextProducers),autoPreviewPolicy=MaterialSurfaceAutoPreview.Policy,autoPreviewCandidateUVChannel=0,autoPreviewStatuses=Sorted(previewStatuses),autoPreviewDistinctGraphKeys=previewKeys.Count,modulatedPreviewPolicy=MaterialSurfaceAutoPreview.ModulatedPolicy,modulatedPreviewStatuses=Sorted(modulatedStatuses),modulatedPreviewDistinctGraphKeys=modulatedKeys.Count,legacyDiffusePreviewPolicy=MaterialSurfaceAutoPreview.LegacyDiffusePolicy,legacyDiffusePreviewStatuses=Sorted(legacyDiffuseStatuses),legacyDiffusePreviewDistinctGraphKeys=legacyDiffuseKeys.Count,selectedFunctionProfiles=functionProfiles.OrderBy(x=>unchecked((uint)x.Key)).Select(x=>x.Value).ToArray(),selectedFunctionOutcomes=Sorted(functionOutcomes)};
   Console.WriteLine(JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true}));
   return !counts.ContainsKey("filesSeen")||counts.ContainsKey("fileErrors")?1:0;
  }
