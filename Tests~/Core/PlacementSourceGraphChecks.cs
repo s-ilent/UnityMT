@@ -94,7 +94,8 @@ static class PlacementSourceGraphChecks {
    W(extra,type==19?72:60,1);
    extra[100+name-12]=3;Encoding.ASCII.GetBytes("om522640\0").CopyTo(extra,100+name);W(extra,100+name+9,522640);W(extra,extra.Length-4,uint.MaxValue);
    var eg=PlacementSourceGraph.Build(extra);
-   Check(eg.complete&&eg.records[0].environmentalObjectCandidate&&eg.records[0].numericIdWord==522640&&eg.candidateLayouts[0].fields.Length==11&&!new Layout(extra).Supported,"Extra environment source profile remains nonprojected");
+   Check(eg.complete&&eg.records[0].environmentalObjectCandidate&&eg.records[0].numericIdWord==522640&&eg.candidateLayouts[0].fields.Length==(type==19?34:32)&&!new Layout(extra).Supported,"Extra environment source profile remains nonprojected");
+   Check(eg.candidateLayouts[0].fields[0].name==(type==19?"mNavOBBExtent.x":"mHealType")&&eg.candidateLayouts[0].fields[0].relativeOffset==8,"Cross-version prefix candidate");
   }
   Console.WriteLine("PASS placement/object source graphs, invalid ID, nonfinite words, unknown framing, count and round trips");return 0;
  }
