@@ -124,8 +124,8 @@ path-hash/type pairs, including null references and the unaligned H/E collision 
 +337 and +353. These are source records, not resolved dependency pointers; the graph does
 not require a valid object ID, unlike the strict dependency resolver.
 
-`placementGraph` retains the LOT header words, declared count, record ordinal,
-discriminator, exact byte span, identifier, identity kind byte, numeric object ID and
+`placementGraph` retains the LOT header words, declared count, authored placement ID
+(`index`), physical record ordinal, discriminator, exact byte span, identifier, identity kind byte, numeric object ID and
 marker, and nine candidate transform words with a finite decode where available. A
 nonfinite transform does not erase a framed record or the records after it. Expansion is
 capped at 30,000 records; the complete bytes are retained even when expansion stops.
