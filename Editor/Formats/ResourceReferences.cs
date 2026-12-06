@@ -95,6 +95,7 @@ namespace UnityMT {
        Add(old.Resource,(old.Name??"SDL track "+t.index)+" (strict single key)",true,ext,type:old.ResourceType,offset:old.ValueOffset,length:4);
       }
       if(t.keys.Length==0&&old?.Resource==null&&t.count>0)result.Issues.Add("SDL resource track "+t.index+" has unresolved value span");
+      else if(t.keys.Any(k=>k.resourceRecordOffset<0||string.IsNullOrEmpty(k.resourcePath)))result.Issues.Add("SDL resource track "+t.index+" retains unresolved resource keys");
      }
      break;
     }
@@ -109,7 +110,7 @@ namespace UnityMT {
        else result.Issues.Add("Unresolved STI collision slot "+f.name);
       }else Add(f.value,f.name,Typed(f.resourceClass).Length==0,Typed(f.resourceClass),f.resourceClass,offset:f.offset,length:f.length);
      }
-     foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,OtherResources.CandidateExtensions(f.value.Replace('\\','/')),offset:f.offset,length:f.length);
+     foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,Array.Empty<string>(),offset:f.offset,length:f.length);
      Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"});});
      break;
     }
