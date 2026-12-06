@@ -16,6 +16,7 @@ namespace UnityMT {
   public bool simpleFramed;
   public int[] slotWords=Array.Empty<int>(),counterWords=Array.Empty<int>();
   public GplSourceGroup[] groups=Array.Empty<GplSourceGroup>();
+  public GplSourceGroup firstGroupPrefixCandidate;
   internal static GplSourceGraph Build(SourceTree tree){
    var g=new GplSourceGraph();var b=new Bin(tree.Bytes);
    if(tree.Bytes.Length<12||b.U32(0)!=0x006c7067u||b.U32(4)!=70||b.U32(8)!=512)return g;
@@ -29,7 +30,21 @@ namespace UnityMT {
     else if(n.name=="Record counters"&&n.length==36){g.counterWords=new int[9];for(int j=0;j<9;j++)g.counterWords[j]=unchecked((int)b.U32(n.offset+4*j));g.sourceEnd=n.offset+n.length;}
     else if(n.name=="Gimmick group records"&&n.status=="Framed"){g.simpleFramed=true;g.sourceEnd=n.offset+n.length;}
    }
-   if(!g.simpleFramed)return g;
+   if(g.slotWords.Length==512&&g.declaredGroupsWord==0&&tree.Bytes.Length==2064){g.simpleFramed=true;return g;}
+   if(!g.simpleFramed){
+    for(int i=0;i<tree.Nodes.Count;i++){
+     var n=tree.Nodes[i];if(n.kind!="gpl prefix group")continue;
+     var raw=b.U32(n.offset);var prefix=new GplSourceGroup{node=i+1,slot=n.objectId,offset=n.offset,length=n.length,packedWord=unchecked((int)raw),priorityCandidate=(int)((raw>>9)&0x3ffff),
+      disableSplitCandidate=(raw&(1u<<27))!=0,partsCandidate=(raw&(1u<<28))!=0,markerPositionCandidate=(raw&(1u<<29))!=0,unknownHighBits=(int)(raw>>30),suffixOffset=n.offset+n.length,suffixLength=0};
+     var candidates=new List<GplSourceChild>();
+     for(int j=i+1;j<tree.Nodes.Count;j++){
+      var c=tree.Nodes[j];if(c.parent!=i||c.kind!="gpl prefix child")continue;int p=c.offset;
+      candidates.Add(new GplSourceChild{node=j+1,offset=p,length=c.length,stageWord=unchecked((int)b.U32(p)),groupWord=unchecked((int)b.U32(p+4)),splitXWord=unchecked((int)b.U32(p+8)),splitZWord=unchecked((int)b.U32(p+12))});
+     }
+     prefix.children=candidates.ToArray();g.firstGroupPrefixCandidate=prefix;g.sourceEnd=prefix.suffixOffset;break;
+    }
+    return g;
+   }
    for(int i=0;i<tree.Nodes.Count;i++){
     var n=tree.Nodes[i];if(n.kind=="gpl group"){
      uint raw=b.U32(n.offset);int count=b.I(n.offset+4);

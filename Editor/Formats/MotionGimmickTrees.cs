@@ -14,7 +14,26 @@ namespace UnityMT {
    int header=t.Add(0,"Record counters","header",2064,36,"Partial","First count matches 16-byte entries in the simple variant; other counter semantics unresolved");
    for(int i=0;i<9;i++)Word(t,header,"Counter "+i,2064+4*i);
    // Extra sections have not been framed. Do not guess their interleaving with the simple records.
-   for(int i=1;i<9;i++)if(b.U32(2064+4*i)!=0){if(t.Bytes.Length>2100)t.Add(0,"Extended gimmick payload","opaque",2100,t.Bytes.Length-2100,"Opaque","Nonzero additional counters; layout unresolved");return;}
+   for(int i=1;i<9;i++)if(b.U32(2064+4*i)!=0){
+    int end=2100;
+    // First group begins at the observed header boundary. The following
+    // shape-bearing suffix is unframed: never search for a subsequent group.
+    if(slots.Count>0&&end<=t.Bytes.Length-8){
+     uint id=b.U32(end),count=b.U32(end+4);
+     if((id&511u)==(uint)slots[0]&&count<=65536&&count<=b.U32(2064)&&
+      SourceRecordWindowRules.TryLength(t.Bytes.Length,end+8,count,16,out int length)){
+      int rec=t.Add(0,"First group prefix candidate","gpl prefix group",end,8+length,"Partial","Earlier-source prefix; suffix and subsequent groups unresolved");
+      t.Nodes[rec].objectId=slots[0];Word(t,rec,"Packed group identifier",end);Word(t,rec,"Child count",end+4);
+      for(int j=0;j<count;j++){
+       int q=end+8+16*j;int k=t.Add(rec,"Child "+j,"gpl prefix child",q,16,"Partial","Candidate only");
+       Word(t,k,"Stage ID candidate",q);Word(t,k,"LOT group ID candidate",q+4);Word(t,k,"Word 2",q+8);Word(t,k,"Word 3",q+12);
+      }
+      end+=8+length;
+     }
+    }
+    if(t.Bytes.Length>end)t.Add(0,"Extended gimmick payload","opaque",end,t.Bytes.Length-end,"Opaque","Nonzero additional counters; suffix and remaining groups unresolved");
+    return;
+   }
    // Verify the entire simple variant before exposing any inferred record boundaries.
    int pos=2100;long children=0;var records=new List<int>();bool valid=true;
    foreach(int slot in slots){

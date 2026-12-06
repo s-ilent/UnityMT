@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(11,"lot",-10)]
+ [ScriptedImporter(13,"lot",-10)]
  public sealed class LotImporter : ScriptedImporter {
   [Serializable] public sealed class PropMapping {public string objectId;public GameObject prefab;public string sourceModelPath;public GameObject collisionH,collisionE;}
   public enum CollisionPreview { None, H, E }
