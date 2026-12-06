@@ -42,13 +42,15 @@ namespace UnityMT {
     var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
     if(package==null||package.name!="com.z3y.graphlit"||package.version!=Version)return -1;
     var info=new System.IO.FileInfo(path);if(!info.Exists||info.Length>8*1024*1024)return -1;
-    return GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
+    int reads=GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
+    if(reads>=0&&(reads&BakeUVLayout.LogicalSecondary)!=0&&(!material.HasProperty(BakeUVLayout.SecondaryBindingProperty)||material.GetFloat(BakeUVLayout.SecondaryBindingProperty)!=0f))return -1;
+    return reads;
    }catch(Exception e) when(e is System.IO.IOException||e is ArgumentException||e is UnauthorizedAccessException){return -1;}
   }
   static int GraphUVReads(string json,string shaderName){
    var graph=JsonUtility.FromJson<Graph>(json);
    if(graph?.data?.shaderName!=shaderName||graph.nodes==null||graph.nodes.Length==0||graph.nodes.Length>16384||graph.data.unlocked||JsonUtility.ToJson(graph,true)+"\n"!=json)return -1;
-   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
+   if(graph.nodes.Any(n=>n==null||string.IsNullOrEmpty(n.guid)||string.IsNullOrEmpty(n.type)||n.connections==null)||graph.nodes.Select(n=>n.guid).Distinct().Count()!=graph.nodes.Length)return -1;
    var ids=new HashSet<string>(graph.nodes.Select(n=>n.guid),StringComparer.Ordinal);
    if(graph.nodes.Any(n=>n.connections.Any(c=>c==null||!ids.Contains(c.node))))return -1;
    if(graph.nodes.Count(n=>n.type=="Graphlit.LitTemplate")!=1)return -1;
@@ -56,13 +58,33 @@ namespace UnityMT {
     "VertexColorNode","SwizzleNode","AppendNode","FloatNode","FloatPropertyNode","Float2PropertyNode","Float3PropertyNode","Float4PropertyNode","Texture2DPropertyNode",
     "AddNode","SubtractNode","MultiplyNode","DivideNode","AbsNode","ACosNode","ASinNode","ATanNode","Atan2Node","CeilNode","ClampNode","CosNode","CrossNode","DistanceNode","DotNode","FloorNode","FmodNode","FracNode","LerpNode","MaxNode","MinNode","NormalizeNode","PowNode","RoundNode","SaturateNode","SinNode","SmoothstepNode","SqrtNode","StepNode","TanNode"
    };
-   int mask=0;
+   // A single exact binding property may feed only our own logical coordinate
+   // nodes. No arbitrary HLSL is certified as a rebindable material.
+   var logical=graph.nodes.Where(n=>n.type=="Graphlit.CustomFunctionNode"&&n.data==JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl})).ToArray();
+   var bindingProps=graph.data.properties?.Where(p=>p!=null&&p.referenceName==BakeUVLayout.SecondaryBindingProperty).ToArray();
+   if(bindingProps==null||bindingProps.Length!=(logical.Length>0?1:0))return -1;
+   if(logical.Length>0){
+    var prop=bindingProps[0];
+    if(string.IsNullOrEmpty(prop.guid)||prop.type!=1||prop.declaration!=0||prop._value!="0"||graph.data.properties.Count(p=>p!=null&&p.guid==prop.guid)!=1)return -1;
+    var propertyNodes=graph.nodes.Where(n=>n.type=="Graphlit.FloatPropertyNode"&&n.data==JsonUtility.ToJson(new PropertyRef{_ref=prop.guid})).ToArray();
+    if(propertyNodes.Length!=1||propertyNodes[0].connections.Length!=0)return -1;
+    string id=propertyNodes[0].guid;
+    if(logical.Any(n=>n.connections.Length!=1||n.connections[0].node!=id||n.connections[0].a!=0||n.connections[0].b!=0))return -1;
+    if(graph.nodes.Any(n=>!logical.Contains(n)&&n.connections.Any(c=>c.node==id)))return -1;
+    var logicalIds=new HashSet<string>(logical.Select(n=>n.guid),StringComparer.Ordinal);
+    if(graph.nodes.Any(n=>n.connections.Any(c=>logicalIds.Contains(c.node)&&c.a!=99)))return -1;
+    // The property GUID may not be referenced by another typed property node.
+    if(graph.nodes.Any(n=>n!=propertyNodes[0]&&n.type.EndsWith("PropertyNode",StringComparison.Ordinal)&&JsonUtility.FromJson<PropertyRef>(n.data)?._ref==prop.guid))return -1;
+   }
+   int mask=logical.Length>0?BakeUVLayout.LogicalSecondary:0;
    foreach(var node in graph.nodes){
     if(node.type=="Graphlit.UVNode"){
      var uv=JsonUtility.FromJson<UVSettings>(node.data);
      if(uv==null||uv._uv<0||uv._uv>3||(uv._channels!=2&&uv._channels!=4)||node.connections.Length!=0||JsonUtility.ToJson(uv)!=node.data)return -1;
      mask|=BakeUVLayout.PairMask(uv._uv,"xy");
      if(uv._channels==4)mask|=BakeUVLayout.PairMask(uv._uv,"zw");
+    }else if(logical.Contains(node)){
+     // All implicit UV arguments and the binding selector are accounted for above.
     }else if(node.type=="Graphlit.LitTemplate"){
      if(node.data!="{}"||node.connections.Any(c=>MaterialSurfacePlan.PortWidth(c.b)==0))return -1;
     }else if(node.type=="Graphlit.SampleTexture2DNode"||node.type=="Graphlit.SampleTexture2DLodNode"||node.type=="Graphlit.SampleTexture2DBiasNode"){
@@ -92,6 +114,16 @@ namespace UnityMT {
     if(op.kind=="VertexColor"){
      Require(op.components==4&&op.inputs.Length==0,"Invalid explicit vertex color");
      node=Make(role,"VertexColorNode",-900,i*160,"{}");
+    }else if(op.kind=="SourceUV1"){
+     Require(lighting=="ModernLit"&&op.components==2&&op.inputs.Length==0,"Invalid logical secondary coordinate");
+     string name=BakeUVLayout.SecondaryBindingProperty,pid=StableId(key,"property:"+name);
+     string selectorId=StableId(key,"logical-secondary-selector");
+     if(!assignments.ContainsKey(name)){
+      assignments.Add(name,new[]{0});
+      props.Add(new Property{guid=pid,referenceName=name,displayName="Source Secondary UV Binding",type=1,_value="0"});
+      nodes.Add(Make("logical-secondary-selector","FloatPropertyNode",-1160,i*160,JsonUtility.ToJson(new PropertyRef{_ref=pid})));
+     }
+     node=Make(role,"CustomFunctionNode",-900,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl}),Link((selectorId,0),0));output=99;depths[i]=1;
     }else if(op.kind=="UVPackedZW"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid packed UV binding");
      var uv4=Make(role+":uv4","UVNode",-1160,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel,_channels=4}));nodes.Add(uv4);
@@ -103,26 +135,42 @@ namespace UnityMT {
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==3&&op.components==3,"Invalid Unity SH normal");
      depths[i]=1+depths[op.inputs[0]];
      node=Make(role,"CustomFunctionNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=LegacyLightingEquations.UnityAmbientHlsl}),Link(outputs[op.inputs[0]],0));output=99;
-    }else if(op.kind=="NormalAG"){
+    }else if(op.kind=="NormalAG"||op.kind=="NormalAGPC"||op.kind=="NormalAGPCFloor"){
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&widths[op.inputs[0]]==4&&op.components==3,"Invalid AG normal input");
-     // Conventional preview unpack: xy = AG*2-1; z = sqrt(1-saturate(dot(xy,xy))).
-     // Explicit nodes keep the approximation editable. No imported texture mutation.
+     // The existing conventional preview remains byte-identical. PC options
+     // explicitly subtract the recovered bias BEFORE scaling. Floor mode
+     // represents the observed program 1504 Z guard (algebraically max(q,1e-4)).
+     bool pc=op.kind!="NormalAG",floor=op.kind=="NormalAGPCFloor";
      int x=-900+depths[op.inputs[0]]*270,y=i*160;
      var ag=Make(role+":ag","SwizzleNode",x+270,y,JsonUtility.ToJson(new SwizzleSettings{swizzle="wy"}),Link(outputs[op.inputs[0]],0));nodes.Add(ag);
      var two=Make(role+":two","FloatNode",x+270,y+120,JsonUtility.ToJson(new ScalarLiteral{_value=2f}));nodes.Add(two);
      var one=Make(role+":one","FloatNode",x+270,y+200,JsonUtility.ToJson(new ScalarLiteral{_value=1f}));nodes.Add(one);
      var two2=Make(role+":two2","AppendNode",x+540,y+120,"",Link((two.guid,0),0),Link((two.guid,0),1));nodes.Add(two2);
      var one2=Make(role+":one2","AppendNode",x+540,y+200,"",Link((one.guid,0),0),Link((one.guid,0),1));nodes.Add(one2);
-     var mul=Make(role+":mul","MultiplyNode",x+810,y,"",Link((ag.guid,1),0),Link((two2.guid,6),1));nodes.Add(mul);
-     var xy=Make(role+":xy","SubtractNode",x+1080,y,"",Link((mul.guid,2),0),Link((one2.guid,6),1));nodes.Add(xy);
+     Node xy;
+     if(pc){
+      // Reuse the scalar/vector slots above without leaving dead graph nodes.
+      one.data=JsonUtility.ToJson(new ScalarLiteral{_value=127f/255f});
+      var centered=Make(role+":centered","SubtractNode",x+810,y,"",Link((ag.guid,1),0),Link((one2.guid,6),1));nodes.Add(centered);
+      xy=Make(role+":xy","MultiplyNode",x+1080,y,"",Link((centered.guid,2),0),Link((two2.guid,6),1));nodes.Add(xy);
+      one=Make(role+":unit","FloatNode",x+1350,y+320,JsonUtility.ToJson(new ScalarLiteral{_value=1f}));nodes.Add(one);
+     }else{
+      var mul=Make(role+":mul","MultiplyNode",x+810,y,"",Link((ag.guid,1),0),Link((two2.guid,6),1));nodes.Add(mul);
+      xy=Make(role+":xy","SubtractNode",x+1080,y,"",Link((mul.guid,2),0),Link((one2.guid,6),1));nodes.Add(xy);
+     }
      var dot=Make(role+":dot","DotNode",x+1350,y,"",Link((xy.guid,2),0),Link((xy.guid,2),1));nodes.Add(dot);
      var sat=Make(role+":sat","SaturateNode",x+1620,y,"",Link((dot.guid,2),0));nodes.Add(sat);
      var rem=Make(role+":rem","SubtractNode",x+1890,y,"",Link((one.guid,0),0),Link((sat.guid,1),1));nodes.Add(rem);
-     var z=Make(role+":z","SqrtNode",x+2160,y,"",Link((rem.guid,2),0));nodes.Add(z);
+     var zInput=rem;
+     if(floor){
+      var minimum=Make(role+":minimum","FloatNode",x+1890,y+120,JsonUtility.ToJson(new ScalarLiteral{_value=0.0001f}));nodes.Add(minimum);
+      zInput=Make(role+":floor","MaxNode",x+2160,y,"",Link((rem.guid,2),0),Link((minimum.guid,0),1));nodes.Add(zInput);
+     }
+     var z=Make(role+":z","SqrtNode",x+(floor?2430:2160),y,"",Link((zInput.guid,2),0));nodes.Add(z);
      var sx=Make(role+":x","SwizzleNode",x+1350,y+120,JsonUtility.ToJson(new SwizzleSettings{swizzle="x"}),Link((xy.guid,2),0));nodes.Add(sx);
      var sy=Make(role+":y","SwizzleNode",x+1350,y+240,JsonUtility.ToJson(new SwizzleSettings{swizzle="y"}),Link((xy.guid,2),0));nodes.Add(sy);
-     depths[i]=depths[op.inputs[0]]+9;
-     node=Make(role,"AppendNode",x+2430,y,"",Link((sx.guid,1),0),Link((sy.guid,1),1),Link((z.guid,1),2));output=5;
+     depths[i]=depths[op.inputs[0]]+(floor?10:9);
+     node=Make(role,"AppendNode",x+(floor?2700:2430),y,"",Link((sx.guid,1),0),Link((sy.guid,1),1),Link((z.guid,1),2));output=5;
     }else if(op.kind=="Swizzle"){
      Require(op.inputs.Length==1&&op.inputs[0]>=0&&op.inputs[0]<i&&MaterialSurfacePlan.SwizzleValid(op.swizzle,widths[op.inputs[0]])&&op.swizzle.Length==op.components,"Invalid explicit swizzle");
      depths[i]=1+depths[op.inputs[0]];node=Make(role,"SwizzleNode",-900+depths[i]*270,i*160,JsonUtility.ToJson(new SwizzleSettings{swizzle=op.swizzle}),Link(outputs[op.inputs[0]],0));output=1;

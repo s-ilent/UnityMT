@@ -720,10 +720,11 @@ graph stays intact. On import, the allocator checks actual
 material UV dependencies: the known generated Graphlit Lit subset is inspected
 from canonical serialized graph data, including explicit UV nodes and sampling
 coordinates. Unity's built-in Standard detail UV switch is also recognized.
-Unknown/custom/edited graphs, original UV1 readers and occupied destination
+Unknown/custom/edited graphs, physical UV1 readers and occupied destination
 pairs refuse the projection rather than silently changing texture sampling.
 A float4 UV read conservatively reserves both pairs, even if a later swizzle
-only uses one. No automatic retarget of external materials is attempted. ProbeOnly preserves original UVs and uses
+only uses one. Certified logical secondary inputs are handled as described below.
+ProbeOnly preserves original UVs and uses
 probe receiving. Unsupported or rejected unwraps also use probe receiving and
 retain the original mesh. Generated mesh subasset IDs and group associations stay
 stable; each non-Preserve group exposes lighting metadata with actual layout,
@@ -756,9 +757,138 @@ lightmap charts are nonoverlapping or that the material samples match on screen.
 Material compatibility is checked per material and cached within a MOD import.
 The importer depends on the material/shader graph assets so a changed UV consumer
 can invalidate the projection. Current automatic primary-UV recipes need no
-retargeting when original secondary coordinates are packed. Explicit secondary
-consumers that require a different physical binding remain probe-only until a
-shared logical-coordinate mapping can be established across all consumers; a
-packed recipe is not assumed to describe the relocated secondary coordinate.
-This is intentionally conservative rather than silently sampling lightmap UVs
-as original texture coordinates.
+retargeting when original secondary coordinates are packed. A physical UV1
+consumer still forces probe-only receiving.
+
+### Logical secondary coordinate binding
+
+The Lit recipe producer `{"id":1,"kind":"SourceUV1"}` reads the secondary pair
+of the original MOD projection, independent of its physical layout. It does
+not assert the original MT shader meaning of that pair. Do not specify
+uvChannel or uvPair for this producer. Its Graphlit custom node has exact
+generated code and a shared local float binding property, _MT_SourceUV1Binding:
+
+| Selector | Physical pair |
+|---:|---|
+| 0 (default) | UV1.xy |
+| 1 | UV0.zw |
+| 2 | UV3.zw |
+| 3 | UV3.xy |
+
+The importer recognizes only the exact generated binding node and a unique
+unmodified selector property exclusively connected to those nodes. Additional
+physical UV reads remain protected. Missing secondary coordinates, unknown
+graphs, nonzero original material selector or unsafe allocation prevent
+unwrapping. With GenerateWithPackedUVs, a successful relocation selects the
+corresponding value on an importer-owned material copy, shared by groups with
+the same material index and selector. The copy retains the original shader,
+textures, authored properties, keywords and GI options. The original material
+and its remap are never changed. The projected material and binding are recorded
+with the mesh metadata. Source material/shader dependencies invalidate copies
+on reimport. Preserve and probe fallback use the original material; primary-only
+materials do not acquire a copy. Existing mesh and material-library subasset
+identities remain unchanged. No new menu action, shader file write on import or
+runtime component is involved.
+
+The existing --packed-uv-test integration mode also compiles the logical
+secondary graph, tests its exact dependency contract and rejects edited code
+or defaults, then checks all three material binding copies. Native layout tests
+cover alternate allocations and missing source coordinates. Actual mesh/shader
+sampling in the Lit Forward and Meta passes and a real bake are still required.
+The node can consume additional interpolators, so do not use it for primary-only
+materials. Automatic source semantic selection for secondary UVs remains separate:
+an explicit physical UV or logical secondary producer is not a decoded FUVSecondary
+mapping.
+
+### Audited albedo-layer composition
+
+An AlbedoLayer producer takes an explicit function name in operation and ordered
+producer IDs in operands. It returns float4: blended RGB and updated context
+transparency. The two layer inputs are already-prepared RGBA values; the caller
+must establish original modulation and alpha sources before supplying them.
+There is no implicit vertex-color, UV semantic, tint or transparency initialization.
+
+| operation | operands | RGB weight | Output alpha |
+|---|---|---|---|
+| FAlbedoMapBlendVertexAlpha | base, overlay, contextTransparency | contextTransparency | contextTransparency * lerped alpha |
+| FAlbedoMapBlendTransparencyMap | base, overlay, contextTransparency, mapScalar, blendColorAlpha | mapScalar * blendColorAlpha | contextTransparency * base alpha |
+| FAlbedoMapBlendMaxAlpha | base, overlay, contextTransparency, blendFactor | overlay alpha * blendFactor | contextTransparency * max(base alpha, overlay alpha) |
+
+These are the specific composition equations described in vegetation audit 22.
+The macro expands to native swizzle, multiply, max, append and lerp operations;
+no additional custom code, shader backend or material lighting model is required.
+Alpha is not the final framebuffer alpha: global transparency, later context
+operations and final combiner gates remain separate. Weight is not clamped.
+FAlbedoMapBlend is not included because this audit does not establish its complete
+transparency equation. Use an explicit LayerBlend if a generic lerp is desired.
+Automatic selection of these macros for retail materials still requires original
+sampling-site, context initialization and UV correspondence evidence. Synthetic
+arithmetic tests distinguish all three output-alpha rules and rejection cases.
+
+### Explicit PC normal decoder variants
+
+NormalAG retains the conventional AG*2-1 preview and its prior graph identity.
+NormalAGPC instead uses AG minus 127/255, then multiplies by 2, with the
+existing saturated square-root guard. NormalAGPCFloor additionally clamps the
+Z radicand to at least 0.0001, numerically equivalent to the recovered program
+1504 threshold and 0.01 floor for finite samples (not a bit-exact GPU claim).
+Both options require the audited PC package and an explicit direct RGBA sample
+from one of the four normal texture roles corroborated in checkpoint 27. Asset
+generation further requires linear imported DXT5 with original TEX format 0x1f.
+The saturated variant is an explicit preview choice, not evidence of a particular
+active compiled program. No automatic switch from NormalAG, tangent inversion,
+or universal Z-guard claim. The graph remains editable native arithmetic.
+
+The existing --packed-uv-test also exercises three synthetic cutout graphs
+combining independent base/overlay samples, logical secondary UVs, the three
+AlbedoLayer rules and the two PC normal modes. The test texture is deliberately
+reused across distinct texture-binding identities. It tests graph compilation,
+UV-dependency certification, assignment and deterministic identity, not retail
+normal TEX validation, exact original sampling or visual parity. No new authoring
+action is introduced.
+
+### Layered material evidence in the existing corpus survey
+
+The existing material-source coverage survey now counts exact direct UV call
+operands by bound texture, original function and selected function. A UV call
+must be the actual sample coordinate operand and agree with exact package and
+MRL closure identities; a function elsewhere in the closure is not enough.
+A local float2 initializer with an exact direct call can also be associated when
+it precedes the sample in the same flat block and no other references to that
+local intervene. The report separates this candidate from direct operands.
+Arbitrary assignments, aliases and computed UV expressions remain unresolved.
+This is not a semantic mapping to a MOD vertex attribute or Unity UV channel.
+The survey additionally groups candidate pixel-stage layered functions by their
+sample roles and UV-call identities, counting material occurrences and retaining
+up to 256 example signatures with relative MRL, material index/hash, sampling
+binding and bounded context-access provenance. Direct whole-context-field
+arithmetic assignments are recorded as ReadWrite with the original operator
+and RHS producer. No execution order, alias/liveness or final alpha is inferred.
+Use these candidates to choose actual MRL/MOD fixtures for the existing explicit
+layer recipes; do not infer a retail conversion policy from name counts alone.
+
+The same survey now joins layered candidates to the sibling .mod using the
+current importer's exact material-name hash relationship. It refuses duplicate
+MRL hashes and ambiguous MOD names, never joins globally by material ordinal or
+hash, and reports absent/unframed/over-budget sibling geometry independently.
+For each matched group the geometry signature includes full layout handle,
+stride, named input layout and source-byte correspondence of UV_Primary,
+UV_Secondary and UV_Extend with the legacy projected pair offsets. Named views
+must have matching F16 pair shape and a unique offset. The example includes
+all bounded attribute descriptors (including Color/Occlusion where present),
+group/material indices, relative paths and framed coordinate availability.
+Counts describe candidate material-group occurrences, not unique scene renderer
+instances. This establishes a source-window comparison, not a GPU input-layout
+or FUV function semantic mapping. The existing coverage invocation now emits
+layerCandidateGeometryJoinStatuses, layerCandidateGeometryGroupOccurrences and
+up to 256 deterministic layerCandidateGeometryExamples. No new authoring UI.
+
+For the same layered candidates, layerCandidateUVFunctionProfiles retains bounded
+metadata for the actual selected UV helper bodies and their resolved nested calls.
+It includes statement roots, declaration shapes, operand identities, referenced
+structure/buffer member names and original subscript fields, not raw source bytes
+or interpreted swizzle values. This makes it possible to compare the input member
+used by a UV function with the named MOD attribute window in one coverage run.
+Profiles over the per-function budget are explicitly marked unexpanded. These
+profiles are syntactic and do not establish that the active GPU program uses the
+same vertex-fetch layout or control-flow branch.

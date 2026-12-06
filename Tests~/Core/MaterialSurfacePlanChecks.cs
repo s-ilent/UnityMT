@@ -41,11 +41,18 @@ internal static class MaterialSurfacePlanChecks {
   Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(1,"xy")).CanUnwrap,"Source UV1 material rejects lightmap replacement");
   Check(!BakeUVLayout.Plan(dims,formats,-1).CanUnwrap,"Unknown material rejects unwrap");
   Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(0,"zw")).CanUnwrap,"Do not populate material-read zw");
+  var logical=BakeUVLayout.Plan(dims,formats,BakeUVLayout.LogicalSecondary|BakeUVLayout.PairMask(0,"xy"));
+  Check(logical.CanUnwrap&&logical.SecondarySelector()==1,"Rebindable secondary permits UV0.zw");
+  Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.LogicalSecondary|BakeUVLayout.PairMask(1,"xy")).CanUnwrap,"Physical UV1 remains protected with logical secondary");
+  uv.kind="SourceUV1";uv.uvChannel=-1;var logicalPlan=Build();
+  Check(logicalPlan.key!=b.key&&logicalPlan.operations.Any(o=>o.kind=="SourceUV1"),"Logical UV has independent graph identity");
+  uv.uvChannel=1;Reject(()=>Build(),"Logical UV must not specify physical channel");uv.kind="UV";uv.uvChannel=0;
   dims[0]=4;Check(!BakeUVLayout.Plan(dims,formats).CanUnwrap,"Never overwrite occupied zw or use UV2");
-  dims[3]=2;layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="PackUV1"&&layout.sourceUV1Channel==3,"Alternate packed UV3");
-  dims[3]=0;Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(3,"xy")).CanUnwrap,"Do not populate material-read vacant UV3");layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="MoveUV1"&&layout.sourceUV1Channel==3&&layout.sourceUV1Pair=="xy","Vacant UV3");
+  dims[3]=2;layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="PackUV1"&&layout.sourceUV1Channel==3&&layout.SecondarySelector()==2,"Alternate packed UV3");
+  dims[3]=0;Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.PairMask(3,"xy")).CanUnwrap,"Do not populate material-read vacant UV3");layout=BakeUVLayout.Plan(dims,formats);Check(layout.mode=="MoveUV1"&&layout.sourceUV1Channel==3&&layout.sourceUV1Pair=="xy"&&layout.SecondarySelector()==3,"Vacant UV3");
   formats[1]=false;Check(!BakeUVLayout.Plan(dims,formats).CanUnwrap,"Reject non-float32 source");
   dims[1]=0;Check(BakeUVLayout.Plan(dims,formats).mode=="FreeUV1","Free UV1 needs no relocation");
+  Check(!BakeUVLayout.Plan(dims,formats,BakeUVLayout.LogicalSecondary).CanUnwrap,"Absent source secondary must not become a lightmap input");
   binding.producer=3;Reject(()=>Build(),"Context cycle accepted");binding.producer=4;Reject(()=>Build(),"Wrong context width accepted");binding.producer=2;
   binding.memberIndex=6;Reject(()=>Build(),"Missing context binding accepted");binding.memberIndex=5;
   swizzle.swizzle="xyzwx";Reject(()=>Build(),"Invalid swizzle accepted");swizzle.swizzle="xyz";
@@ -151,6 +158,61 @@ internal static class MaterialSurfacePlanChecks {
   Check(layer.kind=="Lerp"&&layer.intrinsicCode==40&&weight.kind=="Construct"&&weight.inputs.Length==3&&weight.inputs.Distinct().Count()==1&&layerPlan.operations.Count(o=>o.kind=="VertexColor")==1,"Scalar layer blend and shared vertex input");
   layers.producers[4].operands=new[]{1,3,2};Check(MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers).key!=layerPlan.key,"Layer order participates in key");
   layers.producers[4].operands=new[]{3,1,1};Reject(()=>MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),layers),"Vector blend weight not accepted by scalar layer policy");
+  // Test the material equation expansion against independent hand-calculated
+  // RGBA cases. Evaluate only the small arithmetic subset produced by this macro.
+  MaterialSurfacePlan AuditedLayer(string mode,int[] operandIds){
+   var input=new[]{
+    new MaterialSurfaceProducer{id=0,kind="Constant",words=new[]{0x3f800000,0,0,0x3e800000}},
+    new MaterialSurfaceProducer{id=1,kind="Constant",words=new[]{0,0,0x3f800000,0x3f400000}},
+    new MaterialSurfaceProducer{id=2,kind="Constant",words=new[]{0x3f000000}},
+    new MaterialSurfaceProducer{id=3,kind="Constant",words=new[]{0x3f000000}},
+    new MaterialSurfaceProducer{id=4,kind="Constant",words=new[]{0x3f000000}}};
+   return MaterialSurfacePlan.Compose(graph,Array.Empty<MaterialSamplingSite>(),new MaterialSurfaceRecipe{surfaceMode="TransparentAlpha",
+    producers=input.Where(p=>operandIds.Contains(p.id)).Concat(new[]{
+     new MaterialSurfaceProducer{id=5,kind="AlbedoLayer",operation=mode,operands=operandIds},
+     new MaterialSurfaceProducer{id=6,kind="Swizzle",inputProducer=5,swizzle="xyz"},
+     new MaterialSurfaceProducer{id=7,kind="Swizzle",inputProducer=5,swizzle="w"}}).ToArray(),
+    outputs=new[]{new MaterialSurfaceOutput{port=3,producer=6},new MaterialSurfaceOutput{port=4,producer=7}}});
+  }
+  float[] EvalLayer(MaterialSurfacePlan plan){
+   var values=new float[plan.operations.Length][];
+   for(int i=0;i<values.Length;i++){
+    var op=plan.operations[i];var args=op.inputs.Select(x=>values[x]).ToArray();
+    switch(op.kind){
+     case "Literal":values[i]=op.words.Select(BitConverter.Int32BitsToSingle).ToArray();break;
+     case "Swizzle":values[i]=op.swizzle.Select(c=>args[0]["xyzw".IndexOf(c)]).ToArray();break;
+     case "Construct":values[i]=args.SelectMany(x=>x).ToArray();break;
+     case "Multiply":values[i]=new[]{args[0][0]*args[1][0]};break;
+     case "Max":values[i]=new[]{Math.Max(args[0][0],args[1][0])};break;
+     case "Lerp":values[i]=args[0].Select((v,j)=>v+(args[1][j]-v)*args[2][j]).ToArray();break;
+     default:throw new InvalidDataException("Unexpected layer macro operation "+op.kind);
+    }
+   }
+   return plan.outputs.SelectMany(o=>values[o.operation]).ToArray();
+  }
+  var vertexBlend=AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,2});
+  var transparencyBlend=AuditedLayer("FAlbedoMapBlendTransparencyMap",new[]{0,1,2,3,4});
+  var maxBlend=AuditedLayer("FAlbedoMapBlendMaxAlpha",new[]{0,1,2,3});
+  Check(EvalLayer(vertexBlend).SequenceEqual(new[]{.5f,0,.5f,.25f}),"Vertex-alpha layer uses blended alpha");
+  Check(EvalLayer(transparencyBlend).SequenceEqual(new[]{.75f,0,.25f,.125f}),"Transparency-map layer uses base alpha");
+  Check(EvalLayer(maxBlend).SequenceEqual(new[]{.625f,0,.375f,.375f}),"Max-alpha layer uses maximum alpha");
+  Check(new[]{vertexBlend.key,transparencyBlend.key,maxBlend.key}.Distinct().Count()==3,"Different layer equations have distinct graph identity");
+  Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,3,4}),"Incorrect blend arity");
+  Reject(()=>AuditedLayer("FAlbedoMapBlendVertexAlpha",new[]{0,1,0}),"Vector context transparency");
+  Reject(()=>AuditedLayer("FAlbedoMapBlend",new[]{0,1,2}),"Unaudited constant-blend transparency");
+  // PC normal options are explicit and separately keyed, never silently
+  // selected for a normal texture solely from its name or compressed format.
+  var normalDecoder=new MaterialSurfaceProducer{id=2,kind="NormalAGPC",inputProducer=1};
+  var normalInput=new MaterialSurfaceProducer{id=1,kind="Sample2D",samplingFunctionHandle=site.functionHandle,samplingTokenIndex=site.tokenIndex,uvProducer=0,samplePort=3,samplerPolicy="TextureAssociatedApproximation"};
+  var normalTestRecipe=new MaterialSurfaceRecipe{surfaceMode="Opaque",producers=new[]{new MaterialSurfaceProducer{id=0,kind="UV",uvChannel=0},normalInput,normalDecoder},outputs=new[]{new MaterialSurfaceOutput{port=10,producer=2}}};
+  var pcNormalGraph=new MaterialOperationGraph{packageSha256=MaterialSurfaceAutoPreview.AuditedPackage};
+  var pcNormalSite=new MaterialSamplingSite{functionHandle=site.functionHandle,tokenIndex=site.tokenIndex,textureHandle=site.textureHandle,textureIndex=0,textureCommandIndex=1,textureType=2,texturePath="synthetic/normal",textureName="tNormalMap",samplerHandle=site.samplerHandle,samplerCommandIndex=2,methodCode=96};
+  MaterialSurfacePlan NormalTest()=>MaterialSurfacePlan.Compose(pcNormalGraph,new[]{pcNormalSite},normalTestRecipe);
+  var pcNormal=NormalTest();Check(pcNormal.operations.Last().kind=="NormalAGPC","Explicit PC bias mode");
+  normalDecoder.kind="NormalAGPCFloor";var pcFloor=NormalTest();Check(pcFloor.key!=pcNormal.key,"PC floor has separate identity");
+  pcNormalSite.textureName="tAlbedoMap";Reject(()=>NormalTest(),"PC decoder rejects non-normal role");
+  pcNormalSite.textureName="tNormalMap";pcNormalGraph.packageSha256=sha;Reject(()=>NormalTest(),"PC decoder rejects unaudited package");
+  normalDecoder.kind="NormalAG";Check(NormalTest().key!=pcNormal.key,"Conventional mode retained independently");
   // Recovered scalar equations: controlled analytical cases, not retail rendering.
   void Near(double actual,double expected,string label)=>Check(Math.Abs(actual-expected)<1e-10,label);
   Near(LegacyLightingEquations.Attenuation(5,0,.1,false),.5,"Linear falloff");

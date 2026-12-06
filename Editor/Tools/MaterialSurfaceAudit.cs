@@ -13,7 +13,7 @@ namespace UnityMT {
   public int ownerHandle,structureHandle,memberIndex,memberDescriptorOffset,tokenIndex,tokenOffset;
   public int receiverTokenIndex,receiverLocalIndex=-1,receiverDeclarationOffset=-1,statementOffset=-1;
   public int consumerTokenIndex,consumerOperand=-1,producerTokenIndex,producerTokenOffset=-1,producerTokenKind=-1;
-  public int producerOriginalHandle,producerEffectiveHandle;
+  public int producerOriginalHandle,producerEffectiveHandle,assignmentOperator=-1;
   public int classType,dataType,columnCount,rowCount,elementCount,structureSlot;
   public string ownerName,memberName,access,status,producerName;
  }
@@ -28,7 +28,8 @@ namespace UnityMT {
   // labels are hypotheses for inspection, not a conversion or BRDF policy.
   static string Role(string name){
    switch(name){
-    case "FAlbedoMap":return "Albedo sampling candidate";
+    case "FAlbedoMap":case "FAlbedo":return "Albedo sampling candidate";
+    case "FAlbedoMapBlendVertexAlpha":case "FAlbedoMapBlendTransparencyMap":case "FAlbedoMapBlendMaxAlpha":case "FAlbedoMapBlend":return "Albedo layer candidate";
     case "FEmission":return "Emission candidate";
     case "FTransparency":case "FTransparencyAlpha":return "Transparency candidate";
     case "FBumpNormalMap":return "Normal sampling candidate";
@@ -76,6 +77,7 @@ namespace UnityMT {
       var matches=edges[(slot,original.slot)].ToArray();
       if(matches.Length==0||matches.Any(x=>x.effectiveSlot!=target.slot||x.selectionCommandIndex!=command)){item.unresolvedCalls++;continue;}
       call.effectiveHandle=target.handleWord;call.effectiveName=target.name;call.selectionCommandIndex=command;
+      call.roleCandidate=Role(target.name)??call.roleCandidate;
       call.status=t.argumentCount>=0&&t.operandCount==t.argumentCount&&Operands(ast,i,t,out _)?"Resolved syntactic call; execution unknown":"Resolved target; operand graph unresolved";
       if(call.status.StartsWith("Resolved target",StringComparison.Ordinal))item.unresolvedCalls++;
       queue.Enqueue(target.slot);
@@ -135,18 +137,18 @@ namespace UnityMT {
     // A whole-field direct assignment is recognized only as the single
     // expression root. Nested member/swizzle/index writes and compound updates
     // are intentionally not classified as reads.
-    if(pt.typeCode==2&&pt.operatorCode==61&&pt.operandCount==2&&Operands(a,pi,pt,out var args)){
+    if(pt.typeCode==2&&(pt.operatorCode==61||pt.operatorCode>=128&&pt.operatorCode<=131)&&pt.operandCount==2&&Operands(a,pi,pt,out var args)){
      if(parent.operand==0&&st.expressionRoots?.Length==1&&st.expressionRoots[0]==parent.token){
       int rhs=args[1]-1;if(rhs<st.firstToken)continue;
-      access.access="Write";access.status="Direct whole-field assignment; execution unknown";
+      access.assignmentOperator=pt.operatorCode;access.access=pt.operatorCode==61?"Write":"ReadWrite";access.status=pt.operatorCode==61?"Direct whole-field assignment; execution unknown":"Direct whole-field arithmetic update; execution unknown";
       access.producerTokenIndex=args[1];access.producerTokenOffset=a.tokens[rhs].offset;access.producerTokenKind=a.tokens[rhs].typeCode;
       if(calls.TryGetValue(args[1],out var call)&&call.effectiveHandle!=0){access.producerOriginalHandle=call.originalHandle;access.producerEffectiveHandle=call.effectiveHandle;access.producerName=call.effectiveName;}
      }else if(parent.operand==1){access.access="Read";access.status="Direct assignment RHS";}
     }else if(pt.typeCode==2&&(pt.operatorCode==42||pt.operatorCode==43||pt.operatorCode==45||pt.operatorCode==47)&&pt.operandCount==2&&Operands(a,pi,pt,out _)){
      access.access="Read";access.status="Arithmetic operand";
     }
-    // Unknown direction on a function argument, partial write or compound
-    // operation remains unclassified. No last-writer or alias analysis.
+    // Unknown direction on a function argument or partial write remains
+    // unclassified. No last-writer or alias analysis.
    }
   }
   static void DescribeConsumer(ShaderPackageSourceGraph p,ShaderAstSourceGraph a,Dictionary<int,List<(int token,int operand)>> parents,MaterialSurfaceCall call){

@@ -110,7 +110,10 @@ Select an imported MOD and configure Lightmap Mode in its importer Inspector.
 Preserve leaves the original projection unchanged. GenerateIfFree creates
 lightmap UV1 only if no original secondary UV is present. GenerateWithPackedUVs
 may pack/relocate original UV1 when the current material UV reads are compatible.
-Unknown material layouts or reads of repurposed coordinates fall back to probes.
+Unknown material layouts or reads of repurposed physical coordinates fall back
+to probes. Generated Lit materials using the certified SourceUV1 logical
+producer are rebound automatically through a local importer-owned material
+copy when the secondary pair is relocated.
 ProbeOnly retains the original coordinates and marks the generated static
 renderers as probe receivers. Unwrap rejection also falls back to probes.
 Lightmap UV generation does not enable scene-wide baking or modify external
