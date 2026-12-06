@@ -216,7 +216,14 @@ motion/IK, character palette, swing and deformation data, including variable
 joint-order arrays and DWM per-LOD simulation buffers. All original bytes
 remain in the snapshot; rows are paged on demand. Failed candidates expose
 opaque bytes only. The EDT profile recognizes the header without traversing
-its delegated payload. No resource ID is resolved or native simulation created.
+its delegated payload. Three palette profiles additionally accept exact revision 35
+with unchanged row framing as a retail-metadata-supported candidate. The
+first IK resource pair is corroborated by inventory header words and an
+independently matched target path/type. The opt-in collector reports only
+lookup candidates from bounded IK and model/texture/preset palette fields
+when the second word matches the expected numeric ARC type. No candidate
+triggers extraction; reversed/mismatched words remain unresolved. No native
+simulation is created.
 See [Motion](Motion.md) for profile details and limitations.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
 

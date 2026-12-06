@@ -271,6 +271,9 @@ JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, EDT_MUSCLE, CAIP,
 EDT_COLOR_DEF, EDT_VOICE_PAL, EDT_MOD_PAL, EDT_TEX_PAL, EDT_PSET_PAL, SWM
 and DWM have guarded earlier-source candidate profiles. EDT is header-only.
 These are inspectable candidates, not verified retail PC format support.
+Retail inventory sizes corroborate unchanged candidate row widths for
+EDT_MOD_PAL, EDT_TEX_PAL and EDT_PSET_PAL at apparent revision 35; exact
+revision-word and count/EOF guards apply. Full retail byte parity remains pending.
 See [Motion](Motion.md) for revisions, row widths and limitations.
 
 ## Reproduce the corpus audit
