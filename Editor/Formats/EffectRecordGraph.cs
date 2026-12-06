@@ -156,8 +156,9 @@ namespace UnityMT {
      if(kind=="effect movement keyframes"||kind=="effect particle keyframes"||kind=="effect particle colour keyframes"||kind=="effect subclass keyframes"){
       int count=(int)(b.U32(n.offset)&255),stride=count>0?(n.length-4)/count:0;
       if(count<=0||(stride!=12&&stride!=28)||4+count*stride!=n.length)continue;
+      bool packed=kind=="effect particle colour keyframes"||(kind=="effect subclass keyframes"&&n.name=="Place colour keyframes");
       int raw=W(n.offset);var curve=new EffectCurveRecord{node=i+1,blockNode=block.node,offset=n.offset,length=n.length,headerWord=raw,count=count,
-       components=kind=="effect particle colour keyframes"?0:stride==28?3:1,encoding=n.name,packedColor=kind=="effect particle colour keyframes",
+       components=packed?0:stride==28?3:1,encoding=n.name,packedColor=packed,
        fixedAngle=(raw&256)!=0,singleParameter=(raw&512)!=0,reservedBits=(raw>>10)&0x3fff,referenceTypeCandidate=(raw>>24)&7,interpolationTypeCandidate=(raw>>27)&7,loop=(raw&(1<<30))!=0,initialOnly=raw<0};
       var keys=new List<EffectKeyRecord>();if(children[i]!=null)foreach(int j in children[i]){
        var key=nodes[j];if(key.kind!="effect schema"||!key.name.StartsWith("Key ",StringComparison.Ordinal)||key.length!=stride||key.offset!=n.offset+4+keys.Count*stride)continue;
