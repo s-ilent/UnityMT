@@ -1,0 +1,78 @@
+{
+  "resources": 293,
+  "totals": {
+    "ordinal": {
+      "records": 6053,
+      "complete": 184,
+      "projectable": 130,
+      "placements": 4436,
+      "nonordinal": 0
+    },
+    "sparse": {
+      "records": 7511,
+      "complete": 282,
+      "projectable": 209,
+      "placements": 7120,
+      "nonordinal": 1458
+    }
+  },
+  "examples": [
+    {
+      "path": "scr\\st0100\\etc\\st0100_00m00n_s45",
+      "sha256": "1221bfc5f6766e8d577e1333ffa92f5ed1f1b3291e4ff12088b56fdeaa1c1fea",
+      "bytes": 11300,
+      "ordinal": {
+        "records": 1,
+        "complete": false,
+        "projectable": false,
+        "placements": 0,
+        "nonordinal": 0
+      },
+      "sparse": {
+        "records": 112,
+        "complete": true,
+        "projectable": true,
+        "placements": 112,
+        "nonordinal": 111
+      }
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_00m00n_s46",
+      "sha256": "1f49d0a19096b3f6dc0cc4e04eb9f7f34da7424cb2ba7bc3e96e455cb70cc5e8",
+      "bytes": 9000,
+      "ordinal": {
+        "records": 5,
+        "complete": false,
+        "projectable": false,
+        "placements": 0,
+        "nonordinal": 0
+      },
+      "sparse": {
+        "records": 89,
+        "complete": true,
+        "projectable": true,
+        "placements": 89,
+        "nonordinal": 84
+      }
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_00m00n_s55",
+      "sha256": "84e54f03b26135ad8f9daa30a068dce930738036f404fd96ade2507a892c4899",
+      "bytes": 7900,
+      "ordinal": {
+        "records": 0,
+        "complete": false,
+        "projectable": false,
+        "placements": 0,
+        "nonordinal": 0
+      },
+      "sparse": {
+        "records": 78,
+        "complete": true,
+        "projectable": true,
+        "placements": 78,
+        "nonordinal": 78
+      }
+    }
+  ]
+}
