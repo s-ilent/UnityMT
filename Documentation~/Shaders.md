@@ -308,7 +308,7 @@ not the PC wire layout. No GPU upload or runtime shader selection inferred.
 The TEX graph also exposes eight cross-version native format names and
 storage-family candidates (including R32_FLOAT, BCX_GRAYSCALE, BCX_NM2 and
 BCX_YCCA_SRGB). A native name with SRGB suffix is not a PC texture color-space
-decision. Physical block storage does not establish logical channel decoding.
+decision. Physical block storage alone does not establish logical channel decoding. Checkpoint 27 independently inspected 117 original specialized PC entries (89 unique payloads): 0x19 uses BC1-like grayscale and 0x1f uses BC3/DXT5nm with varying alpha/green and white red/blue in the sampled top mips. Original DX9 normal-map samples use X=2*(A-127/255), Y=2*(G-127/255); Z reconstruction guards vary by program. Specular consumers use green or RGB, not universally red. The source graph annotates this evidence for the observed PC revision 0x209d, 2D and exact mip framing. PS4 BC4/BC5 mappings do not change PC storage. No green inversion, universal Z floor or conversion is applied.
 The PS4 native initialized texture CRC is bits 12–19 of runtime flags; decode
 mode is bits 12–17 and encode mode bits 20–23. These helpers require explicit
 runtime flags, not an inferred PC TEX header field. No texture import or
@@ -321,6 +321,8 @@ All 2,899 CTAB comments have typed reflection of original compiler/target, 33,58
 An independent package/header/constant-info audit measures 33,588 constant declarations, 337 distinct names, 20 type shapes, register set 2 with 28,199 entries and register set 3 with 5,389 entries. The compiler string is `Microsoft (R) HLSL Shader Compiler 9.29.952.3111` in all 2,899 programs. CTAB semantic types, nested types, defaults, and linkage to MFX are not established by those header fields. The records do not establish opcodes' runtime effects or generated output.
 
 ## Material/pass closure and draw-state boundary
+
+Checkpoint 28 joins 474 original MOD primitives to exact MRL material hashes and MFX layout handles. Primitive +8 bits 3–7 are retained as the original weight code: 356 non-skin primitives use code 0 and 118 one-weight primitives use code 1. Higher codes remain native dispatch candidates; they are not converted to a weight count. No automatic compiled variant selection follows from matching resource closure.
 
 For material shader closure, the 78 original PC MRL resources contain 237 material descriptors. The selection graph retains every kind-0 selection, including self-selections, three header state references, and a candidate closure rooted at each unambiguous selected function. It traverses original MFX AST object-slot arrays and applies one material replacement lookup to each referenced function; it does not recursively chase replacement aliases or treat self-selection as a no-op. This follows PS4 `sShader2::addOutputObjectsCRC` at `0x127e680` (original object array and conditional replacement-pointer load at `0x127e702–0x127e736`). It is not a complete runtime shader-generation algorithm or an exact stage/pass root. Cycles terminate by visited slot; conflicting, duplicate, or invalid selection targets remain unresolved. A reachable object without an MRL command need not be missing; globals and engine-managed objects are possible. Dependency tables and call sites remain separate.
 
