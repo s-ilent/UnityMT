@@ -271,6 +271,21 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
+## Source resource-reference collection
+
+```powershell
+dotnet run --project Tests~/Core -- --source-resource-references
+```
+
+The synthetic gate exercises independently framed material texture rows when material
+commands are invalid, generated LUT exclusion, multi-key SDL paths with a rejected strict
+descriptor, exact ARC type constraints, unsupported STI prefixes, E2D candidate paths,
+and grouping of repeated evidence. This reuses established source decoders; it introduces
+no new wire-layout claim. In the existing stage collection workflow, compare reports for
+an inn and an outdoor region before and after the change; inspect candidate, ambiguous
+and unresolved groups and confirm known typed matches and extraction safety. Do not
+treat a unique collected candidate as a verified runtime dependency.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

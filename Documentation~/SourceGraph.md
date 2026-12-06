@@ -38,6 +38,27 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
+## Resource-reference collection
+
+The opt-in stage source collector consumes the original source representation rather than
+requiring successful Unity projection. MRL texture-table rows survive invalid material
+commands or generated LUT entries; generated LUT union bytes are never treated as paths.
+SDL resource keys retain their numeric type IDs and value spans, including framed multi-key
+streams that the strict single-key reader does not project. The strict reader is used as
+corroboration, not as a gate. STI bounded prefix fields and scanned path tokens remain
+distinct, and E2D framed unit paths remain candidates. XFS sound scans and the schema walk
+have independent error handling. No new payload layout is established by collection.
+
+Reference evidence retains source ranges where available. A numeric type constraint is
+checked against the actual ARC entry ID when known; otherwise an established typed
+extension is only a candidate match. An unmapped numeric type is not matched to arbitrary
+same-stem resources. Repeated evidence is grouped for collection without preferring a
+weaker token scan over an authored reference; different numeric IDs stay separate.
+The report distinguishes unique collected matches, candidate matches, unresolved and
+ambiguous matches. Unique means within the collected set, not proof of a globally unique
+engine dependency. Existing archive lookup limits and opt-in collection policy remain
+unchanged. SJA still uses the selected region rather than following all regions.
+
 ## Models — MOD v210
 
 `SourceDataAsset.modelGraph` retains header words, table offsets, material names, per-group

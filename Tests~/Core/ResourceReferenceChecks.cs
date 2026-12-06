@@ -1,0 +1,63 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityMT;
+static class ResourceReferenceChecks {
+ static void Check(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
+ static void W(byte[] b,int p,uint v){for(int j=0;j<4;j++)b[p+j]=(byte)(v>>(8*j));}
+ static void Text(byte[] b,int p,string s){Encoding.ASCII.GetBytes(s).CopyTo(b,p);}
+ static void Materials(){
+  // One external row, one generated union and an invalid material command window.
+  const int tex=28,mat=180;var b=new byte[240];
+  W(b,0,0x004c524d);W(b,4,34);W(b,8,1);W(b,12,2);W(b,20,tex);W(b,24,mat);
+  W(b,tex,0x241f5deb);Text(b,tex+12,"tex/retained");Text(b,tex+76+12,"not/a/resource");
+  W(b,mat+24,1);W(b,mat+52,uint.MaxValue);
+  var r=ResourceReferences.ReadDetailed("test.mrl",b);var e=r.Edges.Single();
+  Check(e.Path=="tex/retained"&&e.TypeId==0x241f5debu&&!e.Candidate&&e.Offset==tex+12&&e.Length==64,"Independent material texture table");
+  W(b,20,uint.MaxValue);r=ResourceReferences.ReadDetailed("test.mrl",b);
+  Check(r.Edges.Count==0&&r.Issues.Count>0,"Unframed material table not traversed");
+ }
+ static void SchedulerKeys(){
+  // Two resource keys plus a second descriptor with an invalid name offset.
+  // A strict reader rejects the descriptor, but the first track is framed.
+  const int strings=104;var b=new byte[144];
+  W(b,0,0x004c4453);W(b,4,0x00020016);W(b,20,strings);
+  W(b,24,0x0002000d);W(b,48,88);W(b,52,96);
+  W(b,56,2);W(b,64,uint.MaxValue);W(b,88,1);W(b,92,2);W(b,96,4);W(b,100,20);
+  Text(b,strings,"a");W(b,108,0x58a15856);Text(b,112,"mod/a");
+  W(b,124,0x418ee289);Text(b,128,"weather/b");
+  var r=ResourceReferences.ReadDetailed("test.sdl",b);
+  Check(r.Issues.Any(s=>s.StartsWith("SDL strict reader"))&&r.Edges.Count==2,"Multi-key paths survive strict rejection");
+  var a=r.Edges[0];var c=r.Edges[1];
+  Check(a.Path=="mod/a"&&a.TypeId==0x58a15856u&&a.Candidate&&a.Offset==96&&a.Extensions.Single()==".mtmod","Retained known resource key");
+  Check(c.Path=="weather/b"&&c.TypeId==0x418ee289u&&c.Candidate&&c.Offset==100&&c.Extensions.Length==0,"Unmapped raw type retained");
+  Check(ResourceReferences.Matches(c,"weather/b.res_418ee289.mtres",0x418ee289u),"Exact opaque ARC type");
+  Check(!ResourceReferences.Matches(c,"weather/b.tex",0x241f5debu)&&!ResourceReferences.Matches(c,"weather/b.tex",null),"No arbitrary same-stem match for raw type");
+  Check(ResourceReferences.Matches(a,"mod/a.mtmod",null)&&!ResourceReferences.Matches(a,"mod/a.mtmod",0x241f5debu),"Extension fallback, not override of actual ARC type");
+  W(b,52,uint.MaxValue);r=ResourceReferences.ReadDetailed("test.sdl",b);
+  Check(r.Edges.Count==0&&r.Issues.Any(s=>s.Contains("unresolved value span")),"Invalid resource span not followed");
+ }
+ static void StageAndEffect(){
+  var sti=new byte[8+Encoding.ASCII.GetByteCount("scr\\sdl\\root\0unknown\0effect\\efl\\tail\0")];
+  W(sti,0,0x00697473);W(sti,4,0x109);Text(sti,8,"scr\\sdl\\root\0unknown\0effect\\efl\\tail\0");
+  var r=ResourceReferences.ReadDetailed("test.sti",sti);
+  Check(r.Issues.Count>0&&r.Edges.Any(e=>e.Path=="scr/sdl/root"&&!e.Candidate&&e.Offset==8&&e.Extensions.Single()==".sdl"),"Framed STI prefix survives rejection");
+  Check(r.Edges.Any(e=>e.Path=="effect/efl/tail"&&e.Candidate),"Later token stays a candidate");
+  var e2d=new byte[480];W(e2d,0,0x00443245);W(e2d,4,0x20120306);W(e2d,8,448);
+  Text(e2d,96,"render/target");Text(e2d,288,"tex/background");e2d[352]=255;
+  r=ResourceReferences.ReadDetailed("test.mte2d",e2d);
+  Check(r.Edges.Count==2&&r.Edges.All(e=>e.Candidate),"Only valid E2D candidate strings");
+  Check(r.Edges.Any(e=>e.Path=="tex/background"&&e.Class=="rTexture"&&e.Offset==288&&e.Extensions.Single()==".tex"),"E2D original path span");
+  Check(r.Edges.Any(e=>e.Path=="render/target"&&e.Class=="rRenderTargetTexture"),"Render-target class candidate");
+  W(e2d,12,1);Check(ResourceReferences.ReadDetailed("test.mte2d",e2d).Edges.Count==0,"Incomplete candidate table not followed");
+ }
+ static void Grouping(){
+  var weak=new ResourceReferences.Edge{Path="a",Candidate=true,Offset=4,Extensions=new[]{".tex"},TypeId=1};
+  var strong=new ResourceReferences.Edge{Path="A",Candidate=false,Offset=12,Extensions=new[]{".tex"},TypeId=1};
+  var other=new ResourceReferences.Edge{Path="a",Candidate=true,Offset=20,Extensions=new[]{".tex"},TypeId=2};
+  var result=ResourceReferences.GroupForCollection(new[]{weak,strong,other}).ToArray();
+  Check(result.Length==2&&result[0]==strong&&result[1]==other,"Collection grouping preserves strongest evidence and distinct type IDs");
+ }
+ internal static int Run(){Materials();SchedulerKeys();StageAndEffect();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
+}
