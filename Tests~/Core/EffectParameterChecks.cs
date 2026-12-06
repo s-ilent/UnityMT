@@ -14,7 +14,7 @@ static class EffectParameterChecks {
   foreach(var file in Directory.GetFiles(root,"ddon-*.zip").OrderBy(x=>x,StringComparer.Ordinal)){
    using var zip=ZipFile.OpenRead(file);foreach(var entry in zip.Entries.Where(x=>x.Name.EndsWith(".arc",StringComparison.OrdinalIgnoreCase))){using var ms=new MemoryStream();using(var s=entry.Open())s.CopyTo(ms);var arc=new Arc(ms.ToArray());foreach(var resource in arc.Entries){string path=resource.Path.Replace('/','\\');if(!path.StartsWith("effect\\efl\\",StringComparison.OrdinalIgnoreCase))continue;var bytes=arc.Read(resource);if(bytes.Length>=4&&new Bin(bytes).Text(0,4)=="EFL")all[path]=bytes;}}
   }
-  int fixtures=0,indices=0,generators=0,joints=0,particles=0,life=0,movement=0,curves=0,internalRefs=0,scalarKeys=0,vectorKeys=0,scalarCurves=0,vectorCurves=0;var moveCounts=new Dictionary<string,int>();int sizeStreams=0,intensityStreams=0,subclasses=0,subRefs=0,flareRecords=0,headKeys=0,scrollRecords=0;
+  int fixtures=0,indices=0,generators=0,joints=0,particles=0,life=0,movement=0,curves=0,internalRefs=0,scalarKeys=0,vectorKeys=0,scalarCurves=0,vectorCurves=0;var moveCounts=new Dictionary<string,int>();int sizeStreams=0,intensityStreams=0,subclasses=0,subRefs=0,flareRecords=0,placeColorKeys=0,scrollRecords=0;
   foreach(var e in manifest.RootElement.EnumerateArray()){
    string path=e.GetProperty("path").GetString();var bytes=all[path];Eq(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==e.GetProperty("sha256").GetString(),"EFL source hash "+path);var tree=OtherResources.Build(bytes);var nodes=tree.Nodes;
    for(int i=0;i<nodes.Count;i++){var n=nodes[i];Eq(n.parent>=-1&&n.parent<i&&n.offset>=0&&n.length>=0&&n.offset<=bytes.Length-n.length,"Node range "+path);}
@@ -68,10 +68,12 @@ static class EffectParameterChecks {
     if(reference.name=="TexScroll offset"){
      var scroll=nodes.Single(n=>n.parent==nodes.IndexOf(target)&&n.name=="EFL_PARAM_TEX_SCROLL");Eq(scroll.length==64,"DD108 scroll span");
      var speed=nodes.Single(n=>n.parent==nodes.IndexOf(scroll)&&n.name=="TexScrollSpeedU");Eq(speed.floats[0]==bin.F(scroll.offset+16)&&speed.floats[1]==bin.F(scroll.offset+20),"DD108 source scroll speed");scrollRecords++;
-    }else if(reference.name=="KeyframeHeadSize offset"){
-     var stream=nodes.Single(n=>n.parent==nodes.IndexOf(target)&&n.kind=="effect subclass keyframes");Eq(stream.length==40,"DD108 head size stream");
+    }else if(reference.name=="KeyframePlaceColor offset"){
+     var stream=nodes.Single(n=>n.parent==nodes.IndexOf(target)&&n.kind=="effect subclass keyframes");Eq(stream.length==40,"Place colour stream");
      var keys=nodes.Where(n=>n.parent==nodes.IndexOf(stream)&&n.name.StartsWith("Key ")).ToArray();Eq(keys.Length==3,"DD108 key count");
-     foreach(var key in keys){var frame=nodes.Single(n=>n.parent==nodes.IndexOf(key)&&n.name=="Frame");var value=nodes.Single(n=>n.parent==nodes.IndexOf(key)&&n.name=="Value base/range");Eq(frame.integer==bin.U32(key.offset)&&value.floats[0]==bin.F(key.offset+4)&&value.floats[1]==bin.F(key.offset+8),"DD108 original key values");}headKeys+=keys.Length;
+     Eq(reference.offset==block.offset+424,"Original polyline place colour halfword");
+     foreach(var key in keys){var frame=nodes.Single(n=>n.parent==nodes.IndexOf(key)&&n.name=="Frame");var value=nodes.Single(n=>n.parent==nodes.IndexOf(key)&&n.name=="Packed colour words");var words=nodes.Where(n=>n.parent==nodes.IndexOf(value)).ToArray();Eq(frame.integer==bin.U32(key.offset)&&words.Length==2&&words[0].integer==bin.U32(key.offset+4)&&words[1].integer==bin.U32(key.offset+8),"Original packed colour key values");}
+     Eq(bin.U32(keys[2].offset+4)==bin.U32(block.offset+376)&&bin.U32(keys[2].offset+8)==bin.U32(block.offset+380),"Final place colour matches authored colour");placeColorKeys+=keys.Length;
     }
    }
    foreach(var array in nodes.Where(n=>n.kind=="effect lens flare array")){
@@ -164,9 +166,16 @@ static class EffectParameterChecks {
    particles+=Offsets("EFL_PARTICLE_COMMON (candidate prefix)","particles");life+=Offsets("EFL_LIFE_FRAME (candidate)","life");movement+=Offsets("EFL_MOVE_COMMON (candidate prefix)","movement");fixtures++;
   }
   Eq(subclasses==270,"DD107 unique subclass count");
-  Eq(subRefs==2&&flareRecords==57&&headKeys==3&&scrollRecords==1,"DD108 source counts");
+  Eq(subRefs==2&&flareRecords==57&&placeColorKeys==3&&scrollRecords==1,"DD108 source counts");
   var badSub=new byte[432];badSub[308]=1;var badTree=new SourceTree(badSub,"bad");EffectParameterTrees.ParticleSubclassTargets(badTree,0,0,badSub.Length,5,320);
   Eq(badTree.Nodes.Any(n=>n.kind=="effect subclass reference"&&n.integer==1&&n.targetNode==0)&&!badTree.Nodes.Any(n=>n.kind=="effect subclass target"),"DD108 invalid target retained but unlinked");
+  // Independent original DWARF mapping: storage bit offsets 16,0,16,0.
+  var polySlots=new byte[512];var expectedSlots=new[]{"KeyframePlaceColor","KeyframeHeadSize","KeyframePlaceSize","TexScroll"};
+  for(int i=0;i<4;i++){int target=432+16*i;polySlots[424+2*i]=(byte)target;polySlots[425+2*i]=(byte)(target>>8);}
+  var polyTree=new SourceTree(polySlots,"polyline slots");EffectParameterTrees.ParticleSubclassTargets(polyTree,0,0,polySlots.Length,1,432);
+  var polyRefs=polyTree.Nodes.Where(n=>n.kind=="effect subclass reference").ToArray();
+  Eq(polyRefs.Length==4,"Four polyline references");
+  for(int i=0;i<4;i++)Eq(polyRefs[i].name==expectedSlots[i]+" offset"&&polyRefs[i].offset==424+2*i&&polyRefs[i].integer==432+16*i&&polyRefs[i].targetNode>0&&polyTree.Nodes[polyRefs[i].targetNode-1].offset==432+16*i,"Independent polyline halfword mapping");
   var aliasSub=new byte[448];aliasSub[308]=128;aliasSub[309]=1;aliasSub[310]=128;aliasSub[311]=1;var aliasTree=new SourceTree(aliasSub,"alias");EffectParameterTrees.ParticleSubclassTargets(aliasTree,0,0,aliasSub.Length,5,320);
   var aliases=aliasTree.Nodes.Where(n=>n.kind=="effect subclass reference").ToArray();Eq(aliases.Length==2&&aliases[0].targetNode>0&&aliases[0].targetNode==aliases[1].targetNode&&!aliasTree.Nodes.Any(n=>n.name=="EFL_PARAM_TEX_SCROLL"),"DD108 ambiguous shared target retained once, not decoded");
   Eq(scalarCurves==6&&vectorCurves==3&&scalarKeys==30&&vectorKeys==9,"DD72 corpus curve/key counts");

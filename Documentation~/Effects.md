@@ -56,6 +56,9 @@ Generator fields include `ParticleNum` as a U16 in the low half of `+12` (sample
 
 ## Particle subclasses, paths and auxiliary payloads
 
+Polyline subclass reference offsets are derived from the named field schema: place colour +424, head size +426, place size +428, texture scroll +430. Original PS4 DWARF DIE 0x25b3b51b records 16-bit members in 32-bit storage words with MSB-relative bit offsets 16 and 0. In the PC Mysree effect `l_ma005_m00_200` (SHA-256 `82f8919d5db0f4fa53271d858ba9611a1858c7e8ca35241d3ed5c3cca71a263d`), the +424 target contains three 12-byte keys at frames 0, 8 and 17, followed by eight unresolved bytes. The final pair of packed words equals the authored place-colour pair, and the lower three bytes remain constant across the keys. Preserve both words as integers; the earlier head-size float interpretation was erroneous. Other polyline targets remain opaque until sampled. No channel order, interpolation or playback is inferred.
+
+
 PC EFL path slots are bounded candidates, not subclass semantics. Across 31 resources, type 5 has a 64-byte model path at `+80` in 24 incoming entries. Types 7 and 8 have texture paths at `+160/+224` and `+96/+160`, respectively, in 1 and 3 entries. Types 6 and 20 pass the inherited primitive-path guard in one entry each; another type 6 has empty paths and remains opaque beyond the common prefix. These are entry counts, not unique-block counts. No new subclass name, transform, timing or native playback follows from these path fields.
 
 Two auxiliary layouts have named PS4 DWARF fields:
