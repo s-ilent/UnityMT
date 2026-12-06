@@ -84,7 +84,9 @@ namespace UnityMT {
    if(type==4||type==7){U32("mItemListID");U32("mGatheringType");Flag("mIsGatherEnemy");}
    if(type==5)U32("mHeight");
    if(type==8)U32("mBoardID");
-   if(type==4||type==5||type==7||type==8||type==40){
+   if(type==19){F32("mNavOBBExtent.x");F32("mNavOBBExtent.y");F32("mNavOBBExtent.z");}
+   if(type==20)U32("mHealType");
+   if(type==4||type==5||type==7||type==8||type==19||type==20||type==40){
     Flag("mDisableEffect");Flag("mDisableOnlyEffect");Flag("mOpenFlag");Flag("mEnableSyncLight");Flag("mEnableZone");
     U32("mInitMtnNo");U32("mAreaMasterNo");U16("mAreaReleaseNo");Flag("mAreaReleaseON");Flag("mAreaReleaseOFF");
     U32("mWarpPointId");U32("mKeyNo");Flag("mIsBreakLink");Flag("mIsBreakQuest");
