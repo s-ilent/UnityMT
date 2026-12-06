@@ -45,8 +45,8 @@ namespace UnityMT.Validation {
      }else if(pair.Key.EndsWith(".gpl",StringComparison.OrdinalIgnoreCase)){
       gpls++;
       try{
-       var g=GplSourceGraph.Build(OtherResources.Build(pair.Value));if(g.simpleFramed)completeGpls++;if(g.firstGroupPrefixCandidate!=null)extendedPrefixes++;groups+=g.groups.Length;
-       placement=new{kind="GPL",g.simpleFramed,g.sourceEnd,g.declaredGroupsWord,g.counterWords,groups=g.groups.Length,firstPrefixChildren=g.firstGroupPrefixCandidate?.children.Length};
+       var g=GplSourceGraph.Build(OtherResources.Build(pair.Value));if(g.completeFramed)completeGpls++;if(g.firstGroupPrefixCandidate!=null)extendedPrefixes++;groups+=g.groups.Length;
+       placement=new{kind="GPL",g.simpleFramed,g.completeFramed,g.sourceEnd,g.declaredGroupsWord,g.counterWords,groups=g.groups.Length,activationShapes=g.groups.Sum(v=>v.activationShapes.Length),lifeAreas=g.groups.Sum(v=>v.lifeAreas.Length),lifeShapes=g.groups.Sum(v=>v.lifeAreas.Sum(a=>a.shapes.Length)),killShapes=g.groups.Sum(v=>v.killShapes.Length),firstPrefixChildren=g.firstGroupPrefixCandidate?.children.Length};
       }catch(Exception e) when(e is InvalidDataException||e is OverflowException){placement=new{kind="GPL",error=e.Message};}
      }
      writer.WriteLine(JsonSerializer.Serialize(new{path=pair.Key,arcType=result.ResourceTypes.TryGetValue(pair.Key,out uint type)?type.ToString("x8"):null,bytes=pair.Value.Length,

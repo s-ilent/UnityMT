@@ -55,7 +55,7 @@ namespace UnityMT.Validation {
         if(!complete)bucket="LOT:"+reason+":"+type+terminal;
         detail=new{g.version,g.headerWords,g.declaredCountWord,recovered=g.records.Length,g.sourceEnd,g.unresolvedRecordHeaderAvailable,g.unresolvedIndexWord,g.unresolvedTypeWord,g.unresolvedTailLength,g.terminalRecordCandidate,reason};
        }else{
-        var g=GplSourceGraph.Build(OtherResources.Build(bytes));complete=g.simpleFramed;if(complete)completeGpls++;
+        var g=GplSourceGraph.Build(OtherResources.Build(bytes));complete=g.completeFramed;if(complete)completeGpls++;
         int mask=0;for(int j=1;j<g.counterWords.Length;j++)if(g.counterWords[j]!=0)mask|=1<<(j-1);
         string groupClass=g.declaredGroupsWord<=1?"0-1":g.declaredGroupsWord<=8?"2-8":"9+";
         if(!complete)bucket="GPL:"+mask.ToString("x2")+":"+groupClass+":"+(g.firstGroupPrefixCandidate!=null?"prefix":"unframed");

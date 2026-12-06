@@ -164,7 +164,7 @@ namespace UnityMT {
     }
     case ".gpl":{
      var g=GplSourceGraph.Build(OtherResources.Build(bytes));
-     if(!g.simpleFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are lookup-only");
+     if(!g.completeFramed)result.Issues.Add("GPL unresolved group bodies; prefix candidates are lookup-only");
      // Only same-stage, zero-split links have original naming corroboration.
      // Do not pull all other regions into a selected-region import.
      string[] parts=stem.Split('/');
@@ -173,7 +173,7 @@ namespace UnityMT {
       !int.TryParse(leaf.Substring(2,4),System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int stage)){
       if(g.groups.Length!=0||g.firstGroupPrefixCandidate!=null)result.Issues.Add("GPL owner naming unresolved; no inferred LOT paths");break;
      }
-     var groups=g.simpleFramed?g.groups:g.firstGroupPrefixCandidate!=null?new[]{g.firstGroupPrefixCandidate}:Array.Empty<GplSourceGroup>();
+     var groups=g.completeFramed?g.groups:g.firstGroupPrefixCandidate!=null?new[]{g.firstGroupPrefixCandidate}:Array.Empty<GplSourceGroup>();
      foreach(var group in groups)foreach(var child in group.children){
       if(child.stageWord!=stage||child.groupWord<0||child.groupWord>9999||child.splitXWord<0||child.splitXWord>9999||child.splitZWord<0||child.splitZWord>9999){
        result.Issues.Add("GPL child at "+child.offset+": cross-stage or group/split naming unverified");continue;
@@ -181,15 +181,15 @@ namespace UnityMT {
       string Format(int n)=>n.ToString("D2",System.Globalization.CultureInfo.InvariantCulture);
       string Target(int row,int col)=>string.Join("/",parts.Take(3))+"/"+parts[1]+"_"+Format(row)+"m"+Format(col)+"n_"+leaf[7]+Format(child.groupWord);
       string target=Target(child.splitZWord,child.splitXWord);
-      if(g.simpleFramed&&child.splitXWord==0&&child.splitZWord==0){
+      if(g.completeFramed&&child.splitXWord==0&&child.splitZWord==0){
        Add(target,"GPL child of slot "+group.slot,true,new[]{".lot"},"rLayout",0x15302ef4u,child.offset,child.length);continue;
       }
-      // Native names suggest Z-row/X-column, but neither nonzero PC child
-      // word nor the extended group boundary has been verified. Compare
-      // both orientations against original directory identities only.
+      // Original PC joins corroborate Z-row/X-column for complete groups.
+      // Keep nonzero split edges lookup-only in this pass: the selected
+      // region must not collect every other cell referenced by stage GPL.
+      // For unframed prefixes retain both candidate orientations.
       string swapped=Target(child.splitXWord,child.splitZWord);
-      result.Edges.Add(new Edge{Path=target,AlternativePath=target==swapped?null:swapped,Reason="GPL slot "+group.slot+" split/extended candidate",Class="rLayout",TypeId=0x15302ef4u,Extensions=new[]{".lot"},Candidate=true,LookupOnly=true,Offset=child.offset,Length=child.length});
-      if(g.simpleFramed)result.Issues.Add("GPL child at "+child.offset+": nonzero split orientation unverified");
+      result.Edges.Add(new Edge{Path=target,AlternativePath=g.completeFramed||target==swapped?null:swapped,Reason="GPL slot "+group.slot+(g.completeFramed?" region-scoped split link":" unresolved prefix candidate"),Class="rLayout",TypeId=0x15302ef4u,Extensions=new[]{".lot"},Candidate=true,LookupOnly=true,Offset=child.offset,Length=child.length});
      }
      break;
     }

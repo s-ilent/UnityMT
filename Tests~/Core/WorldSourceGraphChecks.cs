@@ -22,6 +22,30 @@ static class WorldSourceGraphChecks {
   Check(g.firstGroupPrefixCandidate==null&&g.sourceEnd==2100,"Extended invalid count remains opaque");
   var empty=new byte[2064];W(empty,0,0x006c7067);W(empty,4,70);W(empty,8,512);
   g=GplSourceGraph.Build(OtherResources.Build(empty));Check(g.simpleFramed&&g.groups.Length==0&&g.sourceEnd==2064,"Exact zero-group GPL");
+  var ex=new byte[2576];Array.Copy(b,ex,2140);
+  W(ex,2104,2);W(ex,2068,1);W(ex,2072,3);W(ex,2076,3);
+  int p=2140;ex[p+6]=ex[p+7]=0xcd;p+=45;
+  int Shape(){int start=p;W(ex,p+15,1);W(ex,p+19,0x3f800000);W(ex,p+24,0x42c80000);W(ex,p+28,0x41200000);W(ex,p+32,0x7fc00000);ex[p+112]=1;p+=117;return start;}
+  W(ex,p,1);p+=4;int first=Shape();p+=20;
+  W(ex,p,1);p+=4;W(ex,p,1);p+=4;Shape();
+  W(ex,p,1);p+=4;W(ex,p,1);p+=4;Shape();
+  Check(p==ex.Length,"Extended synthetic fixture length");
+  var xt=OtherResources.Build(ex);g=GplSourceGraph.Build(xt);
+  Check(g.completeFramed&&!g.simpleFramed&&g.sourceEnd==ex.Length&&g.groups.Length==1&&g.firstGroupPrefixCandidate==null,"Extended groups complete");
+  row=g.groups.Single();Check(row.children.Length==2&&row.suffixLength==436&&row.activationShapes.Length==1&&row.lifeAreas.Length==1&&row.lifeAreas[0].shapes.Length==1&&row.killShapes.Length==1&&row.killTypeWord==1,"Nested shape lists and dynamic suffix");
+  var shape=row.activationShapes[0];Check(shape.offset==first&&shape.payloadOffset==first+19&&shape.length==117&&shape.tag==1&&shape.heightWord==0x42c80000&&shape.bottomWord==0x41200000&&shape.vertexWords.Length==16&&shape.vertexWords[0]==0x7fc00000&&shape.crossPointWords.Length==4&&shape.convexFlag==1,"Original unaligned geometry words retained");
+  var opt=new JsonSerializerOptions{IncludeFields=true};var saved=JsonSerializer.Deserialize<GplSourceGraph>(JsonSerializer.Serialize(g,opt),opt);
+  Check(saved.completeFramed&&saved.groups[0].lifeAreas[0].shapes.Length==1&&saved.groups[0].activationShapes[0].vertexWords[0]==0x7fc00000,"Extended GPL round trip");
+  for(int cut=2100;cut<ex.Length;cut++){
+   var partial=GplSourceGraph.Build(OtherResources.Build(ex.Take(cut).ToArray()));
+   Check(!partial.completeFramed&&partial.groups.Length==0,"Truncated GPL group must not be published");
+  }
+  foreach(int off in new[]{2064,2068,2072,2076,2080,first+15}){
+   var bad=(byte[])ex.Clone();W(bad,off,99);
+   var partial=GplSourceGraph.Build(OtherResources.Build(bad));
+   Check(!partial.completeFramed&&partial.groups.Length==0,"Corrupt count or shape tag must not be published");
+  }
+
  }
  static void Nav(){
   using var stream=new MemoryStream();using var w=new BinaryWriter(stream);

@@ -1,0 +1,189 @@
+{
+  "resources": 13,
+  "lotPaths": 293,
+  "totals": {
+    "children": 2209,
+    "shapes": 1195,
+    "lifeAreas": 492,
+    "groups": 1365,
+    "activationShapes": 2,
+    "lifeShapes": 533,
+    "killShapes": 660
+  },
+  "joins": {
+    "st0100": {
+      "children": 2161,
+      "matched": 282,
+      "zero": 654,
+      "zeroMatched": 198,
+      "nonzero": 1507,
+      "nonzeroMatched": 84,
+      "swappedMatched": 0
+    },
+    "st0101": {
+      "children": 37,
+      "matched": 0,
+      "zero": 37,
+      "zeroMatched": 0
+    },
+    "st0322": {
+      "children": 11,
+      "matched": 11,
+      "zero": 11,
+      "zeroMatched": 11
+    }
+  },
+  "mutations": {
+    "length": 26,
+    "counts": 130,
+    "shapeTag": 1195
+  },
+  "rows": [
+    {
+      "path": "scr\\st0100\\etc\\st0100_e",
+      "bytes": 184335,
+      "sha256": "143df6e931fc42101eae3c088b97ade92de293bdab70c178da826f14cd31b21c",
+      "children": 489,
+      "groups": 489,
+      "lifeAreas": 489,
+      "activationShapes": 2,
+      "lifeShapes": 530,
+      "killShapes": 570,
+      "shapes": 1102
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_n",
+      "bytes": 5903,
+      "sha256": "2debfd260f899e7ae21346f20f10e63e4742857a08b1ede6668fccd0727434e6",
+      "children": 43,
+      "groups": 35,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_p",
+      "bytes": 37626,
+      "sha256": "055bad50065f62d8f1c94d5684c7823d2ce71506f1efa374e4184fb19b456dc7",
+      "children": 633,
+      "groups": 171,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 87,
+      "shapes": 87
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_s",
+      "bytes": 17430,
+      "sha256": "d9c49f634306db1f56413fb8cd1fea008b427f2bd95de0ddc4b468c046da5233",
+      "children": 146,
+      "groups": 146,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_t",
+      "bytes": 57975,
+      "sha256": "f18d0c6212aeea38e59a9ba8fded1421e1c88b3e77cf322179b8c68b7f2e4685",
+      "children": 850,
+      "groups": 475,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0101\\etc\\st0101_e",
+      "bytes": 3129,
+      "sha256": "d348e92091cec212983e1bf110d50f55f85423324490832673b5de0a0e009e75",
+      "children": 3,
+      "groups": 3,
+      "lifeAreas": 3,
+      "activationShapes": 0,
+      "lifeShapes": 3,
+      "killShapes": 3,
+      "shapes": 6
+    },
+    {
+      "path": "scr\\st0101\\etc\\st0101_n",
+      "bytes": 2205,
+      "sha256": "29f2ffba10d1f91e6c5ff8f210443996f1ad120ebf32ce90001f4db062a9a515",
+      "children": 1,
+      "groups": 1,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0101\\etc\\st0101_p",
+      "bytes": 3360,
+      "sha256": "0e1beacb7ec92a201a68408ceddeb62739653bfd57521931d0cb7ffb18c8d224",
+      "children": 12,
+      "groups": 12,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0101\\etc\\st0101_s",
+      "bytes": 3974,
+      "sha256": "d3681a32348ec831d44823d3a8cc8865b70ad410b25aa00bc3d4abc4a02e39f6",
+      "children": 17,
+      "groups": 18,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0101\\etc\\st0101_t",
+      "bytes": 2520,
+      "sha256": "005620f770766943ef8096bf27b6e1bf0078177ead6143abf2dc7cd295ba5424",
+      "children": 4,
+      "groups": 4,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_n",
+      "bytes": 2415,
+      "sha256": "9cd9f8db9edcc6e389f723f3906d3852dc6a705d1333e094962061954806d1be",
+      "children": 3,
+      "groups": 3,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_p",
+      "bytes": 2520,
+      "sha256": "9a6d67bb9965abd10338740fbb656136f7cdc6ac6b282588c3a910b21704c27f",
+      "children": 4,
+      "groups": 4,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_s",
+      "bytes": 2520,
+      "sha256": "05e8e689c1ab4a96e3da9d15510229126da67c4c88dfc5ed9b7c4fdc0c91c3eb",
+      "children": 4,
+      "groups": 4,
+      "lifeAreas": 0,
+      "activationShapes": 0,
+      "lifeShapes": 0,
+      "killShapes": 0
+    }
+  ]
+}
