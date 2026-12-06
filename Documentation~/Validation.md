@@ -271,49 +271,23 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
-## Hashed resource reference checks
+## Opaque ARC identity checks
 
 ```powershell
-python Tests~/Reference/check_resource_path_hashes.py --props Tests~/Reference/props_expected.json --out <new-manifest.json>
-dotnet run --project Tests~/Core -- --hashed-resource-references Tests~/Reference/resource_path_hashes_expected.json Tests~/Reference/props_expected.json
+dotnet run --project Tests~/Core -- --arc-resource-identities Tests~/Reference/arc_resource_identities_expected.json
+python Tests~/Reference/check_arc_resource_identities.py <correlation.csv> <new-manifest.json>
 ```
 
-The independent CRC vectors include a real synthetic same-type hash collision,
-different case, and both slash conventions. The C# checks retain all distinct
-stems, distinguish repeated archive occurrences and exact ARC types, reject
-incomplete indices as a collection prerequisite, and preserve original OMPP
-canonical and candidate-only pairs independently of the object ID. The older
-prop fixture provides original path/hash metadata; it does not contain game
-payloads.
+The manifest is metadata only, generated from the correlated PC inventory and native-ID
+catalogue. The core check compares every exact ID/name/extension/status and verifies
+opaque extraction suffix parsing, malformed names, typed extension stability and unknown
+IDs. Unity acceptance must additionally exercise both existing extraction routes and
+confirm that opaque source snapshots survive reimport. No file renaming or migration is
+performed by the importer.
 
-For a full top-level PC directory census:
+## Retail source corrections
 
-```powershell
-dotnet run --project Validation~/Harness -- hash-census --root <install> --out <new-report-directory>
-```
-
-The census reads only directory tables and exact OMPP type 0x52650ba4 payloads.
-It records source pair offsets, original numeric hashes/types, distinct matching
-stems, archive occurrence counts and separate candidate/null/unknown statuses.
-It never exports payloads, infers character-table packing or asserts that matching
-archive copies contain identical data. `--limit` is a smoke test and explicitly
-marks the index incomplete. The report refuses overwrite. Unity acceptance must check the existing source collection workflow
-with OMPP resources, duplicate copies and unresolved/candidate reports.
-
-## Source resource-reference collection
-
-```powershell
-dotnet run --project Tests~/Core -- --source-resource-references
-```
-
-The synthetic gate exercises independently framed material texture rows when material
-commands are invalid, generated LUT exclusion, multi-key SDL paths with a rejected strict
-descriptor, exact ARC type constraints, unsupported STI prefixes, E2D candidate paths,
-and grouping of repeated evidence. This reuses established source decoders; it introduces
-no new wire-layout claim. In the existing stage collection workflow, compare reports for
-an inn and an outdoor region before and after the change; inspect candidate, ambiguous
-and unresolved groups and confirm known typed matches and extraction safety. Do not
-treat a unique collected candidate as a verified runtime dependency.
+Run the existing XFS, geometry and model source graph checks. WEP track correction is handled separately in the effects work. Re-run the XFS census on the same PC client, especially the 13 previously partial occurrences; code 35 is now accepted at exactly 12 bytes. The remaining `rQuestList` count disagreement is not relaxed. Re-run original TEX and MOD evidence comparisons from checkpoints 27–28. No projected shader or mesh behavior should change.
 
 ## Combined source acceptance
 

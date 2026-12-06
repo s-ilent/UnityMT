@@ -7,8 +7,8 @@ static class XfsSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
  static void FixedValues(){
   // Synthetic values exercise the view without claiming new retail decoding.
-  int[] codes={3,4,5,6,7,8,9,10,12,15,19,20,21,45,47,48,49,57};
-  int[] widths={1,1,2,4,8,1,2,4,4,4,64,16,16,16,32,80,48,64};
+  int[] codes={3,4,5,6,7,8,9,10,12,15,19,20,21,35,45,47,48,49,57};
+  int[] widths={1,1,2,4,8,1,2,4,4,4,64,16,16,12,16,32,80,48,64};
   int nameStart=36+24*codes.Length, dataStart=nameStart+2*codes.Length;
   int end=dataStart+8+4*codes.Length+widths.Sum();
   var bytes=new byte[end];
@@ -50,7 +50,7 @@ static class XfsSourceGraphChecks {
    Check(u64==(codes[j]==7),"Unsigned view restricted to U64");
    if(u64)Check(unsigned==ulong.MaxValue&&n.value.StartsWith("18446744073709551615"),"Full unsigned range");
    if(codes[j]==20||codes[j]==21)Check(n.status=="Opaque"&&words[1]==0x7fc01234&&words[2]==0x40000000&&words[3]==0x80000000,"Nonfinite lane does not erase neighbouring bits");
-   if(codes[j]==19||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
+   if(codes[j]==19||codes[j]==35||codes[j]==45||codes[j]==47||codes[j]==48||codes[j]==49||codes[j]==57)Check(n.status=="Opaque","Word view does not promote semantic status");
   }
   var hermite=graph.hermiteValues.Single();
   Check(hermite.length==64&&hermite.xWords.Length==8&&hermite.yWords.Length==8&&nodes[hermite.node-1].typeCode==57,"Hermite candidate banks");

@@ -10,6 +10,8 @@ static class ModelSourceGraphChecks {
   b[0]=77;b[1]=79;b[2]=68;U16(4,210);U16(6,1);U16(8,1);U16(10,1);int bo=132,go=bo+408,no=go,mo=no+128,vo=mo+48,io=vo+12;
   int[] offsets={bo,go,no,mo,vo,io,b.Length};for(int i=0;i<7;i++)U32(36+4*i,(uint)offsets[i]);b[bo]=7;b[bo+1]=0;U16(mo+2,1);b[mo+10]=12;U32(mo+20,0xdeadbeef);U32(mo+28,3);U16(io+2,1);U16(io+4,2);
   var g=ModelSourceGraph.Build(b);Check(g.bones.Length==1&&g.bones[0].id==7&&g.bones[0].parentSlot==0,"Invalid hierarchy must not erase framed bone");Check(g.groups.Length==1&&g.groups[0].layoutHash==0xdeadbeef&&g.groups[0].vertexOffset==vo&&g.groups[0].indices.Length==3&&g.groups[0].positions==null,"Unknown layout must retain descriptor and index values");
+  U32(mo+8,0x12340008);g=ModelSourceGraph.Build(b);Check(g.groups[0].primitiveWeightCode==1&&g.groups[0].descriptorWords[2]==0x12340008,"Primitive weight field and raw word");
+  U32(mo+8,0x123400f8);g=ModelSourceGraph.Build(b);Check(g.groups[0].primitiveWeightCode==31&&g.groups[0].primitiveWeightCodeEvidence.Contains("unverified"),"Unknown higher code preserved");
   var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<ModelSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.groups[0].descriptorWords[5]==unchecked((int)0xdeadbeef)&&copy.bones[0].matrix1Words.Length==16,"Graph round trip");
   U32(mo+16,uint.MaxValue);g=ModelSourceGraph.Build(b);Check(g.groups[0].vertexOffset==-1&&g.groups[0].indices.Length==3,"Invalid vertex window preserves other fields");
   CheckPrimaryUVPolicy();

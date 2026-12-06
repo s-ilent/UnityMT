@@ -46,6 +46,8 @@ namespace UnityMT {
  }
  [Serializable] public sealed class ModelSourceGroup {
   public int index,offset,vertexCount,stride,declaration,materialIndex;
+  public int primitiveWeightCode;
+  public string primitiveWeightCodeEvidence;
   public long sourceFirst,baseVertex,bufferOffset,layoutHash,indexFirst,indexCount;
   public int[] descriptorWords;
   public int vertexOffset=-1,vertexLength,indexOffset=-1,indexLength;
@@ -92,7 +94,7 @@ namespace UnityMT {
    try{int no=r.materialOffset,mo=r.meshOffset,vo=r.vertexOffset,io=r.indexOffset,end=r.declaredEnd;b.Range(no,128L*r.materialCount);b.Range(mo,48L*r.groupCount);b.Range(vo,io-(long)vo);b.Range(io,end-(long)io);Bin.Require(no>=132&&mo>=no+128L*r.materialCount&&vo>=mo+48L*r.groupCount,"MOD table overlap");
     r.materialNames=new string[r.materialCount];for(int i=0;i<r.materialCount;i++)r.materialNames[i]=b.Text(no+128*i,128);
     r.groups=new ModelSourceGroup[r.groupCount];long budget=bytes.Length; // Bound aggregate channel decoding even when descriptors alias storage.
-    for(int i=0;i<r.groups.Length;i++){int p=mo+48*i;var g=new ModelSourceGroup{index=i,offset=p,vertexCount=b.U16(p+2),stride=b.B(p+10),declaration=b.B(p+11),materialIndex=(int)((b.U32(p+4)>>12)&4095),sourceFirst=b.U32(p+12),bufferOffset=b.U32(p+16),layoutHash=b.U32(p+20),indexFirst=b.U32(p+24),indexCount=b.U32(p+28),baseVertex=b.U32(p+32),descriptorWords=Words(b,p,12),channelStatus="Opaque vertex layout"};r.groups[i]=g;
+    for(int i=0;i<r.groups.Length;i++){int p=mo+48*i;var g=new ModelSourceGroup{index=i,offset=p,vertexCount=b.U16(p+2),stride=b.B(p+10),declaration=b.B(p+11),materialIndex=(int)((b.U32(p+4)>>12)&4095),sourceFirst=b.U32(p+12),bufferOffset=b.U32(p+16),layoutHash=b.U32(p+20),indexFirst=b.U32(p+24),indexCount=b.U32(p+28),baseVertex=b.U32(p+32),descriptorWords=Words(b,p,12),channelStatus="Opaque vertex layout"};r.groups[i]=g;g.primitiveWeightCode=(int)(b.U32(p+8)>>3&31);g.primitiveWeightCodeEvidence=g.primitiveWeightCode==0?"PC sampled non-skin code 0":g.primitiveWeightCode==1?"PC sampled one-weight code 1":"Native dispatch candidate; PC higher-code semantics unverified";
      long v=g.bufferOffset+(g.sourceFirst+g.baseVertex)*g.stride,len=(long)g.vertexCount*g.stride,ix=2*g.indexFirst,il=2*g.indexCount;
      if(ix<=end-(long)io&&il<=end-(long)io-ix){g.indexOffset=io+(int)ix;g.indexLength=(int)il;if(il<=budget){budget-=il;g.indices=new int[(int)g.indexCount];for(int j=0;j<g.indices.Length;j++)g.indices[j]=b.U16(g.indexOffset+2*j);}}
      if(g.stride==0||v>io-(long)vo||len>io-(long)vo-v){g.channelStatus="Invalid vertex window";continue;}g.vertexOffset=vo+(int)v;g.vertexLength=(int)len;

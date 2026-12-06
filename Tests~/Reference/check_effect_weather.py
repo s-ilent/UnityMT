@@ -25,14 +25,14 @@ def decode(path,k,b):
         assert len(b)-p==8
         return dict(effect_groups=groups,provider_entries=sum(counts),provider_group_counts=counts,provider_paths=paths)
     if k==b'wep\0':
-        assert u(4)==3;p=12;times=[]
-        for i in range(6):
+        assert u(4)==3;p=8;times=[]
+        for i in range(7):
             n=u(p);p+=4;ts=[]
             for j in range(n):
                 v=struct.unpack_from('<II4fI3f',b,p);ts.append(v[0]);assert v[0]<86400000 and all(math.isfinite(x) for x in v[2:6]+v[7:]);p+=40
             assert ts==sorted(set(ts));times.append(ts)
         assert p==len(b)
-        return dict(weather_curves=6,weather_keys=sum(map(len,times)),weather_times=times)
+        return dict(weather_curves=7,weather_keys=sum(map(len,times)),weather_times=times)
     if k==b'WSI_':
         assert u(4)==7;end=b.index(0,12);assert b[12:end]==b'rTexture';p=b.index(0,end+1)+1;assert len(b)-p==45
         vals=struct.unpack_from('<11f',b,p+1);assert all(map(math.isfinite,vals))
