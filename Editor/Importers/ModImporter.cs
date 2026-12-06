@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 using UnityEditor;
 namespace UnityMT {
- [ScriptedImporter(30,Arc.ModelExtension,-100)]
+ [ScriptedImporter(31,Arc.ModelExtension,-100)]
  public sealed partial class ModImporter : ScriptedImporter {
   public bool experimentalRigidSkinPreview=false;
   public SourceDataAsset shaderPackage;

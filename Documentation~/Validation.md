@@ -286,6 +286,10 @@ an inn and an outdoor region before and after the change; inspect candidate, amb
 and unresolved groups and confirm known typed matches and extraction safety. Do not
 treat a unique collected candidate as a verified runtime dependency.
 
+## Retail source corrections
+
+Run the existing XFS, geometry and model source graph checks. WEP track correction is handled separately in the effects work. Re-run the XFS census on the same PC client, especially the 13 previously partial occurrences; code 35 is now accepted at exactly 12 bytes. The remaining `rQuestList` count disagreement is not relaxed. Re-run original TEX and MOD evidence comparisons from checkpoints 27–28. No projected shader or mesh behavior should change.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

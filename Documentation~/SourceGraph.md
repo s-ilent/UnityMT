@@ -240,6 +240,8 @@ NPC, occlusion or gameplay projection consumes these candidate records.
 
 ## Spatial schemas — XFS v15 and ZON
 
+Retail `rCnsIK` evidence supports property code 35 (`TYPE_FLOAT3` native name) at exactly 12 bytes. The production walker accepts that width and retains the three original words as a fixed-width payload. No IK value evaluation is introduced. The earlier serializer profile probe remains a historical baseline comparison. The independent strict fixed-value walker also accepts code 35.
+
 `xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
 ordinals, exact descriptor words, name-node links, object IDs and type indices, original
 tags and sizes, nested object and property links, property count words (including
@@ -340,7 +342,7 @@ is added.
 
 ## Weather — WEP v3 and WSI v7
 
-`weatherGraph` persists the WEP header and six counted curves with each original ten-word
+`weatherGraph` persists the WEP signature/version header and seven counted curves (including empty index 0) with each original ten-word
 key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
 and observed time-order validity are separate. Nonfinite floats retain their exact bits and
 finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
@@ -348,7 +350,7 @@ curves and an opaque remainder. Expansion is capped at 50,000 keys per resource.
 original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
 or an unrecognised class/path does not prevent retention of a bounded payload.
 
-Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
+Survey: 5 resources, 28 curves (four empty), 120 keys, 851 scalar words.
 
 ## Audio
 

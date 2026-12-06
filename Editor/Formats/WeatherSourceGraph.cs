@@ -31,13 +31,13 @@ namespace UnityMT {
   internal static WeatherSourceGraph Build(byte[] bytes){
    var g=new WeatherSourceGraph();var b=new Bin(bytes);int len=bytes.Length;
    if(len<4){g.diagnostic="Truncated signature";return g;}
-   g.signature=b.Text(0,4);g.headerWords=new int[Math.Min(3,len/4)];
+   g.signature=b.Text(0,4);g.headerWords=new int[Math.Min(g.signature=="wep"?2:3,len/4)];
    for(int i=0;i<g.headerWords.Length;i++)g.headerWords[i]=unchecked((int)b.U32(i*4));
    g.sourceEnd=4*g.headerWords.Length;
-   if(len<12){g.diagnostic="Truncated weather header";return g;}
+   if(len<(g.signature=="wep"?8:12)){g.diagnostic="Truncated weather header";return g;}
    if(g.signature=="wep"&&g.headerWords[1]==3){
-    int p=12,budget=50000;var curves=new List<WeatherSourceCurve>();
-    for(int i=0;i<6;i++){
+    int p=8,budget=50000;var curves=new List<WeatherSourceCurve>();
+    for(int i=0;i<7;i++){
      if(len-p<4){g.diagnostic="Missing curve count";break;}
      var c=new WeatherSourceCurve{index=i,offset=p,declaredCountWord=unchecked((int)b.U32(p)),observedScheduleValid=true};curves.Add(c);p+=4;
      uint declared=unchecked((uint)c.declaredCountWord);int n=(int)Math.Min((long)declared,Math.Min((len-p)/40,budget));
@@ -53,7 +53,7 @@ namespace UnityMT {
      budget-=n;c.framed=(uint)n==declared;
      if(!c.framed){g.diagnostic="Weather key expansion budget exceeded";break;}
     }
-    g.curves=curves.ToArray();g.sourceEnd=p;g.complete=curves.Count==6&&curves[5].framed&&p==len;
+    g.curves=curves.ToArray();g.sourceEnd=p;g.complete=curves.Count==7&&curves[6].framed&&p==len;
     if(!g.complete&&g.diagnostic==null)g.diagnostic="Unresolved trailing weather bytes";
    }else if(g.signature=="WSI_"&&g.headerWords[1]==7){
     var s=new SkySourceParameters();g.sky=s;int p=12;
@@ -86,7 +86,7 @@ namespace UnityMT {
     Word(t,n,"Declared key count",c.offset,c.declaredCountWord);
     foreach(var k in c.keys){int p=k.offset;uint time=unchecked((uint)k.words[0]);int key=t.Add(n,"Key "+k.index,"weather key",p,40,"Partial",time<86400000u?TimeSpan.FromMilliseconds(time).ToString(@"hh\:mm\:ss\.fff"):"Unexpected time word");Word(t,key,"Time (milliseconds, inferred)",p,k.words[0]);Word(t,key,"Packed colour A",p+4,k.words[1]);Scalars(t,key,"Scalar values A",p+8,k.words,2,4);Word(t,key,"Packed colour B",p+24,k.words[6]);Scalars(t,key,"Scalar values B",p+28,k.words,7,3);}
    }
-   if(g.signature=="wep"&&g.complete){int summary=t.Add(0,"Weather timing relationships","weather timing summary",12,g.sourceEnd-12,"Partial","Observed key schedules only; no interpolation or wrap semantics inferred");foreach(var c in g.curves){var matches=new List<string>();foreach(var other in g.curves){if(c==other||c.keys.Length!=other.keys.Length)continue;bool same=true;for(int i=0;i<c.keys.Length;i++)if(c.keys[i].words[0]!=other.keys[i].words[0]){same=false;break;}if(same)matches.Add(other.index.ToString());}string range=c.keys.Length==0?"empty":unchecked((uint)c.keys[0].words[0])+".."+unchecked((uint)c.keys[c.keys.Length-1].words[0])+" ms (inferred)";t.Add(summary,"Curve "+c.index,"weather timing relationship",12,0,"Partial",range+"; identical schedules: "+(matches.Count==0?"none":string.Join(", ",matches)));}}
+   if(g.signature=="wep"&&g.complete){int summary=t.Add(0,"Weather timing relationships","weather timing summary",8,g.sourceEnd-8,"Partial","Observed key schedules only; no interpolation or wrap semantics inferred");foreach(var c in g.curves){var matches=new List<string>();foreach(var other in g.curves){if(c==other||c.keys.Length!=other.keys.Length)continue;bool same=true;for(int i=0;i<c.keys.Length;i++)if(c.keys[i].words[0]!=other.keys[i].words[0]){same=false;break;}if(same)matches.Add(other.index.ToString());}string range=c.keys.Length==0?"empty":unchecked((uint)c.keys[0].words[0])+".."+unchecked((uint)c.keys[c.keys.Length-1].words[0])+" ms (inferred)";t.Add(summary,"Curve "+c.index,"weather timing relationship",8,0,"Partial",range+"; identical schedules: "+(matches.Count==0?"none":string.Join(", ",matches)));}}
    if(g.sky!=null){var s=g.sky;if(s.classLength>0&&s.pathLength>0){int n=t.Add(0,"Sky texture",s.recognizedTextureReference?"resource":"resource candidate",s.classOffset,s.classLength+s.pathLength,s.recognizedTextureReference?"Decoded":"Partial",s.resourceClass+": "+s.resourcePath);if(s.recognizedTextureReference){t.Nodes[n].resourceClass=s.resourceClass;t.Nodes[n].resourcePath=s.resourcePath.Replace('\\','/');}t.Add(n,"Resource class bytes","string",s.classOffset,s.classLength,s.resourceClass==null?"Opaque":"Decoded",s.resourceClass);t.Add(n,"Resource path bytes","string",s.pathOffset,s.pathLength,s.resourcePath==null?"Opaque":"Decoded",s.resourcePath);}else if(s.classLength>0)t.Add(0,"Resource class bytes","string",s.classOffset,s.classLength,"Partial",s.resourceClass);
     if(s.framed){int n=t.Add(0,"Unresolved flag","byte",s.parameterOffset,1,"Opaque",s.flagByte.ToString());t.Nodes[n].integer=s.flagByte;Scalars(t,0,"Sky parameter values (order unresolved)",s.parameterOffset+1,s.scalarWords,0,11);}
    }
