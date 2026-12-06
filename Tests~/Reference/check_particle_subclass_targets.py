@@ -1,12 +1,13 @@
 """DD108: bounded subclass references and the sampled inline lens-flare array.
 PS4 DWARF sizes: EFL_PARAM_TEX_SCROLL 64, EFL_PARAM_LENS_FLARE 32,
-KEYFRAME_F32 12 (plus stream header). No playback or colour interpretation.
+Packed colour keys have 12-byte records. Channel order and playback unresolved.
 """
 import collections, math, struct as s, sys
 from pathlib import Path
 from check_particle_subclasses import SIZES, resources, audit
-# Byte offsets (not bitfield storage-word offsets), little-endian widths.
-S={0:[(408,4,'Angle'),(412,4,'Shade')],1:[(424,2,'HeadSize'),(426,2,'PlaceColor'),(428,2,'Scroll'),(430,2,'PlaceSize')],2:[(424,4,'Scroll'),(428,4,'Rot'),(432,4,'Width'),(436,4,'Height'),(444,4,'ModelScale')],4:[(86,2,'PlaceColor')],5:[(304,2,'Rot'),(306,2,'ModelScale'),(308,2,'Scroll'),(310,2,'SubScroll'),(312,2,'PatAnim')],6:[(576,4,'Scroll'),(580,4,'PlaceColor'),(584,4,'Rot'),(588,4,'ModelScale'),(592,2,'UpperRadius'),(594,2,'LowerRadius'),(596,2,'UpperHeight'),(598,2,'LowerHeight')],7:[(68,2,'Rot')],8:[],10:[(70,2,'Color'),(126,2,'Rot')],20:[(432,4,'Shade'),(436,4,'Angle'),(440,4,'Width'),(444,4,'Height')]};S[23]=S[2]
+# Byte offsets, little-endian widths. Polyline DIE 0x25b3b51b has
+# MSB-relative bit offsets 16,0,16,0 for the named pairs.
+S={0:[(408,4,'Angle'),(412,4,'Shade')],1:[(424,2,'PlaceColor'),(426,2,'HeadSize'),(428,2,'PlaceSize'),(430,2,'Scroll')],2:[(424,4,'Scroll'),(428,4,'Rot'),(432,4,'Width'),(436,4,'Height'),(444,4,'ModelScale')],4:[(86,2,'PlaceColor')],5:[(304,2,'Rot'),(306,2,'ModelScale'),(308,2,'Scroll'),(310,2,'SubScroll'),(312,2,'PatAnim')],6:[(576,4,'Scroll'),(580,4,'PlaceColor'),(584,4,'Rot'),(588,4,'ModelScale'),(592,2,'UpperRadius'),(594,2,'LowerRadius'),(596,2,'UpperHeight'),(598,2,'LowerHeight')],7:[(68,2,'Rot')],8:[],10:[(70,2,'Color'),(126,2,'Rot')],20:[(432,4,'Shade'),(436,4,'Angle'),(440,4,'Width'),(444,4,'Height')]};S[23]=S[2]
 def blocks(data):
     for path,b in data.items():
         n,m=s.unpack_from('<HH',b,16);rows=list(s.iter_unpack('<4I',b[48:48+n*16]));sec=s.unpack_from(f'<{m}I',b,48+16*n)
@@ -26,9 +27,14 @@ def main(root):
         w=windows(b,t);assert w is not None;refs,first=w;counts['blocks']+=1
         for name,o,n,aliases in refs:
             assert aliases==1;counts['refs']+=1
-            if t==1 and name=='HeadSize':
+            if t==1 and name=='PlaceColor':
                 assert n==48 and s.unpack_from('<I',b,o)[0]==0x40000203
-                keys=list(s.iter_unpack('<I2f',b[o+4:o+40]));assert [k[0] for k in keys]==[0,8,17] and all(math.isfinite(v) for k in keys for v in k[1:]);counts['keys']+=len(keys)
+                keys=list(s.iter_unpack('<3I',b[o+4:o+40]));assert [k[0] for k in keys]==[0,8,17]
+                assert all(a==c for _,a,c in keys)
+                authored=s.unpack_from('<2I',b,376)
+                assert keys[-1][1:]==authored
+                assert len({a&0xffffff for _,a,_ in keys})==1 and len({a>>24 for _,a,_ in keys})==3
+                counts['keys']+=len(keys)
             elif t==5 and name=='Scroll':
                 assert n==64 and all(math.isfinite(v) for v in s.unpack_from('<12f',b,o)) and s.unpack_from('<4I',b,o+48)==(0,0,0,0);counts['scroll']+=1
             else:raise AssertionError((path,t,name,o,n))
