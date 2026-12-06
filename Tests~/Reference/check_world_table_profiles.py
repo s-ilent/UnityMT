@@ -24,6 +24,37 @@ PROFILES = {
     'occ': ('magic16', 0x0043434f, 3411, 65),
     'ali': ('magic16', 0x004c4254, 1, 44),
     'eli': ('plain', 0, 3, 32),
+    'ach': ('plain', 0, 3, 4),
+    'acv': ('plain', 0, 2, 14),
+    'alp': ('plain', 0, 5, 804),
+    'amr': ('plain', 0, 4, 9),
+    'blow_save': ('plain', 0, 2, 8),
+    'cda': ('plain', 0, 1, 8),
+    'cdarate': ('plain', 0, 1, 8),
+    'cdl': ('plain', 0, 17, 26),
+    'cdl_pawn': ('plain', 0, 2, 12),
+    'damage_save': ('plain', 0, 2, 16),
+    'damage_spadj': ('plain', 0, 2, 4),
+    'dja': ('plain', 0, 9, 64),
+    'dja_pawn': ('plain', 0, 2, 16),
+    'ero_addtime': ('plain', 0, 1, 8),
+    'sbv': ('plain', 0, 2, 24),
+    'crs': ('plain', 0, 65, 324),
+    'fng': ('plain', 0, 1, 13),
+    'fni': ('plain', 0, 1, 12),
+    'fnl': ('plain', 0, 1, 14),
+    'csl': ('plain', 0, 1, 16),
+    'slm': ('plain', 0, 2, 12),
+    'ir_adj': ('plain', 0, 1, 8),
+    'ir_adj_pl': ('plain', 0, 1, 8),
+    'osp': ('plain', 0, 23, 30),
+    'wpn_ofs': ('plain', 0, 3, 132),
+    'equip_preset': ('plain', 0, 7, 4),
+    'fedt_jntpreset': ('plain', 0, 256, 40),
+    'tco': ('plain', 0, 272, 20),
+    'hmpre': ('plain', 0, 7, 19),
+    'hmeq': ('plain', 0, 3, 44),
+    'hmeparam': ('plain', 0, 10, 92),
 }
 
 
@@ -51,6 +82,8 @@ def parse(data, profile):
         # Retail WAL v353 is a separate opaque-row framing profile.
         if profile == 'wal' and actual == 353:
             version, stride = 353, 33
+        if profile == 'osp' and actual == 37:
+            version = 37  # same framing candidate; no earlier field mapping
         require(actual == version, 'revision')
         require(count <= 1000000 and start + count * stride == len(data), 'count / EOF')
         return [[0, -1, 0, start, start, count, stride]]
@@ -117,6 +150,9 @@ def selftest():
     assert parse(wal, 'wal') == [[0, -1, 0, 8, 8, 2, 33]]
     assert not compare(struct.pack('<II', 353, 2) + bytes(58), 'wal')['exact_candidate']
     samples.append(('wal', wal))
+    osp = struct.pack('<II', 37, 2) + bytes(60)
+    assert parse(osp, 'osp') == [[0, -1, 0, 8, 8, 2, 30]]
+    samples.append(('osp', osp))
     truncations = 0
     for profile, data in samples:
         for length in range(len(data)):
