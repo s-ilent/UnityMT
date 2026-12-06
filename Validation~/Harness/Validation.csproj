@@ -22,6 +22,8 @@
     <Compile Include="XfsCensus.cs" />
     <Compile Include="TypeCensus.cs" />
     <Compile Include="ResourceHashCensus.cs" />
+    <Compile Include="StageSourceClosure.cs" />
+    <Compile Include="../../Editor/Tools/StageSourceGraph.cs" />
     <Compile Include="ArchiveClosure.cs" />
     <Compile Include="LotCensus.cs" />
     <Compile Include="Corpus.cs" />

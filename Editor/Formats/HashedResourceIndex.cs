@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 namespace UnityMT {
+ internal static class SourceResourcePath {
+  internal static string SafeRelative(string s){s=s.Replace('\\','/');foreach(string p in s.Split('/'))if(string.IsNullOrEmpty(p)||p=="."||p==".."||p.IndexOfAny(new[]{':','*','?','<','>','|','"','\0'})>=0||p.EndsWith(".")||p.EndsWith(" ")||p.EndsWith(".meta",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Unsafe resource path: "+s);return s;}
+ }
  // Original PC OMPP path-hash rule, independently established by check_props.py.
  // Hash the original case-sensitive resource stem, never a Unity asset filename.
  internal static class ResourcePathHash {

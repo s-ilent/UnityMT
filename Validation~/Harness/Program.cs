@@ -25,6 +25,8 @@ internal static class Program {
         case "archive-closure": return ArchiveClosure.Run(opt);
         case "archive-closure-selftest": return ArchiveClosure.SelfTest();
         case "lot-census": return LotCensus.Run(opt);
+        case "stage-source-closure": return StageSourceClosure.Run(opt);
+        case "stage-source-closure-selftest": return StageSourceClosure.SelfTest();
         case "stages": return Commands.Stages(opt);
         case "list": return Commands.List(opt);
         case "survey": return Commands.Survey(opt);
@@ -34,7 +36,7 @@ internal static class Program {
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
-        Console.Error.WriteLine("verbs: index | audit | xfs-census | type-census | hash-census | lot-census | archive-closure | stages | probe | report");
+        Console.Error.WriteLine("verbs: index | audit | xfs-census | type-census | hash-census | lot-census | stage-source-closure | archive-closure | stages | probe | report");
           Console.Error.WriteLine("  --root <install>   game install (contains nativePC) or nativePC itself");
           Console.Error.WriteLine("  --out <dir>        results directory (default Validation~/Results)");
           Console.Error.WriteLine("  --section <s>      rom/stage | rom/scr | rom/om | all");
@@ -42,6 +44,7 @@ internal static class Program {
           Console.Error.WriteLine("  --limit <n>        stop after n archives (smoke test)");
           Console.Error.WriteLine("  --probe <files...> for probe: resource files to parse");
           Console.Error.WriteLine("  --types <hex IDs...> for type-census: exact eight-digit ARC type IDs");
+          Console.Error.WriteLine("  --stage stNNNN [--region N] for stage-source-closure (requires region for SJA stages)");
           return 2;
       }
     } catch (Exception ex) {
