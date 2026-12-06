@@ -73,6 +73,30 @@ static class PlacementSourceGraphChecks {
   }
   W(b,200,9);W(b,20,1);
   Check(PlacementSourceGraph.Build(b).complete&&!new Layout(b).Supported,"Projection allocation count guard unchanged");
+  // Synthetic NPC profiles: empty and different-length script paths,
+  // followed by the observed 27-byte prefix and coordinate tail.
+  foreach(string script in new[]{"","event\\st0100\\ev020\\fsm\\n0504","event\\st0100\\ev020\\fsm\\n0504b"}){
+   int name=40+script.Length,len=name+48;
+   var npc=new byte[100+len];Encoding.ASCII.GetBytes("lot\0").CopyTo(npc,0);W(npc,4,138);W(npc,12,1);W(npc,96,1);
+   W(npc,100,4);W(npc,104,2);W(npc,108,1407);
+   Encoding.ASCII.GetBytes(script).CopyTo(npc,112);Encoding.ASCII.GetBytes("Npc\0").CopyTo(npc,100+name);
+   W(npc,100+len-4,uint.MaxValue);
+   var ng=PlacementSourceGraph.Build(npc);
+   Check(ng.complete&&ng.records.Length==1&&ng.records[0].length==len&&ng.records[0].npcIdWord==1407&&ng.records[0].npcScriptPath==script&&ng.records[0].npcScriptLength==script.Length+1&&ng.records[0].transformOffset==100+name+8&&!ng.records[0].environmentalObjectCandidate,"Variable NPC framing and original identity");
+   Check(ng.candidateLayouts.Length==0&&!new Layout(npc).Supported,"NPC source only, no fixed candidate descriptor");
+   Check(PlacementGraphTree.Build(npc,ng,false).Nodes.Any(n=>n.name=="Event script path"),"NPC path inspection");
+   for(int cut=100;cut<npc.Length;cut++)Check(!PlacementSourceGraph.Build(npc.Take(cut).ToArray()).complete,"Truncated NPC");
+   npc[100+name]=(byte)'X';Check(!PlacementSourceGraph.Build(npc).complete,"Wrong coordinate name rejected");
+  }
+  foreach(int type in new[]{19,20}){
+   int len=type==19?112:104,name=type==19?59:51;
+   var extra=new byte[100+len];Encoding.ASCII.GetBytes("lot\0").CopyTo(extra,0);W(extra,4,138);W(extra,96,1);W(extra,104,(uint)type);
+   W(extra,type==19?72:60,1);
+   extra[100+name-12]=3;Encoding.ASCII.GetBytes("om522640\0").CopyTo(extra,100+name);W(extra,100+name+9,522640);W(extra,extra.Length-4,uint.MaxValue);
+   var eg=PlacementSourceGraph.Build(extra);
+   Check(eg.complete&&eg.records[0].environmentalObjectCandidate&&eg.records[0].numericIdWord==522640&&eg.candidateLayouts[0].fields.Length==(type==19?34:32)&&!new Layout(extra).Supported,"Extra environment source profile remains nonprojected");
+   Check(eg.candidateLayouts[0].fields[0].name==(type==19?"mNavOBBExtent.x":"mHealType")&&eg.candidateLayouts[0].fields[0].relativeOffset==8,"Cross-version prefix candidate");
+  }
   Console.WriteLine("PASS placement/object source graphs, invalid ID, nonfinite words, unknown framing, count and round trips");return 0;
  }
 }

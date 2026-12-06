@@ -1,0 +1,90 @@
+{
+  "resources": 293,
+  "records": 7555,
+  "types": {
+    "1": 245,
+    "2": 39,
+    "3": 140,
+    "4": 99,
+    "5": 3,
+    "6": 130,
+    "7": 28,
+    "8": 1,
+    "19": 2,
+    "20": 1,
+    "40": 6867
+  },
+  "npcSizes": {
+    "88": 18,
+    "116": 19,
+    "117": 2
+  },
+  "examples": [
+    {
+      "path": "scr\\st0100\\etc\\st0100_00m00n_p336",
+      "sha256": "10b215816ff6412e64787325602913d045083c69e1e6ca0ce4a1076ef58c000c",
+      "bytes": 639,
+      "newRecords": 1
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_00m00n_p339",
+      "sha256": "6c7e6bc3ac8cecbf34d412ddb9dbd03161204929749cc3fd1b4b9043591a64aa",
+      "bytes": 639,
+      "newRecords": 1
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_50m19n_n39",
+      "sha256": "9bf7464eb5ef359c6552a51122bad09c4fe5880fb2c13e47063ee36300dfca79",
+      "bytes": 912,
+      "newRecords": 7
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_52m18n_n01",
+      "sha256": "46e8fd2872c1ecb5b819e64d78d88e30fed959a34b23d02c11ca02fceb15c84d",
+      "bytes": 716,
+      "newRecords": 7
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_52m18n_n101",
+      "sha256": "8a1f7a7cd5d574a8cfd62e7e8f8a76d2946e8048fa527df1915fa1fb5ac5225f",
+      "bytes": 540,
+      "newRecords": 5
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_53m22n_n27",
+      "sha256": "e82fb560fe134d9dbe676519419533d07ce4698a5fa6731fc7be452a7ba3ce86",
+      "bytes": 796,
+      "newRecords": 6
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_54m20n_p56",
+      "sha256": "d0b827dda385356fb2e85b0506495a975e3d0065f628839e7bedc220d1f80490",
+      "bytes": 204,
+      "newRecords": 1
+    },
+    {
+      "path": "scr\\st0100\\etc\\st0100_55m17n_n26",
+      "sha256": "5d920c599be05e88a9ab2aca5070785610252ea0840a325537ce6be77ac4876c",
+      "bytes": 1030,
+      "newRecords": 8
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_00m00n_n00",
+      "sha256": "f9d8560b06f54004ab2d2e4fb33e5859756d8122f5b2afa16536c8fdfba0bf52",
+      "bytes": 364,
+      "newRecords": 3
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_00m00n_n01",
+      "sha256": "137df335b507afe4c10b1b00393deb13768d4289e0ea4482237b0affcdafed02",
+      "bytes": 276,
+      "newRecords": 2
+    },
+    {
+      "path": "scr\\st0322\\etc\\st0322_00m00n_n02",
+      "sha256": "685d46c4ad24cf83ba30a588442fc87616e9d4dbe691ac28ee6b00054a4c52a0",
+      "bytes": 188,
+      "newRecords": 1
+    }
+  ]
+}
