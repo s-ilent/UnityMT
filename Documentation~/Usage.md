@@ -28,8 +28,11 @@ copy alongside it; the package identifier is the same.
 
 **Tools > UnityMT > Extract ARC…** reads an `.arc` file, extracts every entry, and writes
 it under `Assets/DDON/nativePC/rom` using its original resource path. Entries whose type is
-recognised get their typed extension; anything unrecognised is written as `.res_<type>` so
-that it can still be inspected. Re-extract with a later revision to obtain typed names.
+recognised get their typed extension; anything unrecognised is written as
+`.res_<eight-hex-digit-type>.mtres`, the same convention as stage source collection.
+Unity imports these files as opaque source assets with the original numeric ARC type ID,
+any catalogue name candidate and the complete byte snapshot. Earlier bare `.res_<type>`
+files are not renamed or removed automatically. Re-extract to obtain the importable name.
 
 - Extraction refuses to overwrite an existing file whose bytes differ, and skips files
   that are already identical. Repeating an extraction is safe.
