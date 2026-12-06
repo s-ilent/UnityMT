@@ -114,17 +114,9 @@ namespace UnityMT {
   }
   void Run(bool add){try{resultPath="";propResult=null;propWarning=false;renderWarning=false;string path=ImportPreview();var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);RequireScenery(prefab);resultPath=path;Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);if(add)AddToScene(prefab);status="Imported "+path+". No scene was saved."+(propResult==null?"":"\n"+propResult.Summary);if(renderWarning)status+="\nSome scenery or vegetation dependencies are incomplete. See render diagnostic and Console.";if(propWarning)status+="\nProp assembly incomplete. See Console for individual layout and model diagnostics.";}catch(Exception ex){status="Import incomplete: "+ex.Message.Split('\n')[0];Debug.LogException(ex);}finally{EditorUtility.ClearProgressBar();}}
   static void AddToScene(GameObject prefab){if(!prefab)throw new InvalidOperationException("Preview prefab unavailable");var instance=PrefabUtility.InstantiatePrefab(prefab) as GameObject;if(!instance)throw new InvalidOperationException("Unity could not instantiate the imported prefab");Undo.RegisterCreatedObjectUndo(instance,"Add DDON preview");Selection.activeGameObject=instance;}
-  HashSet<string> SourceGraphSeeds(){var seeds=new HashSet<string>(StringComparer.OrdinalIgnoreCase);void Add(string path){if(File.Exists(path))seeds.Add(path);}
-   foreach(string prefix in joints==null?new[]{selected}:new[]{selected,selected+"_"+region.ToString("D2")})foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc","_sound.arc","_effect.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));
-   string lotFolder=Path.Combine(StageFolder(),"lot");if(Directory.Exists(lotFolder)){if(joints==null){foreach(string path in Directory.GetFiles(lotFolder,selected+"_*.arc"))Add(path);}else{
-    // Observed Lestania archive convention: row (Z) m column (X) n. Include
-    // stage-wide zero-cell layout separately, even if the grid marks it unassigned.
-    Add(Path.Combine(lotFolder,selected+"_00m00n.arc"));
-    for(int i=0;i<joints.Grid.Length;i++)if(joints.Grid[i]==region)Add(Path.Combine(lotFolder,$"{selected}_{i/joints.Width:D2}m{i%joints.Width:D2}n.arc"));
-   }}
-   return seeds;
-  }
-  void CollectSourceOnly(){try{var graph=StageSourceGraph.Collect(rom,SourceGraphSeeds(),new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase),joints==null?null:joints.Regions[region]);ArchiveTools.WriteResources(graph.Resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);renderDiagnostic=graph.Report;renderSources=graph.Archives.ToArray();status=graph.Summary+" No scene was saved.";EditorGUIUtility.systemCopyBuffer=graph.Report;Debug.Log("UnityMT "+graph.Report);}catch(Exception e){status="Source collection incomplete: "+e.Message;Debug.LogWarning(status);}finally{EditorUtility.ClearProgressBar();RefreshDetails();}}
+  HashSet<string> SourceGraphSeeds()=>StageSourceGraph.Seeds(rom,selected,joints,region);
+  static void SourceGraphProgress(string message){if(EditorUtility.DisplayCancelableProgressBar("UnityMT source graph",message,0.5f))throw new OperationCanceledException("Source graph collection cancelled; no additional resources written.");}
+  void CollectSourceOnly(){try{var graph=StageSourceGraph.Collect(rom,SourceGraphSeeds(),new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase),joints==null?null:joints.Regions[region],SourceGraphProgress);ArchiveTools.WriteResources(graph.Resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);renderDiagnostic=graph.Report;renderSources=graph.Archives.ToArray();status=graph.Summary+" No scene was saved.";EditorGUIUtility.systemCopyBuffer=graph.Report;Debug.Log("UnityMT "+graph.Report);}catch(Exception e){status="Source collection incomplete: "+e.Message;Debug.LogWarning(status);}finally{EditorUtility.ClearProgressBar();RefreshDetails();}}
   string ImportPreview(){renderDiagnostic="";renderSources=Array.Empty<string>();if(string.IsNullOrEmpty(ModelResource()))throw new InvalidDataException("Selected stage or region declares no render scheduler; choose a populated region or collect source data only.");var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
    void Add(string path,bool required=false){if(File.Exists(path)&&(required||new FileInfo(path).Length>0))sources.Add(path);else if(required)throw new FileNotFoundException("Required archive missing",path);}
    void StageFiles(string prefix){foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));}
@@ -145,7 +137,7 @@ namespace UnityMT {
    string graphReport="";
    if(collectSourceGraph){
     var graphSeeds=SourceGraphSeeds();graphSeeds.UnionWith(sources);graphSeeds.UnionWith(renderPlan.Sources);
-    var graph=StageSourceGraph.Collect(rom,graphSeeds,resources,joints==null?null:joints.Regions[region]);
+    var graph=StageSourceGraph.Collect(rom,graphSeeds,resources,joints==null?null:joints.Regions[region],SourceGraphProgress);
     foreach(var pair in graph.Resources){if(pair.Key.EndsWith(".sti",StringComparison.OrdinalIgnoreCase)&&joints!=null&&info==null&&string.Equals(pair.Key,Key(stiResource,".sti"),StringComparison.OrdinalIgnoreCase)){resources[Path.ChangeExtension(pair.Key,".sti.mtres")]=pair.Value;continue;}resources[pair.Key]=pair.Value;}
     graphReport="\n"+graph.Report;Debug.Log("UnityMT "+graph.Summary);renderPlan.Sources.UnionWith(graph.Archives);
    }
