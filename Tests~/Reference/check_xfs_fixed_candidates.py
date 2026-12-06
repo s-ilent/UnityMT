@@ -12,7 +12,7 @@ from pathlib import Path
 
 CANDIDATES = {7: 8, 8: 1, 19: 64, 21: 16, 45: 16, 48: 80, 49: 48}
 FIXED = {3: 1, 4: 1, 5: 2, 6: 4, 9: 2, 10: 4, 12: 4,
-         15: 4, 20: 16, 47: 32, 57: 64, **CANDIDATES}
+         15: 4, 20: 16, 35: 12, 47: 32, 57: 64, **CANDIDATES}
 
 
 def parse(data):

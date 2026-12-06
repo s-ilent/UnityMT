@@ -18,7 +18,7 @@ namespace UnityMT {
    internal readonly List<Edge> Edges=new List<Edge>();
    internal readonly List<string> Issues=new List<string>();
   }
-  internal static string[] Typed(string cls){switch(cls){case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static string[] Typed(string cls){switch(cls){case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
   internal static uint? ClassType(string cls){
    switch(cls){
     case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
@@ -35,7 +35,7 @@ namespace UnityMT {
     case "rWeatherStageInfo":return 0x14a7b5c9u;case "rWeatherEffectParam":return 0x6186627du;
     case "rWeatherFogInfo":return 0x2fc59f45u;case "rWeatherInfoTbl":return 0x7e7111a3u;
     case "rWeatherParamInfoTbl":return 0x735d81fau;case "rWeatherParamEfcInfo":return 0x418ee289u;
-    case "rDarkSkyParam":return 0x79baebbau;case "rSky":return 0x5ea7a3e9u;
+    case "rDarkSkyParam":return 0x79baebbau;case "rSky":return 0x5ea7a3e9u;case "rStarCatalog":return 0x3e356f93u;
     case "rOmParamPart":return 0x52650ba4u;case "rLayout":return 0x15302ef4u;
     case "rLayoutGroupParamList":return 0x2a37242du;
     default:return null;
@@ -205,6 +205,40 @@ namespace UnityMT {
      foreach(var p in g.candidateReferences)Pair(p,true);
      break;
     }
+    case ".mtikctrl":case ".mtedt_mod_pal":case ".mtedt_tex_pal":case ".mtedt_pset_pal":{
+     string profile=Path.GetExtension(key).Substring(3).ToLowerInvariant();
+     var g=CharacterSourceGraph.Build(bytes,profile);
+     if(!g.exactCandidateFraming){result.Issues.Add("Character resource path candidate: "+g.status);break;}
+     var b=new Bin(bytes);
+     // The first retail IK pair corroborates hash/type order. Other slots
+     // and palette rows are earlier-source hypotheses; never auto-collect.
+     int examined=0;
+     foreach(var section in g.sections){
+      if(section.layoutIndex<0)continue;
+      var layout=g.layouts[section.layoutIndex];
+      foreach(var f in layout.fields){
+       if(f.kind!="respath-u64"||f.length!=8)continue;
+       uint expected;
+       switch(f.classCandidate){
+        case "rCnsIK":expected=0x5a7fea62u;break;
+        case "rFullbodyIKHuman2":expected=0x6e931118u;break;
+        case "rModel":expected=0x58a15856u;break;
+        case "rTexture":expected=0x241f5debu;break;
+        case "rFacialEditJointPreset":expected=0x06b6711au;break;
+        default:continue;
+       }
+       for(int row=0;row<section.count;row++){
+        if(examined++>=100000){result.Issues.Add("Character resource path candidate budget exceeded");return result;}
+        int offset=checked(section.offset+row*section.stride+f.offset);
+        uint lo=b.U32(offset),hi=b.U32(offset+4);
+        if(lo==0&&hi==0)continue;
+        if(lo==0||hi!=expected){result.Issues.Add("Unresolved character resource path candidate at "+offset);continue;}
+        result.Edges.Add(new Edge{Reason=f.name+" (row "+row+")",Class=f.classCandidate,PathHash=lo,TypeId=hi,Candidate=true,LookupOnly=true,Offset=offset,Length=8});
+       }
+      }
+     }
+     break;
+    }
     case ".mte2d":{
      var g=Effect2dSourceGraph.Build(bytes);
      if(!g.descriptorTableFramed){result.Issues.Add("E2D unit/index candidate: "+g.status);break;}
@@ -221,7 +255,20 @@ namespace UnityMT {
      Scan("XFS sound token scan",()=>Sound(SoundReference.Scan(bytes,0)));break;
     case ".zon":
      Scan("Zone envelope",()=>{var z=new ZoneEnvelope(bytes);Sound(z.References);Scan("Zone XFS",()=>Tree(XfsValues.Build(bytes,z.Schema)));});break;
-    case ".mtepv":case ".mtefl":case ".mtefs":case ".mtwsi":Scan("Effect/weather source tree",()=>Tree(OtherResources.Build(bytes)));break;
+    case ".mtsky":case ".mtstc":case ".mtwtf":case ".mtwte":case ".mtrtex":case ".mtwsi":{
+     string profile=Path.GetExtension(key).Substring(3).ToLowerInvariant();
+     var g=EnvironmentSourceGraph.Build(bytes,profile);
+     if(!g.exactCandidateFraming){
+      result.Issues.Add(profile.ToUpperInvariant()+": "+g.status);
+      // Keep the existing short WSI texture evidence; never assume all sky paths are TEX.
+      if(profile=="wsi"){var old=WeatherSourceGraph.Build(bytes);if(old.sky?.recognizedTextureReference==true)Add(old.sky.resourcePath,"Legacy WSI texture slot",true,Typed("rTexture"),"rTexture",offset:old.sky.pathOffset,length:old.sky.pathLength);}
+      break;
+     }
+     foreach(var reference in g.references)if(!string.IsNullOrEmpty(reference.path))
+      Add(reference.path,reference.name,true,Typed(reference.resourceClass),reference.resourceClass,offset:reference.pathOffset,length:reference.pathLength);
+     break;
+    }
+    case ".mtepv":case ".mtefl":case ".mtefs":Scan("Effect source tree",()=>Tree(OtherResources.Build(bytes)));break;
    }
    return result;
   }

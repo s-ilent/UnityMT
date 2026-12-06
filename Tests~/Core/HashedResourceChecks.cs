@@ -50,6 +50,21 @@ static class HashedResourceChecks {
   Check(ResourceReferences.GroupForCollection(edges.Edges).Count()==3,"Different hash types not collapsed");
   Check(!ResourceReferences.Matches(edges.Edges[0],a+".mtmod",model),"Hash edge cannot match by extension alone");
   Check(ResourceReferences.ReadDetailed("test.mtompp",obj.Take(405).ToArray()).Edges.Count==0,"Unsupported OMPP envelope not scanned");
+  var ik=new byte[64];W(ik,0,2);W(ik,4,0x1299aeea);W(ik,8,0x5a7fea62);
+  W(ik,12,0x5a7fea62);W(ik,16,0xcd498709);
+  Check(ResourcePathHash.Compute("obj/pl/pl000000/ik/human_r_arm")==0x1299aeea,"Retail IK metadata hash");
+  var ikRefs=ResourceReferences.ReadDetailed("test.mtikctrl",ik);
+  Check(ikRefs.Edges.Count==1&&ikRefs.Edges[0].LookupOnly&&ikRefs.Edges[0].Candidate&&ikRefs.Edges[0].Offset==4&&ikRefs.Edges[0].TypeId==0x5a7fea62&&ikRefs.Issues.Count==1,"IK candidate order; reversed pair unresolved");
+  Check(ResourceReferences.ReadDetailed("test.mtikctrl",ik.Take(63).ToArray()).Edges.Count==0,"Malformed IK source not scanned");
+  foreach(var spec in new (string ext,int stride,uint target)[]{("mod",28,model),("tex",28,tex),("pset",24,0x06b6711au)}){
+   var palette=new byte[8+2*spec.stride];W(palette,0,35);W(palette,4,2);
+   W(palette,24,collision);W(palette,28,spec.target);
+   W(palette,24+spec.stride,collision);W(palette,28+spec.stride,spec.target);
+   var references=ResourceReferences.ReadDetailed("test.mtedt_"+spec.ext+"_pal",palette);
+   Check(references.Edges.Count==2&&references.Edges.All(e=>e.LookupOnly&&e.Candidate&&e.TypeId==spec.target)&&references.Edges[1].Offset==24+spec.stride,"Palette row candidate offsets");
+   Check(ResourceReferences.GroupForCollection(references.Edges).Count()==1,"Repeated candidate grouping");
+   W(palette,28,0);Check(ResourceReferences.ReadDetailed("test.mtedt_"+spec.ext+"_pal",palette).Edges.Count==1,"Mismatched type not followed");
+  }
   using var old=JsonDocument.Parse(File.ReadAllText(props));int verified=0;
   foreach(var row in old.RootElement.GetProperty("archives").EnumerateArray()){
    if(row.TryGetProperty("path",out var path)){Check(ResourcePathHash.Compute(path.GetString())==Convert.ToUInt32(row.GetProperty("hash").GetString(),16),"Existing prop reference metadata");verified++;}
