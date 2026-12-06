@@ -6,7 +6,44 @@ using System.Text.Json;
 using UnityMT;
 static class WeatherSourceGraphChecks {
  static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+ static void EnvironmentProfiles(){
+  void W(byte[] data,int p,uint v){for(int j=0;j<4;j++)data[p+j]=(byte)(v>>(8*j));}
+  byte[] Join(params byte[][] parts)=>parts.SelectMany(x=>x).ToArray();
+  byte[] S(string value)=>Encoding.ASCII.GetBytes(value+"\0");
+  byte[] Header(uint magic,uint rev){var b=new byte[8];W(b,0,magic);W(b,4,rev);return b;}
+  byte[] Word(uint v){var b=new byte[4];W(b,0,v);return b;}
+  var wsi=Join(Header(0x5f495357,7),S("rSky"),S("scr\\sky\\shared"),S("rSky"),S("scr\\sky\\shared"),S("rScheduler"),S("scr\\sky\\model"),S(""),S("rTexture"),S("scr\\sky\\star"),S("rStarCatalog"),S("scr\\sky\\ddstar"),new byte[44]);
+  var g=EnvironmentSourceGraph.Build(wsi,"wsi");
+  Check(g.exactCandidateFraming&&g.references.Length==6&&g.references[0].classOffset==8&&g.references[1].path==g.references[0].path&&g.references[0].pathOffset!=g.references[1].pathOffset,"Independent WSI resource slots");
+  Check(g.references[3].classLength==1&&g.references[3].pathOffset==-1&&g.fields.Last().offset==wsi.Length-4,"Null resource and scalar tail");
+  var refs=ResourceReferences.ReadDetailed("test.mtwsi",wsi);
+  Check(refs.Edges.Count==5&&refs.Edges.Count(x=>x.TypeId==0x5ea7a3e9u)==2&&refs.Edges.Any(x=>x.TypeId==0x3e356f93u),"WSI exact class routing");
+  Check(OtherResources.Build(wsi).Nodes.Count(x=>x.kind=="resource")==5,"WSI source tree");
+  var sky=Join(Header(0x20594b53,6),new byte[108],S("scr\\sky\\sun"),new byte[120],S("scr\\sky\\moon"));
+  W(sky,20,0x7fc01234);
+  g=EnvironmentSourceGraph.Build(sky,"sky");
+  Check(g.exactCandidateFraming&&g.references[0].pathOffset==116&&g.fields.Single(x=>x.name=="mSunColor").words[3]==0x7fc01234,"SKY raw fourth lane");
+  Check(ResourceReferences.ReadDetailed("test.mtsky",sky).Edges.Count==2,"SKY texture dependencies");
+  var stc=Join(Header(0x52415453,0),Word(2),new byte[32]);W(stc,28,0x7fc01234);
+  g=EnvironmentSourceGraph.Build(stc,"stc");Check(g.exactCandidateFraming&&g.rowCount==2&&g.RowWords(stc,1,0)[0]==0x7fc01234,"STC original float bits");
+  var fog=Join(Word(3),Word(3),new byte[84]);W(fog,8,14400000);W(fog,32,0x7fc01234);
+  g=EnvironmentSourceGraph.Build(fog,"wtf");Check(g.exactCandidateFraming&&g.rowStride==28&&g.RowWords(fog,0,4)[2]==0x7fc01234,"WTF original fog colour");
+  var wte=Join(Word(1),Word(2),Word(3),S("rWeatherEffectParam"),S("effect\\wep\\one"),Word(4),S(""));
+  g=EnvironmentSourceGraph.Build(wte,"wte");Check(g.exactCandidateFraming&&g.references.Length==2&&ResourceReferences.ReadDetailed("test.mtwte",wte).Edges.Single().TypeId==0x6186627du,"WTE route and empty slot");
+  var rtex=Join(Header(0x00585452,0x6000009e),Word(0x01000801),Word(0x40000101));
+  g=EnvironmentSourceGraph.Build(rtex,"rtex");Check(g.exactCandidateFraming&&g.Tree(rtex).Nodes.Single(x=>x.name=="Width or resize ratio").integer==32,"RTEX descriptor dimensions");
+  foreach(var item in new (string p,uint type,byte[] bytes)[]{("sky",0x5ea7a3e9,sky),("stc",0x3e356f93,stc),("wtf",0x2fc59f45,fog),("wte",0x418ee289,wte),("rtex",0x7808ea10,rtex),("wsi",0x14a7b5c9,wsi)}){
+   if(item.p!="wsi")Check(Arc.Extension(item.bytes,item.type)==".mt"+item.p&&EnvironmentSourceGraph.Extension(item.bytes,0)==null,"Exact ARC type");
+   for(int n=0;n<item.bytes.Length;n++)Check(!EnvironmentSourceGraph.Build(item.bytes.Take(n).ToArray(),item.p).exactCandidateFraming,"Truncated environment "+item.p);
+   Check(!EnvironmentSourceGraph.Build(item.bytes.Concat(new byte[1]).ToArray(),item.p).exactCandidateFraming,"Environment trailing byte");
+  }
+  W(fog,4,uint.MaxValue);Check(!EnvironmentSourceGraph.Build(fog,"wtf").exactCandidateFraming,"Fog count guard");
+  W(rtex,12,0);Check(!EnvironmentSourceGraph.Build(rtex,"rtex").exactCandidateFraming,"RTEX target flag guard");
+  var copy=JsonSerializer.Deserialize<EnvironmentSourceGraph>(JsonSerializer.Serialize(EnvironmentSourceGraph.Build(stc,"stc"),new JsonSerializerOptions{IncludeFields=true}),new JsonSerializerOptions{IncludeFields=true});
+  Check(copy.RowWords(stc,1,0)[0]==0x7fc01234,"Environment graph round trip");
+ }
  internal static int Run(){
+  EnvironmentProfiles();
   var b=new byte[12+6*(4+40)];Encoding.ASCII.GetBytes("wep\0").CopyTo(b,0);
   void W(byte[] bytes,int p,uint v){for(int i=0;i<4;i++)bytes[p+i]=(byte)(v>>(8*i));}
   W(b,4,3);for(int i=0;i<6;i++){int p=12+i*44;W(b,p,1);W(b,p+4,1000);W(b,p+8,0xdeadbeef);W(b,p+12,0x3f800000);}
