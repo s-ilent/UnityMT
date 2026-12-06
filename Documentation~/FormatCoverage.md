@@ -260,6 +260,20 @@ PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
 require the full 32-bit revision word to match; this is a conservative candidate
 header assumption, not proof of a native field width.
 
+## Environment source candidates
+
+Exact ARC identity preserves SKY, STC, WTF, WTE and RTEX resources under
+dedicated source extensions. WSI v7 additionally tests the earlier-source six
+nullable class/path slots from byte 8, followed by 44 bytes of star/environment
+parameters; the previous short WSI fallback remains. Exact EOF is required
+before any new candidate references are followed. SKY v6 preserves four-word
+vector lanes and independent sun/moon texture paths. STC v0 uses 16-byte rows;
+WTF v3 uses 28-byte time/fog rows; WTE v1 preserves weather ID and nullable effect
+parameter reference. RTEX retains four descriptor words and named candidate
+bitfields, without allocating a render target. No new Unity rendering behaviour.
+Earlier-source fields require retail payload parity; WTA/WTL and nonmatching
+WSI envelopes remain unresolved.
+
 ## Effect, weather, motion and shader formats
 
 These have dedicated research documents: `Documentation~/Effects.md`,
