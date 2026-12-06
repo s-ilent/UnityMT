@@ -27,7 +27,7 @@ internal static class LotCensus {
     if(i>=30000)return "record-budget";
     if(o>bytes.Length-8)return "truncated-record-header";
     var b=new Bin(bytes);
-    if(b.U32(o)!=(uint)i)return "unexpected-record-index";
+    if(!Layout.ValidRecordId(b.U32(o),i==0?-1:g.records[i-1].index))return "invalid-placement-id-order";
     uint type=b.U32(o+4);
     if(!Layout.TrySourceRecordLayout(type,out int size,out int name,out int transform))
       return "unknown-record-type";
@@ -94,7 +94,7 @@ internal static class LotCensus {
             var bin=new Bin(b);stopIndex=bin.U32(end.Value);stopType=bin.U32(end.Value+4);
             // Only a final declared record has an EOF-bounded size candidate. This is
             // NOT a proven size (trailing data may exist), and cannot grant framing.
-            if((uint)g.records.Length+1==count.Value&&stopIndex==(uint)g.records.Length){
+            if(g.terminalRecordCandidate){
               terminalBytes=tail;Inc(terminalCandidates,$"{stopType}:{tail}");
             }
           }

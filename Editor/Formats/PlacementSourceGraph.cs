@@ -40,7 +40,8 @@ namespace UnityMT {
   }
  }
  [Serializable] public sealed class PlacementSourceRecord {
-  public int index,type,offset,length,identifierOffset,identifierLength,transformOffset;
+  // index retains the authored ID for existing consumers; ordinal is physical order.
+  public int index,ordinal,type,offset,length,identifierOffset,identifierLength,transformOffset;
   public int identityKindOffset=-1,identityKindByte,numericIdOffset=-1,numericIdWord,endMarkerOffset,endMarkerWord;
   public string identifier;
   public int[] transformWords;
@@ -118,17 +119,17 @@ namespace UnityMT {
    g.headerWords=new int[25];for(int j=0;j<25;j++)g.headerWords[j]=unchecked((int)b.U32(4*j));
    g.declaredCountWord=g.headerWords[24];g.sourceEnd=100;var records=new List<PlacementSourceRecord>();
    // Count and record framing are independent of renderability. Do not scan for the next plausible record.
-   uint declared=b.U32(96);int o=100;
+   uint declared=b.U32(96);int o=100,previousId=-1;
    for(int i=0;i<declared&&i<30000;i++){
-    if(o>bytes.Length-8||b.U32(o)!=(uint)i)break;
+    if(o>bytes.Length-8||!Layout.ValidRecordId(b.U32(o),previousId))break;
     uint type=b.U32(o+4);if(!Layout.TrySourceRecordLayout(type,out int size,out int name,out int t)||o>bytes.Length-size)break;
     int nameSize=type==3?22:9;string id=b.Text(o+name,nameSize);
     if(!Layout.ValidSourceRecordIdentity(b,o,type,size,name,id))break;
     var words=new int[9];var values=new float[9];bool finite=true;
     for(int j=0;j<9;j++){words[j]=unchecked((int)b.U32(o+t+j*4));values[j]=BitConverter.Int32BitsToSingle(words[j]);finite&=!float.IsNaN(values[j])&&!float.IsInfinity(values[j]);}
-    var record=new PlacementSourceRecord{index=i,type=(int)type,offset=o,length=size,identifierOffset=o+name,identifierLength=nameSize,identifier=id,transformOffset=o+t,transformWords=words,transformCandidate=finite?values:null,environmentalObjectCandidate=type!=1&&type!=3,endMarkerOffset=o+(type==3?70:size-4),endMarkerWord=-1};
+    var record=new PlacementSourceRecord{index=b.I(o),ordinal=i,type=(int)type,offset=o,length=size,identifierOffset=o+name,identifierLength=nameSize,identifier=id,transformOffset=o+t,transformWords=words,transformCandidate=finite?values:null,environmentalObjectCandidate=type!=1&&type!=3,endMarkerOffset=o+(type==3?70:size-4),endMarkerWord=-1};
     if(record.environmentalObjectCandidate){record.identityKindOffset=o+name-12;record.identityKindByte=b.B(record.identityKindOffset);record.numericIdOffset=o+name+9;record.numericIdWord=unchecked((int)b.U32(record.numericIdOffset));}
-    records.Add(record);o+=size;g.sourceEnd=o;
+    records.Add(record);previousId=record.index;o+=size;g.sourceEnd=o;
    }
    g.records=records.ToArray();
    var layouts=new List<PlacementCandidateLayout>();var seen=new HashSet<int>();
@@ -138,7 +139,7 @@ namespace UnityMT {
     g.unresolvedTailLength=bytes.Length-o;
     if((uint)records.Count<declared&&o<=bytes.Length-8){
      g.unresolvedRecordOffset=o;g.unresolvedIndexWord=unchecked((int)b.U32(o));g.unresolvedTypeWord=unchecked((int)b.U32(o+4));g.unresolvedRecordHeaderAvailable=true;
-     g.terminalRecordCandidate=(uint)records.Count+1==declared&&g.unresolvedIndexWord==records.Count;
+     g.terminalRecordCandidate=(uint)records.Count+1==declared&&Layout.ValidRecordId(b.U32(o),previousId);
     }
    }
    g.status=g.complete?"Complete record framing; not a projection decision":"Bounded prefix; remainder opaque (unknown framing, invalid identity, truncation or budget)";return g;
@@ -151,7 +152,7 @@ namespace UnityMT {
    if(g.headerWords.Length!=25){tree.Add(0,"Unresolved envelope","opaque",0,bytes.Length,"Opaque",g.status);return tree;}
    int h=tree.Add(0,"Header","header",0,100,"Partial",g.status);for(int j=0;j<25;j++)Word(tree,h,j==24?"Declared count":"Header word "+j,j*4,g.headerWords[j]);
    foreach(var r in g.records){int n=tree.Add(0,r.index+": "+r.identifier,"layout record",r.offset,r.length,"Partial",r.transformCandidate==null?"Nonfinite candidate transform; original words retained":"Candidate transform: "+SourceTree.Floats(r.transformCandidate));tree.Nodes[n].typeCode=r.type;tree.Nodes[n].objectId=r.index;if(!supported)tree.Nodes[n].projection="Not projected: incomplete or unsupported layout";
-    Word(tree,n,"Record index",r.offset,r.index);Word(tree,n,"Record type",r.offset+4,r.type);
+    Word(tree,n,"Placement ID",r.offset,r.index);Word(tree,n,"Record type",r.offset+4,r.type);
     int prefix=r.offset+8;if(r.identityKindOffset>=0){if(r.identityKindOffset>prefix)tree.Add(n,"Unresolved prefix","opaque",prefix,r.identityKindOffset-prefix,"Opaque");int k=tree.Add(n,"Identity kind byte","byte",r.identityKindOffset,1,"Partial",r.identityKindByte.ToString());tree.Nodes[k].integer=r.identityKindByte;prefix=r.identityKindOffset+1;}if(r.identifierOffset>prefix)tree.Add(n,"Unresolved prefix","opaque",prefix,r.identifierOffset-prefix,"Opaque");
     tree.Add(n,"Identifier","string",r.identifierOffset,r.identifierLength,"Decoded",r.identifier);
     int e=r.identifierOffset+r.identifierLength;if(r.numericIdOffset>=0){Word(tree,n,"Numeric object ID",r.numericIdOffset,r.numericIdWord);e=r.numericIdOffset+4;}if(r.transformOffset>e)tree.Add(n,"Intermediate fields","opaque",e,r.transformOffset-e,"Opaque");
@@ -163,7 +164,7 @@ namespace UnityMT {
     int start=g.sourceEnd;
     if(g.unresolvedRecordHeaderAvailable){
      int n=tree.Add(0,"Unresolved record header candidate","layout unresolved header",start,8,"Partial",g.terminalRecordCandidate?"Last declared record; EOF bounds a candidate, not a proven record length":"First unresolved record; no resynchronization");
-     Word(tree,n,"Original index word",start,g.unresolvedIndexWord);Word(tree,n,"Original type word",start+4,g.unresolvedTypeWord);start+=8;
+     Word(tree,n,"Original placement ID word",start,g.unresolvedIndexWord);Word(tree,n,"Original type word",start+4,g.unresolvedTypeWord);start+=8;
     }
     if(start<bytes.Length)tree.Add(0,"Unresolved placement records","opaque",start,bytes.Length-start,"Opaque",g.status);
    }return tree;

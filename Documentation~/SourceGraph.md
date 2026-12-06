@@ -90,8 +90,8 @@ path-hash/type pairs, including null references and the unaligned H/E collision 
 +337 and +353. These are source records, not resolved dependency pointers; the graph does
 not require a valid object ID, unlike the strict dependency resolver.
 
-`placementGraph` retains the LOT header words, declared count, record ordinal,
-discriminator, exact byte span, identifier, identity kind byte, numeric object ID and
+`placementGraph` retains the LOT header words, declared count, authored placement ID
+(`index`), physical record ordinal, discriminator, exact byte span, identifier, identity kind byte, numeric object ID and
 marker, and nine candidate transform words with a finite decode where available. A
 nonfinite transform does not erase a framed record or the records after it. Expansion is
 capped at 30,000 records; the complete bytes are retained even when expansion stops.
@@ -105,9 +105,11 @@ boolean bytes and nonfinite float bit patterns remain visible. Enemy and warp pr
 uninterpreted because their observed PC lengths differ. No record framing, identity guard,
 projection eligibility or native class identity is inferred from these views.
 
-Survey: 69 OMPP definitions with 183 nonzero typed references; LOT 261 resources with 152
-complete walks and 5,809 records; 130 eligible layouts with 4,436 placements under the
-strict projection walk.
+Survey: 69 OMPP definitions with 183 nonzero typed references. A separate five-bundle
+LOT survey (293 distinct path/digest pairs) found 184 complete ordinal-only walks versus
+282 with sparse authored IDs, and 130 versus 209 layouts meeting independent projection
+framing checks (4,436 versus 7,120 placements). These are reference checks, not Unity
+import results; see `Tests~/Reference/check_lot_sparse_ids.py`.
 
 ## Schedulers — SDL v22
 

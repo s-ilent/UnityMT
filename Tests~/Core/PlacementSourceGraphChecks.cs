@@ -55,6 +55,24 @@ static class PlacementSourceGraphChecks {
   W(b,204,99);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.sourceEnd==200&&g.records.Length==1,"Unknown framing stops at exact boundary");
   Check(g.unresolvedRecordHeaderAvailable&&g.unresolvedRecordOffset==200&&g.unresolvedIndexWord==1&&g.unresolvedTypeWord==99&&g.unresolvedTailLength==100&&g.terminalRecordCandidate,"Terminal candidate preserves original header and EOF extent without claiming framing");
   W(b,204,40);W(b,96,uint.MaxValue);g=PlacementSourceGraph.Build(b);Check(!g.complete&&g.records.Length==2&&g.declaredCountWord==-1,"Oversized declared count retained");
+  // Authored identity is distinct from ordinal. A nonzero start and a gap
+  // must not stop either source framing or the existing projection profile.
+  W(b,96,2);W(b,160,0);W(b,100,4);W(b,200,9);
+  g=PlacementSourceGraph.Build(b);
+  Check(g.complete&&g.records[0].index==4&&g.records[0].ordinal==0&&g.records[1].index==9&&g.records[1].ordinal==1,"Sparse authored IDs retained separately from ordinal");
+  var sparseLayout=new Layout(b);
+  Check(sparseLayout.Supported&&sparseLayout.Placements.Length==2&&sparseLayout.Placements[0].Index==4&&sparseLayout.Placements[1].Index==9,"Sparse IDs drive existing projection");
+  tree=PlacementGraphTree.Build(b,g,true);
+  Check(tree.Nodes.Count(n=>n.kind=="layout record"&&(n.objectId==4||n.objectId==9))==2,"Source object identity follows authored ID");
+  W(b,204,99);g=PlacementSourceGraph.Build(b);
+  Check(!g.complete&&g.sourceEnd==200&&g.terminalRecordCandidate&&g.unresolvedIndexWord==9,"Sparse terminal candidate keeps authored ID");
+  W(b,204,40);
+  foreach(uint badId in new uint[]{4,3,uint.MaxValue}){
+   W(b,200,badId);g=PlacementSourceGraph.Build(b);
+   Check(!g.complete&&g.records.Length==1&&g.sourceEnd==200&&!g.terminalRecordCandidate&&!new Layout(b).Supported,"Duplicate, decreasing or negative ID rejected");
+  }
+  W(b,200,9);W(b,20,1);
+  Check(PlacementSourceGraph.Build(b).complete&&!new Layout(b).Supported,"Projection allocation count guard unchanged");
   Console.WriteLine("PASS placement/object source graphs, invalid ID, nonfinite words, unknown framing, count and round trips");return 0;
  }
 }
