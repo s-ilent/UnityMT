@@ -162,7 +162,7 @@ not a complete one, and it is why a second model can appear inactive.
 v138 records are framed by exact size, identity kind and marker. Projection accepts the
 observed type 6 (193 bytes), type 8 (104), type 40 (100), type 1 (82), type 3 (86),
 type 4 (109), type 5 (104) and type 7 (109) records, with identifier offsets and candidate
-transforms at the positions recorded for each type. Identity, index, sentinel, finite
+transforms at the positions recorded for each type. Identity, nonnegative strictly increasing authored placement ID (not array ordinal), sentinel, finite
 transform and exact end-of-record checks are mandatory; the walk stops at the first unknown
 or malformed record rather than resynchronising.
 
