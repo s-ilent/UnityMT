@@ -29,10 +29,10 @@ internal static class LotCensus {
     var b=new Bin(bytes);
     if(!Layout.ValidRecordId(b.U32(o),i==0?-1:g.records[i-1].index))return "invalid-placement-id-order";
     uint type=b.U32(o+4);
-    if(!Layout.TrySourceRecordLayout(type,out int size,out int name,out int transform))
-      return "unknown-record-type";
+    if(!Layout.TrySourceRecordLayout(b,o,type,out int size,out int name,out int transform))
+      return type==2?"invalid-npc-record-framing":"unknown-record-type";
     if(o>bytes.Length-size)return "truncated-known-record";
-    if(!Layout.ValidSourceRecordIdentity(b,o,type,size,name,b.Text(o+name,type==3?22:9)))
+    if(!Layout.ValidSourceRecordIdentity(b,o,type,size,name,b.Text(o+name,Layout.SourceNameSize(type))))
       return "invalid-known-record-identity";
     return "unexplained-stop";
   }
