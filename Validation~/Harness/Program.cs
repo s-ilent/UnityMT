@@ -20,6 +20,7 @@ internal static class Program {
         case "extended-audit-selftest": return ExtendedAudit.SelfTest();
         case "xfs-census": return XfsCensus.Run(opt);
         case "type-census": return TypeCensus.Run(opt);
+        case "hash-census": return ResourceHashCensus.Run(opt);
         case "type-census-selftest": return TypeCensus.SelfTest();
         case "archive-closure": return ArchiveClosure.Run(opt);
         case "archive-closure-selftest": return ArchiveClosure.SelfTest();
@@ -33,7 +34,7 @@ internal static class Program {
         case "probe": return Commands.Probe(opt);
         case "report": return Commands.Report(opt);
         default:
-        Console.Error.WriteLine("verbs: index | audit | xfs-census | type-census | lot-census | archive-closure | stages | probe | report");
+        Console.Error.WriteLine("verbs: index | audit | xfs-census | type-census | hash-census | lot-census | archive-closure | stages | probe | report");
           Console.Error.WriteLine("  --root <install>   game install (contains nativePC) or nativePC itself");
           Console.Error.WriteLine("  --out <dir>        results directory (default Validation~/Results)");
           Console.Error.WriteLine("  --section <s>      rom/stage | rom/scr | rom/om | all");

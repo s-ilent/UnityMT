@@ -10,7 +10,8 @@ namespace UnityMT {
    internal string Path,Reason,Class;
    internal string[] Extensions=Array.Empty<string>();
    internal bool Candidate;
-   internal uint? TypeId;
+   internal uint? TypeId,PathHash;
+   internal bool LookupOnly;
    internal int Offset=-1,Length;
   }
   internal sealed class Result {
@@ -34,6 +35,7 @@ namespace UnityMT {
   // over an extension guess. Unknown types never match arbitrary same-stem files.
   // A typed existing file without ARC provenance is only an extension match.
   internal static bool Matches(Edge edge,string key,uint? arcType){
+   if(edge.PathHash.HasValue)return false; // Hash edges require the original ARC directory.
    if(edge.TypeId.HasValue&&arcType.HasValue)return edge.TypeId.Value==arcType.Value;
    if(edge.Extensions.Length==0)return !edge.TypeId.HasValue;
    return edge.Extensions.Any(e=>key.EndsWith(e,StringComparison.OrdinalIgnoreCase));
@@ -41,8 +43,8 @@ namespace UnityMT {
   internal static IEnumerable<Edge> GroupForCollection(IEnumerable<Edge> edges){
    // Group repeated evidence without making a scanned candidate stronger than
    // an authored reference. Distinct numeric type constraints remain distinct.
-   return edges.GroupBy(e=>e.Path+"|"+string.Join(",",e.Extensions.OrderBy(x=>x,StringComparer.OrdinalIgnoreCase))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.OrdinalIgnoreCase)
-    .Select(g=>g.OrderBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
+   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path)+"|"+string.Join(",",e.Extensions.OrderBy(x=>x,StringComparer.OrdinalIgnoreCase))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.OrdinalIgnoreCase)
+    .Select(g=>g.OrderBy(e=>e.LookupOnly).ThenBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
   }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
   internal static Result ReadDetailed(string key,byte[] bytes){
@@ -112,6 +114,18 @@ namespace UnityMT {
      }
      foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,Array.Empty<string>(),offset:f.offset,length:f.length);
      Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"});});
+     break;
+    }
+    case ".mtompp":{
+     var g=ObjectSourceGraph.Build(bytes);
+     if(g.references.Length==0){result.Issues.Add("OMPP: "+g.status);break;}
+     void Pair(ObjectSourceReference p,bool candidate){
+      if(!p.hasPathHash)return; // Original zero-hash sentinel remains in source graph.
+      if(candidate&&!p.typeMatchesCandidate){result.Issues.Add("OMPP candidate type mismatch at "+p.offset);return;}
+      result.Edges.Add(new Edge{Reason=p.name,Class=p.expectedClassCandidate,PathHash=unchecked((uint)p.hashWord),TypeId=unchecked((uint)p.typeWord),Candidate=candidate,LookupOnly=candidate,Offset=p.offset,Length=8});
+     }
+     foreach(var p in g.references)Pair(p,false);
+     foreach(var p in g.candidateReferences)Pair(p,true);
      break;
     }
     case ".mte2d":{
