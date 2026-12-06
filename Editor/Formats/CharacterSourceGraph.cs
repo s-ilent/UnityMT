@@ -49,9 +49,18 @@ namespace UnityMT {
    if(ext=="edt")return bytes.Length>=8&&b.U32(0)==0x00544445u&&b.U32(4)==version;
    return bytes.Length>=4&&b.U32(0)==version;
   }
+  static bool ProfileHeader(byte[] bytes,Profile p){
+   if(Header(bytes,p.ext,p.version))return true;
+   // Retail inventory prefix '#' and exact count/size agreement support
+   // testing revision 35 only for these three palettes.
+   return (p.ext=="edt_mod_pal"||p.ext=="edt_tex_pal"||p.ext=="edt_pset_pal")
+    &&bytes.Length>=8&&new Bin(bytes).U32(0)==35
+    &&SourceRecordWindowRules.TryLength(bytes.Length,8,new Bin(bytes).U32(4),p.layout.stride,out int length)
+    &&length==bytes.Length-8;
+  }
   internal static string Extension(byte[] bytes,uint type){
    // Exact resource identity required for headerless tables.
-   foreach(var p in Profiles)if(type==p.type&&Header(bytes,p.ext,p.version))return ".mt"+p.ext;
+   foreach(var p in Profiles)if(type==p.type&&ProfileHeader(bytes,p))return ".mt"+p.ext;
    if(type==0x4e20f443u&&Header(bytes,"jnt_order",3))return ".mtjnt_order";
    if(type==0x1d44d227u&&Header(bytes,"ikctrl",2))return ".mtikctrl";
    if(type==0x69a5c538u&&Header(bytes,"dwm",53))return ".mtdwm";
@@ -74,7 +83,7 @@ namespace UnityMT {
    }
    try{
     if(p!=null){
-     g.classCandidate=p.cls;if(!Header(bytes,profile,p.version))return g;
+     g.classCandidate=p.cls;if(!ProfileHeader(bytes,p))return g;
      g.versionWord=unchecked((int)Read());int at=pos;uint count=Read();g.declaredCountWord=unchecked((int)count);
      var copy=L(p.layout.name,p.layout.stride,Array.ConvertAll(p.layout.fields,f=>F(f.name,f.kind,f.offset,f.length,f.classCandidate)));Rows("Rows",count,copy.stride,Layout(copy),countOffset:at);
     }else if(profile=="jnt_order"){

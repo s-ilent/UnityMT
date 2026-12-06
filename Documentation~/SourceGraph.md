@@ -38,6 +38,51 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
+## Hashed resource references
+
+The original OMPP name hash is CRC-32 without its final XOR, over the original
+case-sensitive path with backslash separators and no imported asset extension.
+The source collector uses the same hash rule as the existing strict OMPP
+resolver, but indexes exact (hash, ARC type ID) pairs from archive directories
+instead of relying on the object ID or a guessed sibling path. Zero hash remains
+a null reference. Unaligned canonical slots retain their original offsets.
+
+A hash lookup distinguishes repeated occurrences of the same exact stem from
+different stems with the same hash/type. Only one distinct stem in a complete
+top-level directory index is eligible for collection. Every indexed archive copy
+of that stem/type is read, with the existing conflicting-payload guard retained.
+The index preserves case, has a one-million-entry budget, and refuses automatic
+hash traversal if any nonempty archive index is rejected, the budget is exceeded
+or a path has uncorroborated non-ASCII encoding. This is a top-level index, not
+evidence of nested or loose-file coverage. Hash lookups may require a second
+directory scan if ordinary path lookup already built its index.
+
+Earlier-source OMPP candidate slots with matching expected type may be reported
+against the same index, but their targets are not collected solely on that basis.
+The original character/world `respath-u64` fields remain opaque candidate words;
+no assumption about their packing or resolution is made.
+
+## Resource-reference collection
+
+The opt-in stage source collector consumes the original source representation rather than
+requiring successful Unity projection. MRL texture-table rows survive invalid material
+commands or generated LUT entries; generated LUT union bytes are never treated as paths.
+SDL resource keys retain their numeric type IDs and value spans, including framed multi-key
+streams that the strict single-key reader does not project. The strict reader is used as
+corroboration, not as a gate. STI bounded prefix fields and scanned path tokens remain
+distinct, and E2D framed unit paths remain candidates. XFS sound scans and the schema walk
+have independent error handling. No new payload layout is established by collection.
+
+Reference evidence retains source ranges where available. A numeric type constraint is
+checked against the actual ARC entry ID when known; otherwise an established typed
+extension is only a candidate match. An unmapped numeric type is not matched to arbitrary
+same-stem resources. Repeated evidence is grouped for collection without preferring a
+weaker token scan over an authored reference; different numeric IDs stay separate.
+The report distinguishes unique collected matches, candidate matches, unresolved and
+ambiguous matches. Unique means within the collected set, not proof of a globally unique
+engine dependency. Existing archive lookup limits and opt-in collection policy remain
+unchanged. SJA still uses the selected region rather than following all regions.
+
 ## Models — MOD v210
 
 `SourceDataAsset.modelGraph` retains header words, table offsets, material names, per-group
@@ -171,7 +216,14 @@ motion/IK, character palette, swing and deformation data, including variable
 joint-order arrays and DWM per-LOD simulation buffers. All original bytes
 remain in the snapshot; rows are paged on demand. Failed candidates expose
 opaque bytes only. The EDT profile recognizes the header without traversing
-its delegated payload. No resource ID is resolved or native simulation created.
+its delegated payload. Three palette profiles additionally accept exact revision 35
+with unchanged row framing as a retail-metadata-supported candidate. The
+first IK resource pair is corroborated by inventory header words and an
+independently matched target path/type. The opt-in collector reports only
+lookup candidates from bounded IK and model/texture/preset palette fields
+when the second word matches the expected numeric ARC type. No candidate
+triggers extraction; reversed/mismatched words remain unresolved. No native
+simulation is created.
 See [Motion](Motion.md) for profile details and limitations.
 Survey: 3 LMT resources, 13 slots, 169 tracks, 60 keyed tracks, 48,444 encoded key bytes.
 
