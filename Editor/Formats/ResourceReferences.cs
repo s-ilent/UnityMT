@@ -128,6 +128,40 @@ namespace UnityMT {
      foreach(var p in g.candidateReferences)Pair(p,true);
      break;
     }
+    case ".mtikctrl":case ".mtedt_mod_pal":case ".mtedt_tex_pal":case ".mtedt_pset_pal":{
+     string profile=Path.GetExtension(key).Substring(3).ToLowerInvariant();
+     var g=CharacterSourceGraph.Build(bytes,profile);
+     if(!g.exactCandidateFraming){result.Issues.Add("Character resource path candidate: "+g.status);break;}
+     var b=new Bin(bytes);
+     // The first retail IK pair corroborates hash/type order. Other slots
+     // and palette rows are earlier-source hypotheses; never auto-collect.
+     int examined=0;
+     foreach(var section in g.sections){
+      if(section.layoutIndex<0)continue;
+      var layout=g.layouts[section.layoutIndex];
+      foreach(var f in layout.fields){
+       if(f.kind!="respath-u64"||f.length!=8)continue;
+       uint expected;
+       switch(f.classCandidate){
+        case "rCnsIK":expected=0x5a7fea62u;break;
+        case "rFullbodyIKHuman2":expected=0x6e931118u;break;
+        case "rModel":expected=0x58a15856u;break;
+        case "rTexture":expected=0x241f5debu;break;
+        case "rFacialEditJointPreset":expected=0x06b6711au;break;
+        default:continue;
+       }
+       for(int row=0;row<section.count;row++){
+        if(examined++>=100000){result.Issues.Add("Character resource path candidate budget exceeded");return result;}
+        int offset=checked(section.offset+row*section.stride+f.offset);
+        uint lo=b.U32(offset),hi=b.U32(offset+4);
+        if(lo==0&&hi==0)continue;
+        if(lo==0||hi!=expected){result.Issues.Add("Unresolved character resource path candidate at "+offset);continue;}
+        result.Edges.Add(new Edge{Reason=f.name+" (row "+row+")",Class=f.classCandidate,PathHash=lo,TypeId=hi,Candidate=true,LookupOnly=true,Offset=offset,Length=8});
+       }
+      }
+     }
+     break;
+    }
     case ".mte2d":{
      var g=Effect2dSourceGraph.Build(bytes);
      if(!g.descriptorTableFramed){result.Issues.Add("E2D unit/index candidate: "+g.status);break;}

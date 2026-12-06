@@ -27,6 +27,18 @@ static class CharacterSourceChecks {
    Check(empty.exactCandidateFraming&&empty.sections[0].count==0,"Empty table");
   }
  }
+ static void RetailPaletteCandidates(){
+  foreach(var spec in new (string ext,uint id,int stride)[]{("edt_mod_pal",0x52637ee3u,28),("edt_tex_pal",0x02c13f1du,28),("edt_pset_pal",0x5b5257e6u,24)}){
+   var b=Join(Words(35,2),new byte[2*spec.stride]);
+   var graph=CharacterSourceGraph.Build(b,spec.ext);
+   Check(graph.exactCandidateFraming&&graph.versionWord==35&&graph.sections.Single().stride==spec.stride,"Retail palette candidate");
+   Check(CharacterSourceGraph.Extension(b,spec.id)==".mt"+spec.ext&&CharacterSourceGraph.Extension(b,0)==null,"Exact palette type");
+   Check(CharacterSourceGraph.Extension(b.Take(b.Length-1).ToArray(),spec.id)==null,"Retail palette truncation");
+   Check(CharacterSourceGraph.Extension(Join(b,new byte[1]),spec.id)==null,"Retail palette extra tail");
+   W(b,0,0x10023);Check(CharacterSourceGraph.Extension(b,spec.id)==null,"Full revision word required");
+  }
+  Check(!CharacterSourceGraph.Build(Join(Words(35,1),new byte[22]),"edt_voice_pal").exactCandidateFraming,"No blanket palette revision promotion");
+ }
  static void Nested(){
   var order=Join(Words(3,2,3),new byte[]{255,1,1},Words(0));var g=CharacterSourceGraph.Build(order,"jnt_order");
   Check(g.exactCandidateFraming&&g.sections.Length==2&&g.sections[0].owner==0&&g.sections[1].count==0&&g.RowBytes(order,0,0)[0]==255,"Joint order retains original sentinel and duplicate");
@@ -59,7 +71,7 @@ static class CharacterSourceChecks {
   Check(slot.tracks[0].descriptorWords.Length==9&&slot.tracks[0].encodingNameCandidate=="T_VECTOR3_CONST"&&slot.tracks[0].constantReferenceNode>0,"Constant track source identity");
   Check(g.sharedSpans.Length==2&&g.sharedSpans.All(x=>x.ownerNodes.Length==2),"Shared exact descriptor and track span");
  }
- internal static int Run(){Tables();Nested();Motion();Console.WriteLine("PASS character candidate and motion source checks");return 0;}
+ internal static int Run(){Tables();RetailPaletteCandidates();Nested();Motion();Console.WriteLine("PASS character candidate and motion source checks");return 0;}
  internal static int RunRetail(string root,string manifest){
   int total=0,exact=0;
   foreach(string line in File.ReadLines(manifest)){
