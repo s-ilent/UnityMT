@@ -38,50 +38,16 @@ a substitute prefab.
   asset.
 - Adding a decoder means adding source-tree tests; Unity output is validated separately.
 
-## Hashed resource references
+## Opaque ARC resources
 
-The original OMPP name hash is CRC-32 without its final XOR, over the original
-case-sensitive path with backslash separators and no imported asset extension.
-The source collector uses the same hash rule as the existing strict OMPP
-resolver, but indexes exact (hash, ARC type ID) pairs from archive directories
-instead of relying on the object ID or a guessed sibling path. Zero hash remains
-a null reference. Unaligned canonical slots retain their original offsets.
-
-A hash lookup distinguishes repeated occurrences of the same exact stem from
-different stems with the same hash/type. Only one distinct stem in a complete
-top-level directory index is eligible for collection. Every indexed archive copy
-of that stem/type is read, with the existing conflicting-payload guard retained.
-The index preserves case, has a one-million-entry budget, and refuses automatic
-hash traversal if any nonempty archive index is rejected, the budget is exceeded
-or a path has uncorroborated non-ASCII encoding. This is a top-level index, not
-evidence of nested or loose-file coverage. Hash lookups may require a second
-directory scan if ordinary path lookup already built its index.
-
-Earlier-source OMPP candidate slots with matching expected type may be reported
-against the same index, but their targets are not collected solely on that basis.
-The original character/world `respath-u64` fields remain opaque candidate words;
-no assumption about their packing or resolution is made.
-
-## Resource-reference collection
-
-The opt-in stage source collector consumes the original source representation rather than
-requiring successful Unity projection. MRL texture-table rows survive invalid material
-commands or generated LUT entries; generated LUT union bytes are never treated as paths.
-SDL resource keys retain their numeric type IDs and value spans, including framed multi-key
-streams that the strict single-key reader does not project. The strict reader is used as
-corroboration, not as a gate. STI bounded prefix fields and scanned path tokens remain
-distinct, and E2D framed unit paths remain candidates. XFS sound scans and the schema walk
-have independent error handling. No new payload layout is established by collection.
-
-Reference evidence retains source ranges where available. A numeric type constraint is
-checked against the actual ARC entry ID when known; otherwise an established typed
-extension is only a candidate match. An unmapped numeric type is not matched to arbitrary
-same-stem resources. Repeated evidence is grouped for collection without preferring a
-weaker token scan over an authored reference; different numeric IDs stay separate.
-The report distinguishes unique collected matches, candidate matches, unresolved and
-ambiguous matches. Unique means within the collected set, not proof of a globally unique
-engine dependency. Existing archive lookup limits and opt-in collection policy remain
-unchanged. SJA still uses the selected region rather than following all regions.
+Opaque extraction filenames retain the exact eight-digit ARC type ID immediately before
+`.mtres`. Both the standalone ARC extractor and stage collector use this convention.
+The source asset stores the numeric ID, catalogue class/extension candidates and evidence
+status independently of payload parsing, together with its original byte snapshot. The
+catalogue covers 333 observed PC IDs: 269 existing PC catalogue entries, 61 exact native-ID
+candidates and three unidentified observed IDs. An unlisted ID stays unlisted; a catalogue
+match does not activate a decoder or imply PC layout compatibility. Other opaque filenames
+(such as an unsupported STI fallback) are not assigned a fabricated type ID.
 
 ## Models — MOD v210
 
@@ -264,6 +230,8 @@ NPC, occlusion or gameplay projection consumes these candidate records.
 
 ## Spatial schemas — XFS v15 and ZON
 
+Retail `rCnsIK` evidence supports property code 35 (`TYPE_FLOAT3` native name) at exactly 12 bytes. The production walker accepts that width and retains the three original words as a fixed-width payload. No IK value evaluation is introduced. The earlier serializer profile probe remains a historical baseline comparison. The independent strict fixed-value walker also accepts code 35.
+
 `xfsGraph` indexes the bounded XFS v15 traversal: header words, class descriptors, field
 ordinals, exact descriptor words, name-node links, object IDs and type indices, original
 tags and sizes, nested object and property links, property count words (including
@@ -364,7 +332,7 @@ is added.
 
 ## Weather — WEP v3 and WSI v7
 
-`weatherGraph` persists the WEP header and six counted curves with each original ten-word
+`weatherGraph` persists the WEP signature/version header and seven counted curves (including empty index 0) with each original ten-word
 key record — time-like values, two packed colour words and seven scalar bit patterns. Framing
 and observed time-order validity are separate. Nonfinite floats retain their exact bits and
 finite neighbours stay inspectable. Unknown count boundaries stop the walk, retaining prior
@@ -372,7 +340,7 @@ curves and an opaque remainder. Expansion is capped at 50,000 keys per resource.
 original class and path string ranges, the flag byte and eleven scalar words; invalid UTF-8
 or an unrecognised class/path does not prevent retention of a bounded payload.
 
-Survey: 5 resources, 24 curves, 120 keys, 851 scalar words.
+Survey: 5 resources, 28 curves (four empty), 120 keys, 851 scalar words.
 
 ## Audio
 

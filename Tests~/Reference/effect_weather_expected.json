@@ -625,9 +625,10 @@
     "magic": "wep",
     "path": "effect/wep/w_cm_c",
     "sha256": "a958e268fd55578f2bd51b534c54067d3f2f5e4e95d791d2ee78b19b27cbf252",
-    "weather_curves": 6,
+    "weather_curves": 7,
     "weather_keys": 36,
     "weather_times": [
+      [],
       [
         7200000,
         21600000,
@@ -682,9 +683,10 @@
     "magic": "wep",
     "path": "effect/wep/w_cm_f",
     "sha256": "40b0ae6cd6c713ad566dd0a68c38dd1bc4e583bdb68cf3771dbdf15242fc7fe1",
-    "weather_curves": 6,
+    "weather_curves": 7,
     "weather_keys": 42,
     "weather_times": [
+      [],
       [
         10800000,
         14880000,
@@ -745,9 +747,10 @@
     "magic": "wep",
     "path": "effect/wep/w_cm_r",
     "sha256": "9e09a32653d68871ec1c70cbe91cc9248e62af931e12edff8cf26b6d13195203",
-    "weather_curves": 6,
+    "weather_curves": 7,
     "weather_keys": 36,
     "weather_times": [
+      [],
       [
         10800000,
         25200000,
@@ -802,9 +805,10 @@
     "magic": "wep",
     "path": "effect/wep/w_rm000_00_f",
     "sha256": "ceb57ce7fdb2d468291463dfffa5365776bd83e9d08b65f985495a12cb6ddbf6",
-    "weather_curves": 6,
+    "weather_curves": 7,
     "weather_keys": 6,
     "weather_times": [
+      [],
       [
         0
       ],
