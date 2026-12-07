@@ -162,7 +162,7 @@ namespace UnityMT {
     }
     Bin.Require(p==bytes.Length,"Environment candidate trailing bytes");
     g.exactCandidateFraming=true;g.fields=fields.ToArray();g.references=refs.ToArray();g.records=records.ToArray();g.hashReferences=hashes.ToArray();g.sourceEnd=p;
-    g.status="Exact earlier-source candidate framing; retail field semantics not independently verified";
+    g.status=profile=="wta"||profile=="wtl"?"Exact PC weather table framing candidate; field semantics and runtime behaviour not inferred":"Exact earlier-source candidate framing; retail field semantics not independently verified";
    }catch(InvalidDataException e){
     // No partial typed references or guessed subsequent boundaries are published.
     g.status=e.Message;g.rowOffset=-1;g.rowCount=g.rowStride=0;g.rowFields=Array.Empty<EnvironmentField>();
