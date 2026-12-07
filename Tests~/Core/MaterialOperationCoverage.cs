@@ -17,6 +17,18 @@ internal static class MaterialOperationCoverage {
  static SortedDictionary<string,long> Sorted(Dictionary<string,long> counts)=>new SortedDictionary<string,long>(counts,StringComparer.Ordinal);
  // Use the same sibling-MRL path and name hash as the current MOD importer.
  // Do not join globally by hash or material index: material names may recur.
+ // Match UnityMT's extracted model suffix first-class, while accepting raw
+ // third-party .mod extraction. Do not silently choose between two siblings.
+ internal static string SiblingModelPath(string mrlPath,Func<string,bool> exists,out string status){
+  string imported=Path.ChangeExtension(mrlPath,Arc.ModelExtension);
+  string raw=Path.ChangeExtension(mrlPath,".mod");
+  bool hasImported=exists(imported),hasRaw=exists(raw);
+  if(hasImported&&hasRaw&&!string.Equals(imported,raw,StringComparison.Ordinal)){
+   status="Ambiguous sibling MOD extensions";return null;
+  }
+  if(hasImported||hasRaw){status=null;return hasImported?imported:raw;}
+  status="Sibling MOD absent";return null;
+ }
  internal static ModelSourceGroup[] MatchingGroups(ModelSourceGraph model,MaterialSourceGraph source,MaterialSourceRecord record,out string status){
   status="Unframed sibling MOD or MRL";
   if(model?.materialNames==null||model.groups==null||source?.records==null||record==null||record.index<0||record.index>=source.records.Length||!ReferenceEquals(source.records[record.index],record))return Array.Empty<ModelSourceGroup>();
@@ -81,7 +93,7 @@ internal static class MaterialOperationCoverage {
     if(source.version!=34||source.records==null||source.records.Length==0){Add(counts,"filesUnframedOrEmpty");continue;}
     Add(counts,"declaredMaterials",source.materialCount);Add(counts,"framedMaterials",source.records.Length);
     source.BindShaderPackage(package,sha);Add(counts,"filesBound");
-    string modPath=Path.ChangeExtension(path,".mod");ModelSourceGraph model=null;bool triedModel=false;string modelStatus=null;
+    string modPath=null;ModelSourceGraph model=null;bool triedModel=false;string modelStatus=null;
     foreach(var record in source.records){
      if(record==null){Add(counts,"nullMaterialRecords");continue;}
      int expected=record.commands?.Count(c=>c!=null&&c.kind==0)??0;
@@ -147,9 +159,9 @@ internal static class MaterialOperationCoverage {
       if(!triedModel){
        triedModel=true;
        try{
-        var info=new FileInfo(modPath);
-        if(!info.Exists)modelStatus="Sibling MOD absent";
-        else if(info.Length>128L*1024*1024)modelStatus="Sibling MOD over audit byte budget";
+        modPath=SiblingModelPath(path,File.Exists,out modelStatus);
+        if(modPath==null){ /* explicit absent or ambiguous status */ }
+        else if(new FileInfo(modPath).Length>128L*1024*1024)modelStatus="Sibling MOD over audit byte budget";
         else{
          model=ModelSourceGraph.Build(File.ReadAllBytes(modPath));
          if(model!=null)model.BindShaderPackage(package,sha);

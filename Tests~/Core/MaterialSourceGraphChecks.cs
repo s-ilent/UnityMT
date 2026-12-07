@@ -261,6 +261,12 @@ static class MaterialSourceGraphChecks {
  }
 
  static void CheckLayerGeometryJoin(){
+  string mrl=Path.Combine("synthetic","layer.mrl");
+  string imported=Path.ChangeExtension(mrl,Arc.ModelExtension),raw=Path.ChangeExtension(mrl,".mod");
+  Check(MaterialOperationCoverage.SiblingModelPath(mrl,p=>p==imported,out _)==imported,"Survey finds UnityMT extracted .mtmod sibling");
+  Check(MaterialOperationCoverage.SiblingModelPath(mrl,p=>p==raw,out _)==raw,"Survey accepts raw .mod sibling");
+  Check(MaterialOperationCoverage.SiblingModelPath(mrl,p=>false,out string absent)==null&&absent=="Sibling MOD absent","Absent sibling reported");
+  Check(MaterialOperationCoverage.SiblingModelPath(mrl,p=>p==imported||p==raw,out string ambiguous)==null&&ambiguous=="Ambiguous sibling MOD extensions","Dual-extension sibling ambiguity rejected");
   // Exact importer-style name hash, not ordinal or cross-library identity.
   var record=new MaterialSourceRecord{index=0,hashWord=unchecked((int)Bin.NameHash("synthetic_layer"))};
   var source=new MaterialSourceGraph{materialCount=1,records=new[]{record}};
