@@ -133,8 +133,8 @@ namespace UnityMT {
        int commands=0;
        for(int phase=0;phase<6;phase++){
         string phaseName=q+(phase<3?"Effect.":"Sound.")+new[]{"Begin","Main","End"}[phase%3];int phaseStart=p;
-        uint count=Count(phaseName+" count",76);commands+=(int)count;
-        for(int j=0;j<count;j++){
+        uint phaseCount=Count(phaseName+" count",76);commands+=(int)phaseCount;
+        for(int j=0;j<phaseCount;j++){
          int start=p;Need(4);uint type=b.U32(p);string c=phaseName+"["+j+"].";U(c+"DTI");F(c+"mBeginFrame");F(c+"mEndFrame");
          for(int k=0;k<8;k++)U(c+"mEnableStageNo["+k+"]");
          for(int k=0;k<8;k++)U(c+"mDisableStageNo["+k+"]");
@@ -150,7 +150,7 @@ namespace UnityMT {
          }
          Record(c,"weather command",start,0,type);
         }
-        Record(phaseName,"weather phase",phaseStart,(int)count);
+        Record(phaseName,"weather phase",phaseStart,(int)phaseCount);
        }
        Record(q,"weather state",row,commands);
       }break;

@@ -184,13 +184,15 @@ namespace UnityMT {
     if(!hashIndex.Complete){result.Unresolved++;Report("Incomplete directory index; no target followed");return;}
     var types=edge.TypeId.HasValue?new[]{edge.TypeId.Value}:hashIndex.TypesAtPath(stem);
     string selectedKey=null;byte[] selectedData=null;uint selectedType=0;
+    var matches=new List<string>();
     foreach(uint type in types){
      var hits=hashIndex.FindExactPath(stem,type);if(hits.Length==0)continue;
      if(!VerifyTarget(stem,type,hits,out string key,out byte[] data)){result.Unresolved++;Report("Unverified original copies");return;}
      if(!ResourceReferences.Matches(edge,key,type))continue;
-     if(selectedKey!=null){result.Ambiguous++;Report("Multiple typed matches; no target published");return;}
-     selectedKey=key;selectedData=data;selectedType=type;
+     matches.Add(SourceTree.Hex(type)+" "+key);
+     if(selectedKey==null){selectedKey=key;selectedData=data;selectedType=type;}
     }
+    if(matches.Count>1){result.Ambiguous++;Report("Multiple typed matches; no target published: "+string.Join("; ",matches));return;}
     if(selectedKey==null){result.Unresolved++;Report("No exact original ARC match");return;}
     // LOT identity is an authored ID plus an observed path convention. Check
     // the corresponding OMPP header ID before following its dependencies.
