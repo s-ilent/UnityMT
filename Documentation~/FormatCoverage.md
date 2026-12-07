@@ -162,13 +162,11 @@ not a complete one, and it is why a second model can appear inactive.
 v138 records are framed by exact size, identity kind and marker. Projection accepts the
 observed type 6 (193 bytes), type 8 (104), type 40 (100), type 1 (82), type 3 (86),
 type 4 (109), type 5 (104) and type 7 (109) records, with identifier offsets and candidate
-transforms at the positions recorded for each type. Identity, index, sentinel, finite
+transforms at the positions recorded for each type. Identity, nonnegative strictly increasing authored placement ID (not array ordinal), sentinel, finite
 transform and exact end-of-record checks are mandatory; the walk stops at the first unknown
 or malformed record rather than resynchronising.
 
-Type 2 carries 88- or 116-byte NPC records and remains unsupported, as are layouts whose
-record walk does not complete. A partially decoded layout can expose its prefix for
-inspection but never emits GameObjects, and never grants projection.
+Type 2 NPC records are inspectable: a bounded NUL-terminated event-script path follows the NPC ID, then a 27-byte opaque prefix and the observed `Npc` coordinate tail. Original sampled lengths are 88, 116 and 117 bytes. Types 19 (112 bytes) and 20 (104 bytes) retain object identities and candidate fields corroborated by the earlier navigation and heal serializers. These three types are source-only; they do not grant projection. A partially decoded layout can expose its prefix for inspection but never emits GameObjects, and never grants projection.
 
 Positions are centimetres converted to metres. Euler interpretation is provisional, and
 rotation order still needs visual verification. Props are mapped from OMPP hashes, not from
@@ -214,14 +212,13 @@ ordinary adjacency must not be assumed and no NavMesh is generated.
 
 ## Gimmicks — GPL
 
-v70 group framing is understood for ten simple variants across 13 files: 702 flagged group
-records and 1,084 child entries, with the header count matching the flagged slots and each
-record carrying a packed ID, a child count, 16-byte child entries and an 81-byte suffix.
-Child words resolve to stage LOT filenames, which supports group references but not
-independent wall meshes or visibility semantics. Three files with additional counters remain
-opaque, and no scene composition is projected.
+v70 group framing is established for all 13 original probe files: 1,365 groups, 2,209 child entries, 492 life areas and 1,195 empty-name type-1 extruded area records. The 81-byte simple suffix is the zero-shape case of counted activation, life and kill lists. Original shape words, vertices, height/bottom and concavity fields are preserved; remaining condition fields are opaque. All 293 available LOT paths join exactly once, including 84 nonzero subdivisions in Z-before-X filename order. Other shape profiles remain unresolved. No activation simulation or scene projection is implemented.
 
 ## Retail source evidence
+
+The opaque ARC importer exposes a 333-ID metadata catalogue reconciled by exact IDs:
+269 existing PC catalogue entries, 61 cross-version native candidates and three
+unidentified observed IDs. These are identities only, not additional decoded formats.
 
 A full Season 3 PC acquisition indexed 33,698 readable archives (119 empty
 placeholders), 557,649 resource occurrences, 139,100 unique payloads and 333
@@ -260,6 +257,52 @@ PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
 require the full 32-bit revision word to match; this is a conservative candidate
 header assumption, not proof of a native field width.
 
+## Additional fixed source tables
+
+The same bounded table graph exposes earlier-source field candidates for
+achievement, area rank, combat adjustment, furniture, enemy configuration,
+equipment presets, facial joints, weapon offsets and cursor offsets. Exact
+ARC identity, full revision, count and EOF are required for these extensions.
+Inventory size/count agreement corroborates row widths, not the revision or
+field semantics of individual retail files. OSP v37 is an opaque 30-byte row
+candidate, separate from the earlier v23 field mapping.
+
+| Profile | Earlier revision | Candidate row bytes |
+|---|---:|---:|
+| ACH | 3 | 4 |
+| ACV | 2 | 14 |
+| ALP | 5 | 804 |
+| AMR | 4 | 9 |
+| BLOW_SAVE | 2 | 8 |
+| CDA | 1 | 8 |
+| CDARATE | 1 | 8 |
+| CDL | 17 | 26 |
+| CDL_PAWN | 2 | 12 |
+| DAMAGE_SAVE | 2 | 16 |
+| DAMAGE_SPADJ | 2 | 4 |
+| DJA | 9 | 64 |
+| DJA_PAWN | 2 | 16 |
+| ERO_ADDTIME | 1 | 8 |
+| SBV | 2 | 24 |
+| CRS | 65 | 324 |
+| FNG | 1 | 13 |
+| FNI | 1 | 12 |
+| FNL | 1 | 14 |
+| CSL | 1 | 16 |
+| SLM | 2 | 12 |
+| IR_ADJ | 1 | 8 |
+| IR_ADJ_PL | 1 | 8 |
+| OSP | 23 / 37 (opaque) | 30 |
+| WPN_OFS | 3 | 132 |
+| EQUIP_PRESET | 7 | 4 |
+| FEDT_JNTPRESET | 256 | 40 |
+| TCO | 272 | 20 |
+| HMPRE | 7 | 19 |
+| HMEQ | 3 | 44 |
+| HMEPARAM | 10 | 92 |
+
+No gameplay, equipment or animation simulation is implemented by these readers.
+
 ## Effect, weather, motion and shader formats
 
 These have dedicated research documents: `Documentation~/Effects.md`,
@@ -271,6 +314,9 @@ JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, EDT_MUSCLE, CAIP,
 EDT_COLOR_DEF, EDT_VOICE_PAL, EDT_MOD_PAL, EDT_TEX_PAL, EDT_PSET_PAL, SWM
 and DWM have guarded earlier-source candidate profiles. EDT is header-only.
 These are inspectable candidates, not verified retail PC format support.
+Retail inventory sizes corroborate unchanged candidate row widths for
+EDT_MOD_PAL, EDT_TEX_PAL and EDT_PSET_PAL at apparent revision 35; exact
+revision-word and count/EOF guards apply. Full retail byte parity remains pending.
 See [Motion](Motion.md) for revisions, row widths and limitations.
 
 ## Reproduce the corpus audit

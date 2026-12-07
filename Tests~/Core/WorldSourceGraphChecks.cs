@@ -16,7 +16,36 @@ static class WorldSourceGraphChecks {
   Check(g.simpleFramed&&g.sourceEnd==b.Length&&g.groups.Length==1&&g.slotWords[3]==int.MinValue,"GPL typed table");
   var row=g.groups.Single();Check(row.slot==3&&row.priorityCandidate==42&&row.disableSplitCandidate&&row.unknownHighBits==1&&row.children.Length==2,"GPL raw/flag view");
   Check(row.children[0].stageWord==322&&row.children[0].splitXWord==-1&&row.children[1].groupWord==12&&row.suffixLength==81,"GPL child records and suffix");
-  W(b,2068,1);g=GplSourceGraph.Build(OtherResources.Build(b));Check(!g.simpleFramed&&g.groups.Length==0&&g.counterWords[1]==1,"GPL extended stays opaque");
+  W(b,2068,1);g=GplSourceGraph.Build(OtherResources.Build(b));Check(!g.simpleFramed&&g.groups.Length==0&&g.counterWords[1]==1&&g.firstGroupPrefixCandidate?.children.Length==2&&g.sourceEnd==2140,"GPL extended bounded prefix only");
+  Check(g.firstGroupPrefixCandidate.children[1].groupWord==12&&g.firstGroupPrefixCandidate.suffixLength==0,"Extended child words without suffix inference");
+  W(b,2104,uint.MaxValue);g=GplSourceGraph.Build(OtherResources.Build(b));
+  Check(g.firstGroupPrefixCandidate==null&&g.sourceEnd==2100,"Extended invalid count remains opaque");
+  var empty=new byte[2064];W(empty,0,0x006c7067);W(empty,4,70);W(empty,8,512);
+  g=GplSourceGraph.Build(OtherResources.Build(empty));Check(g.simpleFramed&&g.groups.Length==0&&g.sourceEnd==2064,"Exact zero-group GPL");
+  var ex=new byte[2576];Array.Copy(b,ex,2140);
+  W(ex,2104,2);W(ex,2068,1);W(ex,2072,3);W(ex,2076,3);
+  int p=2140;ex[p+6]=ex[p+7]=0xcd;p+=45;
+  int Shape(){int start=p;W(ex,p+15,1);W(ex,p+19,0x3f800000);W(ex,p+24,0x42c80000);W(ex,p+28,0x41200000);W(ex,p+32,0x7fc00000);ex[p+112]=1;p+=117;return start;}
+  W(ex,p,1);p+=4;int first=Shape();p+=20;
+  W(ex,p,1);p+=4;W(ex,p,1);p+=4;Shape();
+  W(ex,p,1);p+=4;W(ex,p,1);p+=4;Shape();
+  Check(p==ex.Length,"Extended synthetic fixture length");
+  var xt=OtherResources.Build(ex);g=GplSourceGraph.Build(xt);
+  Check(g.completeFramed&&!g.simpleFramed&&g.sourceEnd==ex.Length&&g.groups.Length==1&&g.firstGroupPrefixCandidate==null,"Extended groups complete");
+  row=g.groups.Single();Check(row.children.Length==2&&row.suffixLength==436&&row.activationShapes.Length==1&&row.lifeAreas.Length==1&&row.lifeAreas[0].shapes.Length==1&&row.killShapes.Length==1&&row.killTypeWord==1,"Nested shape lists and dynamic suffix");
+  var shape=row.activationShapes[0];Check(shape.offset==first&&shape.payloadOffset==first+19&&shape.length==117&&shape.tag==1&&shape.heightWord==0x42c80000&&shape.bottomWord==0x41200000&&shape.vertexWords.Length==16&&shape.vertexWords[0]==0x7fc00000&&shape.crossPointWords.Length==4&&shape.convexFlag==1,"Original unaligned geometry words retained");
+  var opt=new JsonSerializerOptions{IncludeFields=true};var saved=JsonSerializer.Deserialize<GplSourceGraph>(JsonSerializer.Serialize(g,opt),opt);
+  Check(saved.completeFramed&&saved.groups[0].lifeAreas[0].shapes.Length==1&&saved.groups[0].activationShapes[0].vertexWords[0]==0x7fc00000,"Extended GPL round trip");
+  for(int cut=2100;cut<ex.Length;cut++){
+   var partial=GplSourceGraph.Build(OtherResources.Build(ex.Take(cut).ToArray()));
+   Check(!partial.completeFramed&&partial.groups.Length==0,"Truncated GPL group must not be published");
+  }
+  foreach(int off in new[]{2064,2068,2072,2076,2080,first+15}){
+   var bad=(byte[])ex.Clone();W(bad,off,99);
+   var partial=GplSourceGraph.Build(OtherResources.Build(bad));
+   Check(!partial.completeFramed&&partial.groups.Length==0,"Corrupt count or shape tag must not be published");
+  }
+
  }
  static void Nav(){
   using var stream=new MemoryStream();using var w=new BinaryWriter(stream);
@@ -80,6 +109,56 @@ static class WorldSourceGraphChecks {
    Check(!WorldTableSourceGraph.Build(b.Take(b.Length-1).ToArray(),f.profile).exactCandidateFraming,"Candidate truncation");
    Check(g.Tree(b).Nodes.Count(n=>n.kind=="world candidate table")==1,"Candidate source only tree");
   }
+  foreach(var f in new (string profile,uint id,uint revision,int stride)[]{
+   ("ach",0x7f92d75bu,3u,4),
+   ("acv",0x37336731u,2u,14),
+   ("alp",0x4e5da7ffu,5u,804),
+   ("amr",0x6fce0d46u,4u,9),
+   ("blow_save",0x5e9971c1u,2u,8),
+   ("cda",0x7bea8828u,1u,8),
+   ("cdarate",0x5ac4b200u,1u,8),
+   ("cdl",0x3b5b24bbu,17u,26),
+   ("cdl_pawn",0x0e17edebu,2u,12),
+   ("damage_save",0x7a201f35u,2u,16),
+   ("damage_spadj",0x353bb82bu,2u,4),
+   ("dja",0x18aaf296u,9u,64),
+   ("dja_pawn",0x6ea2e537u,2u,16),
+   ("ero_addtime",0x2a4169e6u,1u,8),
+   ("sbv",0x2979ff46u,2u,24),
+   ("crs",0x4083fa81u,65u,324),
+   ("fng",0x7f65a700u,1u,13),
+   ("fni",0x027bc061u,1u,12),
+   ("fnl",0x032417b3u,1u,14),
+   ("csl",0x65b7b85bu,1u,16),
+   ("slm",0x231009fdu,2u,12),
+   ("ir_adj",0x575e584au,1u,8),
+   ("ir_adj_pl",0x2af779f8u,1u,8),
+   ("osp",0x7f9fe4e7u,23u,30),
+   ("wpn_ofs",0x30e3be3au,3u,132),
+   ("equip_preset",0x7106d076u,7u,4),
+   ("fedt_jntpreset",0x06b6711au,256u,40),
+   ("tco",0x5fc0f1e5u,272u,20),
+   ("hmpre",0x11e53b6bu,7u,19),
+   ("hmeq",0x1f533df3u,3u,44),
+   ("hmeparam",0x49da82cau,10u,92),
+   ("osp",0x7f9fe4e7u,37u,30)}){
+   var b=new byte[8+2*f.stride];W(b,0,f.revision);W(b,4,2);
+   for(int j=8;j<b.Length;j++)b[j]=unchecked((byte)j);
+   var candidateGraph=WorldTableSourceGraph.Build(b,f.profile);
+   Check(candidateGraph.exactCandidateFraming&&candidateGraph.sections.Single().count==2&&candidateGraph.layouts.Single().stride==f.stride,"Fixed candidate "+f.profile);
+   Check(Arc.Extension(b,f.id)==".mt"+f.profile&&WorldTableSourceGraph.Extension(b,0)==null,"Exact new ARC dispatch");
+   var l=candidateGraph.layouts[0];int offset=0;
+   for(int j=0;j<l.fields.Length;j++){
+    var field=l.fields[j];Check(field.offset==offset&&field.width>0&&candidateGraph.FieldBytes(b,0,1,j).SequenceEqual(b.Skip(8+f.stride+offset).Take(field.width)),"Original candidate bytes");offset+=field.width;
+   }
+   Check(offset==f.stride,"Complete candidate row coverage");
+   if(f.profile=="osp"&&f.revision==37)Check(l.fields.Single().kind=="opaque","Retail OSP fields not promoted");
+   foreach(var invalid in new[]{b.Take(b.Length-1).ToArray(),b.Concat(new byte[1]).ToArray()}){
+    Check(!WorldTableSourceGraph.Build(invalid,f.profile).exactCandidateFraming&&WorldTableSourceGraph.Extension(invalid,f.id)==null,"New profile exact EOF");
+   }
+   W(b,4,uint.MaxValue);Check(WorldTableSourceGraph.Extension(b,f.id)==null&&!WorldTableSourceGraph.Build(b,f.profile).exactCandidateFraming,"Count overflow guard");
+   W(b,4,2);W(b,0,f.revision|0x10000u);Check(WorldTableSourceGraph.Extension(b,f.id)==null&&!WorldTableSourceGraph.Build(b,f.profile).exactCandidateFraming,"Full revision word");
+  }
   var wal=new byte[74];W(wal,0,353);W(wal,4,2);wal[41]=0xa5;
   var retailWal=WorldTableSourceGraph.Build(wal,"wal");
   Check(retailWal.exactCandidateFraming&&retailWal.versionCandidate==353&&retailWal.layouts[0].stride==33&&retailWal.layouts[0].fields.Single().kind=="opaque","WAL v353 row framing without semantic promotion");
@@ -97,7 +176,7 @@ static class WorldSourceGraphChecks {
   var opts=new JsonSerializerOptions{IncludeFields=true};var restored=JsonSerializer.Deserialize<WorldTableSourceGraph>(JsonSerializer.Serialize(graph,opts),opts);
   Check(restored.sections[2].offset==graph.sections[2].offset&&restored.layouts[1].fields.Length==graph.layouts[1].fields.Length,"Candidate graph round trip");
  }
- internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and 16 table candidates");return 0;}
+ internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and fixed/nested table candidates");return 0;}
  internal static int RunRetail(string root,string manifest){
   int samples=0,matched=0;
   foreach(string line in File.ReadLines(manifest)){

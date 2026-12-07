@@ -5,7 +5,7 @@ namespace UnityMT {
   internal sealed class Reference {
    internal readonly int Offset;internal readonly string Name;internal readonly uint Hash,Type;
    internal Reference(Bin b,int offset,string name){Offset=offset;Name=name;Hash=b.U32(offset);Type=b.U32(offset+4);}
-   internal bool Matches(string path,uint type)=>Hash!=0&&Type==type&&Bin.NameHash(path.Replace('/','\\'))==Hash;
+   internal bool Matches(string path,uint type)=>ResourcePathHash.Matches(Hash,Type,path,type);
   }
   internal static readonly (int offset,string name)[] ReferenceSlots={(12,"Primary model"),(20,"Object collision"),(28,"Motion list"),(36,"Motion sound table"),(60,"Effect provider"),(68,"Sound request"),(112,"Swing model"),(128,"Rigid body A"),(136,"Rigid body B"),(144,"Secondary model"),(160,"Additional resource"),(337,"H collision"),(353,"E collision")};
   internal readonly uint Id,ModelHash,CollisionHHash,CollisionEHash;
@@ -16,7 +16,7 @@ namespace UnityMT {
    References=Array.ConvertAll(ReferenceSlots,r=>new Reference(b,r.offset,r.name));
   }
   internal string ObjectId=>"om"+Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-  internal bool MatchesModel(string path)=>ModelHash!=0&&Bin.NameHash(path.Replace('/','\\'))==ModelHash;
+  internal bool MatchesModel(string path)=>ModelHash!=0&&ResourcePathHash.Compute(path)==ModelHash;
   internal static void Inspect(SourceTree t,ObjectParameters o){int p=12;foreach(var r in o.References){if(r.Offset>p)t.Add(0,"Unresolved object parameters","opaque",p,r.Offset-p,"Opaque");int n=t.Add(0,r.Name,"resource hash pair",r.Offset,8,"Partial",SourceTree.Hex(r.Hash)+" / "+SourceTree.Hex(r.Type));int h=t.Add(n,"Path hash","word",r.Offset,4,"Decoded",SourceTree.Hex(r.Hash));t.Nodes[h].integer=r.Hash;int k=t.Add(n,"ARC resource type","word",r.Offset+4,4,"Decoded",SourceTree.Hex(r.Type));t.Nodes[k].integer=r.Type;p=r.Offset+8;}if(p<t.Bytes.Length)t.Add(0,"Unresolved payload","opaque",p,t.Bytes.Length-p,"Opaque");}
  }
 }

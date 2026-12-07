@@ -271,6 +271,24 @@ MFX kinds/names/member starts. Expected 9,752 stage matches and 110,000
 bindings come from independent original-file evidence, not synthetic fixtures.
 The revised C# implementation must be rerun before claiming acceptance.
 
+## Opaque ARC identity checks
+
+```powershell
+dotnet run --project Tests~/Core -- --arc-resource-identities Tests~/Reference/arc_resource_identities_expected.json
+python Tests~/Reference/check_arc_resource_identities.py <correlation.csv> <new-manifest.json>
+```
+
+The manifest is metadata only, generated from the correlated PC inventory and native-ID
+catalogue. The core check compares every exact ID/name/extension/status and verifies
+opaque extraction suffix parsing, malformed names, typed extension stability and unknown
+IDs. Unity acceptance must additionally exercise both existing extraction routes and
+confirm that opaque source snapshots survive reimport. No file renaming or migration is
+performed by the importer.
+
+## Retail source corrections
+
+Run the existing XFS, geometry and model source graph checks. WEP track correction is handled separately in the effects work. Re-run the XFS census on the same PC client, especially the 13 previously partial occurrences; code 35 is now accepted at exactly 12 bytes. The remaining `rQuestList` count disagreement is not relaxed. Re-run original TEX and MOD evidence comparisons from checkpoints 27–28. No projected shader or mesh behavior should change.
+
 ## Combined source acceptance
 
 Run the synthetic commands from the core project together against the same

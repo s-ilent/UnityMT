@@ -36,7 +36,9 @@ def parse(data, profile):
 
     if profile in TABLES:
         version, stride = TABLES[profile]
-        require(word() == version, 'revision')
+        actual = word()
+        require(actual == version or (actual == 35 and profile in
+                ('edt_mod_pal', 'edt_tex_pal', 'edt_pset_pal')), 'revision')
         section(word(), stride)
     elif profile == 'jnt_order':
         require(word() == 3, 'revision')
@@ -102,6 +104,8 @@ def fixture(profile):
 
 def selftest():
     cases = [(p, fixture(p)) for p in PROFILES]
+    for p in ('edt_mod_pal', 'edt_tex_pal', 'edt_pset_pal'):
+        cases.append((p, struct.pack('<I', 35) + fixture(p)[4:]))
     truncations = 0
     for p, data in cases:
         result = compare(data, p)

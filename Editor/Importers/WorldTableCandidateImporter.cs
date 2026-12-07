@@ -1,7 +1,8 @@
 using System.IO;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(1,new[]{"mtfmd","mtmsd","mtmsl","mtsts","mtwal","mtlcd","mtnmp","mtnci","mtncs","mtnsp","mtsta","mtomp","mtocc","mtali","mteli"})]
+ [ScriptedImporter(2,new[]{"mtfmd","mtmsd","mtmsl","mtsts","mtwal","mtlcd","mtnmp","mtnci","mtncs","mtnsp","mtsta","mtomp","mtocc","mtali","mteli",
+  "mtach","mtacv","mtalp","mtamr","mtblow_save","mtcda","mtcdarate","mtcdl","mtcdl_pawn","mtdamage_save","mtdamage_spadj","mtdja","mtdja_pawn","mtero_addtime","mtsbv","mtcrs","mtfng","mtfni","mtfnl","mtcsl","mtslm","mtir_adj","mtir_adj_pl","mtosp","mtwpn_ofs","mtequip_preset","mtfedt_jntpreset","mttco","mthmpre","mthmeq","mthmeparam"})]
  public sealed class WorldTableCandidateImporter:ScriptedImporter {
   public override void OnImportAsset(AssetImportContext ctx){
    byte[] bytes=File.ReadAllBytes(ctx.assetPath);
