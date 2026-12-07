@@ -328,3 +328,32 @@ Validation~/Harness/bin/Release/net8.0/UnityMT.Validation.exe audit --root "<ins
 
 The audit requires the retail client. Its measured results are in
 `Documentation~/Validation.md`.
+
+
+## Retail weather-state and parameter tables
+
+WTA v17 (ARC type `7e7111a3`) and WTL v12 (`735d81fa`) have guarded
+source-only profiles. The original retail WTA from weather.arc frames four
+states, 24 phase arrays, and 95 commands at exact EOF. Each command preserves
+its DTI, begin/end frames, eight enable and eight disable stage words, and
+subclass-specific original fields. PC v17 ordinary sound commands include a
+terminated resource path before the hash/type pair; random sound and EPV
+commands retain the fixed pair. Unknown DTI stops framing; no resynchronisation.
+The original WTL from title.arc frames three parameter rows and six cloud
+model records, retaining fog, sound and model references. Named fields follow
+the earlier serializer evidence; no runtime interpolation or shader mapping
+is inferred from the frame match. Other WTL samples require local comparison.
+
+Reference acceptance from private extracted samples:
+
+```powershell
+python Tests~/Reference/check_weather_tables.py --root "<private-sample-directory>" --out "<new-manifest.jsonl>"
+dotnet run --project Tests~/Core -- --weather-source-graph
+dotnet run --project Tests~/Core -- --environment-retail-candidates "<private-sample-directory>" "<new-manifest.jsonl>"
+```
+
+The independent walk reports original record spans, reference slots and hash
+pairs without embedding payloads. On the two original samples, 2/2 frames and
+12,163 truncation cases were checked; all 87 resource pairs matched their
+expected numeric type, and all 54 explicit sound paths matched the stored
+CRC. C# parity and Unity import remain separate acceptance steps.

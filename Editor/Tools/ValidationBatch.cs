@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public string lightmapProbe;public string lightmapDiagnose;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public string weatherProbe;public string lightmapProbe;public string lightmapDiagnose;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -50,6 +50,7 @@ namespace UnityMT {
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--render":cfg.render=argv[++j]!="0";break;
      case "--remove-remaps":cfg.removeRemaps=argv[++j];break;
+     case "--weather-probe":cfg.weatherProbe=argv[++j];break;
      case "--lightmap-probe":cfg.lightmapProbe=argv[++j];break;
      case "--lightmap-diagnose":cfg.lightmapDiagnose=argv[++j];break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
@@ -61,6 +62,7 @@ namespace UnityMT {
    Directory.CreateDirectory(outDir);
    if(!string.IsNullOrEmpty(cfg.extractArcs)){ExtractArcs(cfg,cfg.extractArcs);}
    if(!string.IsNullOrEmpty(cfg.removeRemaps)){RemoveGeneratedRemaps(cfg.removeRemaps);}
+   if(!string.IsNullOrEmpty(cfg.weatherProbe)){WeatherImporterProbe(cfg.weatherProbe);}
    if(!string.IsNullOrEmpty(cfg.lightmapProbe)){LightmapModeProbe(cfg.lightmapProbe);}
    if(!string.IsNullOrEmpty(cfg.lightmapDiagnose)){LightmapUnwrapDiagnose(cfg.lightmapDiagnose);}
    Debug.Log($"UnityMT validation: install={cfg.install} stages={string.Join(",",cfg.stages??new string[0])} out={outDir}");
@@ -841,6 +843,31 @@ namespace UnityMT {
    string report=$"meshes={meshes.Length} accepted={accepted} rejected={rejected} vertexCountChanged={split} indexOrderBroken={orderBroken}";
    Debug.Log("UnityMT lightmap diagnose "+report);
    if(dir!=null)File.WriteAllText(Path.Combine(dir,"lightmap-diagnose.txt"),report+"\n"+sb.ToString());
+  }
+
+  // Validation-only: confirm restored weather ScriptedImporter registrations
+  // actually produce structured SourceDataAssets. Parser acceptance alone is not
+  // evidence that Unity assigned the importer.
+  static void WeatherImporterProbe(string folder){
+   var sb=new StringBuilder();
+   int files=0,imported=0,structured=0,empty=0,failed=0;
+   foreach(var path in AssetDatabase.FindAssets("t:Object",new[]{folder}).Select(AssetDatabase.GUIDToAssetPath).Where(x=>!string.IsNullOrEmpty(x)).Distinct().OrderBy(x=>x,StringComparer.Ordinal)){
+    string ext=Path.GetExtension(path).ToLowerInvariant();
+    if(ext!=".wta"&&ext!=".wtl"&&ext!=".wte"&&ext!=".wtf"&&ext!=".wsky"&&ext!=".mtsky"&&ext!=".mtwta"&&ext!=".mtwtl")continue;
+    files++;
+    var importer=AssetImporter.GetAtPath(path);
+    var asset=AssetDatabase.LoadMainAssetAtPath(path) as SourceDataAsset;
+    string type=importer==null?"null":importer.GetType().Name;
+    int nodes=asset?.nodes?.Length??0;
+    string format=asset?.sourceFormat??"-";
+    if(asset==null){failed++;sb.AppendLine($"{Path.GetFileName(path)}: importer={type} asset=NULL");continue;}
+    imported++;
+    if(nodes>0)structured++;else empty++;
+    sb.AppendLine($"{Path.GetFileName(path)}: importer={type} asset=SourceDataAsset format={format} nodes={nodes} bytes={asset.sourceLength}");
+   }
+   string report=$"files={files} imported={imported} structured={structured} empty={empty} failed={failed}";
+   Debug.Log("UnityMT weather importer probe "+report);
+   File.WriteAllText(Path.Combine("Assets","weather-importer-probe.txt"),report+"\n"+sb.ToString());
   }
 
   // Validation-only: populate the isolated project from explicit ARC files.
