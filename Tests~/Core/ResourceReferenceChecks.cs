@@ -44,6 +44,13 @@ static class ResourceReferenceChecks {
   var r=ResourceReferences.ReadDetailed("test.sti",sti);
   Check(r.Issues.Count>0&&r.Edges.Any(e=>e.Path=="scr/sdl/root"&&!e.Candidate&&e.Offset==8&&e.Extensions.Single()==".sdl"),"Framed STI prefix survives rejection");
   Check(r.Edges.Any(e=>e.Path=="effect/efl/tail"&&e.Candidate),"Later token stays a candidate");
+  Check(ResourceReferences.GroupForCollection(r.Edges).Count(e=>e.Path=="scr/sdl/root")==1,"STI prefix token is duplicate evidence only");
+  var tail=Encoding.ASCII.GetBytes("scr\\sdl\\root\0unknown\0rStartPos\0scr\\st0322\\etc\\st0322\0");
+  sti=new byte[8+tail.Length];W(sti,0,0x00697473);W(sti,4,0x109);tail.CopyTo(sti,8);
+  r=ResourceReferences.ReadDetailed("test.sti",sti);
+  var pos=r.Edges.Single(e=>e.Path=="scr/st0322/etc/st0322");
+  Check(pos.Candidate&&pos.TypeId==0x671f21dau&&pos.Extensions.Single()==".xfs"&&pos.TokenScan,"Adjacent original class narrows same-stem STI/XFS candidate");
+  Check(ResourceReferences.Matches(pos,"scr/st0322/etc/st0322.xfs",0x671f21dau)&&!ResourceReferences.Matches(pos,"scr/st0322/etc/st0322.sti",0x2e11e10eu),"Exact start position type, not same stem STI");
   var e2d=new byte[480];W(e2d,0,0x00443245);W(e2d,4,0x20120306);W(e2d,8,448);
   Text(e2d,96,"render/target");Text(e2d,288,"tex/background");e2d[352]=255;
   r=ResourceReferences.ReadDetailed("test.mte2d",e2d);
@@ -87,6 +94,12 @@ static class ResourceReferenceChecks {
   Check(result.Length==2&&result[0]==strong&&result[1]==other,"Collection grouping preserves strongest evidence and distinct type IDs");
   var caseDistinct=new ResourceReferences.Edge{Path="A",Candidate=true,Extensions=new[]{".tex"},TypeId=1};
   Check(ResourceReferences.GroupForCollection(new[]{strong,caseDistinct}).Count()==2,"Original path case preserved");
+  strong.Length=64;
+  var scan=new ResourceReferences.Edge{Path="a",Candidate=true,TokenScan=true,Offset=12,Length=2};
+  var independent=new ResourceReferences.Edge{Path="a",Candidate=true,TokenScan=true,Offset=13,Length=2};
+  Check(ResourceReferences.GroupForCollection(new[]{strong,scan,independent}).SequenceEqual(new[]{strong,independent}),"Only same-span duplicate scan suppressed");
+  other.Offset=12;other.Length=64;
+  Check(ResourceReferences.GroupForCollection(new[]{strong,other,scan}).Count()==3,"Conflicting typed interpretations do not suppress scan");
  }
  internal static int Run(){Materials();SchedulerKeys();StageAndEffect();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
 }
