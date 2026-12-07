@@ -44,6 +44,8 @@ namespace UnityMT {
     var info=new System.IO.FileInfo(path);if(!info.Exists||info.Length>8*1024*1024)return -1;
     int reads=GraphUVReads(System.IO.File.ReadAllText(path),shader.name);
     if(reads>=0&&(reads&BakeUVLayout.LogicalSecondary)!=0&&(!material.HasProperty(BakeUVLayout.SecondaryBindingProperty)||material.GetFloat(BakeUVLayout.SecondaryBindingProperty)!=0f))return -1;
+    if(reads>=0&&(reads&BakeUVLayout.RoleSecondary)!=0&&(!material.HasProperty(BakeUVLayout.RoleSecondaryProperty)||material.GetFloat(BakeUVLayout.RoleSecondaryProperty)!=4f))return -1;
+    if(reads>=0&&(reads&BakeUVLayout.RoleExtend)!=0&&(!material.HasProperty(BakeUVLayout.RoleExtendProperty)||material.GetFloat(BakeUVLayout.RoleExtendProperty)!=4f))return -1;
     return reads;
    }catch(Exception e) when(e is System.IO.IOException||e is ArgumentException||e is UnauthorizedAccessException){return -1;}
   }
@@ -60,12 +62,18 @@ namespace UnityMT {
    };
    // A single exact binding property may feed only our own logical coordinate
    // nodes. No arbitrary HLSL is certified as a rebindable material.
-   var logical=graph.nodes.Where(n=>n.type=="Graphlit.CustomFunctionNode"&&n.data==JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl})).ToArray();
-   var bindingProps=graph.data.properties?.Where(p=>p!=null&&p.referenceName==BakeUVLayout.SecondaryBindingProperty).ToArray();
+   var recognized=new HashSet<Node>();
+   int mask=0;
+   foreach(var spec in new[]{
+    (name:BakeUVLayout.SecondaryBindingProperty,code:BakeUVLayout.SecondaryBindingHlsl,value:"0",bit:BakeUVLayout.LogicalSecondary),
+    (name:BakeUVLayout.RoleSecondaryProperty,code:BakeUVLayout.RoleSecondaryHlsl,value:"4",bit:BakeUVLayout.RoleSecondary),
+    (name:BakeUVLayout.RoleExtendProperty,code:BakeUVLayout.RoleExtendHlsl,value:"4",bit:BakeUVLayout.RoleExtend)}){
+   var logical=graph.nodes.Where(n=>n.type=="Graphlit.CustomFunctionNode"&&n.data==JsonUtility.ToJson(new LegacyFunctionSettings{_code=spec.code})).ToArray();
+   var bindingProps=graph.data.properties?.Where(p=>p!=null&&p.referenceName==spec.name).ToArray();
    if(bindingProps==null||bindingProps.Length!=(logical.Length>0?1:0))return -1;
    if(logical.Length>0){
     var prop=bindingProps[0];
-    if(string.IsNullOrEmpty(prop.guid)||prop.type!=1||prop.declaration!=0||prop._value!="0"||graph.data.properties.Count(p=>p!=null&&p.guid==prop.guid)!=1)return -1;
+    if(string.IsNullOrEmpty(prop.guid)||prop.type!=1||prop.declaration!=0||prop._value!=spec.value||graph.data.properties.Count(p=>p!=null&&p.guid==prop.guid)!=1)return -1;
     var propertyNodes=graph.nodes.Where(n=>n.type=="Graphlit.FloatPropertyNode"&&n.data==JsonUtility.ToJson(new PropertyRef{_ref=prop.guid})).ToArray();
     if(propertyNodes.Length!=1||propertyNodes[0].connections.Length!=0)return -1;
     string id=propertyNodes[0].guid;
@@ -75,15 +83,16 @@ namespace UnityMT {
     if(graph.nodes.Any(n=>n.connections.Any(c=>logicalIds.Contains(c.node)&&c.a!=99)))return -1;
     // The property GUID may not be referenced by another typed property node.
     if(graph.nodes.Any(n=>n!=propertyNodes[0]&&n.type.EndsWith("PropertyNode",StringComparison.Ordinal)&&JsonUtility.FromJson<PropertyRef>(n.data)?._ref==prop.guid))return -1;
+    mask|=spec.bit;foreach(var node in logical)recognized.Add(node);
    }
-   int mask=logical.Length>0?BakeUVLayout.LogicalSecondary:0;
+   }
    foreach(var node in graph.nodes){
     if(node.type=="Graphlit.UVNode"){
      var uv=JsonUtility.FromJson<UVSettings>(node.data);
      if(uv==null||uv._uv<0||uv._uv>3||(uv._channels!=2&&uv._channels!=4)||node.connections.Length!=0||JsonUtility.ToJson(uv)!=node.data)return -1;
      mask|=BakeUVLayout.PairMask(uv._uv,"xy");
      if(uv._channels==4)mask|=BakeUVLayout.PairMask(uv._uv,"zw");
-    }else if(logical.Contains(node)){
+    }else if(recognized.Contains(node)){
      // All implicit UV arguments and the binding selector are accounted for above.
     }else if(node.type=="Graphlit.LitTemplate"){
      if(node.data!="{}"||node.connections.Any(c=>MaterialSurfacePlan.PortWidth(c.b)==0))return -1;
@@ -114,16 +123,19 @@ namespace UnityMT {
     if(op.kind=="VertexColor"){
      Require(op.components==4&&op.inputs.Length==0,"Invalid explicit vertex color");
      node=Make(role,"VertexColorNode",-900,i*160,"{}");
-    }else if(op.kind=="SourceUV1"){
-     Require(lighting=="ModernLit"&&op.components==2&&op.inputs.Length==0,"Invalid logical secondary coordinate");
-     string name=BakeUVLayout.SecondaryBindingProperty,pid=StableId(key,"property:"+name);
-     string selectorId=StableId(key,"logical-secondary-selector");
+    }else if(op.kind=="SourceUV1"||op.kind=="UVSecondaryRole"||op.kind=="UVExtendRole"){
+     Require(lighting=="ModernLit"&&op.components==2&&op.inputs.Length==0,"Invalid logical coordinate");
+     bool raw=op.kind=="SourceUV1",secondary=op.kind=="UVSecondaryRole";
+     string name=raw?BakeUVLayout.SecondaryBindingProperty:secondary?BakeUVLayout.RoleSecondaryProperty:BakeUVLayout.RoleExtendProperty;
+     string code=raw?BakeUVLayout.SecondaryBindingHlsl:secondary?BakeUVLayout.RoleSecondaryHlsl:BakeUVLayout.RoleExtendHlsl;
+     string selectorRole=raw?"logical-secondary-selector":op.kind+"-selector";
+     string pid=StableId(key,"property:"+name),selectorId=StableId(key,selectorRole);
      if(!assignments.ContainsKey(name)){
-      assignments.Add(name,new[]{0});
-      props.Add(new Property{guid=pid,referenceName=name,displayName="Source Secondary UV Binding",type=1,_value="0"});
-      nodes.Add(Make("logical-secondary-selector","FloatPropertyNode",-1160,i*160,JsonUtility.ToJson(new PropertyRef{_ref=pid})));
+      assignments.Add(name,new[]{raw?0:BitConverter.SingleToInt32Bits(4f)});
+      props.Add(new Property{guid=pid,referenceName=name,displayName=raw?"Source Secondary UV Binding":op.kind+" Binding",type=1,_value=raw?"0":"4"});
+      nodes.Add(Make(selectorRole,"FloatPropertyNode",-1160,i*160,JsonUtility.ToJson(new PropertyRef{_ref=pid})));
      }
-     node=Make(role,"CustomFunctionNode",-900,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl}),Link((selectorId,0),0));output=99;depths[i]=1;
+     node=Make(role,"CustomFunctionNode",-900,i*160,JsonUtility.ToJson(new LegacyFunctionSettings{_code=code}),Link((selectorId,0),0));output=99;depths[i]=1;
     }else if(op.kind=="UVPackedZW"){
      Require(op.components==2&&op.uvChannel>=0&&op.uvChannel<=3&&op.inputs.Length==0,"Invalid packed UV binding");
      var uv4=Make(role+":uv4","UVNode",-1160,i*160,JsonUtility.ToJson(new UVSettings{_uv=op.uvChannel,_channels=4}));nodes.Add(uv4);

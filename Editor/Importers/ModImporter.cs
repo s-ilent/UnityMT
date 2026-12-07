@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 using UnityEditor.AssetImporters;
 using UnityEditor;
 namespace UnityMT {
- [ScriptedImporter(31,Arc.ModelExtension,-100)]
+ [ScriptedImporter(32,Arc.ModelExtension,-100)]
  public sealed partial class ModImporter : ScriptedImporter {
   public bool experimentalRigidSkinPreview=false;
   public SourceDataAsset shaderPackage;
@@ -94,7 +94,7 @@ namespace UnityMT {
   public bool useSourceNormals=true, useSourceTangents=false, preservePackedChannels=true;
   public override void OnImportAsset(AssetImportContext ctx){var bytes=File.ReadAllBytes(ctx.assetPath);ModelSourceGraph projectionGraph=null;if(experimentalNamedPrimaryUV&&shaderPackage&&shaderPackage.shaderPackageGraph!=null){string shaderPath=AssetDatabase.GetAssetPath(shaderPackage);if(!string.IsNullOrEmpty(shaderPath)){ctx.DependsOnArtifact(shaderPath);projectionGraph=ModelSourceGraph.Build(bytes);projectionGraph?.BindShaderPackage(shaderPackage.shaderPackageGraph,shaderPackage.sourceSha256);}}Model d;try{d=ReadStaticModel(bytes,projectionGraph,experimentalNamedPrimaryUV,message=>ctx.LogImportWarning(message));}catch(Exception e) when(e is InvalidDataException||e is OverflowException){if(experimentalRigidSkinPreview&&TryRigidPreview(ctx,bytes,e.Message))return;AttachModelSource(ctx,ModelSourceTree.Build(bytes,e.Message),true);ctx.LogImportWarning("MOD source inspection only: "+e.Message);return;}var tree=ModelSourceTree.Build(bytes,"Static projection supported");var sourceAsset=AttachModelSource(ctx,tree);if(!(scale>0)||float.IsInfinity(scale))throw new InvalidDataException("Scale must be finite and positive");string name=Path.GetFileNameWithoutExtension(ctx.assetPath);var lib=ImportPaths.Resolve<MaterialLibrary>(ctx,Path.ChangeExtension(ctx.assetPath,".mrl"));var root=new GameObject(name);var materials=new Material[d.Names.Length];for(int i=0;i<materials.Length;i++){materials[i]=lib?lib.Find(Bin.NameHash(d.Names[i])):null;if(!materials[i]){ctx.LogImportWarning("Unresolved material: "+d.Names[i]);var shader=Shader.Find("Standard");if(!shader)throw new InvalidDataException("Missing Standard shader");materials[i]=new Material(shader){name=d.Names[i]};ctx.AddObjectToAsset("fallback_"+i,materials[i]);}}
    var materialUVReads=new System.Collections.Generic.Dictionary<Material,int>();
-   var boundMaterials=new System.Collections.Generic.Dictionary<(int,int),Material>();
+   var boundMaterials=new System.Collections.Generic.Dictionary<(int,int,int,int),Material>();
    // Keep each source group independently inspectable; compact into its declared vertex range.
    for(int i=0;i<d.Groups.Length;i++){var g=d.Groups[i];string id="mesh_"+i.ToString("D4");var mesh=new Mesh{name=id,indexFormat=g.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};var v=new Vector3[g.Count];var uv=new Vector2[g.Count];for(int j=0;j<g.Count;j++){int k=g.First+j;v[j]=new Vector3(d.Positions[3*k],d.Positions[3*k+1],d.Positions[3*k+2]*(mirrorZ?-1:1))*scale;uv[j]=new Vector2(d.UV[2*k],flipV?1-d.UV[2*k+1]:d.UV[2*k+1]);}var indices=new int[g.IndexCount];for(int j=0;j<indices.Length;j++)indices[j]=d.Indices[g.Start+j]-g.First;if(mirrorZ^reverseWinding)for(int j=0;j<indices.Length;j+=3){int x=indices[j+1];indices[j+1]=indices[j+2];indices[j+2]=x;}
     if(experimentalNamedPrimaryUV&&g.SelectedUVOffset!=g.UVOffset)ctx.LogImportWarning(id+": experimental named primary UV +"+g.SelectedUVOffset+" (legacy +"+g.UVOffset+")");
@@ -104,31 +104,44 @@ namespace UnityMT {
     if(useSourceTangents&&g.LayoutHash==0xd8297028&&g.Declaration==0x43&&mesh.normals.Length==g.Count){var tangents=mesh.tangents;var normals=mesh.normals;for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;float X(int offset)=>(d.Packed1[k+offset]*255f-127f)/127f;var t=new Vector3(X(0),X(1),X(2)*(mirrorZ?-1:1));float w=X(3);if(t.sqrMagnitude<0.8f||t.sqrMagnitude>1.2f||Mathf.Abs(w)<0.9f)continue;var n=normals[j];if(Mathf.Abs(Vector3.Dot(n,t))>0.15f)continue;t=(t-n*Vector3.Dot(n,t)).normalized;float sign=-Mathf.Sign(w)*(mirrorZ?-1:1)*(flipV?-1:1)*(reverseWinding?-1:1);tangents[j]=new Vector4(t.x,t.y,t.z,sign);}mesh.tangents=tangents;}
     if(preservePackedChannels){var p0=new System.Collections.Generic.List<Vector4>(g.Count);var p1=new System.Collections.Generic.List<Vector4>(g.Count);var p2=new System.Collections.Generic.List<Vector4>(g.Count);for(int j=0;j<g.Count;j++){int k=(g.First+j)*4;var a=d.Packed0;p0.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));if(g.Stride>=24){a=d.Packed1;p1.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}if(g.Stride>=28){a=d.Packed2;p2.Add(new Vector4(a[k],a[k+1],a[k+2],a[k+3]));}}mesh.SetUVs(2,p0);if(p1.Count>0)mesh.SetUVs(3,p1);if(p2.Count>0)mesh.SetUVs(4,p2);}
     if(experimentalNamedExtraChannels)ApplyNamedExtraChannels(ctx,mesh,bytes,MatchingSourceGroup(sourceAsset.modelGraph,i,g));
-    BakeMeshProjection lighting=null;var rendererMaterial=materials[g.Material];
+    BakeMeshProjection lighting=null;var material=materials[g.Material];var rendererMaterial=material;
+    bool hasRoles=material.HasProperty(BakeUVLayout.RoleSecondaryProperty)||material.HasProperty(BakeUVLayout.RoleExtendProperty);
+    int reads=-1;
+    if(hasRoles||lightmapMode==ModLightmapMode.GenerateIfFree||lightmapMode==ModLightmapMode.GenerateWithPackedUVs){
+     if(!materialUVReads.TryGetValue(material,out reads)){reads=GraphlitProbe.MaterialUVReads(ctx,material);materialUVReads.Add(material,reads);}
+    }
+    int secondary=4,extend=4;
+    if(reads>=0&&(reads&BakeUVLayout.RoleSecondary)!=0)secondary=BakeUVLayout.RoleSelector(g.LayoutHash,g.Stride,g.SelectedUVOffset,g.SecondaryUVOffset,BakeUVLayout.RoleSecondary);
+    if(reads>=0&&(reads&BakeUVLayout.RoleExtend)!=0)extend=BakeUVLayout.RoleSelector(g.LayoutHash,g.Stride,g.SelectedUVOffset,g.SecondaryUVOffset,BakeUVLayout.RoleExtend);
+    int resolvedReads=BakeUVLayout.ResolveRoleReads(reads,secondary,extend);
+    bool certifiedRoles=hasRoles&&reads>=0&&(reads&BakeUVLayout.RoleMask)!=0&&resolvedReads>=0;
+    if(hasRoles&&!certifiedRoles)ctx.LogImportWarning(id+": Uncertified semantic UV binding; material preview may be incorrect; no lightmap relocation");
+    int selector=0,relocation=0;
     if(lightmapMode!=ModLightmapMode.Preserve){
      int originalCount=mesh.vertexCount;
-     int reads=-1;var material=materials[g.Material];
-     if(lightmapMode!=ModLightmapMode.ProbeOnly&&!materialUVReads.TryGetValue(material,out reads)){
-      reads=GraphlitProbe.MaterialUVReads(ctx,material);
-      materialUVReads.Add(material,reads);
-     }
-     var prepared=BakeMeshBuilder.Prepare(mesh,lightmapMode,out var layout,out bool generated,out string status,reads);
-     int selector=generated&&(reads&BakeUVLayout.LogicalSecondary)!=0?layout.SecondarySelector():0;
-     if(selector!=0){
-      var key=(g.Material,selector);
-      if(!boundMaterials.TryGetValue(key,out rendererMaterial)){
-       rendererMaterial=BakeMeshBuilder.BindSecondary(material,selector);
-       ctx.AddObjectToAsset("uvbinding_"+g.Material+"_"+selector,rendererMaterial);
-       boundMaterials.Add(key,rendererMaterial);
-      }
-     }
+     var prepared=BakeMeshBuilder.Prepare(mesh,lightmapMode,out var layout,out bool generated,out string status,resolvedReads);
+     relocation=generated?layout.SecondarySelector():0;
+     selector=generated&&reads>=0&&(reads&BakeUVLayout.LogicalSecondary)!=0?relocation:0;
      if(prepared!=mesh){UnityEngine.Object.DestroyImmediate(mesh);mesh=prepared;}
      lighting=ScriptableObject.CreateInstance<BakeMeshProjection>();lighting.name=id+"_lighting";
      lighting.mesh=mesh;lighting.layout=layout;lighting.generated=generated;lighting.status=status;
-     lighting.sourceMaterial=material;lighting.projectedMaterial=rendererMaterial;lighting.secondaryBinding=selector;
+     lighting.sourceMaterial=material;lighting.secondaryBinding=selector;
      lighting.sourceVertexCount=originalCount;lighting.derivedVertexCount=mesh.vertexCount;
      if(!generated&&lightmapMode!=ModLightmapMode.ProbeOnly)ctx.LogImportWarning(id+": "+status+"; probe-only receiver");
     }
+    int boundSecondary=certifiedRoles&&secondary==0?relocation:4,boundExtend=certifiedRoles&&extend==0?relocation:4;
+    if(selector!=0||boundSecondary!=4||boundExtend!=4){
+     var key=(g.Material,selector,boundSecondary,boundExtend);
+     if(!boundMaterials.TryGetValue(key,out rendererMaterial)){
+      rendererMaterial=selector!=0?BakeMeshBuilder.BindSecondary(material,selector):new Material(material){name=material.name+"_RoleBinding"};
+      if(boundSecondary!=4)rendererMaterial.SetFloat(BakeUVLayout.RoleSecondaryProperty,boundSecondary);
+      if(boundExtend!=4)rendererMaterial.SetFloat(BakeUVLayout.RoleExtendProperty,boundExtend);
+      string bindingId="uvbinding_"+g.Material+"_"+selector;
+      if(boundSecondary!=4||boundExtend!=4)bindingId+="_"+boundSecondary+"_"+boundExtend;
+      ctx.AddObjectToAsset(bindingId,rendererMaterial);boundMaterials.Add(key,rendererMaterial);
+     }
+    }
+    if(lighting)lighting.projectedMaterial=rendererMaterial;
     ctx.AddObjectToAsset(id,mesh);if(lighting)ctx.AddObjectToAsset(id+"_lighting",lighting);
     var child=new GameObject(id+"_"+d.Names[g.Material]);child.transform.SetParent(root.transform,false);child.AddComponent<MeshFilter>().sharedMesh=mesh;
     var renderer=child.AddComponent<MeshRenderer>();renderer.sharedMaterial=rendererMaterial;
