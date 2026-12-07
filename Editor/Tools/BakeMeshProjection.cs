@@ -11,6 +11,8 @@ namespace UnityMT {
  // Per-group import result. The original source graph remains authoritative.
  public sealed class BakeMeshProjection : ScriptableObject {
   public Mesh mesh;
+  public Material sourceMaterial,projectedMaterial;
+  public int secondaryBinding;
   public BakeUVLayout layout;
   public string status;
   public bool generated;
@@ -123,6 +125,14 @@ namespace UnityMT {
    }catch(Exception e) when(e is InvalidDataException||e is ArgumentException||e is InvalidOperationException||e is UnityException||e is OverflowException){
     status="Lightmap unwrap rejected: "+e.Message;return source;
    }
+  }
+  internal static Material BindSecondary(Material source,int selector){
+   Require(source&&selector>=1&&selector<=3&&source.HasProperty(BakeUVLayout.SecondaryBindingProperty)&&source.GetFloat(BakeUVLayout.SecondaryBindingProperty)==0f,"Expected certified unrelocated secondary material");
+   // Clone only the binding state; preserve the original authored material,
+   // shader, texture references, keywords and GI options.
+   var material=new Material(source){name=source.name+"_UVBinding"+selector};
+   material.SetFloat(BakeUVLayout.SecondaryBindingProperty,selector);
+   return material;
   }
   internal static void ConfigureReceiver(MeshRenderer renderer,bool generated){
    renderer.receiveGI=generated?ReceiveGI.Lightmaps:ReceiveGI.LightProbes;

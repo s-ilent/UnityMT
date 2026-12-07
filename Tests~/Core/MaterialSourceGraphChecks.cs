@@ -64,7 +64,7 @@ static class MaterialSourceGraphChecks {
   function.valueWord=unchecked((int)0x912725a5u);MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionName==null&&function.functionSelectionSlot==0x5a5,"Unknown selection retained");
   function.slot=0;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1&&function.functionSelectionName==null,"Invalid slot guard");
   function.slot=0x599;function.kind=1;MaterialSourceGraph.IdentifyFunctionSelection(function);Check(function.functionSelectionSlot==-1,"Nonfunction not interpreted");
-  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();MaterialSurfacePlanChecks.Run();
+  CheckPreviewPolicy();CheckDirectRgb();CheckOperationGraph();CheckSamplingBindings();CheckSurfaceAudit();CheckLayerGeometryJoin();MaterialSurfacePlanChecks.Run();
   Console.WriteLine("PASS MRL source graph, invalid indices, duplicate hash, shared span, raw bits, graph links, round trip and preview policy guards");return 0;
  }
  static void CheckDirectRgb(){
@@ -260,6 +260,21 @@ static class MaterialSourceGraphChecks {
   Console.WriteLine("PASS material operation expression, sharing key and rejection guards (synthetic)");
  }
 
+ static void CheckLayerGeometryJoin(){
+  // Exact importer-style name hash, not ordinal or cross-library identity.
+  var record=new MaterialSourceRecord{index=0,hashWord=unchecked((int)Bin.NameHash("synthetic_layer"))};
+  var source=new MaterialSourceGraph{materialCount=1,records=new[]{record}};
+  var mesh=new ModelSourceGroup{index=0,materialIndex=1,uv0Offset=20,uv1Offset=24,pcAttributeViews=new[]{
+   new ModelVertexAttribute{name="UV_Primary",offset=20,storageFormatCode=2,componentBytes=2,componentCount=2,decodedComponentsPerElement=1},
+   new ModelVertexAttribute{name="UV_Extend",offset=24,storageFormatCode=2,componentBytes=2,componentCount=2,decodedComponentsPerElement=1}}};
+  var model=new ModelSourceGraph{materialCount=2,groupCount=2,materialNames=new[]{"unrelated","synthetic_layer"},groups=new[]{mesh,new ModelSourceGroup{index=1,materialIndex=0}}};
+  Check(MaterialOperationCoverage.MatchingGroups(model,source,record,out _).SequenceEqual(new[]{mesh}),"Layer geometry joins by exact material name hash, not MRL ordinal");
+  Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Primary",mesh.uv0Offset)=="Exact source byte-pair correspondence"&&MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv1Offset)=="Exact source byte-pair correspondence","Exact named source windows");
+  Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv0Offset)=="Different source byte pair","Wrong projected offset not certified");
+  mesh.pcAttributeViews[1].storageFormatCode=1;Check(MaterialOperationCoverage.NamedPair(mesh,"UV_Extend",mesh.uv1Offset)=="Unsupported named view shape","Wrong storage not certified");
+  source.records=new[]{record,new MaterialSourceRecord{index=1,hashWord=record.hashWord}};source.materialCount=2;
+  Check(MaterialOperationCoverage.MatchingGroups(model,source,record,out string status).Length==0&&status=="Ambiguous MRL hash","Duplicate MRL hash rejected");
+ }
  static void CheckSurfaceAudit(){
   const string sha="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
   var ctx=new ShaderPackageRecord{name="MATERIAL_CONTEXT",slot=1,handleWord=0x101001,typeCode=8,structure=new ShaderStructureRecord{members=new[]{new ShaderStructureMember{descriptor=new ShaderNamedDescriptor{name="syntheticEmission"}}}}};
@@ -281,6 +296,8 @@ static class MaterialSourceGraphChecks {
   edge.effectiveSlot=3;Check(Scan().unresolvedCalls==1&&Scan().calls.Single().effectiveHandle==0,"Contradictory pass closure rejected");edge.effectiveSlot=2;
   ast.operandTokenIndices[2]=1;Check(Scan().calls.Single().destinationMember==null,"Unrelated assignment not attributed");ast.operandTokenIndices[2]=3;
   // Direct read on an arithmetic RHS, and call argument of unknown direction.
+  ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=129,operandCount=2,firstOperand=1};
+  var update=Scan().contextAccesses.Single();Check(update.access=="ReadWrite"&&update.assignmentOperator==129&&update.producerEffectiveHandle==emission.handleWord,"Compound context update retains producer");
   ast.tokens[3]=new ShaderAstToken{typeCode=2,operatorCode=42,operandCount=2,firstOperand=1};
   Check(Scan().contextAccesses.Single().access=="Read","Arithmetic context read");
   ast.tokens[3]=new ShaderAstToken{typeCode=5,recordSlot=2,argumentCount=2,operandCount=2,firstOperand=1};
@@ -308,6 +325,39 @@ static class MaterialSourceGraphChecks {
   r.commands=new[]{tc,sc,sc};r.declaredCommandCount=3;Check(Site().samplerCommandIndex==-1,"Duplicate sampler rejected");
   r.commands=new[]{tc,sc};r.declaredCommandCount=2;
   ast.operandTokenIndices[0]=4;Check(Site().textureIndex==-1,"Forward operand rejected");ast.operandTokenIndices[0]=1;
+  // An exact call must be the actual coordinate operand, not just a
+  // function found somewhere in the selection graph.
+  var uvFn=new ShaderPackageRecord{name="SyntheticUV",slot=4,handleWord=0x104004,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>()}}};
+  var selectedUV=new ShaderPackageRecord{name="SyntheticSecondary",slot=5,handleWord=0x105005,typeCode=2,function=new ShaderFunctionRecord{ast=new ShaderAstSourceGraph{tokens=Array.Empty<ShaderAstToken>()}}};
+  p.records=new[]{tex,sampler,fn,uvFn,selectedUV};
+  ast.tokens[2]=new ShaderAstToken{typeCode=5,recordSlot=4};ast.objectSlots=new[]{1,2,4};
+  var uvEdge=new MaterialShaderClosureEdge{ownerSlot=3,originalSlot=4,effectiveSlot=4,selectionCommandIndex=-1};
+  r.shaderSelectionGraph.edges=new[]{uvEdge};
+  Check(Site().uvEffectiveHandle==uvFn.handleWord,"Direct unselected UV call");
+  var cmd=new MaterialSourceCommand{index=2,kind=0,slot=4,thirdWord=uvFn.handleWord,valueWord=selectedUV.handleWord,pcShaderObjectName=uvFn.name,pcFunctionSelectionName=selectedUV.name};
+  r.commands=new[]{tc,sc,cmd};r.declaredCommandCount=3;
+  r.shaderSelectionGraph.selections=new[]{new MaterialShaderSelection{commandIndex=2,objectHandle=uvFn.handleWord,selectionHandle=selectedUV.handleWord,objectSlot=4,selectionSlot=5,objectName=uvFn.name,selectionName=selectedUV.name,status="Exact object and selection handles"}};
+  uvEdge.effectiveSlot=5;uvEdge.selectionCommandIndex=2;
+  Check(Site().uvEffectiveHandle==selectedUV.handleWord&&Site().uvSelectionCommandIndex==2,"Exact selected direct UV call");
+  uvEdge.effectiveSlot=4;Check(Site().uvEffectiveHandle==0,"Contradictory UV closure rejected");uvEdge.effectiveSlot=5;
+  ast.tokens[2]=new ShaderAstToken{typeCode=1,localIndex=0};Check(Site().uvEffectiveHandle==0,"Closure alone does not prove sampled UV");
+  // Match a decoded, unflagged float2 declaration. The descriptor's
+  // default attribute bits (-1) mean unknown, not zero.
+  fn.function.descriptors=new[]{new ShaderNamedDescriptor{offset=123,declaredClass=3,declaredData=1,declaredColumns=2,declaredRows=1,declaredElements=1,declaredAttributeBits=0}};
+  ast.tokens=new[]{new ShaderAstToken{typeCode=5,recordSlot=4},ast.tokens[0],ast.tokens[1],new ShaderAstToken{typeCode=1,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=123},ast.tokens[3]};
+  ast.operandTokenIndices=new[]{2,3,4};
+  ast.statements=new[]{
+   new ShaderAstStatement{typeCode=1,childIndices=new[]{2,4}},
+   new ShaderAstStatement{typeCode=2,parentIndex=1,variableIndex=0,offset=456,childIndices=new[]{3}},
+   new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}},
+   new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=1,tokenCount=4,expressionRoots=new[]{5}}};
+  var localSite=Site();Check(localSite.uvEffectiveHandle==selectedUV.handleWord&&localSite.uvCallTokenIndex==1&&localSite.uvInitializerOffset==456&&localSite.uvCallStatus.StartsWith("Exact local initializer"),"Same-block UV initializer provenance");
+  fn.function.descriptors[0].declaredAttributeBits=-1;Check(Site().uvEffectiveHandle==0,"Unknown local attributes rejected");
+  fn.function.descriptors[0].declaredAttributeBits=1;Check(Site().uvEffectiveHandle==0,"Flagged local declaration rejected");
+  fn.function.descriptors[0].declaredAttributeBits=0;
+  ast.statements[0].childIndices=new[]{4,2};Check(Site().uvEffectiveHandle==0,"Reversed statement order rejected");ast.statements[0].childIndices=new[]{2,4};
+  ast.tokens[3].sourceDeclarationOffset=124;Check(Site().uvEffectiveHandle==0,"Contradictory local identity rejected");ast.tokens[3].sourceDeclarationOffset=123;
+  ast.tokens[1]=new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0};Check(Site().uvEffectiveHandle==0,"Intervening local reference rejected");
   Check(MaterialSamplingBindings.Build(source,r,p,new string('0',64)).Length==0,"Sampling package identity guard");
  }
  static void CheckPreviewPolicy(){

@@ -143,6 +143,29 @@ namespace UnityMT {
     }else if(p.kind=="VertexColor"){
      // Explicit Unity vertex-color semantic; not an inferred MT context mapping.
      root=Add(new MaterialOperation{kind="VertexColor",components=4},id);
+    }else if(p.kind=="AlbedoLayer"){
+     // Audit 22: different source functions have different transparency
+     // accumulation. Inputs are explicit context transparency and already
+     // prepared layer RGBA values, not inferred texture/vertex semantics.
+     bool vertex=p.operation=="FAlbedoMapBlendVertexAlpha",mapBlend=p.operation=="FAlbedoMapBlendTransparencyMap",maxAlpha=p.operation=="FAlbedoMapBlendMaxAlpha";
+     Check(vertex||mapBlend||maxAlpha,"Unsupported audited albedo layer equation");
+     Check(p.operands?.Length==(vertex?3:mapBlend?5:4),"AlbedoLayer operand count");
+     int[] args=p.operands.Select(Resolve).ToArray();
+     Check(operations[args[0]].components==4&&operations[args[1]].components==4&&args.Skip(2).All(a=>operations[a].components==1),"AlbedoLayer needs RGBA layers and scalar context/weight inputs");
+     int Swizzle(int input,string channels)=>Add(new MaterialOperation{kind="Swizzle",components=channels.Length,inputs=new[]{input},swizzle=channels},id);
+     int Multiply(int a,int b)=>Add(new MaterialOperation{kind="Multiply",components=1,inputs=new[]{a,b}},id);
+     int weight=vertex?args[2]:mapBlend?Multiply(args[3],args[4]):Multiply(Swizzle(args[1],"w"),args[3]);
+     // Only vertex-alpha uses the blended alpha. For the other modes,
+     // blend RGB independently and accumulate the separately evidenced alpha.
+     int width=vertex?4:3;
+     int left=vertex?args[0]:Swizzle(args[0],"xyz"),right=vertex?args[1]:Swizzle(args[1],"xyz");
+     int vectorWeight=Add(new MaterialOperation{kind="Construct",components=width,inputs=Enumerable.Repeat(weight,width).ToArray()},id);
+     int blend=Add(new MaterialOperation{kind="Lerp",components=width,intrinsicCode=40,inputs=new[]{left,right,vectorWeight}},id);
+     int rgb=vertex?Swizzle(blend,"xyz"):blend;
+     int alpha=vertex?Swizzle(blend,"w"):Swizzle(args[0],"w");
+     if(maxAlpha)alpha=Add(new MaterialOperation{kind="Max",components=1,intrinsicCode=45,inputs=new[]{alpha,Swizzle(args[1],"w")}},id);
+     int transparency=Multiply(args[2],alpha);
+     root=Add(new MaterialOperation{kind="Construct",components=4,inputs=new[]{rgb,transparency}},id);
     }else if(p.kind=="LayerBlend"){
      Check(p.operands?.Length==3,"LayerBlend requires base, overlay and scalar weight");
      int[] args=p.operands.Select(Resolve).ToArray();
@@ -171,14 +194,24 @@ namespace UnityMT {
     }else if(p.kind=="UnitySH"){
      int input=Resolve(p.inputProducer);Check(operations[input].components==3,"Unity ambient requires tangent-space float3 normal");
      root=Add(new MaterialOperation{kind="UnitySH",components=3,inputs=new[]{input}},id);
-    }else if(p.kind=="NormalAG"){
+    }else if(p.kind=="NormalAG"||p.kind=="NormalAGPC"||p.kind=="NormalAGPCFloor"){
      int input=Resolve(p.inputProducer);
      Check(operations[input].kind=="Sample2D"&&operations[input].components==4&&operations[input].samplePort==3,"AG normal requires direct RGBA sample");
-     root=Add(new MaterialOperation{kind="NormalAG",components=3,inputs=new[]{input}},id);
+     if(p.kind!="NormalAG"){
+      Check(graph.packageSha256==MaterialSurfaceAutoPreview.AuditedPackage,"PC normal decoding requires audited PC shader package");
+      var sampleProducer=producers[p.inputProducer];
+      var site=(sampling??Array.Empty<MaterialSamplingSite>()).SingleOrDefault(x=>x!=null&&x.functionHandle==sampleProducer.samplingFunctionHandle&&x.tokenIndex==sampleProducer.samplingTokenIndex);
+      Check(sampleProducer.kind=="Sample2D"&&site!=null&&new[]{"tNormalMap","tNormalBlendMap","tDetailNormalMap","tDDMaterialNormalMapEx"}.Contains(site.textureName),"PC normal decoding requires an exact audited normal texture role");
+     }
+     root=Add(new MaterialOperation{kind=p.kind,components=3,inputs=new[]{input}},id);
     }else if(p.kind=="Swizzle"){
      int input=Resolve(p.inputProducer);
      Check(SwizzleValid(p.swizzle,operations[input].components),"Invalid explicit component selection");
      root=Add(new MaterialOperation{kind="Swizzle",components=p.swizzle.Length,inputs=new[]{input},swizzle=p.swizzle},id);
+    }else if(p.kind=="SourceUV1"){
+     Check(lighting=="ModernLit","Logical secondary coordinates require the Lit target");
+     Check(p.uvChannel==-1&&string.IsNullOrEmpty(p.uvPair),"Logical source UV1 must not specify physical channels");
+     root=Add(new MaterialOperation{kind="SourceUV1",components=2},id);
     }else if(p.kind=="UV"){
      Check(p.uvChannel>=0&&p.uvChannel<=3,"Explicit Unity UV channel required");
      Check(string.IsNullOrEmpty(p.uvPair)||p.uvPair=="xy"||p.uvPair=="zw","Explicit UV pair must be xy or zw");

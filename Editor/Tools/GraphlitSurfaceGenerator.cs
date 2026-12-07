@@ -168,7 +168,74 @@ namespace UnityMT {
      var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
      WriteSurfaceMaterial(folder+"/SurfaceIntegration_PackedZW.mat",shader,lowered,assignments,plan.surfaceMode);
     }finally{uv.uvPair=null;}
-    Debug.Log("UnityMT packed UV float4/zw graph and material gate PASS; pixel sampling comparison outstanding.");
+    // Exercise the logical binding in the existing packed-UV gate. The
+    // generated graph is shared by all layouts; only a local material copy
+    // receives the importer-selected binding value.
+    uv.kind="SourceUV1";uv.uvChannel=-1;
+    try{
+     var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+     string json=JsonUtility.ToJson(lowered.graph,true)+"\n";
+     Require(GraphUVReads(json,lowered.graph.data.shaderName)==BakeUVLayout.LogicalSecondary,"Logical source UV contract");
+     Require(lowered.assignments[BakeUVLayout.SecondaryBindingProperty].SequenceEqual(new[]{0}),"Unrelocated selector default");
+     var edited=JsonUtility.FromJson<Graph>(json);var node=edited.nodes.Single(n=>n.type=="Graphlit.CustomFunctionNode");
+     node.data=JsonUtility.ToJson(new LegacyFunctionSettings{_code=BakeUVLayout.SecondaryBindingHlsl.Replace("UV0.zw","UV0.xy")});
+     Require(GraphUVReads(JsonUtility.ToJson(edited,true)+"\n",edited.data.shaderName)==-1,"Edited logical binding not certified");
+     edited=JsonUtility.FromJson<Graph>(json);
+     edited.data.properties.Single(p=>p.referenceName==BakeUVLayout.SecondaryBindingProperty)._value="1";
+     Require(GraphUVReads(JsonUtility.ToJson(edited,true)+"\n",edited.data.shaderName)==-1,"Changed selector default not certified");
+     var assignments=ResolveTextures(lowered,request);
+     string filename="Surface_"+plan.key+".graphlit";
+     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
+     string materialPath=folder+"/SurfaceIntegration_LogicalSecondary.mat";
+     WriteSurfaceMaterial(materialPath,shader,lowered,assignments,plan.surfaceMode);
+     var original=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+     for(int selector=1;selector<=3;selector++){
+      var bound=BakeMeshBuilder.BindSecondary(original,selector);
+      try{
+       Require(bound.shader==original.shader&&bound.GetFloat(BakeUVLayout.SecondaryBindingProperty)==selector&&original.GetFloat(BakeUVLayout.SecondaryBindingProperty)==0,"Isolated secondary material binding");
+       Require(assignments.All(p=>bound.GetTexture(p.Key)==p.Value)&&bound.renderQueue==original.renderQueue&&bound.globalIlluminationFlags==original.globalIlluminationFlags&&bound.shaderKeywords.OrderBy(x=>x).SequenceEqual(original.shaderKeywords.OrderBy(x=>x)),"Binding must preserve material state");
+       foreach(var p in lowered.assignments.Where(p=>p.Key!=BakeUVLayout.SecondaryBindingProperty)){
+        Require(p.Value.Length==1?bound.GetFloat(p.Key)==FloatWord(p.Value[0]):bound.GetVector(p.Key).Equals(VectorWords(p.Value)),"Binding must preserve authored values");
+       }
+      }finally{UnityEngine.Object.DestroyImmediate(bound);}
+     }
+    }finally{uv.kind="UV";uv.uvChannel=0;}
+    // Synthetic two-layer material, using distinct source texture bindings
+    // but the same supplied test texture asset. This exercises primary and
+    // logical secondary sampling, alpha composition and PC normal nodes together.
+    // It is not a retail texture-format or active-variant validation.
+    var blendGraph=new MaterialOperationGraph{packageSha256=MaterialSurfaceAutoPreview.AuditedPackage};
+    MaterialSamplingSite Site(int handle,int token,string role)=>new MaterialSamplingSite{functionHandle=site.functionHandle,tokenIndex=token,textureHandle=handle,textureIndex=0,textureCommandIndex=token,textureType=2,textureName=role,texturePath=site.texturePath,samplerHandle=site.samplerHandle,samplerCommandIndex=2,methodCode=96};
+    var baseSite=Site(0x100003,1,"tAlbedoMap");
+    var overlaySite=Site(0x100005,2,"tAlbedoBlendMap");
+    var normalSite=Site(0x100006,3,"tNormalMap");
+    var mapSite=Site(0x100007,4,"tTransparencyMap");
+    MaterialSurfaceProducer Sample(int id,MaterialSamplingSite source,int coordinate,int port=3)=>new MaterialSurfaceProducer{id=id,kind="Sample2D",samplingFunctionHandle=source.functionHandle,samplingTokenIndex=source.tokenIndex,uvProducer=coordinate,samplePort=port,samplerPolicy="TextureAssociatedApproximation"};
+    MaterialSurfaceProducer Scalar(int id,float value)=>new MaterialSurfaceProducer{id=id,kind="Constant",words=new[]{BitConverter.SingleToInt32Bits(value)}};
+    foreach(string equation in new[]{"FAlbedoMapBlendVertexAlpha","FAlbedoMapBlendTransparencyMap","FAlbedoMapBlendMaxAlpha"}){
+     var list=new List<MaterialSurfaceProducer>{
+      new MaterialSurfaceProducer{id=0,kind="UV",uvChannel=0},new MaterialSurfaceProducer{id=1,kind="SourceUV1"},
+      Sample(2,baseSite,0),Sample(3,overlaySite,1),Scalar(4,.5f),
+      Sample(8,normalSite,0),new MaterialSurfaceProducer{id=9,kind=equation=="FAlbedoMapBlendMaxAlpha"?"NormalAGPCFloor":"NormalAGPC",inputProducer=8},
+      new MaterialSurfaceProducer{id=11,kind="Swizzle",inputProducer=10,swizzle="xyz"},new MaterialSurfaceProducer{id=12,kind="Swizzle",inputProducer=10,swizzle="w"},Scalar(13,.5f)};
+     int[] argsForLayer;
+     if(equation=="FAlbedoMapBlendTransparencyMap"){list.Add(Sample(5,mapSite,1,4));list.Add(Scalar(6,.5f));argsForLayer=new[]{2,3,4,5,6};}
+     else if(equation=="FAlbedoMapBlendMaxAlpha"){list.Add(Scalar(6,.5f));argsForLayer=new[]{2,3,4,6};}
+     else argsForLayer=new[]{2,3,4};
+     list.Add(new MaterialSurfaceProducer{id=10,kind="AlbedoLayer",operation=equation,operands=argsForLayer});
+     var blendRecipe=new MaterialSurfaceRecipe{surfaceMode="Cutout",producers=list.ToArray(),outputs=new[]{
+      new MaterialSurfaceOutput{port=3,producer=11},new MaterialSurfaceOutput{port=4,producer=12},new MaterialSurfaceOutput{port=5,producer=13},new MaterialSurfaceOutput{port=10,producer=9}}};
+     var plan=MaterialSurfacePlan.Compose(blendGraph,new[]{baseSite,overlaySite,normalSite,mapSite},blendRecipe);var lowered=LowerSurface(plan);
+     Require(GraphUVReads(JsonUtility.ToJson(lowered.graph,true)+"\n",lowered.graph.data.shaderName)==(BakeUVLayout.PairMask(0,"xy")|BakeUVLayout.LogicalSecondary),"Layered material UV binding contract");
+     Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.LerpNode")==1&&lowered.graph.nodes.Any(n=>n.type=="Graphlit.FloatNode"&&JsonUtility.FromJson<ScalarLiteral>(n.data)._value==127f/255f),"Layer or PC normal lowering missing");
+     Require(lowered.graph.nodes.Count(n=>n.type=="Graphlit.MaxNode")== (equation=="FAlbedoMapBlendMaxAlpha"?2:0),"Layer/normal guard lowering mismatch");
+     var assignments=ResolveTextures(lowered,request);
+     Require(assignments.Count==(equation=="FAlbedoMapBlendTransparencyMap"?4:3)&&assignments.Values.All(t=>t==texture),"Layer texture binding reuse");
+     string filename="Surface_"+plan.key+".graphlit";
+     var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,m=>ApplySurface(m,lowered,assignments,plan.surfaceMode));
+     WriteSurfaceMaterial(folder+"/SurfaceIntegration_"+equation+".mat",shader,lowered,assignments,plan.surfaceMode);
+    }
+    Debug.Log("UnityMT packed/logical UV, layered alpha and PC normal graph/material gate PASS; retail format and pixel sampling comparisons outstanding.");
    }
    // Opt-in material flags do not change the graph or create a separate BRDF.
    if(args.Contains("--native-lighting-test")){

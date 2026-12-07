@@ -421,3 +421,25 @@ dotnet run --project Tests~/Core -- --material-source-graph
  dotnet run --project Tests~/Core -- --shader-package <MFX>
 dotnet run --project Tests~/Core -- --compiled-shader-package <ROOT_ARC> <MFX>
 ```
+
+### PC compressed texture sampling evidence
+
+Cross-version checkpoint 27 establishes original PC 0x1f BCX_NM2 as BC3/DXT5nm
+storage, not the native PS4 BC5-style mapping. All audited top-mip blocks of
+78 byte-distinct PC NM2 resources have constant R/B=1; original DX9 shader
+first-use evidence across 658 normal texture samples corroborates G/A use and
+bias 127/255 before scale 2. One verified compiled program reconstructs
+X=2*(A-127/255), Y=2*(G-127/255), q=1-X²-Y², Z=0.01 if q<=0.0001 else sqrt(q).
+Other variants use different Z handling; no universal floor or tangent-space
+inversion is established. The current Graphlit NormalAG preview retains its
+explicit conventional 0.5 bias and saturated reconstruction; this is not exact
+PC equation parity. PC 0x19 BCX_GRAYSCALE has BC1-compatible grayscale storage
+and observed specular consumers use either G or RGB, not a universal R channel.
+Do not change the compressed upload formats based on PS4 mapping alone.
+
+Checkpoint 28 corroborates the original PC MOD-to-MRL identity join across
+474 primitives and distinguishes geometry overrides from authored material
+state. Controlled shader-key sweeps produced no new exact keys; resource-set
+matches do not establish a unique active program. Keep original material
+operations, geometry/layout bindings, and host lighting independent rather
+than inferring an active compiled program from resource closure.

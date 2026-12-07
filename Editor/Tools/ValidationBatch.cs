@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public string lightmapProbe;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -50,6 +50,7 @@ namespace UnityMT {
      case "--reimport":cfg.reimport=argv[++j]!="0";break;
      case "--render":cfg.render=argv[++j]!="0";break;
      case "--remove-remaps":cfg.removeRemaps=argv[++j];break;
+     case "--lightmap-probe":cfg.lightmapProbe=argv[++j];break;
      case "--remap-test":cfg.remapTest=argv[++j];break;
     }}
    // A config file sidesteps command-line quoting for install paths with spaces or apostrophes.
@@ -59,6 +60,7 @@ namespace UnityMT {
    Directory.CreateDirectory(outDir);
    if(!string.IsNullOrEmpty(cfg.extractArcs)){ExtractArcs(cfg,cfg.extractArcs);}
    if(!string.IsNullOrEmpty(cfg.removeRemaps)){RemoveGeneratedRemaps(cfg.removeRemaps);}
+   if(!string.IsNullOrEmpty(cfg.lightmapProbe)){LightmapModeProbe(cfg.lightmapProbe);}
    Debug.Log($"UnityMT validation: install={cfg.install} stages={string.Join(",",cfg.stages??new string[0])} out={outDir}");
    var stages=new List<string>(cfg.stages??new string[0]);
    var entries=new List<string>();
@@ -718,6 +720,54 @@ namespace UnityMT {
    var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlAsset);
    int restored=lib?lib.entries.Count(e=>e!=null&&e.material&&AssetDatabase.GetAssetPath(e.material)==mrlAsset):0;
    Debug.Log($"UnityMT remap removal: {removed} removed, {restored}/{lib?.entries?.Length ?? 0} library entries restored to subassets");
+  }
+
+  // Validation-only: exercise every MOD lightmap mode on a real imported MOD.
+  // PackUV1 keeps the original primary xy and stores the original secondary in
+  // zw, so the probe verifies xy preservation, zw provenance and the moved or
+  // generated lightmap channel per layout mode instead of requiring UV0 byte
+  // identity in generating modes.
+  static void LightmapModeProbe(string modAsset){
+   var modes=new[]{ModLightmapMode.Preserve,ModLightmapMode.GenerateIfFree,ModLightmapMode.GenerateWithPackedUVs,ModLightmapMode.ProbeOnly};
+   var stagePath="Assets/DDON/nativePC/rom/scr/st0322/etc/st0322.sti";
+   var sb=new StringBuilder();
+   var imp0=AssetImporter.GetAtPath(modAsset) as ModImporter;
+   imp0.lightmapMode=ModLightmapMode.Preserve;ImporterSettings.Commit(imp0);
+   AssetDatabase.ImportAsset(modAsset,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   var baseMeshes=AssetDatabase.LoadAllAssetsAtPath(modAsset).Where(a=>a is Mesh).Cast<Mesh>().ToArray();
+   var ids=baseMeshes.Select(m=>m.name).ToArray();
+   var uv0=baseMeshes.Select(m=>{var l=new List<Vector4>();m.GetUVs(0,l);return l.ToArray();}).ToArray();
+   var uv1=baseMeshes.Select(m=>{var l=new List<Vector4>();m.GetUVs(1,l);return l.ToArray();}).ToArray();
+   foreach(var mode in modes){
+    var imp=AssetImporter.GetAtPath(modAsset) as ModImporter;
+    imp.lightmapMode=mode;ImporterSettings.Commit(imp);
+    AssetDatabase.ImportAsset(modAsset,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+    var after=AssetDatabase.LoadAllAssetsAtPath(modAsset).Where(a=>a is Mesh).Cast<Mesh>().ToArray();
+    bool sameIds=after.Length==ids.Length&&after.Select(m=>m.name).SequenceEqual(ids);
+    int xyChanged=0,zwFromSecondary=0,uv1Changed=0,checkedZw=0;
+    for(int i=0;i<after.Length&&i<uv0.Length;i++){
+     var m=after[i];var now0=new List<Vector4>();m.GetUVs(0,now0);
+     if(now0.Count==uv0[i].Length){for(int v=0;v<now0.Count;v++){if(now0[v].x!=uv0[i][v].x||now0[v].y!=uv0[i][v].y){xyChanged++;break;}}}
+     else xyChanged++;
+     var now1=new List<Vector4>();m.GetUVs(1,now1);
+     if(uv1[i].Length==0){if(now1.Count>0&&mode==ModLightmapMode.GenerateIfFree)uv1Changed++;}
+     else if(now1.Count!=uv1[i].Length||!now1.Select(v=>new UnityEngine.Vector2(v.x,v.y)).SequenceEqual(uv1[i].Select(v=>new UnityEngine.Vector2(v.x,v.y))))uv1Changed++;
+     if(now0.Count==uv0[i].Length&&uv1[i].Length==now0.Count){
+      checkedZw++;
+      bool ok=true;
+      for(int v=0;v<now0.Count;v++)if(now0[v].z!=uv1[i][v].x||now0[v].w!=uv1[i][v].y)ok=false;
+      if(ok)zwFromSecondary++;
+     }
+    }
+    var stage=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
+    int slots=-1,bound=-1;
+    if(stage){var mats=stage.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).ToArray();slots=mats.Length;bound=mats.Count(m=>m!=null);}
+    string line=$"mode={mode}; meshes={after.Length}; idsStable={sameIds}; uv0xyChangedMeshes={xyChanged}; secondaryPreservedInZw={zwFromSecondary}/{checkedZw}; uv1ChangedMeshes={uv1Changed}; stageSlots={slots}; bound={bound}; lightingStatus={string.Join("|",after.Select(m=>AssetDatabase.LoadAllAssetsAtPath(modAsset).OfType<BakeMeshProjection>().Where(p=>p.mesh==m).Select(p=>p.layout.mode+"/"+p.status).Distinct()).SelectMany(x=>x).Distinct())}";
+    sb.AppendLine(line);
+    Debug.Log("UnityMT lightmap probe "+line);
+   }
+   var dir=Path.GetDirectoryName(Path.GetFullPath(modAsset));
+   if(dir!=null)File.WriteAllText(Path.Combine(dir,"lightmap-probe.txt"),sb.ToString());
   }
 
   // Validation-only: populate the isolated project from explicit ARC files.
