@@ -867,8 +867,10 @@ and RHS producer. No execution order, alias/liveness or final alpha is inferred.
 Use these candidates to choose actual MRL/MOD fixtures for the existing explicit
 layer recipes; do not infer a retail conversion policy from name counts alone.
 
-The same survey now joins layered candidates to the sibling .mod using the
-current importer's exact material-name hash relationship. It refuses duplicate
+The same survey joins layered candidates to the sibling model using the
+current importer's exact material-name hash relationship. It recognizes UnityMT's
+extracted `.mtmod` suffix (via `Arc.ModelExtension`) and raw `.mod` files, refusing
+an ambiguous pair if both are present. It refuses duplicate
 MRL hashes and ambiguous MOD names, never joins globally by material ordinal or
 hash, and reports absent/unframed/over-budget sibling geometry independently.
 For each matched group the geometry signature includes full layout handle,
