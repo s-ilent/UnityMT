@@ -530,3 +530,24 @@ count is asserted until the original corpus is run.
   successes.
 - Reference agreement establishes decoding, not rendering. Visual correctness is a
   separate acceptance step.
+
+## Targeted original resource comparisons
+
+The type census can optionally acquire a private local sample set directly from
+ARC directory entries. Map each exact selected numeric type to the intended
+reference profile; this is a filename label, not a claim that its payload
+frames. Rejected variants must be retained, not filtered out by dispatch.
+
+```powershell
+dotnet run --project Validation~/Harness -- type-census --root "<install>" --out "<new-private-directory>" --types 5ea7a3e9 3e356f93 2fc59f45 418ee289 7808ea10 14a7b5c9 --sample-profiles 5ea7a3e9:sky 3e356f93:stc 2fc59f45:wtf 418ee289:wte 7808ea10:rtex 14a7b5c9:wsi
+python Tests~/Reference/check_environment_profiles.py --root "<new-private-directory>/samples" --out "<new-manifest.jsonl>"
+dotnet run --project Tests~/Core -- --environment-retail-candidates "<new-private-directory>/samples" "<new-manifest.jsonl>"
+```
+
+Sample export is opt-in, requires a new directory outside the client, and is
+bounded to 4,096 type/digest identities and 128 MiB of sample data. The census
+reports every selected occurrence and its sample path (or null if excluded).
+Type and digest are retained separately even when bytes match across types.
+A zero-match scan is not acceptance. Keep sample bytes private and outside
+the repository; commit only metadata and comparison results. Review per-type
+coverage and exclusions, not just parity among the files that were exported.
