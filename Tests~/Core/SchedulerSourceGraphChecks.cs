@@ -23,8 +23,46 @@ static class SchedulerSourceGraphChecks {
    W(20,(uint)(strings-1));Check(SchedulerSourceGraph.Build(bytes).tracks[0].keys.Length==0,"Extended span mismatch rejected");
   }
  }
+ static void LightingOwnership(){
+  // Labels deliberately do not agree with class names. Unknown units and
+  // cycles must not inherit a light's ownership through arbitrary chains.
+  var tracks=new SchedulerSourceTrack[10];
+  for(int i=0;i<tracks.Length;i++)tracks[i]=new SchedulerSourceTrack{index=i,name="arbitrary"};
+  tracks[0].kind=2;tracks[0].hashWord=0x5982031d;
+  tracks[1].kind=5;tracks[1].parentWord=0;
+  tracks[2].kind=9;tracks[2].parentWord=1;
+  tracks[3].kind=2;tracks[3].name="PointLight";tracks[3].hashWord=123;tracks[3].parentWord=0;
+  tracks[4].kind=9;tracks[4].parentWord=3;
+  tracks[5].kind=5;tracks[5].parentWord=6;
+  tracks[6].kind=5;tracks[6].parentWord=5;
+  tracks[7].kind=8;tracks[7].parentWord=6;
+  tracks[8].kind=13;tracks[8].parentWord=0;
+  tracks[9].kind=9;tracks[9].parentWord=99;
+  var units=LightingSourceIndex.Build(tracks);
+  Check(units.Length==1&&units[0].classNameCandidate=="uInfiniteLight"&&units[0].propertyTracks.SequenceEqual(new[]{1,2,8}),"Lighting ownership: class hash, nested binding, unknown unit, cycle and invalid parent");
+ }
+ internal static int LightingRetail(string root,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));int samples=0,units=0,properties=0;
+  foreach(var entry in doc.RootElement.EnumerateArray()){
+   string file=Path.GetFullPath(Path.Combine(root,entry.GetProperty("file").GetString()));
+   string relative=Path.GetRelativePath(Path.GetFullPath(root),file);
+   Check(!Path.IsPathRooted(relative)&&relative!=".."&&!relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal),"Fixture outside root");
+   byte[] data=File.ReadAllBytes(file);
+   Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant()==entry.GetProperty("sha256").GetString(),"Fixture digest");
+   var graph=SchedulerSourceGraph.Build(data);var expected=entry.GetProperty("units");
+   Check(graph.framed&&graph.lightingUnits.Length==expected.GetArrayLength(),"Lighting unit count");
+   for(int j=0;j<graph.lightingUnits.Length;j++){
+    var a=graph.lightingUnits[j];var e=expected[j];
+    Check(a.trackIndex==e.GetProperty("track").GetInt32()&&unchecked((uint)a.classWord)==e.GetProperty("classId").GetUInt32()&&a.classNameCandidate==e.GetProperty("className").GetString()&&a.roleCandidate==e.GetProperty("role").GetString(),"Lighting identity");
+    Check(a.propertyTracks.SequenceEqual(e.GetProperty("properties").EnumerateArray().Select(x=>x.GetInt32())),"Lighting property ownership");
+    units++;properties+=a.propertyTracks.Length;
+   }
+   samples++;
+  }
+  Check(samples>0,"No original lighting samples");Console.WriteLine($"PASS {samples} distinct lighting SDLs; {units} units; {properties} owned tracks");return 0;
+ }
  internal static int Run(){
-  ExtendedSpans();
+  LightingOwnership();ExtendedSpans();
   // Object + multi-key float property + resource property, with exact stream boundaries.
   var b=new byte[160];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
   W(0,0x004c4453);W(4,0x00030016);W(20,144);
