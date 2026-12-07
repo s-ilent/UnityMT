@@ -45,6 +45,7 @@ internal static class Program {
           Console.Error.WriteLine("  --limit <n>        stop after n archives (smoke test)");
           Console.Error.WriteLine("  --probe <files...> for probe: resource files to parse");
           Console.Error.WriteLine("  --types <hex IDs...> for type-census: exact eight-digit ARC type IDs");
+          Console.Error.WriteLine("  --sample-profiles <type:profile...> optional private deduplicated samples, new output directory");
           Console.Error.WriteLine("  --stage stNNNN [--region N] for stage-source-closure (requires region for SJA stages)");
           Console.Error.WriteLine("  --samples-per-bucket N [--payloads] for placement-evidence (local payload export is opt-in)");
           return 2;
