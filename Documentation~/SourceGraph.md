@@ -485,3 +485,15 @@ Dependency copy verification reopens one ARC directory and reads only the exact
 matching encrypted payload blocks. It preserves all duplicate entries and checks
 case, numeric type, compressed/decompressed limits, zlib framing and Adler-32.
 Seed reading is unchanged. Complete GPL nonzero split links use the original PC-corroborated Z-before-X filename convention. The collector promotes only selected-cell links within the explicit SJA scope to required typed identities, verifying all indexed copies before publication; without scope they remain lookup-only. Unframed first-group prefixes retain both orientation candidates and cannot grant traversal. The closure summary separates global and selected resolved counts, excluded cells, out-of-grid links and candidate-only path reports. The original Mysree fixture has 107 region cells, 35 cells with GPL references, all 84 referenced nonzero LOT paths present, 654 global links (198 present), 1422 other-region links and one unassigned-cell link; the absent 456 global enemy layouts are a probe-bundle limitation. See `Tests~/Reference/check_region_gpl_closure.py`. The original global layouts and their dependencies are not spatially pruned.
+
+### Redundant path evidence and typed ambiguity
+
+Collection suppresses a path-only token scan only when an independently typed
+field describes the same original path at the same starting byte and covers the
+scan's entire byte range, with exactly one numeric type. Both source observations
+remain in the source tree and detailed reference list. A different source offset
+is not redundant merely because its path text matches. STI token scans can carry
+an exact original class identity when a recognised adjacent NUL-terminated class
+string precedes the path; these are candidates, not a decoded tail schema.
+Remaining multi-type matches list their numeric type and dispatched path, without
+choosing a target. No additional sector archives are seeded by these rules.

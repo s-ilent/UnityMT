@@ -11,7 +11,7 @@ namespace UnityMT {
    internal string[] Extensions=Array.Empty<string>();
    internal bool Candidate;
    internal uint? TypeId,PathHash;
-   internal bool LookupOnly;
+   internal bool LookupOnly,TokenScan;
    // Set only for a child of a completely framed GPL. Scope is evaluated by the collector.
    internal bool GplChild;
    internal int GplStage,SplitX,SplitZ;
@@ -21,7 +21,7 @@ namespace UnityMT {
    internal readonly List<Edge> Edges=new List<Edge>();
    internal readonly List<string> Issues=new List<string>();
   }
-  internal static string[] Typed(string cls){switch(cls){case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static string[] Typed(string cls){switch(cls){case "rStartPos":case "rOccluderEx":return new[]{".xfs"};case "rStageInfo":return new[]{".sti"};case "rEffectStrip":return new[]{".mtefs"};case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
   internal static uint? ClassType(string cls){
    switch(cls){
     case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
@@ -29,6 +29,7 @@ namespace UnityMT {
     case "rGrass":return 0x2739b57cu;case "rPlantTree":return 0x3efa7724u;
     case "rScheduler":return 0x4c0db839u;case "rNavigationMesh":return 0x4ef19843u;
     case "rCollision":return 0x51fc779fu;case "rZone":return 0x1b520b68u;
+    case "rStartPos":return 0x671f21dau;case "rOccluderEx":return 0x151b711au;case "rStageInfo":return 0x2e11e10eu;case "rEffectStrip":return 0x02833703u;
     case "rMotionList":return 0x76820d81u;case "rEffectList":return 0x6d5ae854u;
     case "rEffectAnim":return 0x4e397417u;case "rEffectProvider":return 0x12191ba1u;
     case "rSoundBank":return 0x15d782fbu;case "rSoundRequest":return 0x1bcc4966u;
@@ -68,21 +69,28 @@ namespace UnityMT {
   internal static IEnumerable<Edge> GroupForCollection(IEnumerable<Edge> edges){
    // Group repeated evidence without making a scanned candidate stronger than
    // an authored reference. Distinct numeric type constraints remain distinct.
-   return edges.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path+"|"+(e.AlternativePath??""))+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
+   var all=edges.ToArray();
+   var typed=all.Where(e=>!e.TokenScan&&e.TypeId.HasValue&&!e.PathHash.HasValue&&!e.LookupOnly&&e.Offset>=0&&e.Length>0)
+    .ToLookup(e=>(e.Path,e.Offset));
+   // Suppress only an untyped token scan of the very same source string.
+   // Same stem at another offset can refer to a different resource type.
+   var independent=all.Where(e=>!e.TokenScan||e.TypeId.HasValue||e.PathHash.HasValue||e.Offset<0||e.Length<=0||e.AlternativePath!=null||
+    typed[(e.Path,e.Offset)].Where(t=>t.Length>=e.Length).Select(t=>t.TypeId.Value).Distinct().Count()!=1);
+   return independent.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path+"|"+(e.AlternativePath??""))+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
     .Select(g=>g.OrderBy(e=>e.LookupOnly).ThenBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
   }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
   internal static Result ReadDetailed(string key,byte[] bytes){
    var result=new Result();
-   void Add(string path,string reason,bool candidate,string[] extensions,string cls=null,uint? type=null,int offset=-1,int length=0){
+   void Add(string path,string reason,bool candidate,string[] extensions,string cls=null,uint? type=null,int offset=-1,int length=0,bool tokenScan=false){
     if(string.IsNullOrEmpty(path))return;
-    result.Edges.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions,Class=cls,TypeId=type??ClassType(cls),Offset=offset,Length=length});
+    result.Edges.Add(new Edge{Path=path.Replace('\\','/'),Reason=reason,Candidate=candidate,Extensions=extensions,Class=cls,TypeId=type??ClassType(cls),Offset=offset,Length=length,TokenScan=tokenScan});
    }
    void Scan(string reason,Action read){try{read();}catch(Exception e) when(Expected(e)){result.Issues.Add(reason+": "+e.Message);}}
    void Tree(SourceTree t){
     foreach(var n in t.Nodes)if(!string.IsNullOrEmpty(n.resourcePath)){
      bool c=n.kind=="path candidate";var exts=c?OtherResources.CandidateExtensions(n.resourcePath):Typed(n.resourceClass);
-     Add(n.resourcePath,n.name,c||exts.Length==0,exts,n.resourceClass,offset:n.offset,length:n.length);
+     Add(n.resourcePath,n.name,c||exts.Length==0,exts,n.resourceClass,offset:n.offset,length:n.length,tokenScan:c);
     }
    }
    void Sound(IEnumerable<SoundReference> refs){foreach(var r in refs)Add(r.Path,r.Class+" (class/path scan)",true,Typed(r.Class),r.Class);}
@@ -137,7 +145,19 @@ namespace UnityMT {
        else result.Issues.Add("Unresolved STI collision slot "+f.name);
       }else Add(f.value,f.name,Typed(f.resourceClass).Length==0,Typed(f.resourceClass),f.resourceClass,offset:f.offset,length:f.length);
      }
-     foreach(var f in g.pathCandidates)Add(f.value,"STI path token",true,Array.Empty<string>(),offset:f.offset,length:f.length);
+     foreach(var f in g.pathCandidates){
+      // A preceding, separately terminated class string is stronger than
+      // a path-only scan. It remains a candidate outside the framed prefix.
+      string cls=null;int end=f.offset-1;
+      if(end>=9&&bytes[end]==0){
+       int start=end;while(start>8&&end-start<64&&bytes[start-1]>=32&&bytes[start-1]<127)start--;
+       if(end-start>0&&end-start<64){
+        string candidate=System.Text.Encoding.ASCII.GetString(bytes,start,end-start);
+        if(ClassType(candidate).HasValue)cls=candidate;
+       }
+      }
+      Add(f.value,cls==null?"STI path token":"STI adjacent class/path candidate",true,Typed(cls),cls,offset:f.offset,length:f.length,tokenScan:true);
+     }
      Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"},"rScheduler");});
      break;
     }
