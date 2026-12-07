@@ -403,6 +403,8 @@ namespace UnityMT {
    if(n.kind!="track"&&n.kind!="object track")return;
    var t=Array.Find(graph.tracks,x=>x.offset==n.offset);if(t==null)return;
    Field("Binding candidate",$"{t.bindingKindCandidate}; property type {t.propertyTypeCandidate}; parent candidate {t.bindingTrackCandidate}; original union word 0x{unchecked((uint)t.hashWord):x8}");
+   if(t.keyRemainderLength>0)Field("Key storage remainder",$"0x{t.keyRemainderOffset:x} + {t.keyRemainderLength} bytes"+(t.alignedKeyTailCandidate?"; zero alignment candidate":"; uninterpreted"));
+   if(t.valueRemainderLength>0)Field("Value storage remainder",$"0x{t.valueRemainderOffset:x} + {t.valueRemainderLength} bytes; uninterpreted");
    if(t.keys.Length==0)return;
    modelArrayPage=Mathf.Clamp(modelArrayPage,0,t.keys.Length-1);
    using(new EditorGUILayout.HorizontalScope()){

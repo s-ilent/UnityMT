@@ -1,0 +1,95 @@
+[
+  {
+    "file": "st0124_nonfreq_0.sdl",
+    "sha256": "3da276911ceb931670b59367ac01451a6aa02b39eaca8fab63d0f9d241931465",
+    "tracks": []
+  },
+  {
+    "file": "st0124_nonfreq_1.sdl",
+    "sha256": "f83a18027e2d6c80a8a45b410fe53caf6ed843c3bf85319992a955e0f9b0726e",
+    "tracks": []
+  },
+  {
+    "file": "title_0.sdl",
+    "sha256": "47d522dde453ea2e50d1b53d7c4a59b5f2db3f3ae62a1b3c34f3179006a7640e",
+    "tracks": [
+      {
+        "track": 5,
+        "keyOffset": 468,
+        "valueOffset": 480,
+        "keyTailOffset": 476,
+        "keyTailLength": 4,
+        "count": 2,
+        "width": 4,
+        "keySha256": "6586cb791b118caa0ece2e2b179be8025f346a679b41c5cbfd9521eb626c471f",
+        "valueSha256": "f6d59197f506e99ae5fe82a1006cf72d95a02f888698733d89889061b147624b"
+      }
+    ]
+  },
+  {
+    "file": "title_4.sdl",
+    "sha256": "5f7201f7b3a0892a420e2c220de491ebc7e4db5ea754c4c7fbf01eebd9a19997",
+    "tracks": [
+      {
+        "track": 5,
+        "keyOffset": 884,
+        "valueOffset": 896,
+        "keyTailOffset": 892,
+        "keyTailLength": 4,
+        "count": 2,
+        "width": 4,
+        "keySha256": "8cc98dc9cf18860d800ff15b35f8e8bebf5ab51682e145f8ad90318b28b828eb",
+        "valueSha256": "f6d59197f506e99ae5fe82a1006cf72d95a02f888698733d89889061b147624b"
+      },
+      {
+        "track": 17,
+        "keyOffset": 1028,
+        "valueOffset": 1056,
+        "keyTailOffset": 1048,
+        "keyTailLength": 8,
+        "count": 5,
+        "width": 64,
+        "keySha256": "aa3fb7a3bef7ca0f1c45efea5ddda2a7c408f57f269521ba3d7be0fcfee3b763",
+        "valueSha256": "de94b5f493ece1828470d6b851617abab32bc01650d0f2781ae03a18c1615415"
+      },
+      {
+        "track": 19,
+        "keyOffset": 1408,
+        "valueOffset": 1440,
+        "keyTailOffset": 1428,
+        "keyTailLength": 12,
+        "count": 5,
+        "width": 64,
+        "keySha256": "aa3fb7a3bef7ca0f1c45efea5ddda2a7c408f57f269521ba3d7be0fcfee3b763",
+        "valueSha256": "edf29ea8f3dd83adfb354e0d47ba57b051fbadfba5d2a2f1d8e36d07743231c5"
+      },
+      {
+        "track": 20,
+        "keyOffset": 1760,
+        "valueOffset": 1792,
+        "keyTailOffset": 1780,
+        "keyTailLength": 12,
+        "count": 5,
+        "width": 64,
+        "keySha256": "ef04eed07f6c9709769ea4052285b42f326749451825d49f8bfe34a12273a8a9",
+        "valueSha256": "a993ac30fb7622b72e5bacc8ffed89e49846ae95298a4dbb5f41bfc6085d1912"
+      },
+      {
+        "track": 21,
+        "keyOffset": 2112,
+        "valueOffset": 2144,
+        "keyTailOffset": 2132,
+        "keyTailLength": 12,
+        "count": 5,
+        "width": 64,
+        "keySha256": "aa3fb7a3bef7ca0f1c45efea5ddda2a7c408f57f269521ba3d7be0fcfee3b763",
+        "valueSha256": "1fc9a8a44a183478488f5150a870d6d646032dfa47afe781127b5cd16d4d5204"
+      }
+    ]
+  },
+  {
+    "file": "title_8.sdl",
+    "sha256": "b013a39320bc932038a7b4cf648d77a90020d879973d589f3e17d4342451f1d5",
+    "tracks": []
+  }
+]

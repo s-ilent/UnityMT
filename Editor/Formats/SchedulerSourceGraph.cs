@@ -17,7 +17,8 @@ namespace UnityMT {
   public int keyLength,valueLength,parentTrack=-1,nameOffset=-1,nameLength;
   public int propertyTypeCandidate,bindingTrackCandidate=-1;
   public string bindingKindCandidate;
-  public bool extendedWidthCandidate;
+  public bool extendedWidthCandidate,alignedKeyTailCandidate;
+  public int keyRemainderOffset=-1,keyRemainderLength,valueRemainderOffset=-1,valueRemainderLength;
   public string name,status;
   public SchedulerSourceKey[] keys=Array.Empty<SchedulerSourceKey>();
  }
@@ -75,12 +76,23 @@ namespace UnityMT {
     // cross-version candidates always require exact 32-bit PC key/value spans.
     // No PS4 pointer or vector stride is used for PC.
     if(width==0){width=t.kind==7||t.kind==10?8:t.kind==12||t.kind==14||t.kind==15?4:t.kind==16?64:0;t.extendedWidthCandidate=width>0;}
-    bool exact=t.count>0&&t.keyLength==4*t.count&&t.valueLength==width*t.count;
+    // Retail title SDLs corroborate kind 6 (u32) and kind 16 (64-byte
+    // colour-curve payload) with 4/8/12 zero bytes before 16-aligned values.
+    // No arbitrary padding, other kind inference or key/value resync.
+    int tail=t.keyLength-4*t.count;
+    bool aligned=t.count>1&&t.count<=4096&&(t.kind==6||t.kind==16)&&tail>0&&tail<16&&
+     t.valueLength==width*t.count&&t.valueOffsetWord%16==0&&
+     (long)t.keyOffsetWord+t.keyLength==t.valueOffsetWord;
+    if(aligned)for(int j=t.valueOffsetWord-tail;j<t.valueOffsetWord;j++)if(bytes[j]!=0){aligned=false;break;}
+    bool exact=t.count>0&&(t.keyLength==4*t.count||aligned)&&t.valueLength==width*t.count;
     bool fit=exact||!t.extendedWidthCandidate&&t.count==1&&t.keyLength>=4&&t.valueLength>=width;
     // Retain the existing one-key 12/15/16 cases with a padded key window.
     if(t.count==1&&(t.kind==12||t.kind==15||t.kind==16)&&t.keyLength>=4&&t.valueLength==width)fit=true;
     if(width==0||!fit||t.count>4096||t.count>budget||t.keyOffsetWord==t.valueOffsetWord){t.status="Descriptor and bounded spans retained; values unresolved";continue;}
-    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status=t.extendedWidthCandidate?"Cross-version fixed-span candidates; PC semantics unverified":"Fixed-width value candidates";
+    t.alignedKeyTailCandidate=aligned;
+    t.keyRemainderLength=t.keyLength-4*t.count;if(t.keyRemainderLength>0)t.keyRemainderOffset=t.keyOffsetWord+4*t.count;
+    t.valueRemainderLength=t.valueLength-width*t.count;if(t.valueRemainderLength>0)t.valueRemainderOffset=t.valueOffsetWord+width*t.count;
+    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status=aligned?"Retail-aligned key/value span candidate; interpolation unresolved":t.extendedWidthCandidate?"Cross-version fixed-span candidates; PC semantics unverified":"Fixed-width value candidates";
     for(int i=0;i<t.count;i++){
      int k=t.keyOffsetWord+4*i,v=t.valueOffsetWord+width*i;
      var key=new SchedulerSourceKey{keyOffset=k,keyWord=unchecked((int)b.U32(k)),valueOffset=v,valueLength=width,valueWords=new int[width==1?1:width/4]};t.keys[i]=key;
@@ -115,6 +127,8 @@ namespace UnityMT {
     // Keep fallback node expansion bounded, independent of snapshot/graph retention.
     if(t.keyLength>0)tree.Add(n,"Key stream","scheduler key span",t.keyOffsetWord,t.keyLength,"Opaque");
     if(t.valueLength>0)tree.Add(n,"Value stream","scheduler value span",t.valueOffsetWord,t.valueLength,"Partial");
+    if(t.keyRemainderLength>0)tree.Add(n,"Key storage remainder","opaque",t.keyRemainderOffset,t.keyRemainderLength,"Opaque",t.alignedKeyTailCandidate?"Zero alignment suffix candidate":"Original uninterpreted bytes");
+    if(t.valueRemainderLength>0)tree.Add(n,"Value storage remainder","opaque",t.valueRemainderOffset,t.valueRemainderLength,"Opaque");
     foreach(var k in t.keys){int a=tree.Add(n,"Key word","scheduler key word",k.keyOffset,4,"Partial",SourceTree.Hex(unchecked((uint)k.keyWord)));tree.Nodes[a].integer=unchecked((uint)k.keyWord);
      int v=tree.Add(n,"Value candidate","scheduler value candidate",k.valueOffset,k.valueLength,"Partial",k.finiteValues!=null?SourceTree.Floats(k.finiteValues):string.Join(", ",Array.ConvertAll(k.valueWords,w=>SourceTree.Hex(unchecked((uint)w)))));tree.Nodes[v].floats=k.finiteValues;tree.Nodes[v].integer=unchecked((uint)k.valueWords[0]);tree.Nodes[v].resourcePath=k.resourcePath;if(k.resourceRecordOffset>=0)tree.Nodes[v].resourceClass=SourceTree.Hex(unchecked((uint)k.resourceTypeWord));}
    }

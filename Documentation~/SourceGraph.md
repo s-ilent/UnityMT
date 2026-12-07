@@ -497,3 +497,33 @@ an exact original class identity when a recognised adjacent NUL-terminated class
 string precedes the path; these are candidates, not a decoded tail schema.
 Remaining multi-type matches list their numeric type and dispatched path, without
 choosing a target. No additional sector archives are seeded by these rules.
+
+
+### Retail aligned SDL timelines
+
+Original title SDL v22 files have multi-key kind-6 and kind-16 streams in which
+the 4-byte frame words end before an adjacent 16-byte-aligned value array.
+The source graph admits a narrow candidate only for these two observed kinds:
+1–15 zero bytes between the key words and the next (value) offset, exact
+declared value array size, bounded key count. No search or assumption about
+nonzero gaps. Existing exact-span and static candidate policies remain.
+Every accepted track separately indexes any remaining key/value storage bytes.
+The strict source tree consumes the same graph's multi-key candidates;
+the preview projection still uses the original strict reader.
+
+The independent reference walk over five distinct original SDLs found six
+aligned tracks, 24 keys, and 52 zero-suffix bytes; changing any suffix byte
+rejected that candidate. Four five-key tracks hold 64-byte colour-curve
+payloads (RGB and individual channels), and two two-key tracks hold the
+original WeatherTime Full integer words. These are source values only, not
+time-of-day interpolation or tone mapping semantics.
+
+Use the metadata-only fixture `Tests~/Reference/sdl_aligned_keys_expected.json`
+and extract the five original resources by ARC ordinal (st0124_nonfreq.arc
+0/1, title.arc 0/4/8), naming them `<archive_stem>_<ordinal>.sdl`.
+
+```powershell
+python Tests~/Reference/check_sdl_aligned_keys.py --root "<samples>" --out "<new-manifest.json>"
+dotnet run --project Tests~/Core -- --scheduler-aligned-retail "<samples>" Tests~/Reference/sdl_aligned_keys_expected.json
+dotnet run --project Tests~/Core -- --scheduler-timeline
+```
