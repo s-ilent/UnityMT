@@ -341,7 +341,9 @@ static class MaterialSourceGraphChecks {
   Check(Site().uvEffectiveHandle==selectedUV.handleWord&&Site().uvSelectionCommandIndex==2,"Exact selected direct UV call");
   uvEdge.effectiveSlot=4;Check(Site().uvEffectiveHandle==0,"Contradictory UV closure rejected");uvEdge.effectiveSlot=5;
   ast.tokens[2]=new ShaderAstToken{typeCode=1,localIndex=0};Check(Site().uvEffectiveHandle==0,"Closure alone does not prove sampled UV");
-  fn.function.descriptors=new[]{new ShaderNamedDescriptor{offset=123,declaredClass=3,declaredData=1,declaredColumns=2,declaredRows=1,declaredElements=1}};
+  // Match a decoded, unflagged float2 declaration. The descriptor's
+  // default attribute bits (-1) mean unknown, not zero.
+  fn.function.descriptors=new[]{new ShaderNamedDescriptor{offset=123,declaredClass=3,declaredData=1,declaredColumns=2,declaredRows=1,declaredElements=1,declaredAttributeBits=0}};
   ast.tokens=new[]{new ShaderAstToken{typeCode=5,recordSlot=4},ast.tokens[0],ast.tokens[1],new ShaderAstToken{typeCode=1,localIndex=0,sourceDeclarationKind=1,sourceDeclarationOffset=123},ast.tokens[3]};
   ast.operandTokenIndices=new[]{2,3,4};
   ast.statements=new[]{
@@ -350,6 +352,9 @@ static class MaterialSourceGraphChecks {
    new ShaderAstStatement{typeCode=3,parentIndex=2,firstToken=0,tokenCount=1,expressionRoots=new[]{1}},
    new ShaderAstStatement{typeCode=3,parentIndex=1,firstToken=1,tokenCount=4,expressionRoots=new[]{5}}};
   var localSite=Site();Check(localSite.uvEffectiveHandle==selectedUV.handleWord&&localSite.uvCallTokenIndex==1&&localSite.uvInitializerOffset==456&&localSite.uvCallStatus.StartsWith("Exact local initializer"),"Same-block UV initializer provenance");
+  fn.function.descriptors[0].declaredAttributeBits=-1;Check(Site().uvEffectiveHandle==0,"Unknown local attributes rejected");
+  fn.function.descriptors[0].declaredAttributeBits=1;Check(Site().uvEffectiveHandle==0,"Flagged local declaration rejected");
+  fn.function.descriptors[0].declaredAttributeBits=0;
   ast.statements[0].childIndices=new[]{4,2};Check(Site().uvEffectiveHandle==0,"Reversed statement order rejected");ast.statements[0].childIndices=new[]{2,4};
   ast.tokens[3].sourceDeclarationOffset=124;Check(Site().uvEffectiveHandle==0,"Contradictory local identity rejected");ast.tokens[3].sourceDeclarationOffset=123;
   ast.tokens[1]=new ShaderAstToken{typeCode=1,recordSlot=0,localIndex=0};Check(Site().uvEffectiveHandle==0,"Intervening local reference rejected");
