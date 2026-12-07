@@ -30,9 +30,26 @@ static class WeatherSourceGraphChecks {
   g=EnvironmentSourceGraph.Build(fog,"wtf");Check(g.exactCandidateFraming&&g.rowStride==28&&g.RowWords(fog,0,4)[2]==0x7fc01234,"WTF original fog colour");
   var wte=Join(Word(1),Word(2),Word(3),S("rWeatherEffectParam"),S("effect\\wep\\one"),Word(4),S(""));
   g=EnvironmentSourceGraph.Build(wte,"wte");Check(g.exactCandidateFraming&&g.references.Length==2&&ResourceReferences.ReadDetailed("test.mtwte",wte).Edges.Single().TypeId==0x6186627du,"WTE route and empty slot");
+  var wtl=Join(Word(12),Word(1),new byte[120],S("rWeatherFogInfo"),S("scr\\sky\\fog"),S(""),Word(1),S("rModel"),S("scr\\sky\\cloud"),new byte[28]);
+  g=EnvironmentSourceGraph.Build(wtl,"wtl");
+  Check(g.exactCandidateFraming&&g.records.Length==2&&g.records[0].kind=="cloud"&&g.references.Length==3,"WTL variable cloud array");
+  Check(ResourceReferences.ReadDetailed("test.mtwtl",wtl).Edges.Count==2,"WTL fog and cloud dependencies");
+  string sound="sound\\synthetic";
+  var wta=Join(Word(17),Word(1),new byte[2],Word(0x43480000),Word(0x3f800000),Word(1),Word(0),new byte[12],Word(2),
+    Word(0x47673c9a),new byte[72],S(sound),Word(ResourcePathHash.Compute(sound)),Word(0x1bcc4966),Word(100),Word(0),
+    Word(0x0e38a9d3),new byte[72],Word(ResourcePathHash.Compute(sound)),Word(0x1bcc4966),new byte[20],new byte[8]);
+  g=EnvironmentSourceGraph.Build(wta,"wta");
+  Check(g.exactCandidateFraming&&g.records.Count(x=>x.kind=="weather command")==2&&g.hashReferences.All(x=>x.matches),"WTA mixed command framing and hash corroboration");
+  Check(g.hashReferences[0].path==sound&&g.hashReferences[1].path==null&&g.fields.Single(x=>x.name=="Weather[0].mID").length==2,"WTA original u16 and path presence");
+  refs=ResourceReferences.ReadDetailed("test.mtwta",wta);
+  Check(refs.Edges.Count==2&&refs.Edges.Any(x=>x.PathHash.HasValue)&&refs.Edges.Any(x=>x.Path=="sound/synthetic"),"WTA path and hash dependencies");
+  var altered=(byte[])wta.Clone();W(altered,g.hashReferences[0].offset,0);
+  Check(EnvironmentSourceGraph.Build(altered,"wta").exactCandidateFraming&&!EnvironmentSourceGraph.Build(altered,"wta").hashReferences[0].matches&&ResourceReferences.ReadDetailed("test.mtwta",altered).Edges.Count==1,"Pair disagreement retained but not followed");
+  W(altered,g.records.First(x=>x.kind=="weather command").offset,0xdeadbeef);
+  Check(!EnvironmentSourceGraph.Build(altered,"wta").exactCandidateFraming,"Unknown command stops framing");
   var rtex=Join(Header(0x00585452,0x6000009e),Word(0x01000801),Word(0x40000101));
   g=EnvironmentSourceGraph.Build(rtex,"rtex");Check(g.exactCandidateFraming&&g.Tree(rtex).Nodes.Single(x=>x.name=="Width or resize ratio").integer==32,"RTEX descriptor dimensions");
-  foreach(var item in new (string p,uint type,byte[] bytes)[]{("sky",0x5ea7a3e9,sky),("stc",0x3e356f93,stc),("wtf",0x2fc59f45,fog),("wte",0x418ee289,wte),("rtex",0x7808ea10,rtex),("wsi",0x14a7b5c9,wsi)}){
+  foreach(var item in new (string p,uint type,byte[] bytes)[]{("sky",0x5ea7a3e9,sky),("stc",0x3e356f93,stc),("wtf",0x2fc59f45,fog),("wte",0x418ee289,wte),("rtex",0x7808ea10,rtex),("wsi",0x14a7b5c9,wsi),("wta",0x7e7111a3,wta),("wtl",0x735d81fa,wtl)}){
    if(item.p!="wsi")Check(Arc.Extension(item.bytes,item.type)==".mt"+item.p&&EnvironmentSourceGraph.Extension(item.bytes,0)==null,"Exact ARC type");
    for(int n=0;n<item.bytes.Length;n++)Check(!EnvironmentSourceGraph.Build(item.bytes.Take(n).ToArray(),item.p).exactCandidateFraming,"Truncated environment "+item.p);
    Check(!EnvironmentSourceGraph.Build(item.bytes.Concat(new byte[1]).ToArray(),item.p).exactCandidateFraming,"Environment trailing byte");
@@ -56,6 +73,18 @@ static class WeatherSourceGraphChecks {
     var reference=graph.references[j];var expected=refs[j];
     if(expected.ValueKind==JsonValueKind.Null){Check(reference.pathOffset==-1&&reference.classLength==1,"Null slot parity");continue;}
     Check(reference.resourceClass==expected[0].GetString()&&reference.path==expected[1].GetString()&&reference.pathOffset==expected[2].GetInt32()&&reference.pathLength==expected[3].GetInt32(),"Reference range parity: "+relative);
+   }
+   if(record.TryGetProperty("records",out var records)){
+    Check(records.GetArrayLength()==graph.records.Length,"Weather record count parity");
+    for(int j=0;j<graph.records.Length;j++){
+     var actual=graph.records[j];var expected=records[j];
+     Check(actual.kind==expected[0].GetString()&&actual.offset==expected[1].GetInt32()&&actual.length==expected[2].GetInt32()&&actual.count==expected[3].GetInt32()&&unchecked((uint)actual.typeWord)==expected[4].GetUInt32(),"Weather record span parity");
+    }
+    var hashes=record.GetProperty("hashes");Check(hashes.GetArrayLength()==graph.hashReferences.Length,"Weather hash pair count parity");
+    for(int j=0;j<graph.hashReferences.Length;j++){
+     var actual=graph.hashReferences[j];var expected=hashes[j];
+     Check(actual.offset==expected[0].GetInt32()&&unchecked((uint)actual.hashWord)==expected[1].GetUInt32()&&unchecked((uint)actual.typeWord)==expected[2].GetUInt32()&&actual.path==expected[3].GetString()&&actual.pathOffset==expected[4].GetInt32()&&actual.pathLength==expected[5].GetInt32()&&actual.matches==expected[6].GetBoolean(),"Weather hash pair parity");
+    }
    }
    var rows=record.GetProperty("rows");
    if(rows.ValueKind==JsonValueKind.Null)Check(graph.rowOffset==-1,"No array expected");

@@ -21,7 +21,7 @@ namespace UnityMT {
    internal readonly List<Edge> Edges=new List<Edge>();
    internal readonly List<string> Issues=new List<string>();
   }
-  internal static string[] Typed(string cls){switch(cls){case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static string[] Typed(string cls){switch(cls){case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherInfoTbl":return new[]{".mtwta"};case "rWeatherParamInfoTbl":return new[]{".mtwtl"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
   internal static uint? ClassType(string cls){
    switch(cls){
     case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
@@ -256,7 +256,7 @@ namespace UnityMT {
      Scan("XFS sound token scan",()=>Sound(SoundReference.Scan(bytes,0)));break;
     case ".zon":
      Scan("Zone envelope",()=>{var z=new ZoneEnvelope(bytes);Sound(z.References);Scan("Zone XFS",()=>Tree(XfsValues.Build(bytes,z.Schema)));});break;
-    case ".mtsky":case ".mtstc":case ".mtwtf":case ".mtwte":case ".mtrtex":case ".mtwsi":{
+    case ".mtsky":case ".mtstc":case ".mtwtf":case ".mtwte":case ".mtrtex":case ".mtwsi":case ".mtwta":case ".mtwtl":{
      string profile=Path.GetExtension(key).Substring(3).ToLowerInvariant();
      var g=EnvironmentSourceGraph.Build(bytes,profile);
      if(!g.exactCandidateFraming){
@@ -267,6 +267,11 @@ namespace UnityMT {
      }
      foreach(var reference in g.references)if(!string.IsNullOrEmpty(reference.path))
       Add(reference.path,reference.name,true,Typed(reference.resourceClass),reference.resourceClass,offset:reference.pathOffset,length:reference.pathLength);
+     foreach(var reference in g.hashReferences){
+      if(!reference.matches){result.Issues.Add("Weather resource pair mismatch at "+reference.offset);continue;}
+      if(reference.pathOffset>=0)Add(reference.path,reference.name,true,Typed(reference.resourceClass),reference.resourceClass,offset:reference.pathOffset,length:reference.pathLength);
+      else result.Edges.Add(new Edge{Reason=reference.name,Class=reference.resourceClass,PathHash=unchecked((uint)reference.hashWord),TypeId=unchecked((uint)reference.typeWord),Candidate=true,Offset=reference.offset,Length=8});
+     }
      break;
     }
     case ".mtepv":case ".mtefl":case ".mtefs":Scan("Effect source tree",()=>Tree(OtherResources.Build(bytes)));break;
