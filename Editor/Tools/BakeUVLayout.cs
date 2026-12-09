@@ -11,6 +11,40 @@ namespace UnityMT {
   // explicit rebindable secondary source coordinate. -1 means unknown.
   public const int LogicalSecondary=1<<16;
   public const string SecondaryBindingProperty="_MT_SourceUV1Binding";
+  public const int RoleSecondary=1<<17,RoleExtend=1<<18,RoleMask=RoleSecondary|RoleExtend;
+  public const string RoleSecondaryProperty="_MT_UVSecondaryBinding",RoleExtendProperty="_MT_UVExtendBinding";
+  public const string RoleSecondaryHlsl=@"float2 UnityMTUVSecondary(float binding, float4 UV0, float2 UV1, float4 UV3)
+{
+    if (binding == 1.0) return UV0.zw;
+    if (binding == 2.0) return UV3.zw;
+    if (binding == 3.0) return UV3.xy;
+    if (binding == 0.0) return UV1;
+    return UV0.xy;
+}";
+  public const string RoleExtendHlsl=@"float2 UnityMTUVExtend(float binding, float4 UV0, float2 UV1, float4 UV3)
+{
+    if (binding == 1.0) return UV0.zw;
+    if (binding == 2.0) return UV3.zw;
+    if (binding == 3.0) return UV3.xy;
+    if (binding == 0.0) return UV1;
+    return UV0.xy;
+}";
+  // Audited layout aliases, independent of lightmap allocation. 4 = source
+  // primary, 0 = original second stored pair, -1 = unsupported projection.
+  public static int RoleSelector(uint layout,int stride,int primary,int second,int role){
+   if(primary!=20||(role!=RoleSecondary&&role!=RoleExtend))return -1;
+   if(layout==0x49b4f029&&stride==28&&second==-1)return 4;
+   if(layout==0x926fd02e&&stride==32&&second==24)return role==RoleSecondary?0:4;
+   if(layout==0x9399c033&&stride==32&&second==24)return role==RoleExtend?0:4;
+   return -1;
+  }
+  public static int ResolveRoleReads(int reads,int secondary,int extend){
+   if(reads<0)return -1;
+   int result=reads&~RoleMask;
+   if((reads&RoleSecondary)!=0){if(secondary!=0&&secondary!=4)return -1;result|=secondary==0?LogicalSecondary:PairMask(0,"xy");}
+   if((reads&RoleExtend)!=0){if(extend!=0&&extend!=4)return -1;result|=extend==0?LogicalSecondary:PairMask(0,"xy");}
+   return result;
+  }
   // Shared selector values for the mesh allocator and shader lowering.
   public int SecondarySelector(){
    if(mode=="PackUV1"&&sourceUV1Pair=="zw")return sourceUV1Channel==0?1:sourceUV1Channel==3?2:throw new InvalidOperationException("Invalid packed UV channel");

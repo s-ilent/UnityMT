@@ -200,6 +200,24 @@ namespace UnityMT {
       }finally{UnityEngine.Object.DestroyImmediate(bound);}
      }
     }finally{uv.kind="UV";uv.uvChannel=0;}
+    // Distinguish semantic role producers from the existing physical source pair.
+    uv.uvChannel=-1;
+    try{
+     foreach(var spec in new[]{(kind:"UVSecondaryRole",bit:BakeUVLayout.RoleSecondary,property:BakeUVLayout.RoleSecondaryProperty),(kind:"UVExtendRole",bit:BakeUVLayout.RoleExtend,property:BakeUVLayout.RoleExtendProperty)}){
+      uv.kind=spec.kind;
+      var plan=MaterialSurfacePlan.Compose(graph,new[]{site},recipe);var lowered=LowerSurface(plan);
+      string json=JsonUtility.ToJson(lowered.graph,true)+"\n";
+      Require(GraphUVReads(json,lowered.graph.data.shaderName)==spec.bit,"Exact semantic UV role dependency");
+      Require(lowered.assignments[spec.property].SequenceEqual(new[]{BitConverter.SingleToInt32Bits(4f)}),"Semantic role default primary alias");
+      var assignments=ResolveTextures(lowered,request);
+      string filename="Surface_"+plan.key+".graphlit";
+      var shader=ValidateGenerated(folder+"/"+filename,filename,lowered.graph,mat=>ApplySurface(mat,lowered,assignments,plan.surfaceMode));
+      string materialPath=folder+"/SurfaceIntegration_"+spec.kind+".mat";
+      WriteSurfaceMaterial(materialPath,shader,lowered,assignments,plan.surfaceMode);
+      var original=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+      Require(original.HasProperty(spec.property)&&original.GetFloat(spec.property)==4f,"Semantic role material default");
+     }
+    }finally{uv.kind="UV";uv.uvChannel=0;}
     // Synthetic two-layer material, using distinct source texture bindings
     // but the same supplied test texture asset. This exercises primary and
     // logical secondary sampling, alpha composition and PC normal nodes together.

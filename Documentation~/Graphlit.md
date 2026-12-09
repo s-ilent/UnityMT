@@ -894,3 +894,28 @@ used by a UV function with the named MOD attribute window in one coverage run.
 Profiles over the per-function budget are explicitly marked unexpanded. These
 profiles are syntactic and do not establish that the active GPU program uses the
 same vertex-fetch layout or control-flow branch.
+
+### Audited semantic UV roles
+
+The corrected retail layer survey establishes three layout-specific byte-pair
+correspondences. SourceUV1 continues to mean the original projected second
+pair, not FUVSecondary. Explicit UVSecondaryRole and UVExtendRole producers
+instead use the following guarded layout mapping:
+
+| Layout | Primary | Secondary role | Extend role |
+|---|---|---|---|
+| 49b4f029 TBC stride 28 | +20 | +20 | +20 |
+| 926fd02e TBNC stride 32 | +20 | +24 | +20 |
+| 9399c033 TBCA stride 32 | +20 | +20 | +24 |
+
+The importer checks full layout hash, stride and actual projected offsets.
+Each role defaults to selector 4 (primary.xy), and uses the existing 0–3
+second-pair relocation selectors when it needs that pair. The two exact role
+functions have independent material properties and graph identity. Binding
+occurs during import even in Preserve and ProbeOnly, with importer-owned
+material copies only when a nondefault selector is needed. Role aliases do
+not reserve a nonexistent source UV1. Unknown layouts or uncertified graphs
+warn and prohibit lightmap relocation; their material preview is not certified.
+These explicit producers still do not prove context initialization, tint or
+vertex alpha semantics, nor automatically select a layered recipe. No new
+user-facing action is required. Existing physical SourceUV1 graphs are unchanged.
