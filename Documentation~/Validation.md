@@ -498,6 +498,17 @@ st0330 are the special draw-mode models, which remain inactive by default.
 
 ## Unity acceptance
 
+The batch import uses the same active architectural scenery requirement as the Scene
+Browser. The PowerShell wrapper refuses to start while the validation project is open in a
+Unity process, and replaces the previous `stage-unity.json` before launching Unity, so an
+earlier run cannot satisfy the completion check. A report written by the run is the
+authority: it must carry the completion fields, match the requested stage identities and
+report a successful batch exit status, and a failing stage is named with its own error. The
+launcher's exit code is used only when the run wrote no report, because `Unity.exe` re-execs
+itself and the launched process is not necessarily the one that did the work. Preserve
+earlier reports outside the results directory before rerunning. This gate establishes
+successful import execution, not visual fidelity or traversability.
+
 The checks below describe what a correct import looks like. They are not run by the
 reference fixtures; they require a Unity Editor.
 
