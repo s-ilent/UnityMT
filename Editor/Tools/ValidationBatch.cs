@@ -133,7 +133,8 @@ namespace UnityMT {
        .FirstOrDefault(p=>p!=null);
     }
    }
-   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget)).Append("\n}\n");
+   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget))
+     .Append(",\n  \"exitCode\": ").Append(exit).Append("\n}\n");
    File.WriteAllText(Path.Combine(outDir,"stage-unity.json"),report.ToString());
    Debug.Log("UnityMT validation complete: "+outDir+"/stage-unity.json");
    EditorApplication.Exit(exit);
@@ -201,7 +202,7 @@ namespace UnityMT {
    internal int LightCount,LightsEnabled;
    internal bool RenderSubtreePresent;
 
-   internal bool SameTopology(Inspection other)=>Render.Meshes==other.Render.Meshes&&Render.Vertices==other.Render.Vertices&&Render.PopulatedRenderers==other.Render.PopulatedRenderers;
+   internal bool SameTopology(Inspection other)=>Render.Meshes==other.Render.Meshes&&Render.Vertices==other.Render.Vertices&&Render.PopulatedRenderers==other.Render.PopulatedRenderers&&ImportedRegions.SequenceEqual(other.ImportedRegions)&&EnabledMeshColliders==other.EnabledMeshColliders&&ActiveCollisionVertices==other.ActiveCollisionVertices&&ActiveCollisionTriangles==other.ActiveCollisionTriangles&&ActiveCollisionAssets.SequenceEqual(other.ActiveCollisionAssets)&&Props.Meshes==other.Props.Meshes&&Props.Vertices==other.Props.Vertices&&Props.PopulatedRenderers==other.Props.PopulatedRenderers;
 
    internal string ToJson(){
     var sb=new StringBuilder(1024);
@@ -243,8 +244,7 @@ namespace UnityMT {
    result.ChildCount=prefab.transform.childCount;
    Transform scope=prefab.transform;
    if(outdoor){
-    var importer=AssetImporter.GetAtPath(path) as SjaImporter;
-    if(importer)result.ImportedRegions=importer.regions??Array.Empty<int>();
+    result.ImportedRegions=Enumerable.Range(0,scope.childCount).Select(scope.GetChild).Where(t=>t.name.StartsWith("Region_",StringComparison.Ordinal)&&t.gameObject.activeSelf&&t.GetComponentsInChildren<MeshRenderer>(false).Any(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0)).Select(t=>int.TryParse(t.name.Substring(7),out int id)?id:-1).Where(id=>id>=0).ToArray();
     scope=scope.Find("Region_"+region.ToString("D2"));
    }
    if(scope){

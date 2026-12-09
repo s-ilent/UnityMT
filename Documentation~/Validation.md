@@ -498,6 +498,12 @@ st0330 are the special draw-mode models, which remain inactive by default.
 
 ## Unity acceptance
 
+The batch import uses the same active architectural scenery requirement as the Scene
+Browser. The PowerShell wrapper replaces the previous `stage-unity.json` before launching
+Unity and requires a fresh report with matching stage identities and a successful batch
+exit status. Preserve earlier reports outside the results directory before rerunning.
+This gate establishes successful import execution, not visual fidelity or traversability.
+
 The checks below describe what a correct import looks like. They are not run by the
 reference fixtures; they require a Unity Editor.
 

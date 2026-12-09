@@ -392,16 +392,16 @@ namespace UnityMT {
    try{RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(path));return path;}catch(InvalidDataException){return "";}
   }
   int[] DesiredRegions(){
-   if(joints==null||!includeLinkedRegions)return new[]{region};
+   if(joints==null||!includeLinkedRegions||string.IsNullOrEmpty(ModelResource()))return new[]{region};
    // Follow only the authored outgoing links, not inferred reciprocal links
    // or recursive neighbours. Ignore source-only regions and duplicate schedulers.
    var occupied=new HashSet<int>(joints.Grid.Select(v=>(int)v));
-   var models=new HashSet<string>(StringComparer.OrdinalIgnoreCase){ImportPaths.SafeRelative(ModelResource())};
+   var models=new HashSet<string>(StringComparer.OrdinalIgnoreCase){ModelResource().Replace('\\','/')};
    var desired=new List<int>{region};
    foreach(int i in joints.Regions[region].Neighbours){
     if(i<0||i>=joints.Regions.Length||!occupied.Contains(i))continue;
     string model=joints.Regions[i].Model;
-    if(!string.IsNullOrEmpty(model)&&models.Add(ImportPaths.SafeRelative(model)))desired.Add(i);
+    if(!string.IsNullOrEmpty(model)&&models.Add(model.Replace('\\','/')))desired.Add(i);
    }
    return desired.ToArray();
   }
