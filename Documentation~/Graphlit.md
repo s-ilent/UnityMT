@@ -504,6 +504,31 @@ and preserves all existing external remaps. It does not change importer shader
 settings or remove any remap when the stage option is off. This hook is not
 called by the Scene Browser until the visual acceptance gate is met.
 
+For a fresh White Deer Inn comparison, use the existing validation batch with
+graphics enabled, props on, and `--render 1` before and after the stage preview.
+Keep both result directories and logs, and supply `--preview-report` to the
+preview batch. The report includes the exact PC package digest and original
+material subasset identities, including the fallback subasset behind a remap.
+It reports a missing or changed original identity as an assignment issue.
+
+After the second ordinary import/reimport/render run, launch the same
+RunStagePreviewBatch entry point in read-only persistence mode:
+
+```text
+-executeMethod UnityMT.GraphlitProbe.RunStagePreviewBatch
+--stage-asset <same stage asset>
+--verify-report <first applied preview report JSON>
+--preview-report <new persistence report JSON>
+```
+
+It requires a successful prior report with at least one actual remapped slot,
+checks all renderer slots against the prior published identities and shader
+status, and rechecks every reported original material subasset, selected
+library material, and applied or pre-existing external remap. No graph
+generation or importer changes occur in this mode. A failure writes its
+diagnostic JSON before failing the batch. This does not establish visual
+quality; inspect the matched images, cutouts, normals and UVs separately.
+
 ## Straight-line shader bodies
 
 The bounded expression translator accepts a flat block of float scalar/vector

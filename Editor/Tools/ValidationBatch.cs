@@ -132,7 +132,8 @@ namespace UnityMT {
        .FirstOrDefault(p=>p!=null);
     }
    }
-   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget)).Append("\n}\n");
+   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget))
+     .Append(",\n  \"exitCode\": ").Append(exit).Append("\n}\n");
    File.WriteAllText(Path.Combine(outDir,"stage-unity.json"),report.ToString());
    Debug.Log("UnityMT validation complete: "+outDir+"/stage-unity.json");
    EditorApplication.Exit(exit);
