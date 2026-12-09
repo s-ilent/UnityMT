@@ -631,7 +631,7 @@ namespace UnityMT {
   }
   string FinishMaterials(string path){
    if(graphlitMaterials){
-    try{string report=GraphlitProbe.PrepareStageImportedMaterials(path,rom,Destination);renderDiagnostic+="\n"+report;Debug.Log(report);}
+    try{string report=GraphlitProbe.PrepareStageImportedMaterials(path,rom,Destination,out bool incomplete);renderWarning|=incomplete;renderDiagnostic+="\n"+report;Debug.Log(report);}
     catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){renderWarning=true;renderDiagnostic+="\nGraphlit material preview incomplete: "+ex.Message;Debug.LogWarning(ex.Message);}
    }
    return path;

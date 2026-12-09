@@ -28,7 +28,7 @@ namespace UnityMT {
    var textures=new Dictionary<string,Texture2D>(StringComparer.Ordinal);
    foreach(var pair in lowered.textures){
     var op=pair.Value;int i=op.textureIndex;
-    Require(library.texturePaths!=null&&library.textures!=null&&i>=0&&i<library.texturePaths.Length&&i<library.textures.Length&&library.texturePaths[i]==op.texturePath&&library.textures[i] is Texture2D,"Imported texture table mismatch: "+op.texturePath);
+    Require(library.texturePaths!=null&&library.textures!=null&&i>=0&&i<library.texturePaths.Length&&i<library.textures.Length&&library.texturePaths[i]?.Replace('\\','/')==op.texturePath?.Replace('\\','/')&&library.textures[i] is Texture2D,"Imported texture table mismatch: "+op.texturePath);
     var texture=(Texture2D)library.textures[i];
     Require(texture&&AssetDatabase.GetAssetPath(texture)==requests.Single(x=>x.textureIndex==i).assetPath,"Imported texture artifact path mismatch");
     textures.Add(pair.Key,texture);
@@ -66,7 +66,8 @@ namespace UnityMT {
    }
   }
   // Part of the explicit stage import, never a ScriptedImporter callback.
-  internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination){
+  internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination,out bool incomplete){
+   incomplete=true;
    Require(SupportedGraphlit(),"Install the documented Graphlit 2.7.5 revision first");
    var libraries=AssetDatabase.GetDependencies(stagePath,true).Where(x=>x.StartsWith(destination,StringComparison.Ordinal)&&x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    Require(libraries.Length>0&&libraries.Length<=4096,"No stage material dependencies or stage library budget exceeded");
@@ -124,6 +125,7 @@ namespace UnityMT {
    Require(root,"Stage prefab missing after material projection");
    var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(x=>x.sharedMaterials).ToArray();
    int graphlit=materials.Count(x=>x&&x.shader&&x.shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal));
+   incomplete=failed>0||graphlit==0;
    return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+shaders.Count+" shared shaders, "+failed+" preparation failures; "+graphlit+"/"+materials.Length+" renderer slots use generated shaders.";
   }
   public static void RunLibraryPreviewBatch(){
