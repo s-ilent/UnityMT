@@ -72,40 +72,92 @@ audio importer. The bytes are unchanged.
 **Tools > UnityMT > Scene Browser** is the main workflow. Point it at the game
 installation (or its `nativePC/rom` directory) once; the path is remembered per project.
 
-The list enumerates stage folders that contain a main archive. Named entries are available
-for the inns and for Mysree Forest, which maps to `st0100` region 05; unnamed stage IDs are
-listed but not labelled. Search filters by stage ID or name.
+### Find and inspect an area
 
-### Options
+The table discovers stage folders containing a main archive without extracting resources
+or indexing the whole client. Select or expand a stage to inspect its definition. Outdoor
+regions are children of the stage, not separate stages. Search by stage ID, English or
+Japanese localisation (when the CSV is available), or a known region name. Searching
+**Mysree Forest** reveals `st0100` / `05` under Lestania. Select the child to import
+that region; selecting the parent does not select or change a region.
+
+Click column headers to sort, drag their dividers to resize, and use the header context
+menu to show optional Geometry, Props and Collision columns. The divider between the
+table and details pane is adjustable. The details pane scrolls independently. Filtering
+a selection out hides its actions until the same row becomes visible again or another
+row is selected.
+
+Import Status describes the evidence available before import:
+
+| Status | Meaning |
+|---|---|
+| Not checked | Stage definition has not been inspected. |
+| Choose a region | This stage uses an SJA grid; select a child. |
+| No scheduler declared | The area has no render scheduler and cannot build a scenery prefab. |
+| Scheduler archive missing / empty | The declared archive is absent or empty. Another copy may be resolved during import; this has not been checked. |
+| Metadata unreadable / unsupported | A supported stage definition could not be read. |
+| Scheduler metadata unreadable / unsupported | The expected scheduler could not be inspected; dependency resolution has not been checked. |
+| Scheduler not in expected archive | No matching SDL was found in the expected archive; another copy may exist. |
+| No supported model bindings | The inspected scheduler contains no supported static model references. |
+| No known blocker | No blocker is known from the inspection, not a verified prefab. |
+
+Geometry reports scheduler availability and, when inspected, the number of distinct
+supported source MOD references, not rendered meshes. Props reports the number of
+sibling indoor LOT archives, not supported placements. Collision reports declared
+references, not resolved colliders. A dash means no established count or not applicable.
+The selected scheduler is inspected from its expected archive only; no full-client
+dependency search or importer setting changes happen while browsing. Rescan invalidates
+the metadata cache. Localisation is optional.
+
+### Import options
+
+The details pane shows the expected asset path, available metadata, and known blockers.
+Only applicable options are displayed. The default collision selection is H / first
+reference; existing material remaps and other importer behaviour are unchanged.
 
 | Option | Applies to | Effect |
 |---|---|---|
-| Region | Stages with an SJA grid | Selects which region to preview; each region has its own render scheduler |
-| Collision | All stages | `None`, `H` (first collision reference) or `E` (second). Default `None` for props |
+| Collision | All importable areas | None, H / first reference, or E / second reference |
 | Resolve static props | Indoor stages | Resolves object placements through OMPP and maps them to prop prefabs |
-| Populate trees | Outdoor stages | Resolves `PLT` anchors and maps tree models by hash |
-| Resolve regional static props (experimental) | `st0100` | Filters the shared and cell LOT layouts to the selected region |
-| Grass preview (experimental) | Outdoor stages | Generates one quad per grass anchor with the preview shader |
-| Resolve rigid props and native motion clips (experimental) | All stages | Allows quantised rigid models to build `SkinnedMeshRenderer`s and their clips |
-| Include authored lights | All stages | Projects the scheduler's static point lights |
-| Collect additional source resources (experimental) | All stages | Follows decoded references and extracts the source graph, with no scene projection |
+| Populate trees | Outdoor regions | Resolves PLT anchors and maps tree models by hash |
+| Tree LOD preview | Outdoor regions | Selects the existing PLT group preview |
+| Include authored lights | All importable areas | Projects the scheduler's static point lights |
+| Resolve regional static props (experimental) | st0100 | Filters the shared and cell LOT layouts to the selected region |
+| Grass preview (experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
+| Resolve rigid props and native motion clips (experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
 
-Turning an option off does not delete assets already extracted, nor user mappings already
-set. Changing the region rewrites the shared SJA asset, so linked prefab instances update;
-unpack a copy for art passes.
+Experimental options are collapsed by default. Turning an option off does not delete
+assets already extracted, nor user mappings already set.
 
-### Actions
+### Import and inspect the result
 
-- **Import / refresh prefab** rebuilds the stage prefab at its asset path.
-- **Import + add to scene** does the same and adds an undoable prefab instance. No scene
-  file is saved.
-- **Add existing prefab** reuses the imported prefab without re-extracting.
-- **Copy render diagnostic** puts the per-model source, parser and import status on the
-  clipboard; **Export render probe…** writes the relevant archives and that report to a
-  zip for a smaller reproduction.
+**Import / refresh prefab** is the primary action. **Import + add to scene** also
+creates an undoable prefab instance; no scene file is saved. If an existing prefab
+represents the selected area and contains active scenery, **Select existing prefab**
+and **Add existing prefab** reuse it without extraction.
 
-The browser only reports success when the stage's render subtree contains active
-renderers. Props and collision alone do not qualify.
+Outdoor regions share the same SJA asset. Importing a different region updates the
+shared asset and its linked prefab instances; the browser warns and asks for confirmation
+before import. Unpack an independent copy for art passes. Merely selecting or browsing
+a region never updates the shared asset.
+
+After import, the details pane reports the prefab path, actual active architectural
+mesh renderer count, active collision and light counts, prop assembly results where
+available, and outdoor tree/grass root counts. A requested option with no output is
+distinguished from an option that was not requested. Existing retained output can
+remain when an option is off. The last import result is associated with the stage and
+region that produced it for the current window session; if another region replaces the
+shared prefab, the old result is historical. The browser only reports success when
+the area's Render_ subtree contains active renderers. Props and collision alone do not
+qualify.
+
+### Diagnostics
+
+Expand **Diagnostics** to copy the render diagnostic, export a render probe ZIP, or
+collect additional source resources. **Collect source graph only (copy report)** follows
+decoded references and extracts source data without attempting a scenery prefab.
+It is not required before importing a prefab. The optional collection-during-import
+setting retains its existing behaviour and is off by default.
 
 ## Optional model lightmap UVs
 
