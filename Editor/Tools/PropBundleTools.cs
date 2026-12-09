@@ -14,15 +14,18 @@ namespace UnityMT {
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
    internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched;
+   internal readonly List<string> MissingPlacements=new List<string>();
+   internal string Diagnostic=>MissingPlacements.Count==0?"":"\nPlacements without a render mesh in the assembled area:\n"+string.Join("\n",MissingPlacements);
    internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
   }
-  internal static Dictionary<string,Layout> FindLayouts(string stagePath){
+  internal static Dictionary<string,Layout> FindLayouts(string stagePath,List<string> notes=null){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
    string directory=Path.GetDirectoryName(stagePath),stem=Path.GetFileNameWithoutExtension(stagePath);
    foreach(string file in Directory.GetFiles(directory,"*.lot").OrderBy(x=>x,StringComparer.Ordinal)){
     if(!Path.GetFileName(file).StartsWith(stem+"_",StringComparison.OrdinalIgnoreCase))continue;
     string path=file.Replace('\\','/');var layout=new Layout(File.ReadAllBytes(path));
     if(layout.Supported&&layout.Placements.Length>0)found.Add(path,layout);
+    else if(!layout.Supported&&notes!=null)notes.Add("LOT projection unsupported: "+path+"; "+layout.DeclaredCount+" declared records, "+layout.DecodedPrefix.Count+" strict placement prefix records (not projected).");
    }
    return found;
   }
@@ -132,10 +135,26 @@ namespace UnityMT {
     if(rendered==0&&pair.Value.Placements.Where(select).Any(p=>modelPaths.ContainsKey(p.ObjectId)))Debug.LogWarning(detail);else Debug.Log(detail);
     attached.Add(pair.Key.Substring(root.Length,pair.Key.Length-root.Length-4));
    }
+   // Count only the exact expected authored placements in the actual assembled
+   // stage, not arbitrary children or pre-assembly LOT prefab totals.
+   void InspectAssembled(Transform group){
+    foreach(var pair in layouts){
+     var child=group?group.Find("Layout_"+Path.GetFileNameWithoutExtension(pair.Key)):null;
+     if(child)result.Attached++;else skipped.Add("Missing assembled layout: "+pair.Key);
+     foreach(var p in pair.Value.Placements.Where(select)){
+      var anchor=child?child.Find(p.Index.ToString("D3")+"_"+p.ObjectId):null;
+      if(anchor&&HasRenderMesh(anchor.gameObject)){result.Rendered++;continue;}
+      var reasons=skipped.Where(note=>note.StartsWith(p.ObjectId+":",StringComparison.Ordinal)).Distinct().ToArray();
+      string model=modelPaths.TryGetValue(p.ObjectId,out string modelPath)?"; model "+modelPath:"";
+      result.MissingPlacements.Add(pair.Key+" #"+p.Index+" "+p.ObjectId+model+"; "+(!child?"layout missing":!anchor?"anchor missing":"no mesh instantiated")+(reasons.Length>0?"; "+string.Join("; ",reasons):""));
+     }
+    }
+   }
+   foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");
    if(region>=0){
     OutdoorProps.SetLayouts(stagePath,region,attached.OrderBy(x=>x,StringComparer.Ordinal).ToArray());var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);var group=prefab?prefab.transform.Find("Region_"+region.ToString("D2")):null;
-    if(group)foreach(var pair in layouts){var child=group.Find("Layout_"+Path.GetFileNameWithoutExtension(pair.Key));if(!child){skipped.Add("Missing assembled layout: "+pair.Key);continue;}result.Attached++;for(int i=0;i<child.childCount;i++)if(HasRenderMesh(child.GetChild(i).gameObject))result.Rendered++;}
-    foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");Debug.Log("UnityMT outdoor: "+result.Summary+"\n"+string.Join("\n",skipped.Distinct()));return result;
+    InspectAssembled(group);
+    Debug.Log("UnityMT outdoor: "+result.Summary+"\n"+string.Join("\n",skipped.Distinct())+result.Diagnostic);return result;
    }
    stage=AssetImporter.GetAtPath(stagePath) as StiImporter;if(!stage)throw new InvalidDataException("STI importer disappeared: "+stagePath);
    var expectedLayouts=attached.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
@@ -145,7 +164,7 @@ namespace UnityMT {
     throw new InvalidDataException("STI layout settings did not persist: "+stagePath+"; expected "+expectedLayouts.Length+" references, got "+(savedStage?(savedStage.layoutResources??Array.Empty<string>()).Length:0));
    // Count actual instantiated render meshes under the stage's layout roots, not mapping records.
    var assembled=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
-   if(assembled)foreach(var pair in layouts){var child=assembled.transform.Find("Layout_"+Path.GetFileNameWithoutExtension(pair.Key));if(!child){skipped.Add("Missing assembled layout: "+pair.Key);continue;}result.Attached++;for(int i=0;i<child.childCount;i++)if(HasRenderMesh(child.GetChild(i).gameObject))result.Rendered++;}
+   InspectAssembled(assembled?assembled.transform:null);
    if(result.Attached!=result.Layouts||result.Rendered<result.Mapped){
     skipped.Add("LOT prefab render anchors before STI assembly: "+result.LayoutRendered+"/"+result.Expected);
     skipped.Add("Saved STI layout references ("+(savedStage.layoutResources??Array.Empty<string>()).Length+"): "+string.Join(", ",savedStage.layoutResources??Array.Empty<string>()));
@@ -154,8 +173,7 @@ namespace UnityMT {
     var report=AssetDatabase.LoadAllAssetsAtPath(stagePath).OfType<TextAsset>().FirstOrDefault(t=>t.name=="Stage references");
     if(report)skipped.Add("STI import report:\n"+report.text);else skipped.Add("STI import report unavailable: "+stagePath);
    }
-   foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");
-   string summary="UnityMT: "+result.Summary+" "+modelPaths.Count+" validated primary models. Existing explicit mappings preserved. "+(experimentalAnimatedProps?"Playback requires explicit per-model slot selection.":"Static preview only.")+"\n"+string.Join("\n",skipped.Distinct());
+   string summary="UnityMT: "+result.Summary+" "+modelPaths.Count+" validated primary models. Existing explicit mappings preserved. "+(experimentalAnimatedProps?"Playback requires explicit per-model slot selection.":"Static preview only.")+"\n"+string.Join("\n",skipped.Distinct())+result.Diagnostic;
    if(result.Rendered<result.Mapped||result.Rendered==0||result.Attached!=result.Layouts)Debug.LogWarning(summary);else Debug.Log(summary);
    return result;
   }

@@ -154,7 +154,7 @@ qualify.
 ### Diagnostics
 
 Expand **Diagnostics** to copy the diagnostic, export a probe ZIP, or
-collect additional source resources. **Collect Source Graph** follows
+collect additional source resources. The diagnostic identifies unsupported LOT paths and missing assembled prop meshes by layout path, authored placement ID and object ID. A missing mesh is not necessarily a missing visible prop (some object definitions are model-less). **Collect Source Graph** follows
 decoded references and extracts source data without attempting a scenery prefab.
 It is not required before importing a prefab. The optional collection-during-import
 setting retains its existing behaviour and is off by default.
