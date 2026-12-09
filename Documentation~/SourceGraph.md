@@ -498,6 +498,36 @@ string precedes the path; these are candidates, not a decoded tail schema.
 Remaining multi-type matches list their numeric type and dispatched path, without
 choosing a target. No additional sector archives are seeded by these rules.
 
+### Authored lighting and shadow units in SDL
+
+The scheduler source graph includes a lighting-unit index into its canonical
+tracks. Class identity uses the original kind-2 descriptor hash, not the
+authored unit name. The initial catalogue covers nine class IDs observed in
+original retail SDLs plus two earlier-native point-light identities. Nested
+kind-5 bindings retain their original ownership; cycles, unknown owners and
+out-of-range parents are not attached to a recognised light. Each unit keeps
+its original track and the indices of all owned property tracks, including
+unresolved values. This is an index, not a second decoder or a Unity light
+projection. Original key words, class references, colour lanes, masks, resource
+paths and timing remain canonical in the scheduler graph.
+
+Independent reference fixture: `Tests~/Reference/lighting_sources_expected.json`.
+Extract `effect/sdl/li/s_li_cm` from `st0124_nonfreq.arc` as
+`st0124_nonfreq_1.sdl` (the st0322 copy has identical bytes), and
+`scr/sky/st_model_sdl` from `title.arc` as `title_8.sdl`.
+Use a private directory containing these two extracted original resources:
+
+```powershell
+python Tests~/Reference/check_lighting_sources.py --root "<samples>" --out "<new-manifest.json>"
+dotnet run --project Tests~/Core -- --lighting-source-retail "<samples>" Tests~/Reference/lighting_sources_expected.json
+dotnet run --project Tests~/Core -- --scheduler-source-graph
+```
+
+The independent descriptor walk found 10 light/shadow/fog units and 96 owned
+tracks in these two distinct SDLs. This establishes original class-hash and
+parent relationships, not light attenuation, units, active runtime state,
+shadow scheduling or visual equivalence. Stage-specific primary light
+schedulers still require their own corpus comparison.
 
 ### Retail aligned SDL timelines
 

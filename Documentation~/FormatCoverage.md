@@ -13,16 +13,17 @@ Three levels are distinguished throughout:
 | Format | Signature | Status | Projected output |
 |---|---|---|---|
 | ARC | PC ARCC v7 | Projected | Extraction to original resource paths |
-| MOD | v210 | Projected (static and quantised rigid) | Mesh groups, materials, prefab, optional skeleton |
+| MOD | v210 | Projected (static, quantised rigid, opt-in clips) | Mesh groups, materials, prefab, optional skeleton and motion clips |
 | MRL | v34 | Projected (preview) | Material library and generated materials |
 | TEX | 2D BC1/BC3, some cubemaps | Projected | `Texture2D` with source mip chains |
 | STI | v0x109 | Projected (partial) | Stage prefab, collision choice |
 | SJA | v19 | Projected (regional) | Region prefab, tree anchors, grass cells |
-| SDL | v22 | Projected (partial) | Renderers, static point lights, source tree |
+| SDL | v22 | Projected (partial) | Renderers, static point lights, single-key atmosphere, source tree |
 | LOT | v138 | Projected (selected types) | Placement anchors and prop mappings |
 | OMPP | v69 | Projected | Object dependency resolution |
 | SBC | — | Projected | Collision mesh |
 | PLT | v2 | Projected (preview) | Tree anchors, fixed LOD preview |
+| WAVE | PC ADPCM | Projected | `AudioClip`s with sampler loop metadata |
 | GRS | 0x0fd0 | Inspectable, opt-in preview | Grass tiles with preview shader |
 | XFS | v15 | Inspectable | Schema, object frames, value stream |
 | ZON | — | Inspectable | Category, first embedded schema, sound index |
@@ -30,15 +31,20 @@ Three levels are distinguished throughout:
 | E2D | 0x20120306 candidate | Inspectable candidate | 40/40 unique PC payloads match candidate unit/index framing in independent reference; fields unverified |
 | GPT | 0x90428 candidate | Inspectable candidate | Explicit PS3/PS4 writer profiles; absent from surveyed PC client |
 | WEP/WSI | v3 / v7 | Inspectable | Weather curves and texture reference |
+| WTA | v17 | Inspectable (source-only) | Four retail states, 24 phase arrays, 95 commands; no interpolation |
+| WTL | v12 | Inspectable (source-only) | Three parameter rows and six cloud model records |
+| WTE | Native candidate ID | Inspectable candidate | Guarded environment-source profile |
+| SKY/STC/WTF/RTEX | Native candidate IDs | Inspectable candidate | Guarded environment-source profiles; no projection |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
-| COL | v110 candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
+| COL | v114 unresolved; v110 earlier-source candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
 | RBD | — | Unsupported | Opaque payload retained |
-| FMD/MSD/MSL/STS/WAL/LCD/NMP/NCI/NCS/NSP/STA/OMP/OCC/ALI/ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; see retail framing results below |
+| FMD, MSD, MSL, STS, WAL, LCD, NMP, NCI, NCS, NSP, STA, OMP, OCC, ALI, ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; WAL v353 rows opaque |
+| JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, CAIP, EDT_*, SWM, DWM | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; EDT header-only |
+| ACH, ACV, ALP, AMR, BLOW_SAVE, CDA, CDARATE, CDL, CDL_PAWN, DAMAGE_SAVE, DAMAGE_SPADJ, DJA, DJA_PAWN, ERO_ADDTIME, SBV, CRS, FNG, FNI, FNL, CSL, SLM, IR_ADJ, IR_ADJ_PL, OSP, WPN_OFS, EQUIP_PRESET, FEDT_JNTPRESET, TCO, HMPRE, HMEQ, HMEPARAM | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows |
 | NAV | v33 | Inspectable | Framed geometry and links, no NavMesh |
 | GPL | v70 | Inspectable (partial) | Group framing, no composition |
 | SBKR/SRQR/STQR/SAR/REVR | — | Inspectable | Editor-only metadata assets |
 | MFX/SPKG | — | Inspectable | Shader and compiled-program source data |
-| SKY/WTF/WTL | — | Unsupported | Not sampled |
 | GMD | PC v0x10302 | Inspectable | 40/40 retail span fixtures verified by independent Python and C# |
 | Unknown signatures | — | Unsupported | `.res_<type>.mtres` opaque asset |
 

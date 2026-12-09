@@ -14,7 +14,9 @@ def stage(b):
     assert nt in (b'',b'rNavigationMesh');nav=next(fields) if nt else b''
     ot=next(fields);assert ot in (b'',b'rOccluderEx');occ=next(fields) if ot else b''
     assert next(fields)==b'rStartPos'
-    lights=re.findall(rb'rScheduler\0(scr\\[^\0]+?\\sdl\\[^\0]+?_l00)\0',b)
+    start=b.find(b'rStartPos\0')
+    assert start>0
+    lights=re.findall(rb'rScheduler\0([^\0]+)\0',b[start:])
     assert len(lights)<=1
     return dict(model=model.decode(),filter=filter.decode(),collisions=[x.decode() for x in cols],navigation=nav.decode(),light=lights[0].decode() if lights else '')
 

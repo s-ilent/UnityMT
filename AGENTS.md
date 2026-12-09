@@ -100,10 +100,14 @@ rather than deleting it.
 dotnet run --project Tests~/Core -- Tests~/Reference/expected.json <archive.zip>
 dotnet run --project Tests~/Core -- --props Tests~/Reference/props_expected.json <archive.zip>
 python Tests~/Reference/check_scene.py <archives>
+python Validation~/EditorCompileCheck/run_compile_check.py --editor "<unity-version-dir>"
 ```
 
 - Run the checks that cover your change, and report which ones you ran. Do not run builds or
   the Unity editor unless the task asks for it.
+- The editor compile check needs a Unity installation path and compiles `Editor/` against
+  the assemblies inside it. It is not the editor's compile and proves nothing about editor
+  interaction, imports or rendering.
 - Fixtures regenerate only from a retail client. Never commit the inputs, and never invent a
   fixture value to make a check pass.
 - `Validation~/Harness` audits the installed corpus; `Validation~/Project` is an isolated

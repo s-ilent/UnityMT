@@ -403,6 +403,11 @@ namespace UnityMT {
    if(n.kind!="track"&&n.kind!="object track")return;
    var t=Array.Find(graph.tracks,x=>x.offset==n.offset);if(t==null)return;
    Field("Binding candidate",$"{t.bindingKindCandidate}; property type {t.propertyTypeCandidate}; parent candidate {t.bindingTrackCandidate}; original union word 0x{unchecked((uint)t.hashWord):x8}");
+   var light=Array.Find(graph.lightingUnits??Array.Empty<LightingSourceUnit>(),x=>x.trackIndex==t.index||Array.IndexOf(x.propertyTracks,t.index)>=0);
+   if(light!=null){
+    Field("Lighting source owner",light.classNameCandidate+" ("+light.roleCandidate+"); track "+light.trackIndex+"; exact class hash 0x"+unchecked((uint)light.classWord).ToString("x8"));
+    if(light.trackIndex==t.index)Field("Owned original tracks",light.propertyTracks.Length.ToString());
+   }
    if(t.keyRemainderLength>0)Field("Key storage remainder",$"0x{t.keyRemainderOffset:x} + {t.keyRemainderLength} bytes"+(t.alignedKeyTailCandidate?"; zero alignment candidate":"; uninterpreted"));
    if(t.valueRemainderLength>0)Field("Value storage remainder",$"0x{t.valueRemainderOffset:x} + {t.valueRemainderLength} bytes; uninterpreted");
    if(t.keys.Length==0)return;
