@@ -538,6 +538,7 @@ reference fixtures; they require a Unity Editor.
 
 **Outdoor**
 
+- For region 05, the six original SBC paths in `Tests~/Reference/outdoor_expected.json` form three H/E pairs. With only stage collision enabled, H should activate all three H chunks (7,230 vertices, 13,031 triangles), E all three E chunks (22,519 vertices, 38,629 triangles), and None no chunks. Check `collision.enabled`, `activeAssets`, `activeVertices` and `activeTriangles` in the batch report. These are fixture-derived expectations, not a new Unity result or evidence of gameplay collision semantics. Unknown path profiles keep the legacy slot selection.
 - `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer
   reports `Props: 235/242 rendered placements; 235 mapped; 15/15 layouts attached.`
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
