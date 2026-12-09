@@ -210,6 +210,15 @@ namespace UnityMT {
     return "No known blocker";
    }catch(Exception){return "Scheduler reference unreadable";}
   }
+  int? EvidenceCount(BrowserRow row,string column){
+   if(row.Region==-2||!metadata.TryGetValue(row.Stage,out var m)||!ValidArea(row,m))return null;
+   switch(column){
+    case "geometry":return schedulers.TryGetValue(row.Key,out var probe)?probe.Models:null;
+    case "props":return m.Joints==null?m.LotArchives:null;
+    case "collision":return (m.Joints==null?m.Info.Collisions:m.Joints.Regions[row.Region].Collision).Count(c=>!string.IsNullOrEmpty(c));
+    default:return null;
+   }
+  }
   string Cell(BrowserRow row,string column){
    if(row.Region==-2)return column=="scene"?SceneName(row):"";
    switch(column){
@@ -316,7 +325,13 @@ namespace UnityMT {
    var result=rows.ToList();var sorts=stageList.sortedColumns.ToArray();
    result.Sort((a,b)=>{
     foreach(var sort in sorts){
-     int cmp=sort.columnName=="region"?a.Region.CompareTo(b.Region):StringComparer.OrdinalIgnoreCase.Compare(Cell(a,sort.columnName),Cell(b,sort.columnName));
+     string column=sort.columnName;
+     int cmp;
+     if(column=="geometry"||column=="props"||column=="collision"){
+      int? left=EvidenceCount(a,column),right=EvidenceCount(b,column);
+      if(left.HasValue!=right.HasValue)return left.HasValue?-1:1; // Unknown is not zero.
+      cmp=left.HasValue?left.Value.CompareTo(right.Value):StringComparer.OrdinalIgnoreCase.Compare(Cell(a,column),Cell(b,column));
+     }else cmp=column=="region"?a.Region.CompareTo(b.Region):StringComparer.OrdinalIgnoreCase.Compare(Cell(a,column),Cell(b,column));
      if(cmp!=0)return sort.direction==SortDirection.Descending?-cmp:cmp;
     }
     int stage=StringComparer.Ordinal.Compare(a.Stage,b.Stage);return stage!=0?stage:a.Region.CompareTo(b.Region);
@@ -325,6 +340,8 @@ namespace UnityMT {
   IEnumerable<BrowserRow> Children(BrowserRow parent){
    if(metadata.TryGetValue(parent.Stage,out var m)){
     if(m.Joints!=null)for(int i=0;i<m.Joints.Regions.Length;i++)yield return new BrowserRow(parent.Stage,i);
+    // Keep the named catalogue region discoverable even when its definition is unreadable.
+    if(parent.Stage=="st0100"&&(m.Joints==null||m.Joints.Regions.Length<=5))yield return new BrowserRow(parent.Stage,5);
    }else{
     if(parent.Stage=="st0100")yield return new BrowserRow(parent.Stage,5);
     yield return new BrowserRow(parent.Stage,-2);
@@ -357,11 +374,12 @@ namespace UnityMT {
   }
   string LikelyPath(){
    string resource=joints==null?stiResource:sjaResource;
-   return string.IsNullOrEmpty(resource)?"":Destination+ImportPaths.SafeRelative(resource)+(joints==null?".sti":".sja");
+   try{return string.IsNullOrEmpty(resource)?"":Destination+ImportPaths.SafeRelative(resource)+(joints==null?".sti":".sja");}catch(InvalidDataException){return "";}
   }
   string ExistingPath(){
-   if(!loaded)return "";
+   if(!loaded||string.IsNullOrEmpty(ModelResource()))return "";
    string path=LikelyPath();
+   if(string.IsNullOrEmpty(path))return "";
    if(joints!=null){
     var importer=AssetImporter.GetAtPath(path) as SjaImporter;
     if(!importer||!(importer.regions??Array.Empty<int>()).Contains(region))return "";
@@ -384,10 +402,10 @@ namespace UnityMT {
     string reason=!string.IsNullOrEmpty(m.Error)?m.Error:m.Joints!=null&&row.Region<0?"This stage contains "+m.Joints.Regions.Length+" regions. Expand the stage and select a region to import.":"The selected region is unavailable or does not match the expected source definition.";
     details.Add(new HelpBox(areaStatus+": "+reason,HelpBoxMessageType.Warning));
    }else{
-    string path=LikelyPath();Note("Prefab: "+path);
+    string path=LikelyPath();Note(string.IsNullOrEmpty(path)?"Prefab path unavailable.":"Prefab: "+path);
     string model=ModelResource();
-    bool canImport=!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable"&&areaStatus!="No supported model bindings";
-    if(!canImport)details.Add(new HelpBox(areaStatus+". This area cannot build a scenery prefab. Choose another region or collect source data only.",HelpBoxMessageType.Warning));
+    bool canImport=!string.IsNullOrEmpty(path)&&!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable"&&areaStatus!="No supported model bindings";
+    if(!canImport)details.Add(new HelpBox((string.IsNullOrEmpty(path)?"Stage asset path unavailable":areaStatus)+". This area cannot build a scenery prefab. Choose another region or collect source data only.",HelpBoxMessageType.Warning));
     else if(areaStatus!="No known blocker"){
      string issue=schedulers.TryGetValue(row.Key,out var probe)&&!string.IsNullOrEmpty(probe.Error)?" "+probe.Error:"";
      details.Add(new HelpBox(areaStatus+"."+issue+" Check the installation. Import may resolve another copy; dependency resolution has not been checked.",HelpBoxMessageType.Warning));
