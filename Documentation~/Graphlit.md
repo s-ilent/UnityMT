@@ -50,8 +50,9 @@ The intended translator consumes the existing typed MFX/MRL source representatio
 and resolves material operations independently of Unity shader property names. Graphlit
 provides native Lit and custom lighting targets, editable nodes and custom function
 nodes. Share graph assets by operation and state signature, keeping authored values
-on materials. Generate assets only in an explicit tool action, outside ScriptedImporter
-callbacks. Preserve source graphs, external remaps and stable asset IDs. No original
+on materials. Prepare shared graph files outside ScriptedImporter callbacks. The MRL importer
+can read prepared shader artifacts and project stable material subassets without
+writing files. Preserve source graphs, external remaps and stable asset IDs. No original
 rendering parity is implied by successful graph compilation.
 
 ## Expression lowering smoke test
@@ -894,3 +895,14 @@ used by a UV function with the named MOD attribute window in one coverage run.
 Profiles over the per-function budget are explicitly marked unexpanded. These
 profiles are syntactic and do not establish that the active GPU program uses the
 same vertex-fetch layout or control-flow branch.
+
+### Import-owned material projection
+
+The MRL importer has an opt-in experimentalGraphlitPreview setting. Assign the
+matching imported MFX source asset and the graphlitShaderFolder containing the
+prepared Surface_<key>.graphlit files. The importer uses the audited modulated
+primary-UV Lit policy, checks the canonical graph file and imported shader,
+validates exact texture bindings and preserves existing material subasset IDs.
+Missing or differing graphs and unsupported records retain the prior preview
+with a reason in the material library. Existing external remaps still win.
+No .mat or graph files are written from OnImportAsset.

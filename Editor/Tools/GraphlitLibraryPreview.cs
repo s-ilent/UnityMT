@@ -8,8 +8,63 @@ using UnityEngine;
 
 namespace UnityMT {
  public static partial class GraphlitProbe {
-  // The only automatic application path is an explicit external-remap action.
-  // Preserve the MRL importer and its generated fallback/subasset identities.
+  // Shared graph files are prepared outside import callbacks; the MRL
+  // importer can then own its material subassets instead of external remaps.
+  static bool PreviewFailure(Exception ex)=>ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is System.Reflection.TargetInvocationException||ex is OverflowException||ex is UnauthorizedAccessException;
+  static MaterialSurfacePlan ImportedPlan(MaterialSourceGraph source,MaterialSourceRecord record,MaterialData.Record strict,int index,ShaderPackageSourceGraph package,string sha,out string reason){
+   reason="Source record or shader package mismatch";
+   if(package==null||source.shaderPackageSha256!=sha||!MaterialPreviewPolicy.Matches(record,strict,index))return null;
+   var graph=MaterialOperationGraph.Build(source,record,package,sha,true);
+   var samples=MaterialSamplingBindings.Build(source,record,package,sha);
+   var passes=MaterialSurfaceAudit.Build(source,record,package,sha);
+   if(!MaterialSurfaceAutoPreview.TryBuild(record,graph,samples,passes,0,out var recipe,out reason,MaterialSurfaceAutoPreview.ModulatedPolicy,package))return null;
+   return MaterialSurfacePlan.Compose(graph,samples,recipe);
+  }
+  static Dictionary<string,Texture2D> ImportedTextures(string mrlPath,MaterialLibrary library,MaterialSurfacePlan plan,LoweredExpression lowered){
+   var requests=lowered.textures.Values.GroupBy(o=>o.textureIndex).Select(group=>{
+    var op=group.First();Require(group.All(o=>o.texturePath==op.texturePath),"Conflicting texture-table paths");
+    return new SurfaceTextureAssignment{textureIndex=op.textureIndex,sourcePath=op.texturePath,assetPath=ImportPaths.Resource(mrlPath,op.texturePath,".tex")};
+   }).ToArray();
+   var textures=new Dictionary<string,Texture2D>(StringComparer.Ordinal);
+   foreach(var pair in lowered.textures){
+    var op=pair.Value;int i=op.textureIndex;
+    Require(library.texturePaths!=null&&library.textures!=null&&i>=0&&i<library.texturePaths.Length&&i<library.textures.Length&&library.texturePaths[i]==op.texturePath&&library.textures[i] is Texture2D,"Imported texture table mismatch: "+op.texturePath);
+    var texture=(Texture2D)library.textures[i];
+    Require(texture&&AssetDatabase.GetAssetPath(texture)==requests.Single(x=>x.textureIndex==i).assetPath,"Imported texture artifact path mismatch");
+    textures.Add(pair.Key,texture);
+   }
+   ValidateNormalInputs(plan,lowered,textures,requests);
+   return textures;
+  }
+  static bool SupportedGraphlit(){
+   var p=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
+   return p!=null&&p.name=="com.z3y.graphlit"&&p.version==Version;
+  }
+  // Read-only projection inside ScriptedImporter. Never import a graph, write
+  // files, create an external material or modify another importer here.
+  internal static bool TryImportedPreview(UnityEditor.AssetImporters.AssetImportContext ctx,MaterialSourceGraph source,MaterialSourceRecord record,MaterialData.Record strict,int index,MaterialLibrary library,SourceDataAsset shaderPackage,string folder,string name,out Material result,out string reason){
+   result=null;reason="Assign the audited MFX and prepared Graphlit shader folder";
+   if(!shaderPackage||shaderPackage.shaderPackageGraph==null||string.IsNullOrEmpty(folder))return false;
+   try{
+    if(!SupportedGraphlit()){reason="Graphlit 2.7.5 not installed";return false;}
+    var plan=ImportedPlan(source,record,strict,index,shaderPackage.shaderPackageGraph,shaderPackage.sourceSha256,out reason);
+    if(plan==null)return false;
+    var lowered=LowerSurface(plan);string filename="Surface_"+plan.key+".graphlit",path=folder.TrimEnd('/')+"/"+filename;
+    Require(path.StartsWith("Assets/",StringComparison.Ordinal)&&!path.Contains("\\")&&!path.Split('/').Any(x=>x==""||x=="."||x==".."),"Invalid prepared graph path");
+    ctx.DependsOnSourceAsset(path);
+    if(!File.Exists(path)){reason="Shared graph not prepared";return false;}
+    CheckPath(path,filename);
+    Require(new FileInfo(path).Length<=8*1024*1024&&File.ReadAllText(path)==JsonUtility.ToJson(lowered.graph,true)+"\n","Prepared graph differs from source plan");
+    ctx.DependsOnArtifact(path);
+    var shader=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Shader>().SingleOrDefault();
+    Require(shader&&shader.name==lowered.graph.data.shaderName,"Prepared shader artifact missing");
+    var textures=ImportedTextures(ctx.assetPath,library,plan,lowered);
+    result=new Material(shader){name=name};ApplySurface(result,lowered,textures,plan.surfaceMode);
+    reason="Graphlit Lit: "+MaterialSurfaceAutoPreview.ModulatedPolicy;return true;
+   }catch(Exception ex) when(PreviewFailure(ex)){
+    if(result)UnityEngine.Object.DestroyImmediate(result);result=null;reason=ex.Message;return false;
+   }
+  }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
    string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
