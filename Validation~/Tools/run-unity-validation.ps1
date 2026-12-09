@@ -15,6 +15,7 @@ param(
   [string]$RemapTest = 'auto',
   [switch]$Grass,
   [switch]$OutdoorProps,
+  [switch]$LinkedRegions,
   [switch]$Render,
   [switch]$DoubleSided,
   [switch]$Flat,
@@ -55,6 +56,7 @@ $config = [ordered]@{
   lights    = $true
   grass     = [bool]$Grass
   outdoorProps = [bool]$OutdoorProps
+  includeLinkedRegions = [bool]$LinkedRegions
   render    = [bool]$Render
   doubleSided = [bool]$DoubleSided
   flat      = [bool]$Flat

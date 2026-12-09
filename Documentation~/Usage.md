@@ -124,6 +124,7 @@ reference; existing material remaps and other importer behaviour are unchanged.
 | Include Authored Lights | All importable areas | Projects the scheduler's static point lights |
 | Resolve Regional Static Props (Experimental) | st0100 | Filters the shared and cell LOT layouts to the selected region |
 | Grass Preview (Experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
+| Include Linked Regions (Experimental) | Outdoor regions | Imports populated regions directly linked by the selected SJA, using the same import options and original world coordinates. Does not recurse or simulate transitions. |
 | Resolve Rigid Props and Native Motion Clips (Experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
 
 Experimental Options are collapsed by default. Turning an option off does not delete
@@ -136,10 +137,16 @@ creates an undoable prefab instance; no scene file is saved. If an existing pref
 represents the selected area and contains active scenery, **Select Prefab**
 and **Add Prefab** reuse it without extraction.
 
-Outdoor regions share the same SJA asset. Importing a different region updates the
+Outdoor regions share the same SJA asset. Importing a different region set updates the
 shared asset and its linked prefab instances; the browser warns and asks for confirmation
 before import. Unpack an independent copy for art passes. Merely selecting or browsing
-a region never updates the shared asset.
+a region never updates the shared asset. The optional linked-region import starts with
+the selected region and follows only its direct outgoing links to populated regions
+with distinct render schedulers. A failed linked-region import is reported and excluded;
+the selected region must succeed. Importing with the option off returns to the single
+selected region. Counts in the details pane refer to the selected region; the imported
+region list identifies the scope of the shared prefab. This does not guarantee seamless
+terrain or original gameplay transitions.
 
 After import, the details pane reports the prefab path, actual active architectural
 mesh renderer count, active collision and light counts, prop assembly results where

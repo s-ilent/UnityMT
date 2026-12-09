@@ -541,6 +541,15 @@ reference fixtures; they require a Unity Editor.
 - For region 05, the six original SBC paths in `Tests~/Reference/outdoor_expected.json` form three H/E pairs. With only stage collision enabled, H should activate all three H chunks (7,230 vertices, 13,031 triangles), E all three E chunks (22,519 vertices, 38,629 triangles), and None no chunks. Check `collision.enabled`, `activeAssets`, `activeVertices` and `activeTriangles` in the batch report. These are fixture-derived expectations, not a new Unity result or evidence of gameplay collision semantics. Unknown path profiles keep the legacy slot selection.
 - `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer
   reports `Props: 235/242 rendered placements; 235 mapped; 15/15 layouts attached.`
+- Compare the single-region import against the experimental linked-region import
+  (`-LinkedRegions` in the validation wrapper). The reported `importedRegions` must
+  include region 05 and only populated direct outgoing SJA links with distinct render
+  schedulers. Inspect the active `Region_XX/Render_*` roots in the combined prefab,
+  world-space landmarks and collision at the boundary; exclude failed linked regions.
+  Repeat with the option off and verify only the selected region is instantiated.
+  The standard geometry counts describe the selected region, while collision totals and
+  diagnostic camera framing cover the complete imported prefab. This is an acceptance
+  procedure, not an assertion of a successful regional transition.
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
   level at the third level.
 

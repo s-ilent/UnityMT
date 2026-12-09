@@ -14,7 +14,7 @@ namespace UnityMT {
    {"st0100","Lestania"},{"st0322","White Deer Inn — Lynwood"},{"st0330","Black Grape Inn — Tel"},{"st0331","Sea Dragon Inn — Rotes"},{"st0370","Singing Winds Inn — Jingen"},{"st0380","Red Crystal Inn — Kinoza"},{"st0381","Sleeping Wolf Inn — Drawan"},{"st0620","Golden Tankard Inn — Zoma"},{"st0630","Piremoth Traveler's Inn"},{"st0631","Rothgill Traveler's Inn"},{"st0635","Mephite Traveler's Inn"}};
   [SerializeField] string rom="", search="", selected="", selectedEntry="";
   string resultPath="";
-  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false;
+  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false,includeLinkedRegions=false;
   [SerializeField] int region=5,collision=1,treeLodPreview=0;
   StageCatalogue catalogue=new StageCatalogue();
   [SerializeField] string localizationCsv="";
@@ -391,10 +391,24 @@ namespace UnityMT {
    }
    try{RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(path));return path;}catch(InvalidDataException){return "";}
   }
+  int[] DesiredRegions(){
+   if(joints==null||!includeLinkedRegions)return new[]{region};
+   // Follow only the authored outgoing links, not inferred reciprocal links
+   // or recursive neighbours. Ignore source-only regions and duplicate schedulers.
+   var occupied=new HashSet<int>(joints.Grid.Select(v=>(int)v));
+   var models=new HashSet<string>(StringComparer.OrdinalIgnoreCase){ImportPaths.SafeRelative(ModelResource())};
+   var desired=new List<int>{region};
+   foreach(int i in joints.Regions[region].Neighbours){
+    if(i<0||i>=joints.Regions.Length||!occupied.Contains(i))continue;
+    string model=joints.Regions[i].Model;
+    if(!string.IsNullOrEmpty(model)&&models.Add(ImportPaths.SafeRelative(model)))desired.Add(i);
+   }
+   return desired.ToArray();
+  }
   bool SharedRegionChange(string path){
    if(joints==null||string.IsNullOrEmpty(path))return false;
    var importer=AssetImporter.GetAtPath(path) as SjaImporter;
-   return importer&&!(importer.regions??Array.Empty<int>()).SequenceEqual(new[]{region});
+   return importer&&!new HashSet<int>(importer.regions??Array.Empty<int>()).SetEquals(DesiredRegions());
   }
   static readonly Color MutedText=new Color(.68f,.68f,.68f),Hairline=new Color(0f,0f,0f,.35f),CardBack=new Color(0f,0f,0f,.18f);
   void RefreshDetails(){
@@ -420,7 +434,12 @@ namespace UnityMT {
     Field("Prefab",path);
     Field("Render Scheduler",model);
     Field("Light Scheduler",joints!=null?joints.Regions[region].Light:info.Light);
-    if(joints!=null)Field("Tree Placement",joints.Regions[region].Metadata);
+    if(joints!=null){
+     Field("Tree Placement",joints.Regions[region].Metadata);
+     Field("Source Region Links",string.Join(", ",joints.Regions[region].Neighbours.Select(i=>i.ToString("D2"))));
+     var existingSja=AssetImporter.GetAtPath(path) as SjaImporter;
+     if(existingSja)Field("Current Prefab Regions",string.Join(", ",(existingSja.regions??Array.Empty<int>()).Select(i=>i.ToString("D2"))));
+    }
 
     Section("Evidence");
     var stats=Horizontal();details.Add(stats);
@@ -430,7 +449,7 @@ namespace UnityMT {
     Muted("Counts are source references, not rendered output.");
 
     if(!string.IsNullOrEmpty(stiWarning))details.Add(new HelpBox(stiWarning,HelpBoxMessageType.Warning));
-    if(SharedRegionChange(path))details.Add(new HelpBox("Importing another region updates the shared SJA asset and its linked prefabs. Browsing does not change them.",HelpBoxMessageType.Warning));
+    if(SharedRegionChange(path))details.Add(new HelpBox("Changing the imported region set updates the shared SJA asset and its linked prefabs. Browsing does not change them.",HelpBoxMessageType.Warning));
 
     Section("Import Options");
     if(joints!=null){
@@ -445,6 +464,9 @@ namespace UnityMT {
     if(joints!=null){
      if(selected=="st0100")AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>outdoorProps=v);
      AddToggle(experimental,"Grass Preview",grass,v=>grass=v);
+     var linked=new Toggle("Include Linked Regions"){value=includeLinkedRegions};
+     linked.RegisterValueChangedCallback(e=>{includeLinkedRegions=e.newValue;RefreshDetails();});experimental.Add(linked);
+     if(includeLinkedRegions)experimental.Add(new HelpBox("Import populated regions directly linked by this SJA record, in original world coordinates. Requested region set: "+string.Join(", ",DesiredRegions().Select(i=>i.ToString("D2")))+". Not a recreation of stage transitions; may take considerably more time and memory.",HelpBoxMessageType.Info));
     }
     if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve Rigid Props and Native Motion Clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
     var primary=AddButton(details,"Import Prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
@@ -552,6 +574,10 @@ namespace UnityMT {
     lines.Add("Trees: "+Requested(trees,Roots("Trees_"),"tree roots"));
     lines.Add("Grass: "+Requested(grass,Roots("Grass_"),"grass roots"));
    }
+   if(joints!=null){
+    var scope=AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(prefab)) as SjaImporter;
+    if(scope)lines.Add("Imported regions: "+string.Join(", ",(scope.regions??Array.Empty<int>()).Select(i=>i.ToString("D2")))+" (geometry and option counts above refer to selected region)");
+   }
    lines.Add("Additional source graph: "+(collectSourceGraph?"Requested":"Not requested"));
    if(renderWarning)lines.Add("Scenery or vegetation dependencies incomplete; see Diagnostics.");
    if(propWarning)lines.Add("Prop assembly incomplete; see Diagnostics and Console.");
@@ -560,7 +586,7 @@ namespace UnityMT {
   void Run(bool add){
    if(!loaded||string.IsNullOrEmpty(ModelResource())||!selectionVisible)return;
    if(SharedRegionChange(LikelyPath())&&!EditorUtility.DisplayDialog("Update shared region prefab?",
-    "Importing "+Label(selectedEntry)+" changes the shared SJA asset and updates existing linked prefab instances. Unpack an independent copy first if needed.","Import region","Cancel"))return;
+    "Importing "+Label(selectedEntry)+" with region set "+string.Join(", ",DesiredRegions().Select(i=>i.ToString("D2")))+" changes the shared SJA asset and updates existing linked prefab instances. Unpack an independent copy first if needed.","Import region","Cancel"))return;
    string summary="";
    try{
     resultPath="";propResult=null;propWarning=false;renderWarning=false;
@@ -579,7 +605,49 @@ namespace UnityMT {
   HashSet<string> SourceGraphSeeds()=>StageSourceGraph.Seeds(rom,selected,joints,region);
   static void SourceGraphProgress(string message){if(EditorUtility.DisplayCancelableProgressBar("UnityMT source graph",message,0.5f))throw new OperationCanceledException("Source graph collection cancelled; no additional resources written.");}
   void CollectSourceOnly(){try{var graph=StageSourceGraph.Collect(rom,SourceGraphSeeds(),new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase),joints==null?null:joints.Regions[region],SourceGraphProgress,joints==null?null:new StageSourceGraph.RegionScope(selected,joints,region));ArchiveTools.WriteResources(graph.Resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);renderDiagnostic=graph.Report;renderSources=graph.Archives.ToArray();status=graph.Summary+" No scene was saved.";EditorGUIUtility.systemCopyBuffer=graph.Report;Debug.Log("UnityMT "+graph.Report);}catch(Exception e){status="Source collection incomplete: "+e.Message;Debug.LogWarning(status);}finally{EditorUtility.ClearProgressBar();RefreshDetails();}}
-  string ImportPreview(){renderDiagnostic="";renderSources=Array.Empty<string>();if(string.IsNullOrEmpty(ModelResource()))throw new InvalidDataException("Selected stage or region declares no render scheduler; choose a populated region or collect source data only.");var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
+  string ImportPreview(){
+   var desired=DesiredRegions();
+   string path=ImportSingleRegion();
+   RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+   if(joints==null||desired.Length==1)return path;
+   int primary=region;
+   var imported=new List<int>{primary};
+   var reports=new List<string>{"Region "+primary.ToString("D2")+":\n"+renderDiagnostic};
+   var archives=new HashSet<string>(renderSources,StringComparer.OrdinalIgnoreCase);
+   var primaryProps=propResult;bool sceneryWarning=renderWarning,placementWarning=propWarning;
+   try{
+    foreach(int neighbour in desired.Skip(1)){
+     region=neighbour;propResult=null;propWarning=false;renderWarning=false;
+     try{
+      string neighbourPath=ImportSingleRegion();
+      if(!string.Equals(path,neighbourPath,StringComparison.Ordinal))throw new InvalidDataException("Linked region uses a different stage asset");
+      RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+      imported.Add(neighbour);
+      reports.Add("Region "+neighbour.ToString("D2")+":\n"+renderDiagnostic);
+      sceneryWarning|=renderWarning;placementWarning|=propWarning;
+     }catch(Exception ex) when(ex is InvalidDataException||ex is IOException||ex is OverflowException||ex is ArgumentException||ex is InvalidOperationException){
+      sceneryWarning=true;
+      reports.Add("Linked region "+neighbour.ToString("D2")+" unavailable: "+ex.Message+"\n"+renderDiagnostic);
+      Debug.LogWarning("UnityMT linked region "+neighbour.ToString("D2")+": "+ex.Message);
+     }finally{archives.UnionWith(renderSources);}
+    }
+   }finally{
+    // Individual imports use the ordinary single-region path. Publish the
+    // combined SJA selection only after those dependency chains are ready.
+    region=primary;propResult=primaryProps;propWarning=placementWarning;renderWarning=sceneryWarning;
+    renderDiagnostic="Requested regions: "+string.Join(", ",desired.Select(i=>i.ToString("D2")))+"; assembled candidates: "+string.Join(", ",imported.Select(i=>i.ToString("D2")))+"\n"+string.Join("\n",reports);
+    renderSources=archives.ToArray();
+    var stage=AssetImporter.GetAtPath(path) as SjaImporter;
+    if(!stage)throw new InvalidDataException("SJA importer unavailable after linked-region imports");
+    stage.regions=imported.ToArray();ImporterSettings.Commit(stage);
+   }
+   var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   try{
+    foreach(int i in imported){region=i;RequireScenery(prefab);}
+   }finally{region=primary;}
+   return path;
+  }
+  string ImportSingleRegion(){renderDiagnostic="";renderSources=Array.Empty<string>();if(string.IsNullOrEmpty(ModelResource()))throw new InvalidDataException("Selected stage or region declares no render scheduler; choose a populated region or collect source data only.");var sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var missing=new List<string>();
    void Add(string path,bool required=false){if(File.Exists(path)&&(required||new FileInfo(path).Length>0))sources.Add(path);else if(required)throw new FileNotFoundException("Required archive missing",path);}
    void StageFiles(string prefix){foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));}
    void ResourceArchive(string resource,bool required=false){if(string.IsNullOrEmpty(resource))return;string p=Path.Combine(rom,ImportPaths.SafeRelative(resource)+".arc");Add(p,required);}
@@ -603,7 +671,7 @@ namespace UnityMT {
     foreach(var pair in graph.Resources){if(pair.Key.EndsWith(".sti",StringComparison.OrdinalIgnoreCase)&&joints!=null&&info==null&&string.Equals(pair.Key,Key(stiResource,".sti"),StringComparison.OrdinalIgnoreCase)){resources[Path.ChangeExtension(pair.Key,".sti.mtres")]=pair.Value;continue;}resources[pair.Key]=pair.Value;}
     graphReport="\n"+graph.Report;Debug.Log("UnityMT "+graph.Summary);renderPlan.Sources.UnionWith(graph.Archives);
    }
-   renderDiagnostic=renderPlan.Report+graphReport;renderSources=renderPlan.Sources.ToArray();
+   renderDiagnostic=renderPlan.Report+graphReport;renderSources=sources.Concat(renderPlan.Sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    Debug.Log("UnityMT scenery dependency report:\n"+renderDiagnostic);
    ArchiveTools.WriteResources(resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
@@ -630,12 +698,12 @@ namespace UnityMT {
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
-  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,bool animatedProps,out string message,out bool outdoor){
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,bool animatedProps,out string message,out bool outdoor,bool includeLinkedRegions=false){
    var window=CreateInstance<SceneBrowser>();
    try{
     window.rom=NormalizeRoot(installRoot);
     window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
-    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;window.experimentalAnimatedProps=animatedProps;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;window.experimentalAnimatedProps=animatedProps;window.includeLinkedRegions=includeLinkedRegions;
     window.LoadStage(stageId);
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;
