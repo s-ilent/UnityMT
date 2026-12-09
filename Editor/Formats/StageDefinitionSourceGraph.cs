@@ -4,6 +4,8 @@ using System.Text;
 namespace UnityMT {
  [Serializable] public sealed class StageSourceField {
   public int offset,length;public string name,value,resourceClass;public bool validAscii,scanCandidate,pathSlot;
+  // Only adjacent, separately terminated, known class tokens receive these spans.
+  public int classOffset=-1,classLength,resourceTypeWordCandidate;
  }
  [Serializable] public sealed class StageSourceRegion {
   public int index,offset,length,neighbourOffset=-1,unknownWordOffset=-1,tailOffset=-1;public bool additional,complete;
@@ -53,7 +55,29 @@ namespace UnityMT {
    if(!Window(0,8))return Stop("Truncated stage header");g.signature=b.Text(0,4);g.revision=b.U32(4);p=8;
    if(g.signature=="sti"&&g.revision==0x109){
     // This is a token inventory, not a second structural parser for the unknown tail.
-    var candidates=new List<StageSourceField>();for(int i=8;i<len&&candidates.Count<10000;){int start=i;while(i<len&&bytes[i]>=32&&bytes[i]<127)i++;int n=i-start;if(n>0&&n<=4096&&i<len&&bytes[i]==0){string v=Encoding.ASCII.GetString(bytes,start,n);if(v.StartsWith("scr\\",StringComparison.Ordinal)||v.StartsWith("effect\\",StringComparison.Ordinal)||v.StartsWith("sound\\",StringComparison.Ordinal))candidates.Add(new StageSourceField{offset=start,length=n+1,name="Path token",value=v,validAscii=true,scanCandidate=true});}if(i<len)i++;}g.pathCandidates=candidates.ToArray();
+    var candidates=new List<StageSourceField>();
+    for(int i=8;i<len&&candidates.Count<10000;){
+     int start=i;while(i<len&&bytes[i]>=32&&bytes[i]<127)i++;int n=i-start;
+     if(n>0&&n<=4096&&i<len&&bytes[i]==0){
+      string v=Encoding.ASCII.GetString(bytes,start,n);
+      if(v.StartsWith("scr\\",StringComparison.Ordinal)||v.StartsWith("effect\\",StringComparison.Ordinal)||v.StartsWith("sound\\",StringComparison.Ordinal)){
+       var field=new StageSourceField{offset=start,length=n+1,name="Path token",value=v,validAscii=true,scanCandidate=true};
+       // Retain exact preceding class evidence, not an inferred tail record.
+       int classEnd=start-1;
+       if(classEnd>=9&&bytes[classEnd]==0){
+        int classStart=classEnd;while(classStart>8&&classEnd-classStart<64&&bytes[classStart-1]>=32&&bytes[classStart-1]<127)classStart--;
+        if(classEnd-classStart>0&&classEnd-classStart<64){
+         string cls=Encoding.ASCII.GetString(bytes,classStart,classEnd-classStart);
+         var type=ResourceReferences.ClassType(cls);
+         if(type.HasValue){field.resourceClass=cls;field.classOffset=classStart;field.classLength=classEnd-classStart+1;field.resourceTypeWordCandidate=unchecked((int)type.Value);}
+        }
+       }
+       candidates.Add(field);
+      }
+     }
+     if(i<len)i++;
+    }
+    g.pathCandidates=candidates.ToArray();
     bool Typed(string name,string cls){if(!Add(fields,name+" class"))return false;var f=fields[fields.Count-1];if(f.value=="")return true;return f.value==cls&&Add(fields,name,cls);}
     if(!Add(fields,"Render scheduler","rScheduler")||!Typed("Filter","rScheduler"))return Stop("Unresolved STI filter framing");
     for(int i=0;i<6;i++)if(!Add(fields,"Collision "+i))return Stop("Truncated STI collision slot");
@@ -79,7 +103,7 @@ namespace UnityMT {
   public int GridCell(byte[] snapshot,int index){if(index<0||index>=gridCount)throw new ArgumentOutOfRangeException(nameof(index));return unchecked((sbyte)new Bin(snapshot).B(checked(gridOffset+index)));}
   internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"Stage definition source");t.StageDefinitionGraph=this;
    t.Add(0,"Header","header",0,Math.Min(bytes.Length,signature=="sja"?32:8),"Partial",diagnostic);
-   void Field(int parent,StageSourceField f){int n=t.Add(parent,f.name,f.scanCandidate||(f.pathSlot&&f.resourceClass==null)?"path candidate":f.resourceClass!=null?"resource":"string",f.offset,f.length,f.validAscii?(f.scanCandidate?"Partial":"Decoded"):"Opaque",f.value);t.Nodes[n].resourcePath=f.scanCandidate||f.pathSlot?f.value:null;t.Nodes[n].resourceClass=f.resourceClass;}
+   void Field(int parent,StageSourceField f){int n=t.Add(parent,f.name,f.scanCandidate||(f.pathSlot&&f.resourceClass==null)?"path candidate":f.resourceClass!=null?"resource":"string",f.offset,f.length,f.validAscii?(f.scanCandidate?"Partial":"Decoded"):"Opaque",f.value);t.Nodes[n].resourcePath=f.scanCandidate||f.pathSlot?f.value:null;t.Nodes[n].resourceClass=f.resourceClass;if(f.classOffset>=0){int c=t.Add(n,"Adjacent original class","resource class candidate",f.classOffset,f.classLength,"Partial",f.resourceClass);t.Nodes[c].integer=unchecked((uint)f.resourceTypeWordCandidate);t.Nodes[c].resourceClass=f.resourceClass;}}
    foreach(var f in fields)Field(0,f);
    if(gridCount>0)t.Add(0,"Spatial grid","stage grid",gridOffset,gridCount,"Partial",$"{width} x {height}; {gridCount} stored signed bytes");
    if(signature=="sja"&&width>0&&height>0&&(long)width*height==gridCount&&gridCount<=bytes.Length-gridOffset-4){int n=t.Add(0,"Declared region count","integer",gridOffset+gridCount,4,"Decoded",declaredRegions.ToString());t.Nodes[n].integer=declaredRegions;}

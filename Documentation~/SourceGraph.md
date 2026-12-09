@@ -506,6 +506,9 @@ profile does not establish the location table's runtime semantics. Reproduce
 with `python Tests~/Reference/check_stage_location_reference.py <st0100.arc> --expected Tests~/Reference/stage_location_reference_expected.json`
 and `dotnet run --project Tests~/Core -- --stage-location-reference-retail <st0100.arc> Tests~/Reference/stage_location_reference_expected.json`.
 
+
+Adjacent recognised STI class/path candidates retain the separate class string offset and length, the candidate ARC type word, and the original path span in the persistent stage definition graph. Resource collection consumes those same fields rather than rescanning the class token. Unknown classes remain untyped; this does not establish the framing of the remaining STI tail or its runtime semantics.
+
 ### Authored lighting and shadow units in SDL
 
 The scheduler source graph includes a lighting-unit index into its canonical

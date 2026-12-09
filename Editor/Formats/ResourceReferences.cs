@@ -146,17 +146,9 @@ namespace UnityMT {
       }else Add(f.value,f.name,Typed(f.resourceClass).Length==0,Typed(f.resourceClass),f.resourceClass,offset:f.offset,length:f.length);
      }
      foreach(var f in g.pathCandidates){
-      // A preceding, separately terminated class string is stronger than
-      // a path-only scan. It remains a candidate outside the framed prefix.
-      string cls=null;int end=f.offset-1;
-      if(end>=9&&bytes[end]==0){
-       int start=end;while(start>8&&end-start<64&&bytes[start-1]>=32&&bytes[start-1]<127)start--;
-       if(end-start>0&&end-start<64){
-        string candidate=System.Text.Encoding.ASCII.GetString(bytes,start,end-start);
-        if(ClassType(candidate).HasValue)cls=candidate;
-       }
-      }
-      Add(f.value,cls==null?"STI path token":"STI adjacent class/path candidate",true,Typed(cls),cls,offset:f.offset,length:f.length,tokenScan:true);
+      // Consume the persistent source graph's adjacent class/path evidence.
+      Add(f.value,f.resourceClass==null?"STI path token":"STI adjacent class/path candidate",true,Typed(f.resourceClass),f.resourceClass,
+       type:f.classOffset>=0?unchecked((uint)f.resourceTypeWordCandidate):(uint?)null,offset:f.offset,length:f.length,tokenScan:true);
      }
      Scan("STI strict reader",()=>{var s=new StageInfo(bytes);Add(s.Light,"Light scheduler (typed path scan)",true,new[]{".sdl"},"rScheduler");});
      break;

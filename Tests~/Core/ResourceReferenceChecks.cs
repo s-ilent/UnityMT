@@ -83,12 +83,16 @@ static class ResourceReferenceChecks {
   Check(src.Type==0x2e11e10eu&&src.Path==stem,"Original STI entry identity");
   byte[] sti=arc.Read(src);Check(Digest(sti)==fixture.GetProperty("stiSha256").GetString(),"Original STI digest");
   var edges=ResourceReferences.GroupForCollection(ResourceReferences.ReadDetailed(stem+".sti",sti).Edges).Where(e=>e.Path==stem).ToArray();
+  var graph=StageDefinitionSourceGraph.Build(sti);
   var expected=fixture.GetProperty("references");
   Check(edges.Length==expected.GetArrayLength(),"Same-stem references retain their separate exact types");
   foreach(var e in expected.EnumerateArray()){
    uint type=uint.Parse(e.GetProperty("typeId").GetString(),NumberStyles.HexNumber,CultureInfo.InvariantCulture);
    var actual=edges.Single(x=>x.TypeId==type);
    Check(actual.Class==e.GetProperty("className").GetString()&&actual.Offset==e.GetProperty("pathOffset").GetInt32()&&actual.Length==e.GetProperty("pathLength").GetInt32(),"Original class/path source range");
+   var field=graph.pathCandidates.Single(x=>x.offset==actual.Offset);
+   Check(field.resourceClass==actual.Class&&field.length==actual.Length&&unchecked((uint)field.resourceTypeWordCandidate)==type,"Persistent original class/path identity");
+   Check(field.classLength==actual.Class.Length+1&&field.classOffset+field.classLength==field.offset&&Encoding.ASCII.GetString(sti,field.classOffset,field.classLength-1)==actual.Class&&sti[field.offset-1]==0,"Persistent original class byte range");
    var matches=arc.Entries.Where(x=>x.Path==stem&&x.Type==type).ToArray();
    Check(matches.Length==1&&ReferenceEquals(matches[0],arc.Entries[e.GetProperty("targetOrdinal").GetInt32()]),"Exact ARC identity and original ordinal");
    var payload=arc.Read(matches[0]);
