@@ -7,6 +7,76 @@ using UnityEngine;
 namespace UnityMT {
  // Explicit browser dependency gate. Keep file writes and imports outside ScriptedImporters.
  internal static class RenderDependencies {
+  // Stage imports already extract the local ARC payloads. Follow only missing
+  // typed MRL texture references, without inferring their shader usage.
+  // A single lazy index serves architecture, vegetation and props in this import.
+  internal sealed class TextureResolver {
+   const uint TextureType=0x241f5debu;
+   readonly string rom,destination;
+   HashedResourceIndex index;
+   readonly Dictionary<string,byte[]> verified=new Dictionary<string,byte[]>(StringComparer.Ordinal);
+   readonly Dictionary<string,string> failed=new Dictionary<string,string>(StringComparer.Ordinal);
+   readonly HashSet<string> reported=new HashSet<string>(StringComparer.Ordinal);
+   internal readonly List<string> Notes=new List<string>();
+   internal bool Incomplete {get;private set;}
+   internal TextureResolver(string rom,string destination){this.rom=rom;this.destination=destination;}
+   void BuildIndex(){
+    if(index!=null)return;
+    index=new HashedResourceIndex();
+    int count=0;
+    foreach(string archive in Directory.EnumerateFiles(rom,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal)){
+     if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing texture dependencies ("+count+" archives)",0.8f);
+     try{
+      if(new FileInfo(archive).Length==0)continue;
+      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType)index.Add(entry.Path,entry.Type,archive);
+     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){index.MarkIncomplete();Notes.Add("Texture index skipped "+archive+": "+ex.Message);}
+    }
+   }
+   byte[] Resolve(string stem,out string reason){
+    reason=null;
+    if(verified.TryGetValue(stem,out var payload))return payload;
+    if(failed.TryGetValue(stem,out reason))return null;
+    try{
+     BuildIndex();
+     if(!index.Complete)reason="incomplete ARC directory index";
+     else{
+      var hits=index.FindExactPath(stem,TextureType);
+      if(hits.Length==0)reason="no exact original TEX identity";
+      else{
+       var status=HashedResourceIndex.VerifyCopies(hits,archive=>Arc.ReadExactCopies(archive,stem,TextureType,256*1024*1024),out payload);
+       if(status!=HashedResourceIndex.CopyStatus.Verified)reason="copy verification: "+status;
+       else if(Arc.Extension(payload,TextureType)!=".tex")reason="original type has unexpected payload signature";
+       else{verified.Add(stem,payload);return payload;}
+      }
+     }
+    }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){reason=ex.Message;}
+    failed.Add(stem,reason);return null;
+   }
+   void Report(string owner,string key,string detail,bool failure){
+    Incomplete|=failure;
+    string line=owner+" -> "+key+": "+detail;
+    if(reported.Add(line))Notes.Add(line);
+   }
+   internal void Complete(Dictionary<string,byte[]> resources){
+    // Snapshot the libraries before adding TEX entries. Source table framing and
+    // exact type identity are provided by the existing source reference reader.
+    foreach(var pair in resources.Where(p=>p.Key.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p.Key,StringComparer.Ordinal).ToArray()){
+     var refs=ResourceReferences.ReadDetailed(pair.Key,pair.Value);
+     foreach(var issue in refs.Issues)Report(pair.Key,"MRL source",issue,true);
+     foreach(var edge in refs.Edges.Where(e=>!e.Candidate&&!e.LookupOnly&&e.TypeId==TextureType&&!e.PathHash.HasValue)){
+      string stem;
+      try{stem=ImportPaths.SafeRelative(edge.Path);}catch(InvalidDataException ex){Report(pair.Key,edge.Path,ex.Message,true);continue;}
+      string key=stem+".tex";
+      // Local extracted payloads and existing project assets are not replaced.
+      if(resources.ContainsKey(key)||File.Exists(destination+key))continue;
+      byte[] payload=Resolve(stem,out string reason);
+      if(payload==null){Report(pair.Key,key,reason,true);continue;}
+      resources.Add(key,payload);
+      Report(pair.Key,key,"resolved exact typed cross-archive texture",false);
+     }
+    }
+   }
+  }
   internal sealed class Plan {
    internal readonly List<string> Models=new List<string>(), ActiveModels=new List<string>(), Materials=new List<string>(), Notes=new List<string>();
    internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);

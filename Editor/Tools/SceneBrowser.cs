@@ -596,6 +596,7 @@ namespace UnityMT {
    string renderKey=Key(ModelResource(),".sdl");
    RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(rom,StageFolder(),renderKey,resources,Destination);}catch(Exception ex){renderDiagnostic=ex.Message;throw;}
    var regionalLotKeys=resources.Keys.Where(k=>k.StartsWith("scr/"+selected+"/etc/"+selected+"_",StringComparison.OrdinalIgnoreCase)&&k.EndsWith(".lot",StringComparison.OrdinalIgnoreCase)).ToArray();
+   var textureResolver=new RenderDependencies.TextureResolver(rom,Destination);
    string graphReport="";
    if(collectSourceGraph){
     var graphSeeds=SourceGraphSeeds();graphSeeds.UnionWith(sources);graphSeeds.UnionWith(renderPlan.Sources);
@@ -605,13 +606,14 @@ namespace UnityMT {
    }
    renderDiagnostic=renderPlan.Report+graphReport;renderSources=renderPlan.Sources.ToArray();
    Debug.Log("UnityMT scenery dependency report:\n"+renderDiagnostic);
+   textureResolver.Complete(resources);
    ArchiveTools.WriteResources(resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
 
-   if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
+   if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing),textureResolver);var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
     string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;renderDiagnostic+="\nMissing tree resources: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
-    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
-    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return path;
+    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps,textureResolver);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
+    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return FinishTextureDependencies(path,textureResolver);
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
     // have been imported. The final check must inspect the assembled STI, not architecture alone.
@@ -621,11 +623,16 @@ namespace UnityMT {
      var ids=layouts.Values.SelectMany(l=>l.Placements).Select(p=>p.ObjectId).Distinct().ToArray();
      Debug.Log($"UnityMT: {selected}: found {layouts.Count} supported layouts, {ids.Length} unique prop IDs.");
      EditorUtility.DisplayProgressBar("UnityMT scene import","Prop models",0.9f);
-     propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missing),experimentalAnimatedProps:experimentalAnimatedProps);
+     propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missing),experimentalAnimatedProps:experimentalAnimatedProps,textureResolver:textureResolver);
      propWarning=propResult.Rendered<propResult.Mapped||propResult.Attached!=propResult.Layouts||missing.Count>0||(propResult.Expected>0&&propResult.Rendered==0)||(selected=="st0322"&&propResult.Rendered<95);
      if(propWarning)Debug.LogWarning("UnityMT: "+propResult.Summary+" Check layout and model diagnostics."+(selected=="st0322"?" White Deer Inn reference expects 95 static placements across 8 layouts.":""));
     }
-    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return path;}
+    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishTextureDependencies(path,textureResolver);}
+  }
+  string FinishTextureDependencies(string path,RenderDependencies.TextureResolver resolver){
+   renderWarning|=resolver.Incomplete;
+   if(resolver.Notes.Count>0){string report="MRL texture dependencies:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
+   return path;
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.

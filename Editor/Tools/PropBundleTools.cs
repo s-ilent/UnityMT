@@ -28,7 +28,7 @@ namespace UnityMT {
   }
   static bool HasRenderMesh(GameObject go)=>go&&(go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>())||go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0));
   internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1)=>ImportObjectsWithRigidPreview(stagePath,archives,selectedLayouts,select,region,false);
-  internal static ImportResult ImportObjectsWithRigidPreview(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1,bool experimentalAnimatedProps=false){
+  internal static ImportResult ImportObjectsWithRigidPreview(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1,bool experimentalAnimatedProps=false,RenderDependencies.TextureResolver textureResolver=null){
    string root=ImportPaths.Root(stagePath);
    var layouts=selectedLayouts??FindLayouts(stagePath);select=select??(_=>true);var wanted=new HashSet<string>(layouts.Values.SelectMany(l=>l.Placements).Where(select).Select(p=>p.ObjectId),StringComparer.Ordinal);
    var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Count(select))};
@@ -69,6 +69,7 @@ namespace UnityMT {
     Add(model);Add(mrl[0]);foreach(var tex in entries.Where(e=>e.Magic=="TEX"))Add(tex);modelPaths.Add(id,modelPath);
    }
    // All shared-path conflicts are checked before writing. No generated asset is written during import callbacks.
+   textureResolver?.Complete(resources);
    ArchiveTools.WriteResources(resources,root);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    // Explicit synchronous imports for the generated dependency chain. Refresh alone is not
    // an acceptance gate for existing failed/stale importer artifacts.
