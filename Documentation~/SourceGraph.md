@@ -534,8 +534,26 @@ dotnet run --project Tests~/Core -- --scheduler-source-graph
 The independent descriptor walk found 10 light/shadow/fog units and 96 owned
 tracks in these two distinct SDLs. This establishes original class-hash and
 parent relationships, not light attenuation, units, active runtime state,
-shadow scheduling or visual equivalence. Stage-specific primary light
-schedulers still require their own corpus comparison.
+shadow scheduling or visual equivalence.
+
+Primary stage lighting uses a separate original fixture. In White Deer Inn,
+`st0322.arc` entries 6 and 9 contain 3 and 15 recognised lighting/fog/shadow
+units (18 and 249 owned tracks). In Mysree Forest, `st0100_05.arc` entry 19
+contains 42 recognised units and 729 owned tracks. The five additional
+class identities are corroborated by the original kind-2 hash and their
+independently calculated class-name hashes: `uHemiSphereLightExt`,
+`uColorFogExt`, `uDayNightPointLight`, `uBlinkPointLight`, `uPointShadowExt`.
+Postprocessing filter classes remain general tracks; class identity is not
+an assertion of native units or runtime light projection.
+
+Extract these three exact entries as `st0322_6.sdl`, `st0322_9.sdl`,
+`st0100_05_19.sdl`. Verify independently with:
+
+```powershell
+python Tests~/Reference/check_stage_lighting_sources.py --root "<samples>" --expected Tests~/Reference/stage_lighting_sources_expected.json
+dotnet run --project Tests~/Core -- --lighting-source-retail "<samples>" Tests~/Reference/stage_lighting_sources_expected.json
+```
+
 
 ### Retail aligned SDL timelines
 

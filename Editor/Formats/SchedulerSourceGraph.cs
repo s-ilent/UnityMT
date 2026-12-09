@@ -30,7 +30,8 @@ namespace UnityMT {
   public int[] propertyTracks=Array.Empty<int>();
  }
  internal static class LightingSourceIndex {
-  // Observed PC SDL IDs plus the two native point-light declarations.
+  // Observed PC SDL class IDs, including the primary inn/region lighting rigs,
+  // plus the earlier-native point-light declarations.
   // Other unit classes remain in the general scheduler graph.
   internal static (string name,string role) Class(uint id){
    switch(id){
@@ -45,6 +46,11 @@ namespace UnityMT {
     case 0x16b23211:return ("uSkyColorFog","fog");
     case 0x49a43f8e:return ("uPointLight","point");
     case 0x2411727e:return ("uPointLightExt","point");
+    case 0x39452261:return ("uHemiSphereLightExt","hemisphere");
+    case 0x3da32165:return ("uColorFogExt","fog");
+    case 0x6047e73c:return ("uDayNightPointLight","point");
+    case 0x1b77ffbd:return ("uBlinkPointLight","point");
+    case 0x06a42f65:return ("uPointShadowExt","shadow");
     default:return (null,null);
    }
   }

@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(12,"sdl",-50)]
+ [ScriptedImporter(13,"sdl",-50)]
  public sealed class SdlImporter : ScriptedImporter {
   [Min(0)] public float lightIntensityMultiplier=0.15f;
   public bool includeSpecialDrawModels=false;

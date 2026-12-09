@@ -57,6 +57,20 @@ static class SchedulerSourceGraphChecks {
   bytes[107]=1;g=SchedulerSourceGraph.Build(bytes);
   Check(g.lightingUnits.Single().propertyTracks.SequenceEqual(new[]{1})&&!g.tracks[1].alignedKeyTailCandidate&&g.tracks[1].keys.Length==0,"Rejected aligned values retain owner");
  }
+ static void StageLightingClasses(){
+  var expected=new (uint id,string name,string role)[]{
+   (0x39452261u,"uHemiSphereLightExt","hemisphere"),(0x3da32165u,"uColorFogExt","fog"),
+   (0x6047e73cu,"uDayNightPointLight","point"),(0x1b77ffbdu,"uBlinkPointLight","point"),(0x06a42f65u,"uPointShadowExt","shadow")
+  };
+  var tracks=new SchedulerSourceTrack[expected.Length*2+1];
+  for(int i=0;i<expected.Length;i++){
+   int owner=2*i;tracks[owner]=new SchedulerSourceTrack{index=owner,kind=2,hashWord=unchecked((int)expected[i].id),name="arbitrary"};
+   tracks[owner+1]=new SchedulerSourceTrack{index=owner+1,kind=9,parentWord=owner};
+  }
+  tracks[tracks.Length-1]=new SchedulerSourceTrack{index=tracks.Length-1,kind=2,hashWord=123,name="PointShadowExt"};
+  var units=LightingSourceIndex.Build(tracks);Check(units.Length==expected.Length,"Primary stage lighting class count");
+  for(int i=0;i<expected.Length;i++)Check(units[i].classNameCandidate==expected[i].name&&units[i].roleCandidate==expected[i].role&&units[i].propertyTracks.SequenceEqual(new[]{2*i+1}),"Stage class exact hash and ownership");
+ }
  internal static int LightingRetail(string root,string manifest){
   using var doc=JsonDocument.Parse(File.ReadAllText(manifest));int samples=0,units=0,properties=0;
   foreach(var entry in doc.RootElement.EnumerateArray()){
@@ -78,7 +92,7 @@ static class SchedulerSourceGraphChecks {
   Check(samples>0,"No original lighting samples");Console.WriteLine($"PASS {samples} distinct lighting SDLs; {units} units; {properties} owned tracks");return 0;
  }
  internal static int Run(){
-  LightingOwnership();LightingAlignedOwnership();ExtendedSpans();
+  LightingOwnership();LightingAlignedOwnership();StageLightingClasses();ExtendedSpans();
   // Object + multi-key float property + resource property, with exact stream boundaries.
   var b=new byte[160];void W(int p,uint v){for(int i=0;i<4;i++)b[p+i]=(byte)(v>>(8*i));}
   W(0,0x004c4453);W(4,0x00030016);W(20,144);
