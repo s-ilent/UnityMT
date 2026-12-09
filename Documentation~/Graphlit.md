@@ -529,6 +529,25 @@ generation or importer changes occur in this mode. A failure writes its
 diagnostic JSON before failing the batch. This does not establish visual
 quality; inspect the matched images, cutouts, normals and UVs separately.
 
+Check the collected evidence independently of Unity with the standard-library
+validation tool:
+
+```powershell
+python Validation~/Tools/check_graphlit_stage.py --before <baseline results> --after <preview results> --preview <applied JSON> --persistence <persistence JSON>
+python Validation~/Tools/check_graphlit_stage.py --selftest
+```
+
+Use separate, fresh result directories with the same stage import options and
+the same Unity version, project and graphics settings. The checker refuses
+missing stage inspections, failed reimports, zero actual remapped renderer slots,
+unresolved assignments, changed original material identities, incomplete
+persistence counts, unexpected shader package digest and mismatched render
+metadata. PNG headers are checked for the expected dimensions; it does not
+decode or evaluate image pixels. It summarizes fallback reasons and identifies
+the three camera pairs for manual review. The synthetic self-test exercises
+report rejection only, not Unity or original assets. Keep the reports and
+images outside the repository.
+
 ## Straight-line shader bodies
 
 The bounded expression translator accepts a flat block of float scalar/vector
