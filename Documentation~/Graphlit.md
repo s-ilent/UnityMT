@@ -76,8 +76,17 @@ only skips preparation on subsequent imports; it does not silently undo
 persistent settings shared by other stages.
 
 The stage validation configuration accepts graphlitMaterials: true and uses
-the same path. Report actual final renderer shader slots, preparation failures,
-fallbacks and material identity on repeat import. Missing Graphlit or an
+the same path. Preparation checks each successfully prepared candidate again
+after MRL import: shader identity, persistent material subasset identity,
+texture and authored property values, and supported surface state. The stage
+report distinguishes preparation failures from projection failures and lists
+actual renderer material slots by ownership and projection status. A bounded
+inventory logs material path/name, old and new shaders, status and slot
+occurrences. The same before/after slot audit runs in the existing stage
+preview batch. Slot correspondence is based on hierarchy sibling indices,
+renderer component ordinal and material slot, not names; it is not a geometry
+or pixel comparison. All renderer slots, including inactive renderers, are
+included. No visual improvement is inferred from these counts. Missing Graphlit or an
 unsupported source revision retains the normal stage projection with a
 diagnostic. This is an opt-in primary-UV preview, not automatic layered or
 original BRDF parity. The explicit batch/remap generator below remains a

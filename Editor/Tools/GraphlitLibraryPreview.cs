@@ -65,9 +65,71 @@ namespace UnityMT {
     if(result)UnityEngine.Object.DestroyImmediate(result);result=null;reason=ex.Message;return false;
    }
   }
+  // Inspect actual prefab slots, rather than treating candidate counts as
+  // attachment or visual evidence. Indices distinguish duplicate node names.
+  sealed class StageMaterialSlot {
+   internal string materialId,label,shader,ownership,status;
+  }
+  static string MaterialIdentity(Material material){
+   if(!material)return "(null)";
+   return AssetDatabase.TryGetGUIDAndLocalFileIdentifier(material,out string guid,out long id)&&!string.IsNullOrEmpty(guid)?guid+":"+id.ToString(CultureInfo.InvariantCulture):"(nonpersistent)";
+  }
+  static string MaterialOwnership(Material material){
+   if(!material)return "Missing";
+   string path=AssetDatabase.GetAssetPath(material);
+   if(path.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(path) is MrlImporter)return "MRL subasset";
+   if(path.EndsWith(".mat",StringComparison.OrdinalIgnoreCase))return "External material";
+   return string.IsNullOrEmpty(path)?"Nonpersistent":"Other asset";
+  }
+  static bool IsGeneratedSurface(string shader)=>!string.IsNullOrEmpty(shader)&&shader.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal);
+  static SortedDictionary<string,StageMaterialSlot> SnapshotStageMaterials(string stage){
+   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stage);Require(root,"Stage prefab unavailable for material audit");
+   var statusByMaterial=new Dictionary<Material,HashSet<string>>();
+   foreach(var path in AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.Ordinal)){
+    var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
+    if(!lib||lib.entries==null)continue;
+    foreach(var entry in lib.entries){
+     if(entry==null||!entry.material)continue;
+     if(!statusByMaterial.TryGetValue(entry.material,out var statuses))statusByMaterial.Add(entry.material,statuses=new HashSet<string>(StringComparer.Ordinal));
+     statuses.Add(entry.projectionStatus??"No projection status");
+    }
+   }
+   var slots=new SortedDictionary<string,StageMaterialSlot>(StringComparer.Ordinal);
+   foreach(var renderer in root.GetComponentsInChildren<Renderer>(true)){
+    var indices=new List<int>();for(var t=renderer.transform;t!=root.transform;t=t.parent)indices.Add(t.GetSiblingIndex());
+    indices.Reverse();
+    string key=string.Join("/",indices)+"#"+Array.IndexOf(renderer.GetComponents<Renderer>(),renderer);
+    var materials=renderer.sharedMaterials;
+    for(int i=0;i<materials.Length;i++){
+     var material=materials[i];string status="No direct library entry";
+     if(material&&statusByMaterial.TryGetValue(material,out var statuses))status=string.Join(" | ",statuses.OrderBy(x=>x,StringComparer.Ordinal));
+     slots.Add(key+":"+i,new StageMaterialSlot{materialId=MaterialIdentity(material),label=material?AssetDatabase.GetAssetPath(material)+":"+material.name:"(null)",shader=material&&material.shader?material.shader.name:"(null)",ownership=MaterialOwnership(material),status=status});
+    }
+   }
+   return slots;
+  }
+  static string DescribeStageMaterialChanges(SortedDictionary<string,StageMaterialSlot> before,SortedDictionary<string,StageMaterialSlot> after){
+   int matched=0,changed=0,newGraphlit=0,identityChanges=0;
+   foreach(var pair in after){
+    if(!before.TryGetValue(pair.Key,out var old))continue;
+    matched++;var current=pair.Value;
+    if(old.shader!=current.shader)changed++;
+    if(old.materialId!=current.materialId)identityChanges++;
+    if(!IsGeneratedSurface(old.shader)&&IsGeneratedSurface(current.shader))newGraphlit++;
+   }
+   var ownership=after.Values.GroupBy(s=>s.ownership+" / "+(IsGeneratedSurface(s.shader)?"Graphlit surface":"Other shader")).OrderBy(g=>g.Key,StringComparer.Ordinal);
+   var reasons=after.Values.GroupBy(s=>s.status).OrderBy(g=>g.Key,StringComparer.Ordinal);
+   var materialRows=after.Select(p=>{
+    before.TryGetValue(p.Key,out var old);
+    return new{oldShader=old?.shader??"(new slot)",p.Value.label,p.Value.shader,p.Value.ownership,p.Value.status};
+   }).GroupBy(x=>x).OrderBy(g=>g.Key.label,StringComparer.Ordinal).ThenBy(g=>g.Key.oldShader,StringComparer.Ordinal).ToArray();
+   Debug.Log("UnityMT stage material slot inventory ("+materialRows.Length+" distinct rows; first 256):\n"+string.Join("\n",materialRows.Take(256).Select(g=>g.Count()+" slots: "+g.Key.label+" | "+g.Key.oldShader+" -> "+g.Key.shader+" | "+g.Key.ownership+" | "+g.Key.status)));
+   return "Material slots: "+before.Count+" before, "+after.Count+" after, "+matched+" matched by hierarchy/renderer/slot, "+changed+" shader changes, "+newGraphlit+" newly Graphlit, "+identityChanges+" material identity changes. Ownership: "+string.Join("; ",ownership.Select(g=>g.Key+"="+g.Count()))+". Projection status: "+string.Join("; ",reasons.Select(g=>g.Key+"="+g.Count()))+". Visual parity not measured.";
+  }
   // Part of the explicit stage import, never a ScriptedImporter callback.
   internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination,out bool incomplete){
    incomplete=true;
+   var before=SnapshotStageMaterials(stagePath);
    Require(SupportedGraphlit(),"Install the documented Graphlit 2.7.5 revision first");
    var libraries=AssetDatabase.GetDependencies(stagePath,true).Where(x=>x.StartsWith(destination,StringComparison.Ordinal)&&x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    Require(libraries.Length>0&&libraries.Length<=4096,"No stage material dependencies or stage library budget exceeded");
@@ -91,7 +153,7 @@ namespace UnityMT {
     parent=next;
    }
    var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
-   int configured=0,skipped=0,prepared=0,failed=0;
+   int configured=0,skipped=0,prepared=0,failed=0,verified=0,projectionFailures=0;
    foreach(string path in libraries){
     var importer=AssetImporter.GetAtPath(path) as MrlImporter;var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
     if(!importer||!lib||importer.defaultShader||importer.shaderPackage&&importer.shaderPackage!=packageAsset||!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&importer.graphlitShaderFolder!=folder){skipped++;continue;}
@@ -99,7 +161,8 @@ namespace UnityMT {
      byte[] raw=File.ReadAllBytes(path);var source=MaterialSourceGraph.Build(raw);var strict=new MaterialData(raw);
      Require(source.version==34&&source.records.Length==strict.Records.Length&&lib.entries.Length==strict.Records.Length&&strict.Records.Length<=4096&&strict.Records.Select(x=>x.Hash).Distinct().Count()==strict.Records.Length,"Material library framing or identity mismatch");
      source.BindShaderPackage(packageAsset.shaderPackageGraph,sha);
-     var remaps=importer.GetExternalObjectMap();int eligible=0;
+     var remaps=importer.GetExternalObjectMap();
+     var expected=new Dictionary<string,(MaterialSurfacePlan plan,string id)>(StringComparer.Ordinal);
      for(int i=0;i<source.records.Length;i++){
       string key="material_"+strict.Records[i].Hash.ToString("x8",CultureInfo.InvariantCulture);
       if(remaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),key)))continue;
@@ -110,23 +173,36 @@ namespace UnityMT {
         string file="Surface_"+plan.key+".graphlit";
         shaders.Add(plan.key,ValidateGenerated(folder+"/"+file,file,lowered.graph,mat=>ApplySurface(mat,lowered,textures,plan.surfaceMode)));
        }
-       eligible++;prepared++;
+       var entry=lib.entries[i];Require(entry!=null&&entry.sourceName==key&&entry.material&&AssetDatabase.GetAssetPath(entry.material)==path,"Expected original material subasset");
+       expected.Add(key,(plan,MaterialIdentity(entry.material)));prepared++;
       }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT material preparation: "+key+": "+ex.Message);}
      }
-     if(eligible==0){skipped++;continue;}
+     if(expected.Count==0){skipped++;continue;}
      importer=AssetImporter.GetAtPath(path) as MrlImporter;
      Require(importer,"Material importer unavailable after graph preparation");
      importer.shaderPackage=packageAsset;importer.graphlitShaderFolder=folder;importer.experimentalGraphlitPreview=true;ImporterSettings.Commit(importer);configured++;
+     // Re-read the published library. Graph preparation alone does not
+     // establish successful projection into a material subasset.
+     var published=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
+     foreach(var pair in expected){
+      try{
+       Require(published&&published.entries!=null,"Published material library unavailable");
+       var entry=published.entries.SingleOrDefault(e=>e!=null&&e.sourceName==pair.Key);
+       var plan=pair.Value.plan;
+       Require(entry!=null&&entry.material&&entry.material.shader==shaders[plan.key]&&AssetDatabase.GetAssetPath(entry.material)==path,"Prepared candidate not projected: "+(entry?.projectionStatus??"Missing library entry"));
+       Require(pair.Value.id!="(nonpersistent)"&&MaterialIdentity(entry.material)==pair.Value.id,"Material subasset identity changed");
+       var lowered=LowerSurface(plan);var textures=ImportedTextures(path,published,plan,lowered);
+       CheckSurface(entry.material,lowered,textures,plan.surfaceMode);verified++;
+      }catch(Exception ex) when(PreviewFailure(ex)){projectionFailures++;Debug.LogWarning("UnityMT material projection: "+path+":"+pair.Key+": "+ex.Message);}
+     }
     }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT library preparation: "+path+": "+ex.Message);}
    }
    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
-   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
-   Require(root,"Stage prefab missing after material projection");
-   var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(x=>x.sharedMaterials).ToArray();
-   int graphlit=materials.Count(x=>x&&x.shader&&x.shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal));
-   incomplete=failed>0||graphlit==0;
-   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+shaders.Count+" shared shaders, "+failed+" preparation failures; "+graphlit+"/"+materials.Length+" renderer slots use generated shaders.";
+   var after=SnapshotStageMaterials(stagePath);
+   int graphlit=after.Values.Count(s=>IsGeneratedSurface(s.shader));
+   incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||!before.Keys.SequenceEqual(after.Keys);
+   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders.\n"+DescribeStageMaterialChanges(before,after);
   }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
@@ -148,6 +224,7 @@ namespace UnityMT {
    Require(stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
    var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    Require(libraries.Length>0&&libraries.Length<=4096,"No imported MRL dependencies or stage library budget exceeded");
+   var before=SnapshotStageMaterials(stage);
    bool apply=args.Contains("--apply-remaps");var native=NativeLightingArgs(args);
    int succeeded=0,failed=0;
    foreach(string library in libraries){
@@ -165,6 +242,7 @@ namespace UnityMT {
     slots=materials.Length;generatedSlots=materials.Count(m=>m&&AssetDatabase.GetAssetPath(m).StartsWith(folder+"/Preview_",StringComparison.Ordinal));
    }
    Debug.Log("UnityMT stage preview: "+succeeded+"/"+libraries.Length+" library calls succeeded; "+failed+" failed; "+generatedDependencies+" generated material dependencies; "+generatedSlots+"/"+slots+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
+   Debug.Log(DescribeStageMaterialChanges(before,SnapshotStageMaterials(stage)));
    Require(failed==0,"One or more stage libraries failed; successful generated assets/remaps retained");
   }
   static NativeLightingOptions NativeLightingArgs(string[] args)=>new NativeLightingOptions{vrcLightVolumes=args.Contains("--vrc-light-volumes"),bakedEmission=args.Contains("--baked-emission")};
