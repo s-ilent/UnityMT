@@ -118,23 +118,23 @@ reference; existing material remaps and other importer behaviour are unchanged.
 | Option | Applies to | Effect |
 |---|---|---|
 | Collision | All importable areas | None, H / first reference, or E / second reference |
-| Resolve static props | Indoor stages | Resolves object placements through OMPP and maps them to prop prefabs |
-| Populate trees | Outdoor regions | Resolves PLT anchors and maps tree models by hash |
-| Tree LOD preview | Outdoor regions | Selects the existing PLT group preview |
-| Include authored lights | All importable areas | Projects the scheduler's static point lights |
-| Resolve regional static props (experimental) | st0100 | Filters the shared and cell LOT layouts to the selected region |
-| Grass preview (experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
-| Resolve rigid props and native motion clips (experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
+| Resolve Static Props | Indoor stages | Resolves object placements through OMPP and maps them to prop prefabs |
+| Populate Trees | Outdoor regions | Resolves PLT anchors and maps tree models by hash |
+| Tree LOD Preview | Outdoor regions | Selects the existing PLT group preview |
+| Include Authored Lights | All importable areas | Projects the scheduler's static point lights |
+| Resolve Regional Static Props (Experimental) | st0100 | Filters the shared and cell LOT layouts to the selected region |
+| Grass Preview (Experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
+| Resolve Rigid Props and Native Motion Clips (Experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
 
-Experimental options are collapsed by default. Turning an option off does not delete
+Experimental Options are collapsed by default. Turning an option off does not delete
 assets already extracted, nor user mappings already set.
 
 ### Import and inspect the result
 
-**Import / refresh prefab** is the primary action. **Import + add to scene** also
+**Import Prefab** is the primary action. **Import and Add to Scene** also
 creates an undoable prefab instance; no scene file is saved. If an existing prefab
-represents the selected area and contains active scenery, **Select existing prefab**
-and **Add existing prefab** reuse it without extraction.
+represents the selected area and contains active scenery, **Select Prefab**
+and **Add Prefab** reuse it without extraction.
 
 Outdoor regions share the same SJA asset. Importing a different region updates the
 shared asset and its linked prefab instances; the browser warns and asks for confirmation
@@ -153,8 +153,8 @@ qualify.
 
 ### Diagnostics
 
-Expand **Diagnostics** to copy the render diagnostic, export a render probe ZIP, or
-collect additional source resources. **Collect source graph only (copy report)** follows
+Expand **Diagnostics** to copy the diagnostic, export a probe ZIP, or
+collect additional source resources. **Collect Source Graph** follows
 decoded references and extracts source data without attempting a scenery prefab.
 It is not required before importing a prefab. The optional collection-during-import
 setting retains its existing behaviour and is off by default.

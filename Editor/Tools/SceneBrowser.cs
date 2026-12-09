@@ -396,73 +396,123 @@ namespace UnityMT {
    var importer=AssetImporter.GetAtPath(path) as SjaImporter;
    return importer&&!(importer.regions??Array.Empty<int>()).SequenceEqual(new[]{region});
   }
+  static readonly Color MutedText=new Color(.68f,.68f,.68f),Hairline=new Color(0f,0f,0f,.35f),CardBack=new Color(0f,0f,0f,.18f);
   void RefreshDetails(){
    if(details==null)return;details.Clear();
-   if(!selectionVisible){Note(string.IsNullOrEmpty(selectedEntry)?"Select a stage or region to inspect its source.":"Selection is hidden or unavailable. Clear the filter or choose another row.");return;}
+   if(!selectionVisible){Muted(string.IsNullOrEmpty(selectedEntry)?"Select a stage or region to inspect its source.":"Selection is hidden or unavailable. Clear the filter or choose another row.");return;}
    var row=ParseRow(selectedEntry);if(row==null)return;
-   var title=new Label(Label(selectedEntry));title.style.unityFontStyleAndWeight=FontStyle.Bold;title.style.whiteSpace=WhiteSpace.Normal;details.Add(title);
-   if(!metadata.TryGetValue(row.Stage,out var m)){Note("Select this row to inspect its metadata.");return;}
+   if(!metadata.TryGetValue(row.Stage,out var m)){Header("Not checked");Muted("Select this row to inspect its metadata.");return;}
    string areaStatus=AreaStatus(row);
+   Header(areaStatus);
    if(!loaded){
-    string reason=!string.IsNullOrEmpty(m.Error)?m.Error:m.Joints!=null&&row.Region<0?"This stage contains "+m.Joints.Regions.Length+" regions. Expand the stage and select a region to import.":"The selected region is unavailable or does not match the expected source definition.";
+    string reason=!string.IsNullOrEmpty(m.Error)?m.Error:m.Joints!=null&&row.Region<0?"This stage has "+m.Joints.Regions.Length+" regions. Expand it and select a region.":"The selected region is unavailable or does not match the source definition.";
     details.Add(new HelpBox(areaStatus+": "+reason,HelpBoxMessageType.Warning));
    }else{
-    string path=LikelyPath();Note(string.IsNullOrEmpty(path)?"Prefab path unavailable.":"Prefab: "+path);
-    string model=ModelResource();
+    string path=LikelyPath(),model=ModelResource();
     bool canImport=!string.IsNullOrEmpty(path)&&!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable"&&areaStatus!="No supported model bindings";
-    if(!canImport)details.Add(new HelpBox((string.IsNullOrEmpty(path)?"Stage asset path unavailable":areaStatus)+". This area cannot build a scenery prefab. Choose another region or collect source data only.",HelpBoxMessageType.Warning));
+    if(!canImport)details.Add(new HelpBox((string.IsNullOrEmpty(path)?"Stage asset path unavailable":areaStatus)+". This area cannot build a prefab. Select another region or collect the source data.",HelpBoxMessageType.Warning));
     else if(areaStatus!="No known blocker"){
      string issue=schedulers.TryGetValue(row.Key,out var probe)&&!string.IsNullOrEmpty(probe.Error)?" "+probe.Error:"";
-     details.Add(new HelpBox(areaStatus+"."+issue+" Check the installation. Import may resolve another copy; dependency resolution has not been checked.",HelpBoxMessageType.Warning));
-    }else Note("No known metadata blocker. Dependencies and prefab output are not verified until import.");
-    if(!string.IsNullOrEmpty(model))Note("Render scheduler: "+model);
-    if(joints!=null)Note("Tree placement: "+(string.IsNullOrEmpty(joints.Regions[region].Metadata)?"No reference declared":joints.Regions[region].Metadata));
-    string light=joints!=null?joints.Regions[region].Light:info.Light;
-    Note("Light scheduler: "+(string.IsNullOrEmpty(light)?"No reference established":light));
-    Note("Geometry: "+Cell(row,"geometry")+" · Props: "+Cell(row,"props")+" · Collision: "+Cell(row,"collision"));
+     details.Add(new HelpBox(areaStatus+"."+issue+" Check the installation. Another copy may be resolved during import.",HelpBoxMessageType.Warning));
+    }
+
+    Section("Source");
+    Field("Prefab",path);
+    Field("Render Scheduler",model);
+    Field("Light Scheduler",joints!=null?joints.Regions[region].Light:info.Light);
+    if(joints!=null)Field("Tree Placement",joints.Regions[region].Metadata);
+
+    Section("Evidence");
+    var stats=Horizontal();details.Add(stats);
+    Stat(stats,"Geometry",Cell(row,"geometry"));
+    Stat(stats,"Props",Cell(row,"props"));
+    Stat(stats,"Collision",Cell(row,"collision"));
+    Muted("Counts are source references, not rendered output.");
+
     if(!string.IsNullOrEmpty(stiWarning))details.Add(new HelpBox(stiWarning,HelpBoxMessageType.Warning));
-    if(SharedRegionChange(path))details.Add(new HelpBox("Importing this region replaces the selection on the shared SJA asset. Existing linked prefab instances will update. Browsing does not change them.",HelpBoxMessageType.Warning));
+    if(SharedRegionChange(path))details.Add(new HelpBox("Importing another region updates the shared SJA asset and its linked prefabs. Browsing does not change them.",HelpBoxMessageType.Warning));
+
+    Section("Import Options");
     if(joints!=null){
-     AddToggle(details,"Populate trees",trees,v=>trees=v);
-     var lod=new PopupField<string>("Tree LOD preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);
+     AddToggle(details,"Populate Trees",trees,v=>trees=v);
+     var lod=new PopupField<string>("Tree LOD Preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);
      lod.SetEnabled(trees);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
-    }else AddToggle(details,"Resolve static props",props,v=>props=v);
-    AddToggle(details,"Include authored lights",lights,v=>lights=v);
+    }else AddToggle(details,"Resolve Static Props",props,v=>props=v);
+    AddToggle(details,"Include Authored Lights",lights,v=>lights=v);
     var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);
     collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
-    var experimental=new Foldout{text="Experimental options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
+    var experimental=new Foldout{text="Experimental Options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
     if(joints!=null){
-     if(selected=="st0100")AddToggle(experimental,"Resolve regional static props",outdoorProps,v=>outdoorProps=v);
-     AddToggle(experimental,"Grass preview",grass,v=>grass=v);
+     if(selected=="st0100")AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>outdoorProps=v);
+     AddToggle(experimental,"Grass Preview",grass,v=>grass=v);
     }
-    if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve rigid props and native motion clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
-    var primary=AddButton(details,"Import / refresh prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
+    if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve Rigid Props and Native Motion Clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
+    var primary=AddButton(details,"Import Prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
     var actions=Horizontal();actions.style.flexWrap=Wrap.Wrap;details.Add(actions);
-    AddButton(actions,"Import + add to scene",()=>{Run(true);RefreshList();RefreshDetails();}).SetEnabled(canImport);
+    AddButton(actions,"Import and Add to Scene",()=>{Run(true);RefreshList();RefreshDetails();}).SetEnabled(canImport);
+
     string existing=ExistingPath();
     if(!string.IsNullOrEmpty(existing)){
-     AddButton(actions,"Select existing prefab",()=>{var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);if(a){Selection.activeObject=a;EditorGUIUtility.PingObject(a);}});
-     AddButton(actions,"Add existing prefab",()=>{try{if(ExistingPath()!=existing)throw new InvalidDataException("The existing prefab no longer represents this area.");var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);RequireScenery(a);AddToScene(a);}catch(Exception ex){status=ex.Message;RefreshDetails();}});
-    }else Note("No existing scenery prefab for this selection.");
+     Section("Existing Prefab");
+     Field("Asset",existing);
+     var existingActions=Horizontal();existingActions.style.flexWrap=Wrap.Wrap;details.Add(existingActions);
+     AddButton(existingActions,"Select Prefab",()=>{var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);if(a){Selection.activeObject=a;EditorGUIUtility.PingObject(a);}});
+     AddButton(existingActions,"Add Prefab",()=>{try{if(ExistingPath()!=existing)throw new InvalidDataException("The existing prefab no longer represents this area.");var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);RequireScenery(a);AddToScene(a);}catch(Exception ex){status=ex.Message;RefreshDetails();}});
+    }else Muted("No prefab for this area.");
    }
    if(outcomes.TryGetValue(row.Key,out var result)){
-    var heading=new Label("Last import for this area");heading.style.unityFontStyleAndWeight=FontStyle.Bold;details.Add(heading);
-    details.Add(new HelpBox(result.Status+"\n"+result.Summary,result.Warning?HelpBoxMessageType.Warning:HelpBoxMessageType.Info));
-    if(!string.IsNullOrEmpty(result.Path)&&ExistingPath()!=result.Path)Note("Historical result: the current asset no longer represents this area.");
+    Section("Last Import");
+    details.Add(new HelpBox(result.Status,result.Warning?HelpBoxMessageType.Warning:HelpBoxMessageType.Info));
+    foreach(string line in (result.Summary??"").Split('\n')){
+     int colon=line.IndexOf(": ",StringComparison.Ordinal);
+     if(colon>0)Field(line.Substring(0,colon),line.Substring(colon+2));else if(!string.IsNullOrWhiteSpace(line))Muted(line);
+    }
+    if(!string.IsNullOrEmpty(result.Path)&&ExistingPath()!=result.Path)Muted("This result no longer matches the current prefab.");
    }
-   if(!string.IsNullOrEmpty(status)&&status!=areaStatus&&(!outcomes.TryGetValue(row.Key,out var prior)||status!=prior.Status))Note(status);
-   var diagnostic=new Foldout{text="Diagnostics",value=diagnosticsOpen};diagnostic.RegisterValueChangedCallback(e=>diagnosticsOpen=e.newValue);details.Add(diagnostic);
+   if(!string.IsNullOrEmpty(status)&&status!=areaStatus&&(!outcomes.TryGetValue(row.Key,out var prior)||status!=prior.Status))Muted(status);
+   var diagnostic=new Foldout{text="Diagnostics",value=diagnosticsOpen};diagnostic.style.marginTop=10;diagnostic.RegisterValueChangedCallback(e=>diagnosticsOpen=e.newValue);details.Add(diagnostic);
    if(loaded){
-    AddToggle(diagnostic,"Collect additional source resources during import (experimental)",collectSourceGraph,v=>collectSourceGraph=v);
-    AddButton(diagnostic,"Copy render diagnostic",()=>EditorGUIUtility.systemCopyBuffer=RenderDiagnostic());
-    AddButton(diagnostic,"Export render probe…",ExportRenderProbe);
+    AddToggle(diagnostic,"Collect Source Resources During Import (Experimental)",collectSourceGraph,v=>collectSourceGraph=v);
+    AddButton(diagnostic,"Copy Diagnostic",()=>EditorGUIUtility.systemCopyBuffer=RenderDiagnostic());
+    AddButton(diagnostic,"Export Probe…",ExportRenderProbe);
    }
-   if((m.Joints==null||loaded)&&File.Exists(StageArchive(selected)))AddButton(diagnostic,"Collect source graph only (copy report)",CollectSourceOnly);
-   Note("Material remaps are preserved. Import uses the normal ScriptedImporters.");
+   if((m.Joints==null||loaded)&&File.Exists(StageArchive(selected)))AddButton(diagnostic,"Collect Source Graph",CollectSourceOnly);
+   Muted("Material remaps are preserved.");
   }
-  void Note(string message){var l=new Label(message);l.style.whiteSpace=WhiteSpace.Normal;details.Add(l);}
+  void Header(string areaStatus){
+   var head=Horizontal();head.style.alignItems=Align.Center;head.style.marginBottom=4;
+   var title=new Label(Label(selectedEntry));title.style.unityFontStyleAndWeight=FontStyle.Bold;title.style.fontSize=13;title.style.flexGrow=1;title.style.whiteSpace=WhiteSpace.Normal;head.Add(title);
+   head.Add(StatusPill(areaStatus));details.Add(head);
+  }
+  void Section(string title){
+   var head=new VisualElement();head.style.marginTop=10;head.style.paddingTop=6;head.style.marginBottom=2;head.style.borderTopWidth=1;head.style.borderTopColor=Hairline;
+   var label=new Label(title);label.style.fontSize=10;label.style.unityFontStyleAndWeight=FontStyle.Bold;label.style.color=MutedText;head.Add(label);details.Add(head);
+  }
+  void Field(string name,string value){
+   var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.marginBottom=1;
+   var key=new Label(name);key.style.minWidth=120;key.style.flexShrink=0;key.style.color=MutedText;key.style.unityTextAlign=TextAnchor.UpperLeft;
+   var val=new Label(string.IsNullOrEmpty(value)?"None":value);val.style.flexGrow=1;val.style.flexShrink=1;val.style.whiteSpace=WhiteSpace.Normal;val.style.unityTextAlign=TextAnchor.UpperLeft;
+   row.Add(key);row.Add(val);details.Add(row);
+  }
+  static void Stat(VisualElement parent,string caption,string value){
+   var box=new VisualElement();box.style.flexGrow=1;box.style.flexBasis=0;box.style.marginRight=6;box.style.paddingLeft=6;box.style.paddingRight=6;box.style.paddingTop=4;box.style.paddingBottom=4;box.style.backgroundColor=CardBack;
+   box.style.borderTopLeftRadius=3f;box.style.borderTopRightRadius=3f;box.style.borderBottomLeftRadius=3f;box.style.borderBottomRightRadius=3f;
+   var label=new Label(caption);label.style.fontSize=10;label.style.unityFontStyleAndWeight=FontStyle.Bold;label.style.color=MutedText;box.Add(label);
+   var text=new Label(string.IsNullOrEmpty(value)?"None":value);text.style.whiteSpace=WhiteSpace.Normal;box.Add(text);parent.Add(box);
+  }
+  static Label StatusPill(string status){
+   var pill=new Label(status);pill.style.fontSize=10;pill.style.unityFontStyleAndWeight=FontStyle.Bold;pill.style.color=Color.white;pill.style.whiteSpace=WhiteSpace.Normal;pill.style.marginLeft=8;
+   pill.style.paddingLeft=7;pill.style.paddingRight=7;pill.style.paddingTop=2;pill.style.paddingBottom=2;pill.style.backgroundColor=StatusColor(status);
+   pill.style.borderTopLeftRadius=8f;pill.style.borderTopRightRadius=8f;pill.style.borderBottomLeftRadius=8f;pill.style.borderBottomRightRadius=8f;return pill;
+  }
+  static Color StatusColor(string status){
+   if(status=="No known blocker")return new Color(.16f,.45f,.22f);
+   if(status.IndexOf("unreadable",StringComparison.OrdinalIgnoreCase)>=0||status.IndexOf("unavailable",StringComparison.OrdinalIgnoreCase)>=0||status.IndexOf("missing",StringComparison.OrdinalIgnoreCase)>=0||status.IndexOf("No scheduler",StringComparison.Ordinal)>=0||status.IndexOf("No supported",StringComparison.Ordinal)>=0)return new Color(.52f,.2f,.18f);
+   return new Color(.42f,.34f,.12f);
+  }
+  void Muted(string message){var l=new Label(message);l.style.whiteSpace=WhiteSpace.Normal;l.style.color=MutedText;details.Add(l);}
   void AddToggle(VisualElement parent,string label,bool value,Action<bool> change){
-   var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>{change(e.newValue);if(label=="Populate trees")RefreshDetails();});parent.Add(t);
+   var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>{change(e.newValue);if(label=="Populate Trees")RefreshDetails();});parent.Add(t);
   }
   static Button AddButton(VisualElement parent,string label,Action action){var b=new Button(action){text=label};b.style.flexGrow=1;parent.Add(b);return b;}
   string ModelResource()=>joints!=null?joints.Regions[region].Model:info.Model;
