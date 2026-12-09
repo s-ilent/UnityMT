@@ -153,6 +153,7 @@ namespace UnityMT {
     parent=next;
    }
    var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
+   var verifiedMaterials=new Dictionary<string,string>(StringComparer.Ordinal);
    int configured=0,skipped=0,prepared=0,failed=0,verified=0,projectionFailures=0;
    foreach(string path in libraries){
     var importer=AssetImporter.GetAtPath(path) as MrlImporter;var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
@@ -192,7 +193,8 @@ namespace UnityMT {
        Require(entry!=null&&entry.material&&entry.material.shader==shaders[plan.key]&&AssetDatabase.GetAssetPath(entry.material)==path,"Prepared candidate not projected: "+(entry?.projectionStatus??"Missing library entry"));
        Require(pair.Value.id!="(nonpersistent)"&&MaterialIdentity(entry.material)==pair.Value.id,"Material subasset identity changed");
        var lowered=LowerSurface(plan);var textures=ImportedTextures(path,published,plan,lowered);
-       CheckSurface(entry.material,lowered,textures,plan.surfaceMode);verified++;
+       CheckSurface(entry.material,lowered,textures,plan.surfaceMode);
+       verifiedMaterials.Add(pair.Value.id,entry.material.shader.name);verified++;
       }catch(Exception ex) when(PreviewFailure(ex)){projectionFailures++;Debug.LogWarning("UnityMT material projection: "+path+":"+pair.Key+": "+ex.Message);}
      }
     }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT library preparation: "+path+": "+ex.Message);}
@@ -201,8 +203,14 @@ namespace UnityMT {
    AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
    var after=SnapshotStageMaterials(stagePath);
    int graphlit=after.Values.Count(s=>IsGeneratedSurface(s.shader));
-   incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||!before.Keys.SequenceEqual(after.Keys);
-   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders.\n"+DescribeStageMaterialChanges(before,after);
+   int verifiedSlots=0,staleSlots=0;
+   foreach(var pair in after){
+    if(!verifiedMaterials.TryGetValue(pair.Value.materialId,out var expectedShader))continue;
+    if(pair.Value.shader==expectedShader)verifiedSlots++;
+    else{staleSlots++;Debug.LogWarning("UnityMT renderer slot shader mismatch: "+pair.Key+" "+pair.Value.label+" expected "+expectedShader+" actual "+pair.Value.shader);}
+   }
+   incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||staleSlots>0||!before.Keys.SequenceEqual(after.Keys)||(prepared>0&&verifiedSlots==0);
+   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders, "+verifiedSlots+" slots reference verified imported materials, "+staleSlots+" slots have a mismatched shader.\n"+DescribeStageMaterialChanges(before,after);
   }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
