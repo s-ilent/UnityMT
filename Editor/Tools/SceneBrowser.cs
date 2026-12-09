@@ -12,88 +12,393 @@ namespace UnityMT {
   const string Destination="Assets/DDON/nativePC/rom/";
   static readonly Dictionary<string,string> Names=new Dictionary<string,string>{
    {"st0100","Lestania"},{"st0322","White Deer Inn — Lynwood"},{"st0330","Black Grape Inn — Tel"},{"st0331","Sea Dragon Inn — Rotes"},{"st0370","Singing Winds Inn — Jingen"},{"st0380","Red Crystal Inn — Kinoza"},{"st0381","Sleeping Wolf Inn — Drawan"},{"st0620","Golden Tankard Inn — Zoma"},{"st0630","Piremoth Traveler's Inn"},{"st0631","Rothgill Traveler's Inn"},{"st0635","Mephite Traveler's Inn"}};
-  [SerializeField] string rom="", search="", selected="", selectedEntry="", resultPath="";
+  [SerializeField] string rom="", search="", selected="", selectedEntry="";
+  string resultPath="";
   [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false;
   [SerializeField] int region=5,collision=1,treeLodPreview=0;
   StageCatalogue catalogue=new StageCatalogue();
   [SerializeField] string localizationCsv="";
   string catalogueStatus="";
-  string[] stages=Array.Empty<string>(), filtered=Array.Empty<string>();
-  ListView stageList; Label countLabel; TextField pathField; VisualElement details; HelpBox statusBox; bool refreshing; StageInfo info; StageJoints joints; string stiResource,sjaResource; string status="",renderDiagnostic="",stiWarning=""; string[] renderSources=Array.Empty<string>(); bool loaded; PropBundleTools.ImportResult propResult; bool propWarning,renderWarning;
+  string[] stages=Array.Empty<string>();
+  MultiColumnTreeView stageList; Label countLabel; TextField pathField; VisualElement details;
+  bool refreshing,selectionVisible,diagnosticsOpen,experimentalOpen;
+  StageInfo info; StageJoints joints; string stiResource,sjaResource;
+  string status="",renderDiagnostic="",stiWarning="",scanStatus="";
+  string[] renderSources=Array.Empty<string>();
+  bool loaded; PropBundleTools.ImportResult propResult; bool propWarning,renderWarning;
+  readonly Dictionary<string,StageMetadata> metadata=new Dictionary<string,StageMetadata>(StringComparer.OrdinalIgnoreCase);
+  readonly Dictionary<string,ImportOutcome> outcomes=new Dictionary<string,ImportOutcome>(StringComparer.OrdinalIgnoreCase);
+  readonly HashSet<int> expanded=new HashSet<int>();
+  readonly HashSet<int> visibleRoots=new HashSet<int>();
+  readonly HashSet<int> visibleRows=new HashSet<int>();
+  sealed class StageMetadata {
+   internal StageInfo Info; internal StageJoints Joints;
+   internal string Sti,Sja,Warning="",Error="";
+   internal int? LotArchives;
+  }
+  sealed class ImportOutcome {
+   internal string Path,Summary,Diagnostic,Status;
+   internal string[] Sources;
+   internal bool Warning;
+  }
+  sealed class BrowserRow {
+   internal readonly string Stage;
+   internal readonly int Region; // -1 = stage; -2 = lazy expansion placeholder.
+   internal BrowserRow(string stage,int region=-1){Stage=stage;Region=region;}
+   internal int Id=>int.Parse(Stage.Substring(2))*256+(Region==-2?255:Region+2);
+   internal string Key=>Region>=0?Stage+":"+Region.ToString("D2"):Stage;
+  }
   string PrefKey=>"UnityMT.SceneBrowser.Rom."+Application.dataPath;
   [MenuItem("Tools/UnityMT/Scene Browser")]
   public static void Open()=>GetWindow<SceneBrowser>("UnityMT Scenes");
-  void OnEnable(){minSize=new Vector2(300,380);if(string.IsNullOrEmpty(rom))rom=EditorPrefs.GetString(PrefKey,"");if(!string.IsNullOrEmpty(rom))Scan();}
-  string Label(string id){if(id==MysreeEntry)return "Mysree Forest — Lestania (st0100 / 05)";if(Names.TryGetValue(id,out var name))return id+" — "+name;if(catalogue.Entries.TryGetValue(id,out var entry))return id+" — "+(string.IsNullOrWhiteSpace(entry.English)?entry.Japanese:entry.English);return id;}
-  bool Matches(string id){if(Label(id).IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0)return true;return catalogue.Entries.TryGetValue(id,out var e)&&(e.Japanese.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0||e.English.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0);}
-  void LoadCatalogue(){catalogue=new StageCatalogue();try{string csv=string.IsNullOrEmpty(localizationCsv)?StageCatalogue.FindLocalCsv(rom):localizationCsv;catalogue=StageCatalogue.Read(csv);catalogueStatus=csv==null?"Choose English localisation CSV to label stages.":$"{stages.Count(id=>catalogue.Entries.ContainsKey(id))} / {stages.Length} localised stages";}catch(Exception ex){catalogueStatus="Localisation unavailable: "+ex.Message;}}
-  void ChooseCatalogue(){string path=EditorUtility.OpenFilePanel("Choose stage_list.csv",rom,"csv");if(string.IsNullOrEmpty(path))return;localizationCsv=path;LoadCatalogue();RefreshList();RefreshDetails();}
-  void LoadEntry(string entry){selectedEntry=entry;if(entry==MysreeEntry){region=5;LoadStage("st0100");if(loaded&&(joints==null||joints.Regions.Length<=5||!joints.Regions[5].Model.Replace('\\','/').EndsWith("/ma005_m00",StringComparison.OrdinalIgnoreCase))){loaded=false;status="Mysree region does not match the expected Season 3 stage definition.";}else if(loaded)status="Mysree Forest: region 05 ready to import.";}else LoadStage(entry);}
-
-  void Scan(){stiWarning="";catalogueStatus="";catalogue=new StageCatalogue();renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;stages=Array.Empty<string>();loaded=false;info=null;joints=null;resultPath="";try{var folder=Path.Combine(rom,"stage");if(!Directory.Exists(folder))throw new DirectoryNotFoundException("Select a DDON installation or nativePC/rom directory.");stages=Directory.GetDirectories(folder).Select(Path.GetFileName).Where(id=>id.Length==6&&id.StartsWith("st",StringComparison.OrdinalIgnoreCase)&&id.Skip(2).All(char.IsDigit)&&File.Exists(Path.Combine(folder,id,id+".arc"))).OrderBy(id=>id,StringComparer.Ordinal).ToArray();LoadCatalogue();EditorPrefs.SetString(PrefKey,rom);status=$"{stages.Length} stage archives found. Select a stage.";if(string.IsNullOrEmpty(selectedEntry))selectedEntry=selected;if((selectedEntry==MysreeEntry&&stages.Contains("st0100"))||stages.Contains(selectedEntry))LoadEntry(selectedEntry);}catch(Exception ex){status=ex.Message;}}
-  static string NormalizeRoot(string path){foreach(var p in new[]{Path.Combine(path,"nativePC","rom"),Path.Combine(path,"rom"),path})if(Directory.Exists(Path.Combine(p,"stage"))&&Directory.Exists(Path.Combine(p,"scr")))return Path.GetFullPath(p);throw new DirectoryNotFoundException("Expected DDON installation, nativePC, or rom directory.");}
-  void LoadStage(string id){renderDiagnostic="";renderSources=Array.Empty<string>();propWarning=false;renderWarning=false;propResult=null;selected=id;loaded=false;info=null;joints=null;resultPath="";stiWarning="";stiResource=sjaResource=null;try{
-   var a=new Arc(File.ReadAllBytes(StageArchive(id)));byte[] stiBytes=null;
-   foreach(var e in a.Entries){ // Collect both definitions before parsing STI. Archive order is irrelevant.
-    if(!string.Equals(Path.GetFileName(e.Path),id,StringComparison.OrdinalIgnoreCase))continue;var data=a.Read(e);switch(Arc.Extension(data,e.Type)){
-    case ".sti":if(stiBytes!=null)throw new InvalidDataException("Multiple STI resources");stiBytes=data;stiResource=e.Path;break;
-    case ".sja":if(joints!=null)throw new InvalidDataException("Multiple SJA resources");joints=new StageJoints(data);sjaResource=e.Path;break;}}
-   if(stiBytes!=null){try{info=new StageInfo(stiBytes);}catch(Exception ex) when(joints!=null&&(ex is InvalidDataException||ex is OverflowException)){stiWarning="STI unsupported: "+ex.Message+"; using independently validated SJA. Global STI metadata not assembled.";}}
-   if(info==null&&joints==null)throw new InvalidDataException("No supported stage definition in main ARC");if(joints!=null&&(region<0||region>=joints.Regions.Length))region=0;loaded=true;status=joints!=null?$"{joints.Regions.Length} regions; choose one to preview.":"Stage ready to import.";
-  }catch(Exception ex){status="Stage metadata unavailable: "+ex.Message;}}
+  void OnEnable(){
+   minSize=new Vector2(340,400);
+   if(string.IsNullOrEmpty(rom))rom=EditorPrefs.GetString(PrefKey,"");
+   if(!string.IsNullOrEmpty(rom))Scan();
+  }
+  static BrowserRow ParseRow(string key){
+   if(string.IsNullOrEmpty(key))return null;
+   var parts=key.Split(':');
+   if(parts.Length==1)return new BrowserRow(parts[0]);
+   return parts.Length==2&&int.TryParse(parts[1],out int index)&&index>=0&&index<=128?new BrowserRow(parts[0],index):null;
+  }
+  string StageName(string id){
+   if(Names.TryGetValue(id,out var name))return name;
+   if(catalogue.Entries.TryGetValue(id,out var entry))return string.IsNullOrWhiteSpace(entry.English)?entry.Japanese:entry.English;
+   return id;
+  }
+  string SceneName(BrowserRow row){
+   if(row.Region==-2)return "Inspect stage…";
+   if(row.Region<0)return StageName(row.Stage);
+   if(row.Key==MysreeEntry)return "Mysree Forest";
+   if(metadata.TryGetValue(row.Stage,out var m)&&m.Joints!=null&&row.Region<m.Joints.Regions.Length){
+    string model=m.Joints.Regions[row.Region].Model;
+    if(!string.IsNullOrEmpty(model))return Path.GetFileName(model.Replace('\\','/'));
+   }
+   return "Region "+row.Region.ToString("D2");
+  }
+  string Label(string key){
+   var row=ParseRow(key);
+   return row==null?"":SceneName(row)+" — "+row.Stage+(row.Region<0?"":" / "+row.Region.ToString("D2"));
+  }
+  bool Contains(string value)=>!string.IsNullOrEmpty(value)&&value.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0;
+  bool Matches(BrowserRow row){
+   if(string.IsNullOrWhiteSpace(search))return true;
+   if(row.Region==-2)return false;
+   if(Contains(SceneName(row))||Contains(row.Key)||Contains(row.Stage+(row.Region<0?"":" / "+row.Region.ToString("D2"))))return true;
+   return row.Region<0&&catalogue.Entries.TryGetValue(row.Stage,out var e)&&(Contains(e.Japanese)||Contains(e.English));
+  }
+  void LoadCatalogue(){
+   catalogue=new StageCatalogue();
+   try{
+    string csv=string.IsNullOrEmpty(localizationCsv)?StageCatalogue.FindLocalCsv(rom):localizationCsv;
+    catalogue=StageCatalogue.Read(csv);
+    catalogueStatus=csv==null?"Optional: load localisation CSV for more names.":$"{stages.Count(id=>catalogue.Entries.ContainsKey(id))} / {stages.Length} localised stages";
+   }catch(Exception ex){catalogueStatus="Localisation unavailable: "+ex.Message;}
+  }
+  void ChooseCatalogue(){
+   string path=EditorUtility.OpenFilePanel("Choose stage_list.csv",rom,"csv");
+   if(string.IsNullOrEmpty(path))return;
+   localizationCsv=path;LoadCatalogue();RefreshList();RefreshDetails();
+  }
+  void Scan(){
+   metadata.Clear();outcomes.Clear();expanded.Clear();visibleRoots.Clear();
+   stages=Array.Empty<string>();loaded=false;info=null;joints=null;resultPath="";status="";stiWarning="";
+   try{
+    var folder=Path.Combine(rom,"stage");
+    if(!Directory.Exists(folder))throw new DirectoryNotFoundException("Select a DDON installation or nativePC/rom directory.");
+    stages=Directory.GetDirectories(folder).Select(Path.GetFileName).Where(id=>id.Length==6&&id.StartsWith("st",StringComparison.OrdinalIgnoreCase)&&id.Skip(2).All(char.IsDigit)&&File.Exists(Path.Combine(folder,id,id+".arc"))).OrderBy(id=>id,StringComparer.Ordinal).ToArray();
+    LoadCatalogue();scanStatus=$"{stages.Length} stage archives found.";
+    if(string.IsNullOrEmpty(selectedEntry))selectedEntry=selected;
+    var row=ParseRow(selectedEntry);
+    if(row!=null&&stages.Contains(row.Stage))LoadEntry(row.Key);
+   }catch(Exception ex){scanStatus=ex.Message;}
+  }
+  static string NormalizeRoot(string path){
+   foreach(var p in new[]{Path.Combine(path,"nativePC","rom"),Path.Combine(path,"rom"),path})
+    if(Directory.Exists(Path.Combine(p,"stage"))&&Directory.Exists(Path.Combine(p,"scr")))return Path.GetFullPath(p);
+   throw new DirectoryNotFoundException("Expected DDON installation, nativePC, or rom directory.");
+  }
+  StageMetadata Inspect(string id){
+   if(metadata.TryGetValue(id,out var cached))return cached;
+   var m=new StageMetadata();metadata.Add(id,m);
+   try{
+    var a=new Arc(File.ReadAllBytes(StageArchive(id)));byte[] stiBytes=null;
+    foreach(var e in a.Entries){
+     if(!string.Equals(Path.GetFileName(e.Path),id,StringComparison.OrdinalIgnoreCase))continue;
+     var data=a.Read(e);
+     switch(Arc.Extension(data,e.Type)){
+      case ".sti":if(stiBytes!=null)throw new InvalidDataException("Multiple STI resources");stiBytes=data;m.Sti=e.Path;break;
+      case ".sja":if(m.Joints!=null)throw new InvalidDataException("Multiple SJA resources");m.Joints=new StageJoints(data);m.Sja=e.Path;break;
+     }
+    }
+    if(stiBytes!=null){
+     try{m.Info=new StageInfo(stiBytes);}
+     catch(Exception ex) when(m.Joints!=null&&(ex is InvalidDataException||ex is OverflowException)){
+      m.Warning="STI unsupported: "+ex.Message+"; using independently validated SJA. Global STI metadata not assembled.";
+     }
+    }
+    if(m.Info==null&&m.Joints==null)throw new InvalidDataException("No supported stage definition in main ARC");
+   }catch(Exception ex){m.Error=ex.Message;m.Info=null;m.Joints=null;}
+   if(m.Info!=null&&m.Joints==null){
+    try{string folder=Path.Combine(rom,"stage",id,"lot");m.LotArchives=Directory.Exists(folder)?Directory.GetFiles(folder,id+"_*.arc").Length:0;}
+    catch(IOException){}catch(UnauthorizedAccessException){}
+   }
+   return m;
+  }
   string StageFolder()=>Path.Combine(rom,"stage",selected);
   string StageArchive(string id)=>Path.Combine(rom,"stage",id,id+".arc");
-  // The list owns the remaining space in a real flex layout. No IMGUI scroll-view
-  // measurement or arbitrary stage-list height is involved.
+  string SchedulerResource(BrowserRow row,StageMetadata m){
+   if(m.Joints!=null)return row.Region>=0&&row.Region<m.Joints.Regions.Length?m.Joints.Regions[row.Region].Model:null;
+   return row.Region<0?m.Info?.Model:null;
+  }
+  bool ValidArea(BrowserRow row,StageMetadata m){
+   if(!string.IsNullOrEmpty(m.Error))return false;
+   if(m.Joints==null)return row.Region==-1&&m.Info!=null;
+   if(row.Region<0||row.Region>=m.Joints.Regions.Length)return false;
+   return row.Key!=MysreeEntry||m.Joints.Regions[row.Region].Model.Replace('\\','/').EndsWith("/ma005_m00",StringComparison.OrdinalIgnoreCase);
+  }
+  string AreaStatus(BrowserRow row){
+   if(row.Region==-2)return "";
+   if(!metadata.TryGetValue(row.Stage,out var m))return "Not checked";
+   if(!string.IsNullOrEmpty(m.Error))return "Metadata unreadable / unsupported";
+   if(m.Joints!=null&&row.Region<0)return "Choose a region";
+   if(!ValidArea(row,m))return "Region unavailable";
+   string model=SchedulerResource(row,m);
+   if(string.IsNullOrEmpty(model))return "No scheduler declared";
+   try{
+    string archive=Path.Combine(rom,ImportPaths.SafeRelative(model)+".arc");
+    if(!File.Exists(archive))return "Scheduler archive missing";
+    if(new FileInfo(archive).Length==0)return "Scheduler archive empty";
+    return "No known blocker";
+   }catch(Exception){return "Scheduler reference unreadable";}
+  }
+  string Cell(BrowserRow row,string column){
+   if(row.Region==-2)return column=="scene"?SceneName(row):"";
+   switch(column){
+    case "scene":return SceneName(row);
+    case "stage":return row.Stage;
+    case "region":return row.Region<0?"—":row.Region.ToString("D2");
+    case "status":return AreaStatus(row);
+   }
+   if(!metadata.TryGetValue(row.Stage,out var m)||!ValidArea(row,m))return "—";
+   switch(column){
+    case "geometry":return string.IsNullOrEmpty(SchedulerResource(row,m))?"No scheduler":"Scheduler declared";
+    case "props":return m.Joints==null&&m.LotArchives.HasValue?m.LotArchives.Value+" LOT archives":"—";
+    case "collision":return (m.Joints==null?m.Info.Collisions:m.Joints.Regions[row.Region].Collision).Count(c=>!string.IsNullOrEmpty(c))+" references";
+    default:return "—";
+   }
+  }
+  void LoadEntry(string entry){
+   var row=ParseRow(entry);if(row==null)return;
+   selectedEntry=row.Key;selected=row.Stage;region=row.Region;
+   LoadStage(row.Stage);
+   var m=metadata[row.Stage];
+   loaded=ValidArea(row,m);
+   status=AreaStatus(row);
+   if(row.Region>=0&&loaded)expanded.Add(new BrowserRow(row.Stage).Id);
+   if(outcomes.TryGetValue(row.Key,out var outcome)){
+    resultPath=outcome.Path;renderDiagnostic=outcome.Diagnostic;renderSources=outcome.Sources;status=outcome.Status;renderWarning=outcome.Warning;
+   }
+  }
+  // The batch facade and the window share the same metadata reader and import path.
+  void LoadStage(string id){
+   selected=id;resultPath="";renderDiagnostic="";renderSources=Array.Empty<string>();propResult=null;propWarning=false;renderWarning=false;
+   var m=Inspect(id);info=m.Info;joints=m.Joints;stiResource=m.Sti;sjaResource=m.Sja;stiWarning=m.Warning;
+   loaded=string.IsNullOrEmpty(m.Error)&&(joints==null?info!=null:region>=0&&region<joints.Regions.Length);
+   status=loaded?"Metadata read. Prefab not verified.":string.IsNullOrEmpty(m.Error)?"Choose an available region.":"Stage metadata unavailable: "+m.Error;
+  }
   public void CreateGUI(){
    var root=rootVisualElement;root.Clear();root.style.flexDirection=FlexDirection.Column;root.style.flexGrow=1;root.style.minHeight=0;
    var header=new VisualElement();header.style.flexShrink=0;header.style.paddingLeft=4;header.style.paddingRight=4;
-   var title=new Label("DDON scene browser");title.style.unityFontStyleAndWeight=FontStyle.Bold;header.Add(title);
-   header.Add(new Label("Local game installation"));var row=Horizontal();header.Add(row);
+   var row=Horizontal();header.Add(row);
    pathField=new TextField{isReadOnly=true,value=rom};pathField.style.flexGrow=1;pathField.style.minWidth=0;pathField.tooltip=rom;row.Add(pathField);
-   row.Add(new Button(()=>{string p=EditorUtility.OpenFolderPanel("Select DDON installation",rom,"");if(string.IsNullOrEmpty(p))return;try{rom=NormalizeRoot(p);Scan();}catch(Exception ex){status=ex.Message;}RefreshList();RefreshDetails();}){text="Browse…"});
+   row.Add(new Button(()=>{
+    string p=EditorUtility.OpenFolderPanel("Select DDON installation",rom,"");if(string.IsNullOrEmpty(p))return;
+    try{rom=NormalizeRoot(p);EditorPrefs.SetString(PrefKey,rom);Scan();}catch(Exception ex){scanStatus=ex.Message;}
+    RefreshList();RefreshDetails();
+   }){text="Browse…"});
    row.Add(new Button(()=>{Scan();RefreshList();RefreshDetails();}){text="Rescan"});
-   var searchField=new TextField("Search"){value=search};header.Add(searchField);searchField.RegisterValueChangedCallback(e=>{search=e.newValue;RefreshList();if(filtered.Length>0)stageList.ScrollToItem(0);});
-   countLabel=new Label();header.Add(countLabel);header.Add(new Button(ChooseCatalogue){text="Load localisation CSV…"});root.Add(header);
-   stageList=new ListView{fixedItemHeight=22,selectionType=SelectionType.Single,virtualizationMethod=CollectionVirtualizationMethod.FixedHeight};
-   stageList.style.flexGrow=1;stageList.style.flexShrink=1;stageList.style.flexBasis=0;stageList.style.minHeight=0;
-   stageList.makeItem=()=>{var l=new Label();l.style.unityTextAlign=TextAnchor.MiddleLeft;l.style.paddingLeft=6;return l;};
-   stageList.bindItem=(element,index)=>{var l=(Label)element;l.text=Label(filtered[index]);l.tooltip=catalogue.Entries.TryGetValue(filtered[index],out var e)?l.text+" — "+e.Japanese:l.text;};
-   stageList.selectionChanged+=items=>{if(refreshing)return;var id=items.OfType<string>().FirstOrDefault();if(id!=null&&(id!=selectedEntry||!loaded)){LoadEntry(id);RefreshDetails();}};
-   root.Add(stageList);
-   // The footer takes only its natural content height; the virtualized list fills the rest.
-   var footer=new VisualElement();footer.style.flexGrow=0;footer.style.flexShrink=0;footer.style.paddingLeft=4;footer.style.paddingRight=4;root.Add(footer);
-   details=new VisualElement();footer.Add(details);
-   statusBox=new HelpBox("",HelpBoxMessageType.None);footer.Add(statusBox);
-   var note=new Label("Existing material remaps are preserved. Uses the normal ScriptedImporters.");note.style.whiteSpace=WhiteSpace.Normal;footer.Add(note);
+   var searchField=new TextField("Search"){value=search};header.Add(searchField);
+   searchField.RegisterValueChangedCallback(e=>{search=e.newValue;RefreshList();RefreshDetails();});
+   var catalogueRow=Horizontal();header.Add(catalogueRow);countLabel=new Label();countLabel.style.flexGrow=1;countLabel.style.whiteSpace=WhiteSpace.Normal;catalogueRow.Add(countLabel);
+   catalogueRow.Add(new Button(ChooseCatalogue){text="Localisation…"});root.Add(header);
+
+   // Vertical split keeps both the table and scrolling details usable when docked.
+   var split=new TwoPaneSplitView(0,220,TwoPaneSplitViewOrientation.Vertical);split.style.flexGrow=1;split.style.minHeight=0;root.Add(split);
+   stageList=new MultiColumnTreeView{fixedItemHeight=22,selectionType=SelectionType.Single,virtualizationMethod=CollectionVirtualizationMethod.FixedHeight};
+#if UNITY_6000_0_OR_NEWER
+   stageList.sortingMode=ColumnSortingMode.Custom;
+#else
+   stageList.sortingEnabled=true;
+#endif
+   stageList.style.flexGrow=1;stageList.style.minHeight=80;
+   AddColumn("scene","Scene",180,false);
+   AddColumn("stage","Stage ID",68,false);
+   AddColumn("region","Region",55,false);
+   AddColumn("status","Import Status",175,false);
+   AddColumn("geometry","Geometry",135,true);
+   AddColumn("props","Props",110,true);
+   AddColumn("collision","Collision",95,true);
+   stageList.columnSortingChanged+=()=>{if(!refreshing){RefreshList();RefreshDetails();}};
+   stageList.selectedIndicesChanged+=indices=>{
+    if(refreshing)return;
+    int index=indices.DefaultIfEmpty(-1).First();
+    if(index<0){selectionVisible=false;RefreshDetails();return;}
+    var item=stageList.GetItemDataForIndex<BrowserRow>(index);
+    if(item==null||item.Region==-2){RefreshList();RefreshDetails();return;}
+    LoadEntry(item.Key);RefreshList();RefreshDetails();
+   };
+   split.Add(stageList);
+   var scroll=new ScrollView();scroll.style.flexGrow=1;scroll.style.minHeight=80;split.Add(scroll);
+   details=new VisualElement();details.style.paddingLeft=8;details.style.paddingRight=8;details.style.paddingBottom=8;scroll.Add(details);
+   // Unity 2022.3 does not expose the newer expansion event. Poll only visible
+   // stage root IDs; no archive IO unless the user actually expands an unchecked stage.
+   stageList.schedule.Execute(InspectExpanded).Every(150);
    RefreshList();RefreshDetails();
   }
   static VisualElement Horizontal(){var r=new VisualElement();r.style.flexDirection=FlexDirection.Row;return r;}
-  void RefreshList(){if(stageList==null)return;refreshing=true;try{
-   var entries=stages.Contains("st0100")?new[]{MysreeEntry}.Concat(stages):stages.AsEnumerable();
-   filtered=entries.Where(Matches).ToArray();
-   pathField.SetValueWithoutNotify(rom);pathField.tooltip=rom;countLabel.text=$"{filtered.Length} / {stages.Length+(stages.Contains("st0100")?1:0)} entries (stages and named regions)\n{catalogueStatus}";
-   stageList.itemsSource=filtered;stageList.Rebuild();int index=Array.IndexOf(filtered,selectedEntry);stageList.SetSelectionWithoutNotify(index<0?Array.Empty<int>():new[]{index});
-   }finally{refreshing=false;}}
-  void RefreshDetails(){if(details==null)return;details.Clear();if(loaded){
-   var label=new Label(Label(selectedEntry));label.style.unityFontStyleAndWeight=FontStyle.Bold;label.style.whiteSpace=WhiteSpace.Normal;details.Add(label);
-   if(joints!=null){var labels=joints.Regions.Select((r,i)=>$"{i:D2} — {Path.GetFileName(r.Model.Replace('\\','/'))}"+(selected=="st0100"&&i==5?" — Mysree Forest":"")).ToList();var choice=new PopupField<string>("Region",labels,region);choice.RegisterValueChangedCallback(e=>{region=choice.index;selectedEntry=selected=="st0100"&&region==5?MysreeEntry:selected;RefreshList();resultPath="";renderDiagnostic="";renderSources=Array.Empty<string>();RefreshDetails();});details.Add(choice);AddToggle("Populate trees",trees,v=>trees=v);if(selected=="st0100")AddToggle("Resolve regional static props (experimental)",outdoorProps,v=>outdoorProps=v);AddToggle("Grass preview (experimental)",grass,v=>grass=v);
-    var lod=new PopupField<string>("Tree LOD preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
-    details.Add(new HelpBox("Outdoor preview: terrain, water, collision and mapped trees. Lestania supports experimental region-filtered static props; mixed layouts and distant scenery remain incomplete. Grass preview uses approximate billboard geometry. Region selection updates the shared SJA asset.",HelpBoxMessageType.Info));
-   }else AddToggle("Resolve static props",props,v=>props=v);
-   AddToggle("Resolve rigid props and native motion clips (experimental)",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
-   AddToggle("Include authored lights",lights,v=>lights=v);
-   AddToggle("Collect additional source resources (experimental)",collectSourceGraph,v=>collectSourceGraph=v);
-   var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
-   var row=Horizontal();details.Add(row);AddButton(row,"Import / refresh prefab",()=>{Run(false);RefreshDetails();});AddButton(row,"Import + add to scene",()=>{Run(true);RefreshDetails();});
-   if(!string.IsNullOrEmpty(resultPath)){var resultRow=Horizontal();details.Add(resultRow);AddButton(resultRow,"Select imported prefab",()=>{var a=AssetDatabase.LoadAssetAtPath<GameObject>(resultPath);if(a){Selection.activeObject=a;EditorGUIUtility.PingObject(a);}});AddButton(resultRow,"Add existing prefab",()=>{try{var a=AssetDatabase.LoadAssetAtPath<GameObject>(resultPath);RequireScenery(a);AddToScene(a);}catch(Exception ex){status=ex.Message;RefreshDetails();}});}
-   var diagnosticRow=Horizontal();details.Add(diagnosticRow);AddButton(diagnosticRow,"Copy render diagnostic",()=>EditorGUIUtility.systemCopyBuffer=RenderDiagnostic());AddButton(diagnosticRow,"Export render probe…",ExportRenderProbe);
-   }
-   if(!string.IsNullOrEmpty(selected)&&File.Exists(StageArchive(selected)))AddButton(details,"Collect source graph only (copy report)",CollectSourceOnly);
-   statusBox.text=status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);statusBox.messageType=propWarning||renderWarning||!string.IsNullOrEmpty(stiWarning)||status.StartsWith("Import incomplete:",StringComparison.Ordinal)?HelpBoxMessageType.Warning:loaded?HelpBoxMessageType.Info:HelpBoxMessageType.None;
+  void AddColumn(string name,string title,int width,bool optional){
+   stageList.columns.Add(new Column{name=name,title=title,width=width,minWidth=45,optional=optional,visible=!optional,sortable=true,resizable=true,stretchable=name=="scene"||name=="status",
+    makeCell=()=>{var l=new Label();l.style.unityTextAlign=TextAnchor.MiddleLeft;return l;},
+    bindCell=(element,index)=>{var l=(Label)element;var row=stageList.GetItemDataForIndex<BrowserRow>(index);l.text=row==null?"":Cell(row,name);l.tooltip=l.text;}
+   });
   }
-  void AddToggle(string label,bool value,Action<bool> change){var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>change(e.newValue));details.Add(t);}
-  static void AddButton(VisualElement parent,string label,Action action){var b=new Button(action){text=label};b.style.flexGrow=1;b.style.minWidth=0;parent.Add(b);}
+  void RememberExpansion(){
+   foreach(int id in visibleRoots){if(stageList.IsExpanded(id))expanded.Add(id);else if(string.IsNullOrWhiteSpace(search))expanded.Remove(id);}
+  }
+  void InspectExpanded(){
+   if(refreshing||stageList==null)return;
+   var pending=stages.Where(id=>!metadata.ContainsKey(id)&&visibleRoots.Contains(new BrowserRow(id).Id)&&stageList.IsExpanded(new BrowserRow(id).Id)).ToArray();
+   if(pending.Length==0)return;
+   foreach(string id in pending)Inspect(id);
+   RefreshList();RefreshDetails();
+  }
+  List<BrowserRow> SortRows(IEnumerable<BrowserRow> rows){
+   var result=rows.ToList();var sorts=stageList.sortedColumns.ToArray();
+   result.Sort((a,b)=>{
+    foreach(var sort in sorts){
+     int cmp=sort.columnName=="region"?a.Region.CompareTo(b.Region):StringComparer.OrdinalIgnoreCase.Compare(Cell(a,sort.columnName),Cell(b,sort.columnName));
+     if(cmp!=0)return sort.direction==SortDirection.Descending?-cmp:cmp;
+    }
+    int stage=StringComparer.Ordinal.Compare(a.Stage,b.Stage);return stage!=0?stage:a.Region.CompareTo(b.Region);
+   });return result;
+  }
+  IEnumerable<BrowserRow> Children(BrowserRow parent){
+   if(metadata.TryGetValue(parent.Stage,out var m)){
+    if(m.Joints!=null)for(int i=0;i<m.Joints.Regions.Length;i++)yield return new BrowserRow(parent.Stage,i);
+   }else{
+    if(parent.Stage=="st0100")yield return new BrowserRow(parent.Stage,5);
+    yield return new BrowserRow(parent.Stage,-2);
+   }
+  }
+  void RefreshList(){
+   if(stageList==null)return;
+   refreshing=true;
+   try{
+    RememberExpansion();visibleRoots.Clear();visibleRows.Clear();
+    var roots=new List<TreeViewItemData<BrowserRow>>();var open=new HashSet<int>();
+    foreach(var parent in SortRows(stages.Select(id=>new BrowserRow(id)))){
+     bool parentMatches=Matches(parent);
+     var children=SortRows(Children(parent).Where(c=>parentMatches||Matches(c)));
+     if(!parentMatches&&children.Count==0)continue;
+     visibleRoots.Add(parent.Id);visibleRows.Add(parent.Id);
+     foreach(var child in children)if(child.Region!=-2)visibleRows.Add(child.Id);
+     roots.Add(new TreeViewItemData<BrowserRow>(parent.Id,parent,children.Select(c=>new TreeViewItemData<BrowserRow>(c.Id,c)).ToList()));
+     if(expanded.Contains(parent.Id)||!string.IsNullOrWhiteSpace(search)&&children.Any(c=>c.Region>=0&&Matches(c)))open.Add(parent.Id);
+    }
+    pathField.SetValueWithoutNotify(rom);pathField.tooltip=rom;
+    countLabel.text=$"{roots.Count} / {stages.Length} stages · {catalogueStatus}";
+    if(stages.Length==0)countLabel.text=string.IsNullOrEmpty(scanStatus)?"Choose a DDON installation.":scanStatus;
+    stageList.SetRootItems(roots);stageList.Rebuild();
+    foreach(int id in visibleRoots){if(open.Contains(id))stageList.ExpandItem(id);else stageList.CollapseItem(id);}
+    var current=ParseRow(selectedEntry);
+    selectionVisible=current!=null&&visibleRows.Contains(current.Id)&&(current.Region<0||stageList.IsExpanded(new BrowserRow(current.Stage).Id));
+    stageList.SetSelectionByIdWithoutNotify(selectionVisible?new[]{current.Id}:Array.Empty<int>());
+   }finally{refreshing=false;}
+  }
+  string LikelyPath(){
+   string resource=joints==null?stiResource:sjaResource;
+   return string.IsNullOrEmpty(resource)?"":Destination+ImportPaths.SafeRelative(resource)+(joints==null?".sti":".sja");
+  }
+  string ExistingPath(){
+   if(!loaded)return "";
+   string path=LikelyPath();
+   if(joints!=null){
+    var importer=AssetImporter.GetAtPath(path) as SjaImporter;
+    if(!importer||!(importer.regions??Array.Empty<int>()).Contains(region))return "";
+   }
+   try{RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(path));return path;}catch(InvalidDataException){return "";}
+  }
+  bool SharedRegionChange(string path){
+   if(joints==null||string.IsNullOrEmpty(path))return false;
+   var importer=AssetImporter.GetAtPath(path) as SjaImporter;
+   return importer&&!(importer.regions??Array.Empty<int>()).SequenceEqual(new[]{region});
+  }
+  void RefreshDetails(){
+   if(details==null)return;details.Clear();
+   if(!selectionVisible){Note(string.IsNullOrEmpty(selectedEntry)?"Select a stage or region to inspect its source.":"Selection is hidden or unavailable. Clear the filter or choose another row.");return;}
+   var row=ParseRow(selectedEntry);if(row==null)return;
+   var title=new Label(Label(selectedEntry));title.style.unityFontStyleAndWeight=FontStyle.Bold;title.style.whiteSpace=WhiteSpace.Normal;details.Add(title);
+   if(!metadata.TryGetValue(row.Stage,out var m)){Note("Select this row to inspect its metadata.");return;}
+   string areaStatus=AreaStatus(row);
+   if(!loaded){
+    string reason=!string.IsNullOrEmpty(m.Error)?m.Error:m.Joints!=null&&row.Region<0?"This stage contains "+m.Joints.Regions.Length+" regions. Expand the stage and select a region to import.":"The selected region is unavailable or does not match the expected source definition.";
+    details.Add(new HelpBox(areaStatus+": "+reason,HelpBoxMessageType.Warning));
+   }else{
+    string path=LikelyPath();Note("Prefab: "+path);
+    string model=ModelResource();
+    bool canImport=!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable";
+    if(!canImport)details.Add(new HelpBox(areaStatus+". This area cannot build a scenery prefab. Choose another region or collect source data only.",HelpBoxMessageType.Warning));
+    else if(areaStatus=="Scheduler archive missing"||areaStatus=="Scheduler archive empty")
+     details.Add(new HelpBox(areaStatus+". Check the installation. Import can still resolve the scheduler from another archive or previously extracted source; this has not been checked.",HelpBoxMessageType.Warning));
+    else Note("No known metadata blocker. Dependencies and prefab output are not verified until import.");
+    Note("Geometry: "+Cell(row,"geometry")+" · Props: "+Cell(row,"props")+" · Collision: "+Cell(row,"collision"));
+    if(!string.IsNullOrEmpty(stiWarning))details.Add(new HelpBox(stiWarning,HelpBoxMessageType.Warning));
+    if(SharedRegionChange(path))details.Add(new HelpBox("Importing this region replaces the selection on the shared SJA asset. Existing linked prefab instances will update. Browsing does not change them.",HelpBoxMessageType.Warning));
+    if(joints!=null){
+     AddToggle(details,"Populate trees",trees,v=>trees=v);
+     var lod=new PopupField<string>("Tree LOD preview",new List<string>{"All source groups (legacy)","Near (bit 0)","Middle (bit 1)","Far (bit 2; nearer fallback)"},treeLodPreview);
+     lod.SetEnabled(trees);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
+    }else AddToggle(details,"Resolve static props",props,v=>props=v);
+    AddToggle(details,"Include authored lights",lights,v=>lights=v);
+    var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);
+    collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
+    var experimental=new Foldout{text="Experimental options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
+    if(joints!=null){
+     if(selected=="st0100")AddToggle(experimental,"Resolve regional static props",outdoorProps,v=>outdoorProps=v);
+     AddToggle(experimental,"Grass preview",grass,v=>grass=v);
+    }
+    if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve rigid props and native motion clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
+    var primary=AddButton(details,"Import / refresh prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
+    var actions=Horizontal();actions.style.flexWrap=Wrap.Wrap;details.Add(actions);
+    AddButton(actions,"Import + add to scene",()=>{Run(true);RefreshList();RefreshDetails();}).SetEnabled(canImport);
+    string existing=ExistingPath();
+    if(!string.IsNullOrEmpty(existing)){
+     AddButton(actions,"Select existing prefab",()=>{var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);if(a){Selection.activeObject=a;EditorGUIUtility.PingObject(a);}});
+     AddButton(actions,"Add existing prefab",()=>{try{if(ExistingPath()!=existing)throw new InvalidDataException("The existing prefab no longer represents this area.");var a=AssetDatabase.LoadAssetAtPath<GameObject>(existing);RequireScenery(a);AddToScene(a);}catch(Exception ex){status=ex.Message;RefreshDetails();}});
+    }else Note("No existing scenery prefab for this selection.");
+   }
+   if(outcomes.TryGetValue(row.Key,out var result)){
+    var heading=new Label("Last import for this area");heading.style.unityFontStyleAndWeight=FontStyle.Bold;details.Add(heading);
+    details.Add(new HelpBox(result.Status+"\n"+result.Summary,result.Warning?HelpBoxMessageType.Warning:HelpBoxMessageType.Info));
+    if(!string.IsNullOrEmpty(result.Path)&&ExistingPath()!=result.Path)Note("Historical result: the current asset no longer represents this area.");
+   }
+   if(!string.IsNullOrEmpty(status)&&status!=areaStatus&&(!outcomes.TryGetValue(row.Key,out var prior)||status!=prior.Status))Note(status);
+   var diagnostic=new Foldout{text="Diagnostics",value=diagnosticsOpen};diagnostic.RegisterValueChangedCallback(e=>diagnosticsOpen=e.newValue);details.Add(diagnostic);
+   if(loaded){
+    AddToggle(diagnostic,"Collect additional source resources during import (experimental)",collectSourceGraph,v=>collectSourceGraph=v);
+    AddButton(diagnostic,"Copy render diagnostic",()=>EditorGUIUtility.systemCopyBuffer=RenderDiagnostic());
+    AddButton(diagnostic,"Export render probe…",ExportRenderProbe);
+   }
+   if((m.Joints==null||loaded)&&File.Exists(StageArchive(selected)))AddButton(diagnostic,"Collect source graph only (copy report)",CollectSourceOnly);
+   Note("Material remaps are preserved. Import uses the normal ScriptedImporters.");
+  }
+  void Note(string message){var l=new Label(message);l.style.whiteSpace=WhiteSpace.Normal;details.Add(l);}
+  void AddToggle(VisualElement parent,string label,bool value,Action<bool> change){
+   var t=new Toggle(label){value=value};t.RegisterValueChangedCallback(e=>{change(e.newValue);if(label=="Populate trees")RefreshDetails();});parent.Add(t);
+  }
+  static Button AddButton(VisualElement parent,string label,Action action){var b=new Button(action){text=label};b.style.flexGrow=1;parent.Add(b);return b;}
   string ModelResource()=>joints!=null?joints.Regions[region].Model:info.Model;
   string RenderDiagnostic(){string model=ModelResource();return "Stage: "+selected+"\nMain archive: "+StageArchive(selected)+"\nRender scheduler: "+ModelResource()+"\nRender archive: "+(string.IsNullOrEmpty(model)?"(none declared)":Path.Combine(rom,ImportPaths.SafeRelative(model)+".arc"))+"\n"+renderDiagnostic+"\n"+status+(string.IsNullOrEmpty(stiWarning)?"":"\n"+stiWarning);}
   void ExportRenderProbe(){try{
@@ -112,7 +417,47 @@ namespace UnityMT {
    if(root)for(int i=0;i<root.childCount;i++){var child=root.GetChild(i);if(child.name.StartsWith("Render_",StringComparison.Ordinal)&&child.gameObject.activeSelf&&HasActiveMesh(child))return;}
    throw new InvalidDataException("No active architectural scenery under the Render_ subtree. Props and collision alone are not a successful stage import. "+renderDiagnostic);
   }
-  void Run(bool add){try{resultPath="";propResult=null;propWarning=false;renderWarning=false;string path=ImportPreview();var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);RequireScenery(prefab);resultPath=path;Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);if(add)AddToScene(prefab);status="Imported "+path+". No scene was saved."+(propResult==null?"":"\n"+propResult.Summary);if(renderWarning)status+="\nSome scenery or vegetation dependencies are incomplete. See render diagnostic and Console.";if(propWarning)status+="\nProp assembly incomplete. See Console for individual layout and model diagnostics.";}catch(Exception ex){status="Import incomplete: "+ex.Message.Split('\n')[0];Debug.LogException(ex);}finally{EditorUtility.ClearProgressBar();}}
+  string OutputSummary(GameObject prefab){
+   Transform root=joints==null?prefab.transform:prefab.transform.Find("Region_"+region.ToString("D2"));
+   var children=Enumerable.Range(0,root.childCount).Select(root.GetChild).ToArray();
+   int ActiveMeshes(Transform t)=>t.GetComponentsInChildren<MeshRenderer>(false).Count(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0);
+   int scenery=children.Where(t=>t.name.StartsWith("Render_",StringComparison.Ordinal)&&t.gameObject.activeSelf).Sum(ActiveMeshes);
+   int Roots(string prefix)=>children.Count(t=>t.name.StartsWith(prefix,StringComparison.Ordinal)&&t.gameObject.activeSelf);
+   string Requested(bool requested,int count,string noun)=>!requested?"Not requested"+(count>0?"; "+count+" existing active "+noun+" retained":""):count==0?"Requested; none built":count+" active "+noun;
+   var lines=new List<string>{
+    "Geometry: "+scenery+" active architectural mesh renderers",
+    "Collision: "+Requested(collision!=0,root.GetComponentsInChildren<Collider>(false).Count(c=>c.enabled),"colliders"),
+    "Lights: "+Requested(lights,root.GetComponentsInChildren<Light>(false).Count(l=>l.enabled),"lights")
+   };
+   bool resolve=joints==null?props:selected=="st0100"&&outdoorProps;
+   lines.Add("Props: "+(!resolve?Requested(false,Roots("Layout_"),"layout roots"):propResult==null?"Requested; no supported layouts resolved":propResult.Summary));
+   if(joints!=null){
+    lines.Add("Trees: "+Requested(trees,Roots("Trees_"),"tree roots"));
+    lines.Add("Grass: "+Requested(grass,Roots("Grass_"),"grass roots"));
+   }
+   lines.Add("Additional source graph: "+(collectSourceGraph?"Requested":"Not requested"));
+   if(renderWarning)lines.Add("Scenery or vegetation dependencies incomplete; see Diagnostics.");
+   if(propWarning)lines.Add("Prop assembly incomplete; see Diagnostics and Console.");
+   return string.Join("\n",lines);
+  }
+  void Run(bool add){
+   if(!loaded||string.IsNullOrEmpty(ModelResource()))return;
+   if(SharedRegionChange(LikelyPath())&&!EditorUtility.DisplayDialog("Update shared region prefab?",
+    "Importing "+Label(selectedEntry)+" changes the shared SJA asset and updates existing linked prefab instances. Unpack an independent copy first if needed.","Import region","Cancel"))return;
+   string summary="";
+   try{
+    resultPath="";propResult=null;propWarning=false;renderWarning=false;
+    string path=ImportPreview();
+    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);RequireScenery(prefab);
+    resultPath=path;summary=OutputSummary(prefab);
+    status="Imported "+path+". No scene was saved.";
+    Selection.activeObject=prefab;EditorGUIUtility.PingObject(prefab);if(add)AddToScene(prefab);
+   }catch(Exception ex){status="Import incomplete: "+ex.Message.Split('\n')[0];Debug.LogException(ex);}
+   finally{
+    EditorUtility.ClearProgressBar();
+    outcomes[selectedEntry]=new ImportOutcome{Path=resultPath,Status=status,Summary=summary,Diagnostic=renderDiagnostic,Sources=renderSources.ToArray(),Warning=propWarning||renderWarning||status.StartsWith("Import incomplete:",StringComparison.Ordinal)};
+   }
+  }
   static void AddToScene(GameObject prefab){if(!prefab)throw new InvalidOperationException("Preview prefab unavailable");var instance=PrefabUtility.InstantiatePrefab(prefab) as GameObject;if(!instance)throw new InvalidOperationException("Unity could not instantiate the imported prefab");Undo.RegisterCreatedObjectUndo(instance,"Add DDON preview");Selection.activeGameObject=instance;}
   HashSet<string> SourceGraphSeeds()=>StageSourceGraph.Seeds(rom,selected,joints,region);
   static void SourceGraphProgress(string message){if(EditorUtility.DisplayCancelableProgressBar("UnityMT source graph",message,0.5f))throw new OperationCanceledException("Source graph collection cancelled; no additional resources written.");}
@@ -147,8 +492,8 @@ namespace UnityMT {
    try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
 
    if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
-    string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
-    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
+    string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;renderDiagnostic+="\nMissing tree resources: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
+    if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
     else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return path;
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
@@ -163,7 +508,7 @@ namespace UnityMT {
      propWarning=propResult.Rendered<propResult.Mapped||propResult.Attached!=propResult.Layouts||missing.Count>0||(propResult.Expected>0&&propResult.Rendered==0)||(selected=="st0322"&&propResult.Rendered<95);
      if(propWarning)Debug.LogWarning("UnityMT: "+propResult.Summary+" Check layout and model diagnostics."+(selected=="st0322"?" White Deer Inn reference expects 95 static placements across 8 layouts.":""));
     }
-    if(missing.Count>0)Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));return path;}
+    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return path;}
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
