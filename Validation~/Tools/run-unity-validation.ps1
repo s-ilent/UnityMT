@@ -40,6 +40,13 @@ New-Item -ItemType Directory -Force (Join-Path $project 'Assets') | Out-Null
 $log = Join-Path $results 'unity-batch.log'
 $report = Join-Path $results 'stage-unity.json'
 
+$escaped = [regex]::Escape($project)
+function Get-ValidationProcess {
+  Get-CimInstance Win32_Process -Filter "Name = 'Unity.exe'" |
+    Where-Object { $_.CommandLine -match $escaped }
+}
+if (Get-ValidationProcess) { throw 'The validation project is already open in Unity' }
+
 # ProjectSettings/ProjectVersion.txt and Packages/manifest.json are checked in;
 # Unity generates the remainder of the project on first open.
 #
@@ -85,12 +92,6 @@ $arguments = @(
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 # Unity.exe re-execs itself, so the launched process is not the one doing the work.
-$escaped = [regex]::Escape($project)
-function Get-ValidationProcess {
-  Get-CimInstance Win32_Process -Filter "Name = 'Unity.exe'" |
-    Where-Object { $_.CommandLine -match $escaped }
-}
-if (Get-ValidationProcess) { throw 'The validation project is already open in Unity' }
 # A report from an earlier run must never satisfy this run's completion check.
 if (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report }
 $process = Start-Process -FilePath $Unity -ArgumentList $arguments -PassThru
