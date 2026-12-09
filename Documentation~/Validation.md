@@ -1,8 +1,9 @@
 # Validation
 
-UnityMT is checked at four independent levels: reference decoders written separately from
+UnityMT is checked at five independent levels: reference decoders written separately from
 the importer, a native harness that runs the same C# parsers the package ships, a
-full-client corpus audit, and Unity-side acceptance on imported assets. The fixtures that
+full-client corpus audit, a compile-only check of the Unity-facing Editor code against an
+installed Unity editor, and Unity-side acceptance on imported assets. The fixtures that
 the first two use contain metadata and digests only — no game payloads are distributed
 with the package, so reproducing them requires archives extracted from a retail client.
 
@@ -13,6 +14,7 @@ with the package, so reproducing them requires archives extracted from a retail 
 | Reference decoders | `Tests~/Reference/*.py` | The format reading is independently reproduced from the same bytes |
 | Native harness | `Tests~/Core` (.NET 8) | The shipped C# parsers produce the values the reference decoders recorded |
 | Corpus audit | `Validation~/Harness` (.NET 8) | Acceptance rates across the installed client, per format and per stage |
+| Editor compile | `Validation~/EditorCompileCheck/run_compile_check.py` | The Editor assembly type-checks against the real Unity assemblies, without launching Unity |
 | Unity acceptance | `Validation~/Project` + `ValidationBatch` | Assets import, dependencies resolve, settings persist and reimport is stable |
 
 The reference scripts are deliberately separate implementations, not translations of the
@@ -22,7 +24,67 @@ visual fidelity.
 
 The native harness compiles `Editor/Formats/*.cs` unchanged into a `net8.0` console
 project, so the parsers under test are the ones the Editor assembly uses. It deliberately
-does not compile the Unity-facing classes; those are exercised only inside Unity.
+does not compile the Unity-facing classes; those are checked statically by the editor
+compile check and exercised inside Unity by the acceptance layer.
+
+## Editor compile check
+
+`Validation~/EditorCompileCheck/run_compile_check.py` compiles every source under
+`Editor/` with the Roslyn compiler and the managed reference assemblies that ship inside
+a Unity installation. Unity itself is never launched.
+
+```powershell
+python Validation~/EditorCompileCheck/run_compile_check.py --editor "<unity-version-dir>"
+```
+
+`--editor` accepts the Unity version directory (`.../Hub/Editor/6000.0.67f1`), its
+`Editor` directory, the `Editor/Data` directory, or `Unity.exe`. It is required and has
+no default. The check exits non-zero and names the missing file when the path is not a
+Unity installation.
+
+| Option | Effect |
+|---|---|
+| `--out DIR` | Writes `compile.rsp` and `UnityMT.Editor.dll` to `DIR` instead of a temporary directory |
+| `--keep` | Keeps the temporary output directory and prints its path |
+
+The assembly is named `UnityMT.Editor` to match `Editor/UnityMT.Editor.asmdef`. It is
+build output and is never committed.
+
+It compiles against three references only: the installation's `Managed/UnityEngine.dll`,
+`Managed/UnityEditor.dll` and `NetStandard/ref/2.1.0/netstandard.dll`. The per-module
+DLLs beside `UnityEngine.dll` are deliberately excluded, because referencing both forms
+produces duplicate type definitions. Defines are derived from the version in the install
+path and the host platform, so pointing the same command at a 2022.3 install exercises
+the other branch of a version guard. Directives that select a Unity version are the only
+ones the sources use. The run prints the version define it used. An install whose path
+carries no version segment is compiled as the 6000.0 line, so point `--editor` at the
+version directory when the install lives somewhere unversioned.
+
+What it establishes: every Unity-facing Editor file, including `SceneBrowser.cs`,
+type-checks and resolves member signatures against the real `UnityEngine` and
+`UnityEditor` assemblies for that installation. A wrong Unity API name or signature fails
+the run with the file and line, so a missing or mistyped API cannot pass. Warnings are
+reported and do not fail the run.
+
+What it does not establish:
+
+- Not the editor's compile. Unity compiles the package through its own generated project,
+  assemblies and defines, which this check does not reproduce.
+- No editor interaction. Creating the window, docking layout, column sorting, callbacks,
+  dialogs and undo are untested here.
+- No import behaviour. Reading a stage, extracting resources, building prefabs, and any
+  measured scene result belong to the Unity acceptance layer, not to this check.
+- No rendering, placement or visual fidelity at any level.
+
+### Reusing it against a cached Unity install
+
+The check reads only `Editor/Data/Managed`, `Editor/Data/NetCoreRuntime`,
+`Editor/Data/DotNetSdkRoslyn` and `Editor/Data/NetStandard` from the installation, and
+calls the bundled `dotnet` and `csc`, so no .NET SDK, NuGet restore or network access is
+needed. A CI job can therefore cache a trimmed copy of those four directories keyed by
+Unity version, restore it, and pass the restored path to `--editor`. Caching the
+installation rather than the DLLs keeps the repository free of Unity binaries, which stay
+covered by their own licence and must not be committed.
 
 ## Reference fixtures
 

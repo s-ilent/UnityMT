@@ -30,6 +30,8 @@ Validation~/Project/*.sln
 
 # .NET build output
 bin/
+# Editor compile-check output (UnityMT.Editor.dll and its response file).
+Validation~/EditorCompileCheck/out/
 
 # Versioned build directories from earlier harness runs
 Validation~/Harness/bin*/
