@@ -27,6 +27,7 @@ namespace UnityMT {
   string[] renderSources=Array.Empty<string>();
   bool loaded; PropBundleTools.ImportResult propResult; bool propWarning,renderWarning;
   readonly Dictionary<string,StageMetadata> metadata=new Dictionary<string,StageMetadata>(StringComparer.OrdinalIgnoreCase);
+  readonly Dictionary<string,SchedulerMetadata> schedulers=new Dictionary<string,SchedulerMetadata>(StringComparer.OrdinalIgnoreCase);
   readonly Dictionary<string,ImportOutcome> outcomes=new Dictionary<string,ImportOutcome>(StringComparer.OrdinalIgnoreCase);
   readonly HashSet<int> expanded=new HashSet<int>();
   readonly HashSet<int> visibleRoots=new HashSet<int>();
@@ -35,6 +36,10 @@ namespace UnityMT {
    internal StageInfo Info; internal StageJoints Joints;
    internal string Sti,Sja,Warning="",Error="";
    internal int? LotArchives;
+  }
+  sealed class SchedulerMetadata {
+   internal int? Models;
+   internal string Error="",Status="";
   }
   sealed class ImportOutcome {
    internal string Path,Summary,Diagnostic,Status;
@@ -59,6 +64,7 @@ namespace UnityMT {
   static BrowserRow ParseRow(string key){
    if(string.IsNullOrEmpty(key))return null;
    var parts=key.Split(':');
+   if(parts[0].Length!=6||!parts[0].StartsWith("st",StringComparison.OrdinalIgnoreCase)||!parts[0].Skip(2).All(char.IsDigit))return null;
    if(parts.Length==1)return new BrowserRow(parts[0]);
    return parts.Length==2&&int.TryParse(parts[1],out int index)&&index>=0&&index<=128?new BrowserRow(parts[0],index):null;
   }
@@ -102,7 +108,7 @@ namespace UnityMT {
    localizationCsv=path;LoadCatalogue();RefreshList();RefreshDetails();
   }
   void Scan(){
-   metadata.Clear();outcomes.Clear();expanded.Clear();visibleRoots.Clear();
+   metadata.Clear();schedulers.Clear();expanded.Clear();visibleRoots.Clear();
    stages=Array.Empty<string>();loaded=false;info=null;joints=null;resultPath="";status="";stiWarning="";
    try{
     var folder=Path.Combine(rom,"stage");
@@ -152,6 +158,36 @@ namespace UnityMT {
    if(m.Joints!=null)return row.Region>=0&&row.Region<m.Joints.Regions.Length?m.Joints.Regions[row.Region].Model:null;
    return row.Region<0?m.Info?.Model:null;
   }
+  // Inspect only the selected area's expected scheduler. Import may resolve
+  // a missing scheduler elsewhere; browsing does not build that global index.
+  void InspectScheduler(BrowserRow row,StageMetadata m){
+   if(!ValidArea(row,m)||schedulers.ContainsKey(row.Key))return;
+   string model=SchedulerResource(row,m);
+   if(string.IsNullOrEmpty(model))return;
+   var result=new SchedulerMetadata();schedulers.Add(row.Key,result);
+   try{
+    string stem=ImportPaths.SafeRelative(model);
+    string archive=Path.Combine(rom,stem+".arc");
+    if(!File.Exists(archive)||new FileInfo(archive).Length==0)return;
+    byte[] payload=null;
+    foreach(var match in Arc.ReadIndex(archive).Where(e=>string.Equals(e.Path,stem,StringComparison.OrdinalIgnoreCase)).GroupBy(e=>new{e.Path,e.Type})){
+     foreach(byte[] data in Arc.ReadExactCopies(archive,match.Key.Path,match.Key.Type,32*1024*1024)){
+      if(Arc.Extension(data,match.Key.Type)!=".sdl")continue;
+      if(payload!=null&&!ArchiveTools.Equal(payload,data))throw new InvalidDataException("Conflicting scheduler payloads in expected archive.");
+      payload=data;
+     }
+    }
+    if(payload==null){result.Status="Scheduler not in expected archive";return;}
+    var scheduler=new Scheduler(payload);
+    var models=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    foreach(var track in scheduler.Tracks.Where(t=>t.Kind==2)){
+     var modelTrack=scheduler.Property(track,"mpModel");
+     if(modelTrack?.Resource!=null&&modelTrack.ResourceType==0x58a15856u)models.Add(modelTrack.Resource);
+    }
+    result.Models=models.Count;
+    if(models.Count==0)result.Status="No supported model bindings";
+   }catch(Exception ex){result.Error=ex.Message;result.Status="Scheduler metadata unreadable / unsupported";}
+  }
   bool ValidArea(BrowserRow row,StageMetadata m){
    if(!string.IsNullOrEmpty(m.Error))return false;
    if(m.Joints==null)return row.Region==-1&&m.Info!=null;
@@ -170,6 +206,7 @@ namespace UnityMT {
     string archive=Path.Combine(rom,ImportPaths.SafeRelative(model)+".arc");
     if(!File.Exists(archive))return "Scheduler archive missing";
     if(new FileInfo(archive).Length==0)return "Scheduler archive empty";
+    if(schedulers.TryGetValue(row.Key,out var probe)&&!string.IsNullOrEmpty(probe.Status))return probe.Status;
     return "No known blocker";
    }catch(Exception){return "Scheduler reference unreadable";}
   }
@@ -183,7 +220,7 @@ namespace UnityMT {
    }
    if(!metadata.TryGetValue(row.Stage,out var m)||!ValidArea(row,m))return "—";
    switch(column){
-    case "geometry":return string.IsNullOrEmpty(SchedulerResource(row,m))?"No scheduler":"Scheduler declared";
+    case "geometry":return string.IsNullOrEmpty(SchedulerResource(row,m))?"No scheduler":schedulers.TryGetValue(row.Key,out var probe)&&probe.Models.HasValue?probe.Models.Value+" MOD references":"Scheduler declared";
     case "props":return m.Joints==null&&m.LotArchives.HasValue?m.LotArchives.Value+" LOT archives":"—";
     case "collision":return (m.Joints==null?m.Info.Collisions:m.Joints.Regions[row.Region].Collision).Count(c=>!string.IsNullOrEmpty(c))+" references";
     default:return "—";
@@ -195,6 +232,7 @@ namespace UnityMT {
    LoadStage(row.Stage);
    var m=metadata[row.Stage];
    loaded=ValidArea(row,m);
+   if(loaded)InspectScheduler(row,m);
    status=AreaStatus(row);
    if(row.Region>=0&&loaded)expanded.Add(new BrowserRow(row.Stage).Id);
    if(outcomes.TryGetValue(row.Key,out var outcome)){
@@ -215,7 +253,7 @@ namespace UnityMT {
    pathField=new TextField{isReadOnly=true,value=rom};pathField.style.flexGrow=1;pathField.style.minWidth=0;pathField.tooltip=rom;row.Add(pathField);
    row.Add(new Button(()=>{
     string p=EditorUtility.OpenFolderPanel("Select DDON installation",rom,"");if(string.IsNullOrEmpty(p))return;
-    try{rom=NormalizeRoot(p);EditorPrefs.SetString(PrefKey,rom);Scan();}catch(Exception ex){scanStatus=ex.Message;}
+    try{string next=NormalizeRoot(p);if(!string.Equals(rom,next,StringComparison.OrdinalIgnoreCase))outcomes.Clear();rom=next;EditorPrefs.SetString(PrefKey,rom);Scan();}catch(Exception ex){scanStatus=ex.Message;}
     RefreshList();RefreshDetails();
    }){text="Browse…"});
    row.Add(new Button(()=>{Scan();RefreshList();RefreshDetails();}){text="Rescan"});
@@ -226,7 +264,7 @@ namespace UnityMT {
 
    // Vertical split keeps both the table and scrolling details usable when docked.
    var split=new TwoPaneSplitView(0,220,TwoPaneSplitViewOrientation.Vertical);split.style.flexGrow=1;split.style.minHeight=0;root.Add(split);
-   stageList=new MultiColumnTreeView{fixedItemHeight=22,selectionType=SelectionType.Single,virtualizationMethod=CollectionVirtualizationMethod.FixedHeight};
+   stageList=new MultiColumnTreeView{fixedItemHeight=22,selectionType=SelectionType.Single,virtualizationMethod=CollectionVirtualizationMethod.FixedHeight,horizontalScrollingEnabled=true};
 #if UNITY_6000_0_OR_NEWER
    stageList.sortingMode=ColumnSortingMode.Custom;
 #else
@@ -271,7 +309,7 @@ namespace UnityMT {
    if(refreshing||stageList==null)return;
    var pending=stages.Where(id=>!metadata.ContainsKey(id)&&visibleRoots.Contains(new BrowserRow(id).Id)&&stageList.IsExpanded(new BrowserRow(id).Id)).ToArray();
    if(pending.Length==0)return;
-   foreach(string id in pending)Inspect(id);
+   foreach(string id in pending){var m=Inspect(id);if(m.Joints==null)InspectScheduler(new BrowserRow(id),m);}
    RefreshList();RefreshDetails();
   }
   List<BrowserRow> SortRows(IEnumerable<BrowserRow> rows){
@@ -348,11 +386,16 @@ namespace UnityMT {
    }else{
     string path=LikelyPath();Note("Prefab: "+path);
     string model=ModelResource();
-    bool canImport=!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable";
+    bool canImport=!string.IsNullOrEmpty(model)&&areaStatus!="Scheduler reference unreadable"&&areaStatus!="No supported model bindings";
     if(!canImport)details.Add(new HelpBox(areaStatus+". This area cannot build a scenery prefab. Choose another region or collect source data only.",HelpBoxMessageType.Warning));
-    else if(areaStatus=="Scheduler archive missing"||areaStatus=="Scheduler archive empty")
-     details.Add(new HelpBox(areaStatus+". Check the installation. Import can still resolve the scheduler from another archive or previously extracted source; this has not been checked.",HelpBoxMessageType.Warning));
-    else Note("No known metadata blocker. Dependencies and prefab output are not verified until import.");
+    else if(areaStatus!="No known blocker"){
+     string issue=schedulers.TryGetValue(row.Key,out var probe)&&!string.IsNullOrEmpty(probe.Error)?" "+probe.Error:"";
+     details.Add(new HelpBox(areaStatus+"."+issue+" Check the installation. Import may resolve another copy; dependency resolution has not been checked.",HelpBoxMessageType.Warning));
+    }else Note("No known metadata blocker. Dependencies and prefab output are not verified until import.");
+    if(!string.IsNullOrEmpty(model))Note("Render scheduler: "+model);
+    if(joints!=null)Note("Tree placement: "+(string.IsNullOrEmpty(joints.Regions[region].Metadata)?"No reference declared":joints.Regions[region].Metadata));
+    string light=joints!=null?joints.Regions[region].Light:info.Light;
+    Note("Light scheduler: "+(string.IsNullOrEmpty(light)?"No reference established":light));
     Note("Geometry: "+Cell(row,"geometry")+" · Props: "+Cell(row,"props")+" · Collision: "+Cell(row,"collision"));
     if(!string.IsNullOrEmpty(stiWarning))details.Add(new HelpBox(stiWarning,HelpBoxMessageType.Warning));
     if(SharedRegionChange(path))details.Add(new HelpBox("Importing this region replaces the selection on the shared SJA asset. Existing linked prefab instances will update. Browsing does not change them.",HelpBoxMessageType.Warning));
@@ -422,15 +465,16 @@ namespace UnityMT {
    var children=Enumerable.Range(0,root.childCount).Select(root.GetChild).ToArray();
    int ActiveMeshes(Transform t)=>t.GetComponentsInChildren<MeshRenderer>(false).Count(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0);
    int scenery=children.Where(t=>t.name.StartsWith("Render_",StringComparison.Ordinal)&&t.gameObject.activeSelf).Sum(ActiveMeshes);
-   int Roots(string prefix)=>children.Count(t=>t.name.StartsWith(prefix,StringComparison.Ordinal)&&t.gameObject.activeSelf);
+   IEnumerable<Transform> ActiveRoots(string prefix)=>children.Where(t=>t.name.StartsWith(prefix,StringComparison.Ordinal)&&t.gameObject.activeSelf);
+   int Roots(string prefix)=>ActiveRoots(prefix).Count();
    string Requested(bool requested,int count,string noun)=>!requested?"Not requested"+(count>0?"; "+count+" existing active "+noun+" retained":""):count==0?"Requested; none built":count+" active "+noun;
    var lines=new List<string>{
     "Geometry: "+scenery+" active architectural mesh renderers",
-    "Collision: "+Requested(collision!=0,root.GetComponentsInChildren<Collider>(false).Count(c=>c.enabled),"colliders"),
-    "Lights: "+Requested(lights,root.GetComponentsInChildren<Light>(false).Count(l=>l.enabled),"lights")
+    "Collision: "+Requested(collision!=0,ActiveRoots("Collision_").Sum(t=>t.GetComponentsInChildren<Collider>(false).Count(c=>c.enabled)),"colliders"),
+    "Lights: "+Requested(lights,ActiveRoots("Lighting_").Sum(t=>t.GetComponentsInChildren<Light>(false).Count(l=>l.enabled)),"lights")
    };
    bool resolve=joints==null?props:selected=="st0100"&&outdoorProps;
-   lines.Add("Props: "+(!resolve?Requested(false,Roots("Layout_"),"layout roots"):propResult==null?"Requested; no supported layouts resolved":propResult.Summary));
+   lines.Add("Props: "+(!resolve?Requested(false,Roots("Layout_"),"layout roots"):propResult==null||propResult.Layouts==0?"Requested; no supported layouts resolved":propResult.Summary));
    if(joints!=null){
     lines.Add("Trees: "+Requested(trees,Roots("Trees_"),"tree roots"));
     lines.Add("Grass: "+Requested(grass,Roots("Grass_"),"grass roots"));
@@ -441,7 +485,7 @@ namespace UnityMT {
    return string.Join("\n",lines);
   }
   void Run(bool add){
-   if(!loaded||string.IsNullOrEmpty(ModelResource()))return;
+   if(!loaded||string.IsNullOrEmpty(ModelResource())||!selectionVisible)return;
    if(SharedRegionChange(LikelyPath())&&!EditorUtility.DisplayDialog("Update shared region prefab?",
     "Importing "+Label(selectedEntry)+" changes the shared SJA asset and updates existing linked prefab instances. Unpack an independent copy first if needed.","Import region","Cancel"))return;
    string summary="";
