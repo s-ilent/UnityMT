@@ -3,7 +3,7 @@
 Format reference: https://github.com/Nyrquellts/Riftstone/blob/main/docs/formats.md
 All output generated locally from user-supplied assets; no game assets included.
 """
-import argparse, json, struct as s, zipfile, subprocess, sys, math
+import argparse, json, struct as s, zipfile, subprocess, sys, math, re
 from pathlib import Path, PureWindowsPath
 import numpy as np
 from ddon_inn_probe import unpack, model
@@ -111,7 +111,7 @@ def main():
             group='collision' if magic==b'SBC\xff' else 'navigation';report[group][stem]=dict(vertices=len(v),triangles=len(t),bounds_cm=[v.min(0).tolist(),v.max(0).tolist()],**meta)
         elif magic==b'SDL\0' and stem.startswith('rm000_'):
             tracks=scheduler(b);report['schedulers'][stem]=tracks
-            if stem.endswith('_l00'):
+            if re.search(r'_l[0-9]{2}$',stem):
                 for tr in tracks:
                     if tr['kind']!=2:continue
                     props={t['name']:t['value'] for t in tracks if t['kind'] not in (1,2,3) and t['parent_or_object_count']==tr['index'] and 'value' in t}

@@ -3,7 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(8,"sti",0)]
+ [ScriptedImporter(9,"sti",0)]
  public sealed class StiImporter : ScriptedImporter {
   public enum CollisionPreview { None, FirstReference, SecondReference }
   public CollisionPreview collision=CollisionPreview.FirstReference;
