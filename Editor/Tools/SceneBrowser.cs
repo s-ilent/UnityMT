@@ -606,7 +606,7 @@ namespace UnityMT {
    }
    renderDiagnostic=renderPlan.Report+graphReport;renderSources=renderPlan.Sources.ToArray();
    Debug.Log("UnityMT scenery dependency report:\n"+renderDiagnostic);
-   textureResolver.Complete(resources);
+   textureResolver.Complete(resources,renderPlan.Materials);
    ArchiveTools.WriteResources(resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
 
@@ -630,6 +630,8 @@ namespace UnityMT {
     if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishTextureDependencies(path,textureResolver);}
   }
   string FinishTextureDependencies(string path,RenderDependencies.TextureResolver resolver){
+   resolver.InspectStage(path);
+   renderSources=renderSources.Concat(resolver.Sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    renderWarning|=resolver.Incomplete;
    if(resolver.Notes.Count>0){string report="MRL texture dependencies:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
    return path;

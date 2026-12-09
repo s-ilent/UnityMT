@@ -20,6 +20,7 @@ namespace UnityMT {
    readonly Dictionary<string,string> failed=new Dictionary<string,string>(StringComparer.Ordinal);
    readonly HashSet<string> reported=new HashSet<string>(StringComparer.Ordinal);
    internal readonly List<string> Notes=new List<string>();
+   internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal bool Incomplete {get;private set;}
    internal TextureResolver(string rom,string destination){this.rom=rom;this.destination=destination;}
    void BuildIndex(){
@@ -51,7 +52,7 @@ namespace UnityMT {
        if(status!=HashedResourceIndex.CopyStatus.Verified)reason="copy verification: "+status;
        else if(Arc.Extension(payload,TextureType)!=".tex")reason="original type has unexpected payload signature";
        else if(resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive texture extraction budget exceeded";
-       else{resolvedBytes+=payload.LongLength;verified.Add(stem);return payload;}
+       else{resolvedBytes+=payload.LongLength;verified.Add(stem);Sources.UnionWith(hits.Select(h=>h.Archive));return payload;}
       }
      }
     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){reason=ex.Message;}
@@ -62,10 +63,15 @@ namespace UnityMT {
     string line=owner+" -> "+key+": "+detail;
     if(reported.Add(line))Notes.Add(line);
    }
-   internal void Complete(Dictionary<string,byte[]> resources){
+   internal void Complete(Dictionary<string,byte[]> resources,IEnumerable<string> existingLibraries=null){
     // Snapshot the libraries before adding TEX entries. Source table framing and
     // exact type identity are provided by the existing source reference reader.
-    foreach(var pair in resources.Where(p=>p.Key.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)).OrderBy(p=>p.Key,StringComparer.Ordinal).ToArray()){
+    var libraries=resources.Where(p=>p.Key.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.OrdinalIgnoreCase);
+    foreach(string key in existingLibraries??Array.Empty<string>()){
+     if(libraries.ContainsKey(key))continue;
+     string path=destination+key;if(File.Exists(path))libraries.Add(key,File.ReadAllBytes(path));
+    }
+    foreach(var pair in libraries.OrderBy(p=>p.Key,StringComparer.Ordinal)){
      var refs=ResourceReferences.ReadDetailed(pair.Key,pair.Value);
      foreach(var issue in refs.Issues)Report(pair.Key,"MRL source",issue,true);
      foreach(var edge in refs.Edges.Where(e=>!e.Candidate&&!e.LookupOnly&&e.TypeId==TextureType&&!e.PathHash.HasValue)){
@@ -78,6 +84,45 @@ namespace UnityMT {
       if(payload==null){Report(pair.Key,key,reason,true);continue;}
       resources.Add(key,payload);
       Report(pair.Key,key,"resolved exact typed cross-archive texture",false);
+     }
+    }
+   }
+   // Audit actual native slots after all dependencies and stage projection.
+   // Standard's legacy binding is a narrow, established comparison, not a
+   // claim that every original shader samples the same albedo register.
+   internal void InspectStage(string stagePath){
+    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
+    if(!prefab)return;
+    var missing=new Dictionary<Material,int>();
+    foreach(var renderer in prefab.GetComponentsInChildren<Renderer>(false)){
+     if(!renderer.enabled)continue;
+     foreach(var material in renderer.sharedMaterials){
+      if(!material||!material.shader||material.shader.name!="Standard"||!material.HasProperty("_MainTex")||material.GetTexture("_MainTex"))continue;
+      string path=AssetDatabase.GetAssetPath(material);
+      if(!path.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase))continue;
+      missing.TryGetValue(material,out int count);missing[material]=count+1;
+     }
+    }
+    if(missing.Count==0)return;
+    foreach(var group in missing.GroupBy(p=>AssetDatabase.GetAssetPath(p.Key)).OrderBy(g=>g.Key,StringComparer.Ordinal)){
+     var library=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(group.Key);
+     if(!library||library.entries==null)continue;
+     MaterialData strict;
+     try{strict=new MaterialData(File.ReadAllBytes(group.Key));}
+     catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException){Report(group.Key,"Standard material slots","strict MRL unavailable: "+ex.Message,true);continue;}
+     foreach(var item in group.OrderBy(p=>p.Key.name,StringComparer.Ordinal)){
+      var entries=library.entries.Where(e=>e!=null&&e.material==item.Key).ToArray();
+      if(entries.Length!=1||!uint.TryParse(entries[0].hash,System.Globalization.NumberStyles.HexNumber,System.Globalization.CultureInfo.InvariantCulture,out uint hash))continue;
+      var record=strict.Records.SingleOrDefault(r=>r.Hash==hash);if(record==null)continue;
+      int[] indices=Enumerable.Range(0,record.Commands.Length/3).Where(i=>(record.Commands[i*3]&15)==3&&record.Commands[i*3]>>20==0x36du).Select(i=>(int)record.Commands[i*3+1]-1).ToArray();
+      string owner=group.Key+" / "+entries[0].sourceName;
+      string slots=item.Value+" active Standard slots without _MainTex; ";
+      if(indices.Length==0){Report(owner,"legacy albedo",slots+"no 0x36d texture command; shader interpretation required",false);continue;}
+      foreach(int index in indices.Distinct()){
+       string texture=ImportPaths.Resource(group.Key,strict.Textures[index],".tex");
+       string status=!File.Exists(texture)?"source TEX absent":!AssetDatabase.LoadAssetAtPath<Texture>(texture)?"source TEX present; native Texture unavailable":library.textures==null||index>=library.textures.Length||!library.textures[index]?"native Texture present; MRL binding unavailable":"native Texture and MRL binding present; material projection unavailable";
+       Report(owner,texture,slots+status,true);
+      }
      }
     }
    }
