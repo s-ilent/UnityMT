@@ -21,12 +21,67 @@ namespace UnityMT {
   public string name,status;
   public SchedulerSourceKey[] keys=Array.Empty<SchedulerSourceKey>();
  }
+ // Source-only index into the canonical SDL tracks. Class names are exact
+ // original hash matches, not guesses from the authored unit's label.
+ [Serializable] public sealed class LightingSourceUnit {
+  public int trackIndex,classWord;
+  public string classNameCandidate,roleCandidate;
+  public int[] propertyTracks=Array.Empty<int>();
+ }
+ internal static class LightingSourceIndex {
+  // Observed PC SDL IDs plus the two native point-light declarations.
+  // Other unit classes remain in the general scheduler graph.
+  internal static (string name,string role) Class(uint id){
+   switch(id){
+    case 0x5982031d:return ("uInfiniteLight","directional");
+    case 0x60c10879:return ("uHemiSphereLight","hemisphere");
+    case 0x7dcce7a6:return ("uAmbientLight","ambient");
+    case 0x03275a2e:return ("uSkySpotLight","spot");
+    case 0x0662a73e:return ("uSkyInfiniteLight","directional");
+    case 0x0fd3c709:return ("uSkyHemiSphereLight","hemisphere");
+    case 0x06c43369:return ("uDayNightHemiSphereLight","hemisphere");
+    case 0x036709a9:return ("uSkyStableShadow","shadow");
+    case 0x16b23211:return ("uSkyColorFog","fog");
+    case 0x49a43f8e:return ("uPointLight","point");
+    case 0x2411727e:return ("uPointLightExt","point");
+    default:return (null,null);
+   }
+  }
+  internal static LightingSourceUnit[] Build(SchedulerSourceTrack[] tracks){
+   var units=new List<LightingSourceUnit>();var propertyLists=new List<List<int>>();
+   // Resolve parent ownership in linear time, including malformed cycles.
+   // -2 means unexamined nested class, -1 no recognised owner.
+   var owners=new int[tracks.Length];
+   for(int i=0;i<tracks.Length;i++){
+    var t=tracks[i];owners[i]=t.kind==5?-2:-1;if(t.kind!=2)continue;
+    var c=Class(unchecked((uint)t.hashWord));if(c.name==null)continue;
+    owners[i]=units.Count;units.Add(new LightingSourceUnit{trackIndex=i,classWord=t.hashWord,classNameCandidate=c.name,roleCandidate=c.role});propertyLists.Add(new List<int>());
+   }
+   int Owner(int parent){
+    if(parent<0||parent>=tracks.Length)return -1;
+    var chain=new List<int>();int p=parent;
+    while(p>=0&&p<tracks.Length&&owners[p]==-2){
+     chain.Add(p);owners[p]=-1;p=tracks[p].parentWord;
+    }
+    int owner=p>=0&&p<tracks.Length?owners[p]:-1;
+    foreach(int j in chain)owners[j]=owner;
+    return owner;
+   }
+   for(int i=0;i<tracks.Length;i++){
+    var t=tracks[i];if(t.kind<5||t.kind>16)continue;
+    int owner=Owner(t.parentWord);if(owner>=0)propertyLists[owner].Add(i);
+   }
+   for(int i=0;i<units.Count;i++)units[i].propertyTracks=propertyLists[i].ToArray();
+   return units.ToArray();
+  }
+ }
  [Serializable] public sealed class SchedulerSourceGraph {
   public int version,declaredTracks,stringOffsetWord;
   public int crcWord,frameMaxCandidate,frameReservedBits,baseTrackWord;
   public bool floorFrameCandidate;
   public int[] headerWords=Array.Empty<int>();
   public SchedulerSourceTrack[] tracks=Array.Empty<SchedulerSourceTrack>();
+  public LightingSourceUnit[] lightingUnits=Array.Empty<LightingSourceUnit>();
   public string status;
   public bool framed;
   // Source ingestion deliberately does not use Scheduler's strict single-key projection parser.
@@ -98,6 +153,7 @@ namespace UnityMT {
      }
     }
    }
+   g.lightingUnits=LightingSourceIndex.Build(g.tracks);
    return g;
   }
  }
