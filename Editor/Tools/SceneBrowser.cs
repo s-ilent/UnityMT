@@ -279,7 +279,7 @@ namespace UnityMT {
 #else
    stageList.sortingEnabled=true;
 #endif
-   stageList.style.flexGrow=1;stageList.style.minHeight=80;
+   stageList.style.flexGrow=1;stageList.style.minHeight=0;
    AddColumn("scene","Scene",180,false);
    AddColumn("stage","Stage ID",68,false);
    AddColumn("region","Region",55,false);
@@ -296,8 +296,13 @@ namespace UnityMT {
     if(item==null||item.Region==-2){RefreshList();RefreshDetails();return;}
     LoadEntry(item.Key);RefreshList();RefreshDetails();
    };
-   split.Add(stageList);
-   var scroll=new ScrollView();scroll.style.flexGrow=1;scroll.style.minHeight=80;split.Add(scroll);
+   // TwoPaneSplitView sizes its direct children itself, by setting their height.
+   // A CollectionView carries flex-basis 0, which takes precedence over height in
+   // flex layout and clamps it to min-height. Give the split plain containers and
+   // let the tree and the details scroll view fill them.
+   var treePane=new VisualElement();treePane.style.minHeight=0;treePane.Add(stageList);split.Add(treePane);
+   var detailPane=new VisualElement();detailPane.style.minHeight=0;split.Add(detailPane);
+   var scroll=new ScrollView();scroll.style.flexGrow=1;scroll.style.minHeight=0;detailPane.Add(scroll);
    details=new VisualElement();details.style.paddingLeft=8;details.style.paddingRight=8;details.style.paddingBottom=8;scroll.Add(details);
    // Unity 2022.3 does not expose the newer expansion event. Poll only visible
    // stage root IDs; no archive IO unless the user actually expands an unchecked stage.
