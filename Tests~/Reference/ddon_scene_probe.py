@@ -3,7 +3,7 @@
 Format reference: https://github.com/Nyrquellts/Riftstone/blob/main/docs/formats.md
 All output generated locally from user-supplied assets; no game assets included.
 """
-import argparse, json, struct as s, zipfile, subprocess, sys, math, re
+import argparse, json, struct as s, zipfile, subprocess, sys, math
 from pathlib import Path, PureWindowsPath
 import numpy as np
 from ddon_inn_probe import unpack, model
@@ -111,12 +111,11 @@ def main():
             group='collision' if magic==b'SBC\xff' else 'navigation';report[group][stem]=dict(vertices=len(v),triangles=len(t),bounds_cm=[v.min(0).tolist(),v.max(0).tolist()],**meta)
         elif magic==b'SDL\0' and stem.startswith('rm000_'):
             tracks=scheduler(b);report['schedulers'][stem]=tracks
-            if re.search(r'_l[0-9]{2}$',stem):
-                for tr in tracks:
-                    if tr['kind']!=2:continue
-                    props={t['name']:t['value'] for t in tracks if t['kind'] not in (1,2,3) and t['parent_or_object_count']==tr['index'] and 'value' in t}
-                    if all(k in props for k in ('mPos','mColor','mStart','mEnd')):
-                        report['lights'].append(dict(name=tr['name'],position_m=[x*.01 for x in props['mPos']],rgb=props['mColor'],start_m=props['mStart']*.01,end_m=props['mEnd']*.01,properties=props))
+            for tr in tracks:
+                if tr['kind']!=2:continue
+                props={t['name']:t['value'] for t in tracks if t['kind'] not in (1,2,3) and t['parent_or_object_count']==tr['index'] and 'value' in t}
+                if all(k in props for k in ('mPos','mColor','mStart','mEnd')):
+                    report['lights'].append(dict(name=tr['name'],position_m=[x*.01 for x in props['mPos']],rgb=props['mColor'],start_m=props['mStart']*.01,end_m=props['mEnd']*.01,properties=props))
     (a.out/'scene.json').write_text(json.dumps(report,indent=2,allow_nan=False))
     print('Collision:',[(k,v['triangles']) for k,v in report['collision'].items()]);print('NAV:',[(k,v['triangles']) for k,v in report['navigation'].items()]);print('SDL:',[(k,len(v)) for k,v in report['schedulers'].items()]);print('Lights:',len(report['lights']))
     subprocess.run([sys.executable,str(Path(__file__).with_name('ddon_inn_probe.py')),str(a.inn_zip),'--out',str(a.out/'render'),'--scale','0.01'],check=True)

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Text;
 using System.Collections.Generic;
 namespace UnityMT {
@@ -13,5 +14,10 @@ namespace UnityMT {
   // ScrBaseModel architecture. Keep the existing special-model policy for other objects.
   internal bool PreviewModelActive(Track obj,bool includeSpecial){var draw=Property(obj,"mDrawMode");return includeSpecial||draw==null||draw.UInt!=7||string.Equals(obj.Name,"ScrBaseModel",StringComparison.Ordinal);}
   internal Track Property(Track obj,string name){Track found=null;foreach(var t in Tracks)if(t.Decoded&&t.Parent==(uint)obj.Index&&t.Name==name){Bin.Require(found==null,"Duplicate SDL property "+name);found=t;}return found;}
+  // Role assertions inspect the scheduler contents, never the resource name.
+  internal bool HasModelReferences(){foreach(var t in Tracks)if(t.Kind==2){var m=Property(t,"mpModel");if(m?.Resource!=null&&m.ResourceType==0x58a15856u)return true;}return false;}
+  internal bool HasLightRecords(){foreach(var t in Tracks)if(t.Kind==2){var pos=Property(t,"mPos");var rgb=Property(t,"mColor");var start=Property(t,"mStart");var end=Property(t,"mEnd");if(pos?.Floats?.Length==3&&rgb?.Floats?.Length==3&&start?.Floats?.Length==1&&end?.Floats?.Length==1)return true;}return false;}
+  internal bool HasFilterRecords(){foreach(var t in Tracks)if(t.Kind==2&&(t.Name=="InfiniteLight"||t.Name=="HemiSphereLightExt"||t.Name=="ColorFogExt"||t.Name=="BloomFilter"||t.Name=="DOFFilter"||t.Name=="ColorCorrectFilter"))return true;return false;}
+  internal static bool HasRole(byte[] bytes,string role){Scheduler d;try{d=new Scheduler(bytes);}catch(Exception e) when(e is InvalidDataException||e is OverflowException||e is DecoderFallbackException){return false;}return role=="render"?d.HasModelReferences():role=="lighting"?d.HasLightRecords():role=="filter"?d.HasFilterRecords():false;}
  }
 }
