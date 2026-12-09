@@ -107,11 +107,15 @@ if ($sw.Elapsed.TotalMinutes -ge $TimeoutMinutes) { Write-Warning "timed out aft
 Write-Host "unity batch finished in $([math]::Round($sw.Elapsed.TotalSeconds,1))s (log: $log)"
 if ($code -ne 0) { exit $code }
 $process.Refresh()
-if ($process.HasExited -and $process.ExitCode -ne 0) {
-  Write-Warning "Unity launcher exited with code $($process.ExitCode)"
-  exit $process.ExitCode
-}
+$launcherExit = if ($process.HasExited) { $process.ExitCode } else { 0 }
+# A report written by this run is the authority: it carries the batch's own exit code and
+# the per-stage failure. The launcher exit code is a fallback only, because Unity.exe
+# re-execs itself and the launched process may not be the one that did the work.
 if (-not (Test-Path -LiteralPath $report)) {
+  if ($launcherExit -ne 0) {
+    Write-Warning "Unity exited with code $launcherExit and wrote no report"
+    exit $launcherExit
+  }
   Write-Warning 'stage-unity.json was not produced'
   exit 1
 }
@@ -124,12 +128,15 @@ try {
   for ($i = 0; $i -lt $config.stages.Count; $i++) {
     if ($result.stages[$i].id -ne $config.stages[$i]) { throw 'Unexpected stage identity' }
   }
-  if ($result.exitCode -ne 0) {
+  $failed = @($result.stages | Where-Object { $_.error -or -not $_.path -or -not $_.inspection })
+  # Name the failing stage and its reason: the report has it, and a bare exit code hides it.
+  foreach ($stage in $failed) {
+    $reason = if ($stage.error) { $stage.error } elseif ($stage.message) { $stage.message } else { 'no inspection produced' }
+    Write-Warning "stage $($stage.id) failed: $reason"
+  }
+  if ($failed.Count -gt 0 -or $result.exitCode -ne 0) {
     Write-Warning "Unity validation reported exit code $($result.exitCode)"
     exit 1
-  }
-  if (@($result.stages | Where-Object { $_.error -or -not $_.path -or -not $_.inspection }).Count -gt 0) {
-    throw 'One or more stages failed to import'
   }
 } catch {
   Write-Warning "Invalid or unsuccessful validation report: $_"
