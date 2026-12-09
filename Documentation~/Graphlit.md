@@ -484,6 +484,26 @@ reports outside the repository. The callable service does not throw for the
 handled library failures; callers must inspect FailedLibraries and report
 partial success rather than treating the action as atomic.
 
+Assignment checks compare matching hierarchy/renderer/slot keys and persistent
+material/shader identities. A verified remap must appear on every matching
+prior slot with a usable shader; unrelated slot material changes and changed
+slot topology are recorded. Nonpersistent original materials are unresolved,
+not silently counted as verified. Applied but unmatched library materials are
+counted separately: a library can contain unused records. For prefab stages
+the batch applying remaps fails on incomplete assignment diagnostics, after
+writing its report. This is not a claim that the images improved.
+
+The material-side hook for the existing stage import action is
+`PrepareStageImportedMaterials(stagePath, rom, destination, out incomplete)`.
+It is intended for an explicit opt-in after full stage assembly. It locates the
+audited PC package relative to the selected installation's rom directory,
+prepares a dedicated generated folder, and invokes the same stage preview
+service with the existing primary-UV texture policy and explicit remapping.
+It skips libraries with a custom default shader or different assigned MFX
+and preserves all existing external remaps. It does not change importer shader
+settings or remove any remap when the stage option is off. This hook is not
+called by the Scene Browser until the visual acceptance gate is met.
+
 ## Straight-line shader bodies
 
 The bounded expression translator accepts a flat block of float scalar/vector

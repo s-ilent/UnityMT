@@ -28,7 +28,7 @@ namespace UnityMT {
    public PreviewMaterialState before,after;
   }
   [Serializable] public sealed class PreviewLibraryReport {
-   public string assetPath,error;
+   public string assetPath,error,skippedReason;
    public List<PreviewMaterialOutcome> materials=new List<PreviewMaterialOutcome>();
   }
   [Serializable] public sealed class PreviewRendererSlot {
@@ -39,11 +39,13 @@ namespace UnityMT {
   }
   [Serializable] public sealed class StagePreviewReport {
    public string stageAsset,policy;
-   public int uv,generatedDependencies;
+   public int uv,generatedDependencies,verifiedAppliedSlots,unchangedSlots,unresolvedSlots,unusedAppliedMaterials;
+   public List<string> assignmentIssues=new List<string>();
    public bool applyRemaps,prefabAvailableBefore,prefabAvailableAfter;
    public List<PreviewLibraryReport> libraries=new List<PreviewLibraryReport>();
    public List<PreviewRendererSlot> beforeSlots=new List<PreviewRendererSlot>(),afterSlots=new List<PreviewRendererSlot>();
    public int FailedLibraries=>libraries.Count(l=>!string.IsNullOrEmpty(l.error));
+   public bool AssignmentComplete=>prefabAvailableBefore&&prefabAvailableAfter&&assignmentIssues.Count==0&&unresolvedSlots==0;
   }
   static string PreviewObjectIdentity(UnityEngine.Object obj){
    return obj&&AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj,out string guid,out long id)?guid+":"+id.ToString(CultureInfo.InvariantCulture):null;
@@ -92,7 +94,50 @@ namespace UnityMT {
     if(matches.Count()==1)outcome.after=CapturePreviewMaterial(matches.First().material);
    }
   }
-  static bool IsPreviewFailure(Exception e)=>e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException;
+  static string PreviewSlotKey(PreviewRendererSlot slot)=>slot.hierarchyIndices+"#"+slot.rendererIndex+":"+slot.slot;
+  static bool SamePreviewMaterial(PreviewMaterialState a,PreviewMaterialState b){
+   if(a==null||b==null||a.present!=b.present)return false;
+   if(!a.present)return true;
+   return !string.IsNullOrEmpty(a.identity)&&a.identity==b.identity&&a.shaderPresent==b.shaderPresent&&a.shaderName==b.shaderName&&a.shaderPath==b.shaderPath&&a.shaderIdentity==b.shaderIdentity;
+  }
+  static bool UsablePreviewShader(PreviewMaterialState state)=>state!=null&&state.present&&state.shaderPresent&&state.shaderSupported&&!state.shaderHasErrors&&state.shaderName!="Hidden/InternalErrorShader";
+  static void VerifyPreviewAssignments(StagePreviewReport report){
+   if(!report.prefabAvailableBefore||!report.prefabAvailableAfter){report.assignmentIssues.Add("Stage prefab unavailable before or after generation");return;}
+   var applied=report.libraries.SelectMany(l=>l.materials).Where(m=>m.remapVerified).ToArray();
+   var byOriginal=new Dictionary<string,PreviewMaterialOutcome>(StringComparer.Ordinal);
+   var ambiguous=new HashSet<string>(StringComparer.Ordinal);
+   var used=new HashSet<PreviewMaterialOutcome>();
+   foreach(var material in applied){
+    if(string.IsNullOrEmpty(material.before?.identity)||string.IsNullOrEmpty(material.after?.identity)||material.after.assetPath!=material.generatedPath||!UsablePreviewShader(material.after)){
+     report.assignmentIssues.Add("Verified remap lacks valid persistent source/target shader identity: "+material.hash);continue;
+    }
+    if(byOriginal.ContainsKey(material.before.identity)){ambiguous.Add(material.before.identity);report.assignmentIssues.Add("Ambiguous original material identity: "+material.before.identity);}
+    else byOriginal.Add(material.before.identity,material);
+   }
+   var after=report.afterSlots.ToDictionary(PreviewSlotKey,StringComparer.Ordinal);
+   foreach(var before in report.beforeSlots){
+    string key=PreviewSlotKey(before);
+    if(!after.TryGetValue(key,out var current)){report.assignmentIssues.Add("Removed renderer slot: "+key+" "+before.hierarchyPath);continue;}
+    after.Remove(key);
+    if(current.hierarchyPath!=before.hierarchyPath||current.rendererType!=before.rendererType||current.enabled!=before.enabled||current.activeSelfChain!=before.activeSelfChain){
+     report.assignmentIssues.Add("Renderer identity or activation changed: "+key);continue;
+    }
+    var old=before.material;var now=current.material;
+    if(old.present&&string.IsNullOrEmpty(old.identity)){report.unresolvedSlots++;continue;}
+    if(old.present&&ambiguous.Contains(old.identity)){report.unresolvedSlots++;continue;}
+    if(old.present&&byOriginal.TryGetValue(old.identity,out var expected)){
+     used.Add(expected);
+     if(SamePreviewMaterial(expected.after,now)&&UsablePreviewShader(now))report.verifiedAppliedSlots++;
+     else report.assignmentIssues.Add("Expected remap not assigned to slot: "+key+" "+before.hierarchyPath+" material "+expected.hash);
+    }else if(SamePreviewMaterial(old,now)){
+     report.unchangedSlots++;
+     if(UsablePreviewShader(old)&&!UsablePreviewShader(now))report.assignmentIssues.Add("Unchanged material shader became unavailable: "+key);
+    }else report.assignmentIssues.Add("Unexpected material/shader change outside verified remaps: "+key+" "+before.hierarchyPath);
+   }
+   foreach(var key in after.Keys)report.assignmentIssues.Add("Added renderer slot: "+key);
+   report.unusedAppliedMaterials=applied.Count(m=>!used.Contains(m));
+  }
+  static bool IsPreviewFailure(Exception e)=>e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException||e is UnauthorizedAccessException;
   // CLI delegates to the same callable service. A report is new output,
   // never a rewrite of an original file or existing report.
   public static void RunStagePreviewBatch(){
@@ -107,33 +152,77 @@ namespace UnityMT {
     using(var writer=new StreamWriter(stream))writer.Write(JsonUtility.ToJson(report,true));
    }
    Require(report.FailedLibraries==0,"One or more stage libraries failed; successful generated assets/remaps retained");
+   if(report.applyRemaps&&report.prefabAvailableBefore)Require(report.AssignmentComplete,"Stage material assignment incomplete; inspect report and retained remaps");
   }
   // Explicit editor action only, after stage assembly. No command-line state,
   // source-file writes, scene edits or changes to the user's renderer settings.
   // Library failures are returned alongside successful outcomes, not hidden.
   public static StagePreviewReport GenerateStagePreview(string mfxFile,string stage,string folder,int uv,bool applyRemaps,string policy,NativeLightingOptions native=null){
+   return GenerateStagePreviewCore(mfxFile,stage,folder,uv,applyRemaps,policy,native,null);
+  }
+  static StagePreviewReport GenerateStagePreviewCore(string mfxFile,string stage,string folder,int uv,bool applyRemaps,string policy,NativeLightingOptions native,string sourceRoot){
    Require(MaterialSurfaceAutoPreview.Supports(policy),"Explicit preview policy required");
    Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
    Require(!string.IsNullOrEmpty(mfxFile)&&File.Exists(mfxFile),"Matching PC shader package file required");
    Require(!string.IsNullOrEmpty(stage)&&stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
    Require(!string.IsNullOrEmpty(folder),"Explicit graph output folder required");
    folder=folder.TrimEnd('/');CheckPath(folder+"/PreviewPathCheck.mat","PreviewPathCheck.mat");
-   var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+   var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>(sourceRoot==null||x.StartsWith(sourceRoot,StringComparison.Ordinal))&&x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    Require(libraries.Length>0&&libraries.Length<=4096,"No imported MRL dependencies or stage library budget exceeded");
    var report=new StagePreviewReport{stageAsset=stage,policy=policy,uv=uv,applyRemaps=applyRemaps};
    report.prefabAvailableBefore=CapturePreviewSlots(stage,report.beforeSlots);
    foreach(string library in libraries){
     var outcome=new PreviewLibraryReport{assetPath=library};report.libraries.Add(outcome);
-    try{GenerateLibraryPreviewCore(mfxFile,library,folder,uv,applyRemaps,policy,native,outcome);}
+    try{
+     var importer=AssetImporter.GetAtPath(library) as MrlImporter;
+     Require(importer,"Stage material importer unavailable");
+     if(importer.defaultShader){outcome.skippedReason="Explicit default shader preserved";continue;}
+     if(importer.shaderPackage&&importer.shaderPackage.sourceSha256!=Hash(File.ReadAllBytes(mfxFile))){outcome.skippedReason="Existing different shader package preserved";continue;}
+     GenerateLibraryPreviewCore(mfxFile,library,folder,uv,applyRemaps,policy,native,outcome);
+    }
     catch(Exception e) when(IsPreviewFailure(e)){outcome.error=e.Message;Debug.LogWarning("UnityMT stage preview library failed: "+library+": "+e.Message);}
     finally{CapturePreviewLibraryAfter(outcome);}
+   }
+   // Reimport the stage after the MRL commits so the audit observes its published prefab.
+   if(applyRemaps&&report.libraries.SelectMany(l=>l.materials).Any(m=>m.remapVerified)){
+    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+    AssetDatabase.ImportAsset(stage,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
    }
    var dependencies=AssetDatabase.GetDependencies(stage,true);
    report.generatedDependencies=dependencies.Count(x=>x.StartsWith(folder+"/Preview_",StringComparison.Ordinal)&&x.EndsWith(".mat",StringComparison.Ordinal));
    report.prefabAvailableAfter=CapturePreviewSlots(stage,report.afterSlots);
+   VerifyPreviewAssignments(report);
+   foreach(string issue in report.assignmentIssues)Debug.LogWarning("UnityMT stage assignment: "+issue);
+   if(report.unresolvedSlots>0)Debug.LogWarning("UnityMT stage assignment: "+report.unresolvedSlots+" slots lack a unique persistent original material identity");
    int generatedSlots=report.afterSlots.Count(x=>x.material.present&&x.material.assetPath!=null&&x.material.assetPath.StartsWith(folder+"/Preview_",StringComparison.Ordinal));
    Debug.Log("UnityMT stage preview: "+(libraries.Length-report.FailedLibraries)+"/"+libraries.Length+" library calls succeeded; "+report.FailedLibraries+" failed; "+report.generatedDependencies+" generated material dependencies; "+(report.prefabAvailableAfter?generatedSlots:-1)+"/"+(report.prefabAvailableAfter?report.afterSlots.Count:-1)+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
    return report;
+  }
+  // Scene Browser contract. Invoked only by an explicit opt-in import after the
+  // whole stage and its props are assembled. No changes to MRL preview settings.
+  internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination,out bool incomplete){
+   incomplete=true;
+   Require(!string.IsNullOrEmpty(destination)&&destination.EndsWith("/",StringComparison.Ordinal)&&stagePath.StartsWith(destination,StringComparison.Ordinal),"Expected a stage inside the imported source tree");
+   var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(PackagePath);
+   Require(package!=null&&package.name=="com.z3y.graphlit"&&package.version==Version,"Install the documented Graphlit 2.7.5 revision first");
+   string mfx=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(rom).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)),"usershader","DDOShaderPackage.mfx");
+   Require(File.Exists(mfx)&&Hash(File.ReadAllBytes(mfx))==MaterialSurfaceAutoPreview.AuditedPackage,"Matching audited PC usershader/DDOShaderPackage.mfx required");
+   string folder="Assets/DDON/Generated/Graphlit",parent="Assets";
+   Require((File.GetAttributes(parent)&FileAttributes.ReparsePoint)==0,"Linked Assets folder refused");
+   foreach(string part in new[]{"DDON","Generated","Graphlit"}){
+    string next=parent+"/"+part;
+    Require(!Directory.Exists(next)||(File.GetAttributes(next)&FileAttributes.ReparsePoint)==0,"Linked generated shader folder refused");
+    if(!AssetDatabase.IsValidFolder(next)){
+     Require(!Directory.Exists(next),"Unregistered generated shader folder");
+     Require(!string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent,part)),"Cannot create generated shader folder");
+    }
+    parent=next;
+   }
+   var report=GenerateStagePreviewCore(mfx,stagePath,folder,0,true,MaterialSurfaceAutoPreview.Policy,null,destination);
+   incomplete=report.FailedLibraries>0||!report.AssignmentComplete;
+   var outcomes=report.libraries.SelectMany(l=>l.materials).ToArray();
+   var reasons=outcomes.Where(m=>m.status!="Generated").GroupBy(m=>m.status+": "+m.reason).OrderBy(g=>g.Key,StringComparer.Ordinal);
+   return "Graphlit material preview: "+outcomes.Count(m=>m.remapVerified)+" verified new remaps, "+report.verifiedAppliedSlots+" verified changed renderer slots, "+report.unchangedSlots+" unchanged slots, "+report.unresolvedSlots+" unresolved slots, "+report.unusedAppliedMaterials+" applied materials not matched to a prior stage slot; "+report.FailedLibraries+" library failures, "+report.libraries.Count(l=>!string.IsNullOrEmpty(l.skippedReason))+" libraries with preserved settings. "+string.Join("; ",reasons.Select(g=>g.Key+"="+g.Count()))+(incomplete?"\nAssignment diagnostics incomplete: "+string.Join("; ",report.assignmentIssues.Take(16)):"")+". Visual parity not measured.";
   }
   static NativeLightingOptions NativeLightingArgs(string[] args)=>new NativeLightingOptions{vrcLightVolumes=args.Contains("--vrc-light-volumes"),bakedEmission=args.Contains("--baked-emission")};
   public static void GenerateLibraryPreview(string mfxFile,string mrlPath,string folder,int uv,bool applyRemaps,string policy=MaterialSurfaceAutoPreview.Policy,NativeLightingOptions native=null){
@@ -184,7 +273,7 @@ namespace UnityMT {
       return new SurfaceTextureAssignment{textureIndex=o.textureIndex,sourcePath=o.texturePath,assetPath=ImportPaths.Resource(mrlPath,o.texturePath,".tex")};
      }).ToArray();
      foreach(var request in requests){
-      var libPath=lib.texturePaths!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length?lib.texturePaths[request.textureIndex]:null;var libTex=lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.textures.Length?lib.textures[request.textureIndex]:null;Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&libPath.Replace('\\','/')==request.sourcePath.Replace('\\','/')&&libTex!=null,"Imported library texture assignment mismatch: index="+request.textureIndex+" expected="+request.sourcePath+" library="+libPath+" textureAssigned="+(libTex!=null));
+      var libPath=lib.texturePaths!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length?lib.texturePaths[request.textureIndex]:null;var libTex=lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.textures.Length?lib.textures[request.textureIndex]:null;Require(lib.texturePaths!=null&&lib.textures!=null&&request.textureIndex>=0&&request.textureIndex<lib.texturePaths.Length&&request.textureIndex<lib.textures.Length&&libPath!=null&&libPath.Replace('\\','/')==request.sourcePath.Replace('\\','/')&&libTex!=null,"Imported library texture assignment mismatch: index="+request.textureIndex+" expected="+request.sourcePath+" library="+libPath+" textureAssigned="+(libTex!=null));
      }
      var textures=ResolveTextures(lowered,requests);
      ValidateNormalInputs(plan,lowered,textures,requests);
