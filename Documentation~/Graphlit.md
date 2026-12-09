@@ -73,7 +73,8 @@ Libraries with a custom default shader, different shader package or different
 configured graph folder are skipped. Disable experimentalGraphlitPreview on
 an MRL importer to return to its prior preview. Unchecking the stage option
 only skips preparation on subsequent imports; it does not silently undo
-persistent settings shared by other stages.
+persistent settings shared by other stages. An explicitly assigned default shader
+also takes precedence over Graphlit during subsequent MRL imports.
 
 The stage validation configuration accepts graphlitMaterials: true and uses
 the same path. Preparation checks each successfully prepared candidate again
@@ -91,6 +92,16 @@ unsupported source revision retains the normal stage projection with a
 diagnostic. This is an opt-in primary-UV preview, not automatic layered or
 original BRDF parity. The explicit batch/remap generator below remains a
 validation and research path.
+
+In a disposable project with a prepared MRL and Graphlit installed, the focused
+validation-only entry point `UnityMT.GraphlitProbe.RunImportedFallbackBatch`
+accepts `--isolated-validation --mrl-asset <imported MRL asset path>`. It checks
+stable original and selected material identities and external remaps while
+disabling Graphlit, selecting an absent graph folder, assigning the Standard
+shader explicitly, and restoring the initial settings in a finally block. It
+requires at least one originally Graphlit-projected material. It does not delete
+or move graph files, and does not simulate package removal. An interrupted Unity
+process can prevent restoration; use only a disposable validation project.
 
 ## Expression lowering smoke test
 

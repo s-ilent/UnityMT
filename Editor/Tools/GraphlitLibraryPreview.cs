@@ -212,6 +212,65 @@ namespace UnityMT {
    incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||staleSlots>0||!before.Keys.SequenceEqual(after.Keys)||(prepared>0&&verifiedSlots==0);
    return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders, "+verifiedSlots+" slots reference verified imported materials, "+staleSlots+" slots have a mismatched shader.\n"+DescribeStageMaterialChanges(before,after);
   }
+  // Validation only: explicitly select one prepared MRL in a disposable
+  // project. Never remove generated graphs, original files or external remaps.
+  public static void RunImportedFallbackBatch(){
+   var args=Environment.GetCommandLineArgs();
+   Require(args.Contains("--isolated-validation"),"Use a disposable validation project and explicitly pass --isolated-validation");
+   int arg=Array.IndexOf(args,"--mrl-asset");Require(arg>=0&&arg+1<args.Length,"Missing --mrl-asset");
+   string path=args[arg+1];
+   Require(path.StartsWith("Assets/DDON/nativePC/rom/",StringComparison.Ordinal)&&path.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&!path.Contains("\\")&&!path.Split('/').Any(x=>x==""||x=="."||x==".."),"Expected an imported validation MRL");
+   MrlImporter LoadImporter(){var i=AssetImporter.GetAtPath(path) as MrlImporter;Require(i,"MRL importer missing");return i;}
+   var importer=LoadImporter();
+   Require(importer.experimentalGraphlitPreview&&!importer.defaultShader&&importer.shaderPackage&&!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&SupportedGraphlit(),"Expected prepared Graphlit MRL with no explicit default shader");
+   string folder=importer.graphlitShaderFolder;
+   string missing=folder+"/__UnityMTMissing_"+Guid.NewGuid().ToString("N");
+   Require(!Directory.Exists(missing)&&!AssetDatabase.IsValidFolder(missing),"Missing-folder probe path already exists");
+   var standard=Shader.Find("Standard");Require(standard,"Standard shader missing");
+   SortedDictionary<string,(string id,string shader,string status,string selected)> Snapshot(){
+    var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);Require(lib&&lib.entries!=null&&lib.entries.Length>0,"Published material library missing");
+    var originals=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Material>().Where(x=>x&&AssetDatabase.IsSubAsset(x)).ToLookup(x=>x.name,StringComparer.Ordinal);
+    var result=new SortedDictionary<string,(string id,string shader,string status,string selected)>(StringComparer.Ordinal);
+    foreach(var entry in lib.entries){
+     Require(entry!=null&&entry.material&&entry.material.shader,"Published material or shader missing");
+     var matches=originals[entry.sourceName];Require(matches.Count()==1,"Original material identity ambiguous: "+entry.sourceName);
+     var material=matches.Single();Require(material.shader,"Original material shader missing");
+     string id=MaterialIdentity(material),selected=MaterialIdentity(entry.material);
+     Require(id!="(nonpersistent)"&&selected!="(nonpersistent)","Nonpersistent material: "+entry.sourceName);
+     result.Add(entry.sourceName,(id,material.shader.name,entry.projectionStatus??"",selected));
+    }
+    return result;
+   }
+   var before=Snapshot();int graphlit=before.Values.Count(x=>IsGeneratedSurface(x.shader));Require(graphlit>0,"No prepared Graphlit materials to exercise");
+   var originalRemaps=importer.GetExternalObjectMap().ToDictionary(x=>x.Key,x=>x.Value is Material mat?MaterialIdentity(mat):null);
+   void CheckIdentity(SortedDictionary<string,(string id,string shader,string status,string selected)> state){
+    Require(before.Keys.SequenceEqual(state.Keys),"Library entry keys changed");
+    foreach(var pair in state)Require(pair.Value.id==before[pair.Key].id&&pair.Value.selected==before[pair.Key].selected,"Material or external override identity changed: "+pair.Key);
+    var current=LoadImporter().GetExternalObjectMap();
+    Require(current.Count==originalRemaps.Count&&originalRemaps.All(x=>current.TryGetValue(x.Key,out var obj)&&(obj is Material mat?MaterialIdentity(mat):null)==x.Value),"External remap changed");
+   }
+   void Set(bool enabled,string graphFolder,Shader defaultShader){
+    var i=LoadImporter();i.experimentalGraphlitPreview=enabled;i.graphlitShaderFolder=graphFolder;i.defaultShader=defaultShader;ImporterSettings.Commit(i);
+   }
+   try{
+    Set(false,folder,null);
+    var disabled=Snapshot();CheckIdentity(disabled);
+    Require(disabled.Values.All(x=>!IsGeneratedSurface(x.shader)),"Disabling did not restore fallback");
+    Set(true,missing,null);
+    var absent=Snapshot();CheckIdentity(absent);
+    foreach(var pair in absent)Require(pair.Value.shader==disabled[pair.Key].shader,"Missing graph did not retain fallback: "+pair.Key);
+    foreach(var key in before.Keys.Where(k=>IsGeneratedSurface(before[k].shader)))Require(absent[key].status.Contains("Shared graph not prepared"),"Missing graph reason absent: "+key);
+    Set(true,folder,standard);
+    var custom=Snapshot();CheckIdentity(custom);
+    Require(custom.Values.All(x=>x.shader==standard.name),"Explicit default shader did not win");
+    Debug.Log("UnityMT imported fallback probe: "+graphlit+" Graphlit originals, "+before.Count+" stable material identities; disabled, missing graph and explicit default shader fallback checks passed.");
+   }finally{
+    Set(true,folder,null);
+    var restored=Snapshot();CheckIdentity(restored);
+    foreach(var pair in restored)Require(pair.Value.shader==before[pair.Key].shader&&pair.Value.status==before[pair.Key].status,"Restored Graphlit projection differs: "+pair.Key);
+    Debug.Log("UnityMT imported fallback probe: original settings, shader projection and external remaps restored.");
+   }
+  }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
    string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
