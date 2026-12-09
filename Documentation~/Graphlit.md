@@ -460,6 +460,30 @@ intending to replace generated fallbacks for eligible library entries. Reported
 post-action dependency counts and prefab renderer material slots are diagnostic,
 not an assertion of rendered parity. No stage file or prefab override is edited.
 
+The batch delegates to the callable editor action
+`GraphlitProbe.GenerateStagePreview(mfxFile, stage, folder, uv, applyRemaps, policy)`.
+Call only after stage and prop assembly, outside ScriptedImporter callbacks.
+The action returns a StagePreviewReport containing per-library errors, individual
+material hashes and outcomes (ExistingOverride, Unsupported, Generated or Failed),
+rejection details, generated asset paths, verified remap flags, and material
+identity snapshots before/after. A generated outcome does not imply an applied
+remap; check remapVerified and the actual after material identity. Existing
+overrides are not classified by their filename or replaced. Before/after renderer
+slot snapshots include inactive renderers, hierarchy sibling indices, renderer
+component index, slot, persistent material/shader identity where available,
+shader name, support and compiler error status. Match library material identities
+to renderer slots; unused generated materials are not evidence of an assignment.
+An absent prefab or unresolved/ambiguous library identity is reported separately
+from an empty slot. Shader status is diagnostic, not a rendering assertion.
+
+For a machine-readable validation artifact, add
+`--preview-report <new report JSON path>` to the stage batch. The report must
+not already exist. The batch still fails when a library fails, but writes the
+report first so successful remaps and remaining failures are visible. Keep
+reports outside the repository. The callable service does not throw for the
+handled library failures; callers must inspect FailedLibraries and report
+partial success rather than treating the action as atomic.
+
 ## Straight-line shader bodies
 
 The bounded expression translator accepts a flat block of float scalar/vector

@@ -18,39 +18,128 @@ namespace UnityMT {
    Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
    GenerateLibraryPreview(Arg("--mfx"),Arg("--mrl-asset"),Arg("--graphlit-folder"),uv,args.Contains("--apply-remaps"),policy,NativeLightingArgs(args));
   }
-  // Dependency-based stage discovery uses the already-imported Unity graph.
-  // It does not invent an MRL list from resource names or open/save a user scene.
+  [Serializable] public sealed class PreviewMaterialState {
+   public bool present,shaderPresent,shaderSupported,shaderHasErrors;
+   public string assetPath,identity,name,shaderPath,shaderIdentity,shaderName;
+  }
+  [Serializable] public sealed class PreviewMaterialOutcome {
+   public string hash,status,reason,generatedPath;
+   public bool remapVerified;
+   public PreviewMaterialState before,after;
+  }
+  [Serializable] public sealed class PreviewLibraryReport {
+   public string assetPath,error;
+   public List<PreviewMaterialOutcome> materials=new List<PreviewMaterialOutcome>();
+  }
+  [Serializable] public sealed class PreviewRendererSlot {
+   public string hierarchyPath,hierarchyIndices,rendererType;
+   public int rendererIndex,slot;
+   public bool enabled,activeSelfChain;
+   public PreviewMaterialState material;
+  }
+  [Serializable] public sealed class StagePreviewReport {
+   public string stageAsset,policy;
+   public int uv,generatedDependencies;
+   public bool applyRemaps,prefabAvailableBefore,prefabAvailableAfter;
+   public List<PreviewLibraryReport> libraries=new List<PreviewLibraryReport>();
+   public List<PreviewRendererSlot> beforeSlots=new List<PreviewRendererSlot>(),afterSlots=new List<PreviewRendererSlot>();
+   public int FailedLibraries=>libraries.Count(l=>!string.IsNullOrEmpty(l.error));
+  }
+  static string PreviewObjectIdentity(UnityEngine.Object obj){
+   return obj&&AssetDatabase.TryGetGUIDAndLocalFileIdentifier(obj,out string guid,out long id)?guid+":"+id.ToString(CultureInfo.InvariantCulture):null;
+  }
+  static PreviewMaterialState CapturePreviewMaterial(Material material){
+   var state=new PreviewMaterialState{present=material!=null};
+   if(!material)return state;
+   state.assetPath=AssetDatabase.GetAssetPath(material);state.identity=PreviewObjectIdentity(material);state.name=material.name;
+   var shader=material.shader;state.shaderPresent=shader!=null;
+   if(shader){
+    state.shaderName=shader.name;state.shaderPath=AssetDatabase.GetAssetPath(shader);state.shaderIdentity=PreviewObjectIdentity(shader);
+    state.shaderSupported=shader.isSupported;state.shaderHasErrors=ShaderUtil.ShaderHasError(shader);
+   }
+   return state;
+  }
+  static bool CapturePreviewSlots(string stage,List<PreviewRendererSlot> slots){
+   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stage);
+   if(!root)return false;
+   var cache=new Dictionary<Material,PreviewMaterialState>();
+   foreach(var renderer in root.GetComponentsInChildren<Renderer>(true)){
+    var names=new List<string>();var indices=new List<string>();bool active=true;
+    for(var t=renderer.transform;t!=null;t=t.parent){
+     names.Add(t.name);active&=t.gameObject.activeSelf;
+     if(t==root.transform)break;
+     indices.Add(t.GetSiblingIndex().ToString(CultureInfo.InvariantCulture));
+    }
+    names.Reverse();indices.Reverse();
+    string hierarchy=string.Join("/",names),indexPath=string.Join("/",indices);
+    int rendererIndex=Array.IndexOf(renderer.GetComponents<Renderer>(),renderer);
+    var materials=renderer.sharedMaterials;
+    for(int i=0;i<materials.Length;i++){
+     var material=materials[i];PreviewMaterialState state;
+     if(!material)state=CapturePreviewMaterial(null);
+     else if(!cache.TryGetValue(material,out state)){state=CapturePreviewMaterial(material);cache.Add(material,state);}
+     slots.Add(new PreviewRendererSlot{hierarchyPath=hierarchy,hierarchyIndices=indexPath,rendererType=renderer.GetType().Name,rendererIndex=rendererIndex,slot=i,enabled=renderer.enabled,activeSelfChain=active,material=state});
+    }
+   }
+   return true;
+  }
+  static void CapturePreviewLibraryAfter(PreviewLibraryReport report){
+   var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(report.assetPath);
+   if(!lib||lib.entries==null)return;
+   var entries=lib.entries.Where(e=>e!=null&&!string.IsNullOrEmpty(e.hash)).ToLookup(e=>e.hash,StringComparer.Ordinal);
+   foreach(var outcome in report.materials){
+    var matches=entries[outcome.hash];
+    if(matches.Count()==1)outcome.after=CapturePreviewMaterial(matches.First().material);
+   }
+  }
+  static bool IsPreviewFailure(Exception e)=>e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException;
+  // CLI delegates to the same callable service. A report is new output,
+  // never a rewrite of an original file or existing report.
   public static void RunStagePreviewBatch(){
    var args=Environment.GetCommandLineArgs();
    string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}
-   string policy=Arg("--preview-policy");Require(MaterialSurfaceAutoPreview.Supports(policy),"Explicit preview policy required");
-   int uv=int.Parse(Arg("--preview-uv"),CultureInfo.InvariantCulture);
+   string policy=Arg("--preview-policy");int uv=int.Parse(Arg("--preview-uv"),CultureInfo.InvariantCulture);
+   string reportPath=args.Contains("--preview-report")?Arg("--preview-report"):null;
+   if(reportPath!=null)Require(!File.Exists(reportPath)&&!Directory.Exists(reportPath)&&Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(reportPath))),"Preview report requires a new file in an existing directory");
+   var report=GenerateStagePreview(Arg("--mfx"),Arg("--stage-asset"),Arg("--graphlit-folder"),uv,args.Contains("--apply-remaps"),policy,NativeLightingArgs(args));
+   if(reportPath!=null){
+    using(var stream=new FileStream(reportPath,FileMode.CreateNew,FileAccess.Write))
+    using(var writer=new StreamWriter(stream))writer.Write(JsonUtility.ToJson(report,true));
+   }
+   Require(report.FailedLibraries==0,"One or more stage libraries failed; successful generated assets/remaps retained");
+  }
+  // Explicit editor action only, after stage assembly. No command-line state,
+  // source-file writes, scene edits or changes to the user's renderer settings.
+  // Library failures are returned alongside successful outcomes, not hidden.
+  public static StagePreviewReport GenerateStagePreview(string mfxFile,string stage,string folder,int uv,bool applyRemaps,string policy,NativeLightingOptions native=null){
+   Require(MaterialSurfaceAutoPreview.Supports(policy),"Explicit preview policy required");
    Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
-   string stage=Arg("--stage-asset"),folder=Arg("--graphlit-folder").TrimEnd('/');
-   Require(stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
+   Require(!string.IsNullOrEmpty(mfxFile)&&File.Exists(mfxFile),"Matching PC shader package file required");
+   Require(!string.IsNullOrEmpty(stage)&&stage.StartsWith("Assets/",StringComparison.Ordinal)&&!stage.Contains("\\")&&!stage.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.LoadMainAssetAtPath(stage),"Expected an existing imported stage asset");
+   Require(!string.IsNullOrEmpty(folder),"Explicit graph output folder required");
+   folder=folder.TrimEnd('/');CheckPath(folder+"/PreviewPathCheck.mat","PreviewPathCheck.mat");
    var libraries=AssetDatabase.GetDependencies(stage,true).Where(x=>x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    Require(libraries.Length>0&&libraries.Length<=4096,"No imported MRL dependencies or stage library budget exceeded");
-   bool apply=args.Contains("--apply-remaps");var native=NativeLightingArgs(args);
-   int succeeded=0,failed=0;
+   var report=new StagePreviewReport{stageAsset=stage,policy=policy,uv=uv,applyRemaps=applyRemaps};
+   report.prefabAvailableBefore=CapturePreviewSlots(stage,report.beforeSlots);
    foreach(string library in libraries){
-    try{GenerateLibraryPreview(Arg("--mfx"),library,folder,uv,apply,policy,native);succeeded++;}
-    catch(Exception e) when(e is InvalidDataException||e is InvalidOperationException||e is IOException||e is ArgumentException||e is System.Reflection.TargetInvocationException||e is OverflowException){failed++;Debug.LogWarning("UnityMT stage preview library failed: "+library+": "+e.Message);}
+    var outcome=new PreviewLibraryReport{assetPath=library};report.libraries.Add(outcome);
+    try{GenerateLibraryPreviewCore(mfxFile,library,folder,uv,applyRemaps,policy,native,outcome);}
+    catch(Exception e) when(IsPreviewFailure(e)){outcome.error=e.Message;Debug.LogWarning("UnityMT stage preview library failed: "+library+": "+e.Message);}
+    finally{CapturePreviewLibraryAfter(outcome);}
    }
-   // Resolve dependencies again after the explicit MRL reimports. Prefab-like
-   // assets can also be inspected without opening a scene or modifying objects.
    var dependencies=AssetDatabase.GetDependencies(stage,true);
-   int generatedDependencies=dependencies.Count(x=>x.StartsWith(folder+"/Preview_",StringComparison.Ordinal)&&x.EndsWith(".mat",StringComparison.Ordinal));
-   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stage);
-   int slots=-1,generatedSlots=-1;
-   if(root){
-    var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(r=>r.sharedMaterials).ToArray();
-    slots=materials.Length;generatedSlots=materials.Count(m=>m&&AssetDatabase.GetAssetPath(m).StartsWith(folder+"/Preview_",StringComparison.Ordinal));
-   }
-   Debug.Log("UnityMT stage preview: "+succeeded+"/"+libraries.Length+" library calls succeeded; "+failed+" failed; "+generatedDependencies+" generated material dependencies; "+generatedSlots+"/"+slots+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
-   Require(failed==0,"One or more stage libraries failed; successful generated assets/remaps retained");
+   report.generatedDependencies=dependencies.Count(x=>x.StartsWith(folder+"/Preview_",StringComparison.Ordinal)&&x.EndsWith(".mat",StringComparison.Ordinal));
+   report.prefabAvailableAfter=CapturePreviewSlots(stage,report.afterSlots);
+   int generatedSlots=report.afterSlots.Count(x=>x.material.present&&x.material.assetPath!=null&&x.material.assetPath.StartsWith(folder+"/Preview_",StringComparison.Ordinal));
+   Debug.Log("UnityMT stage preview: "+(libraries.Length-report.FailedLibraries)+"/"+libraries.Length+" library calls succeeded; "+report.FailedLibraries+" failed; "+report.generatedDependencies+" generated material dependencies; "+(report.prefabAvailableAfter?generatedSlots:-1)+"/"+(report.prefabAvailableAfter?report.afterSlots.Count:-1)+" renderer slots (negative means not a prefab-like asset). Visual parity not measured.");
+   return report;
   }
   static NativeLightingOptions NativeLightingArgs(string[] args)=>new NativeLightingOptions{vrcLightVolumes=args.Contains("--vrc-light-volumes"),bakedEmission=args.Contains("--baked-emission")};
   public static void GenerateLibraryPreview(string mfxFile,string mrlPath,string folder,int uv,bool applyRemaps,string policy=MaterialSurfaceAutoPreview.Policy,NativeLightingOptions native=null){
+   GenerateLibraryPreviewCore(mfxFile,mrlPath,folder,uv,applyRemaps,policy,native,null);
+  }
+  static void GenerateLibraryPreviewCore(string mfxFile,string mrlPath,string folder,int uv,bool applyRemaps,string policy,NativeLightingOptions native,PreviewLibraryReport report){
    if(native!=null&&native.Enabled)Require(policy!=MaterialSurfaceAutoPreview.LegacyDiffusePolicy,"Native lighting options require a Lit preview policy");
    Require(MaterialSurfaceAutoPreview.Supports(policy),"Unsupported preview policy");
    Require(uv>=0&&uv<=3,"Explicit UV channel 0–3 required");
@@ -65,7 +154,7 @@ namespace UnityMT {
    Require(strict.Records.Select(x=>x.Hash).Distinct().Count()==strict.Records.Length,"Duplicate material hash; remap identity ambiguous");
    source.BindShaderPackage(package,packageSha);
    var existing=importer.GetExternalObjectMap();
-   var additions=new List<(AssetImporter.SourceAssetIdentifier id,Material material,string hash)>();
+   var additions=new List<(AssetImporter.SourceAssetIdentifier id,Material material,string hash,PreviewMaterialOutcome outcome)>();
    var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
    var reasons=new SortedDictionary<string,int>(StringComparer.Ordinal);
    int generated=0,failed=0,skipped=0;
@@ -73,14 +162,18 @@ namespace UnityMT {
    for(int i=0;i<source.records.Length;i++){
     var record=source.records[i];string hash=strict.Records[i].Hash.ToString("x8",CultureInfo.InvariantCulture),name="material_"+hash;
     var entry=lib.entries[i];var id=new AssetImporter.SourceAssetIdentifier(typeof(Material),name);
+    var outcome=report==null?null:new PreviewMaterialOutcome{hash=hash};
+    if(outcome!=null)report.materials.Add(outcome);
+    void Record(string status,string detail){if(outcome!=null){outcome.status=status;outcome.reason=detail;}}
     try{
      Require(MaterialPreviewPolicy.Matches(record,strict.Records[i],i)&&entry!=null&&entry.hash==hash&&entry.sourceName==name,"Original record/library identity mismatch");
-     if(existing.ContainsKey(id)){skipped++;Count("Existing external override preserved");continue;}
+     if(outcome!=null)outcome.before=CapturePreviewMaterial(entry.material);
+     if(existing.ContainsKey(id)){skipped++;Count("Existing external override preserved");Record("ExistingOverride","Existing external override preserved");continue;}
      Require(entry.material&&AssetDatabase.GetAssetPath(entry.material)==mrlPath,"Library material is not its original subasset");
      var graph=MaterialOperationGraph.Build(source,record,package,packageSha,MaterialSurfaceAutoPreview.NeedsProperties(policy));
      var sampling=MaterialSamplingBindings.Build(source,record,package,packageSha);
      var passes=MaterialSurfaceAudit.Build(source,record,package,packageSha);
-     if(!MaterialSurfaceAutoPreview.TryBuild(record,graph,sampling,passes,uv,out var recipe,out string reason,policy,package)){skipped++;Count(reason);continue;}
+     if(!MaterialSurfaceAutoPreview.TryBuild(record,graph,sampling,passes,uv,out var recipe,out string reason,policy,package)){skipped++;Count(reason);Record("Unsupported",reason);continue;}
      var plan=MaterialSurfacePlan.Compose(graph,sampling,recipe);
      // Only an explicitly bound emission output participates in a bake. Non-emissive
      // candidates keep ordinary GI behavior even when the stage requests baked emission.
@@ -104,9 +197,9 @@ namespace UnityMT {
      }
      WriteSurfaceMaterial(materialPath,shader,lowered,textures,plan.surfaceMode,materialNative);
      var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);Require(material&&material.shader==shader,"Generated material unavailable");
-     additions.Add((id,material,hash));generated++;Count("Generated "+recipe.surfaceMode+" preview");
+     additions.Add((id,material,hash,outcome));generated++;Count("Generated "+recipe.surfaceMode+" preview");Record("Generated",recipe.surfaceMode+" preview");if(outcome!=null)outcome.generatedPath=materialPath;
     }catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is System.Reflection.TargetInvocationException||ex is OverflowException){
-     failed++;Count("Generation/preflight failure");Debug.LogWarning("UnityMT preview "+hash+": "+ex.Message);
+     failed++;Count("Generation/preflight failure");Record("Failed",ex.Message);Debug.LogWarning("UnityMT preview "+hash+": "+ex.Message);
     }
    }
    // Never overwrite a pre-existing remap. Apply as one explicit importer update
@@ -121,6 +214,7 @@ namespace UnityMT {
      ImporterSettings.Commit(importer);
      var after=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(mrlPath);
      Require(after&&additions.All(a=>after.entries.Count(e=>e.hash==a.hash&&e.material==a.material)==1),"Library did not retain generated remaps");
+     foreach(var a in additions)if(a.outcome!=null)a.outcome.remapVerified=true;
     }catch{
      importer=AssetImporter.GetAtPath(mrlPath) as MrlImporter;
      if(importer){foreach(var id in applied)importer.RemoveRemap(id);ImporterSettings.Commit(importer);}
