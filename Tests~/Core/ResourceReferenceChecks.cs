@@ -2,6 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using System.Security.Cryptography;
+using System.Globalization;
 using UnityMT;
 static class ResourceReferenceChecks {
  static void Check(bool ok,string why){if(!ok)throw new InvalidDataException(why);}
@@ -59,6 +62,41 @@ static class ResourceReferenceChecks {
   Check(r.Edges.Any(e=>e.Path=="render/target"&&e.Class=="rRenderTargetTexture"),"Render-target class candidate");
   W(e2d,12,1);Check(ResourceReferences.ReadDetailed("test.mte2d",e2d).Edges.Count==0,"Incomplete candidate table not followed");
  }
+ static void StageLocation(){
+  const string stem="scr/st0100/etc/st0100";
+  var tail=Encoding.ASCII.GetBytes("scr\\sdl\\root\0unknown\0rStartPos\0scr\\st0100\\etc\\st0100\0rLocationData\0scr\\st0100\\etc\\st0100\0UnknownClass\0scr\\st0100\\etc\\st0100\0");
+  var sti=new byte[8+tail.Length];W(sti,0,0x00697473);W(sti,4,0x109);tail.CopyTo(sti,8);
+  var edges=ResourceReferences.GroupForCollection(ResourceReferences.ReadDetailed("test.sti",sti).Edges).Where(e=>e.Path==stem).ToArray();
+  Check(edges.Length==3,"Distinct same-stem class constraints and unknown occurrence retained");
+  var pos=edges.Single(e=>e.TypeId==0x671f21dau);
+  var location=edges.Single(e=>e.TypeId==0x68bfa317u);
+  Check(location.Class=="rLocationData"&&location.Candidate&&location.TokenScan&&location.Extensions.Single()==".mtlcd"&&location.Offset>pos.Offset&&location.Length==22,"LocationData class and exact path span");
+  Check(ResourceReferences.Matches(location,stem+".mtlcd",0x68bfa317u)&&!ResourceReferences.Matches(location,stem+".xfs",0x671f21dau)&&!ResourceReferences.Matches(location,stem+".mtlcd",0x2e11e10eu),"Original type wins over same stem or extension");
+  Check(edges.Any(e=>!e.TypeId.HasValue&&e.Offset>location.Offset),"Unrecognised class remains unresolved");
+ }
+ internal static int StageLocationRetail(string archivePath,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));var fixture=doc.RootElement;
+  string Digest(byte[] b)=>Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+  byte[] raw=File.ReadAllBytes(archivePath);Check(Digest(raw)==fixture.GetProperty("archiveSha256").GetString(),"Stage archive digest");
+  var arc=new Arc(raw);string stem=fixture.GetProperty("stem").GetString();
+  var src=arc.Entries[fixture.GetProperty("stiOrdinal").GetInt32()];
+  Check(src.Type==0x2e11e10eu&&src.Path==stem,"Original STI entry identity");
+  byte[] sti=arc.Read(src);Check(Digest(sti)==fixture.GetProperty("stiSha256").GetString(),"Original STI digest");
+  var edges=ResourceReferences.GroupForCollection(ResourceReferences.ReadDetailed(stem+".sti",sti).Edges).Where(e=>e.Path==stem).ToArray();
+  var expected=fixture.GetProperty("references");
+  Check(edges.Length==expected.GetArrayLength(),"Same-stem references retain their separate exact types");
+  foreach(var e in expected.EnumerateArray()){
+   uint type=uint.Parse(e.GetProperty("typeId").GetString(),NumberStyles.HexNumber,CultureInfo.InvariantCulture);
+   var actual=edges.Single(x=>x.TypeId==type);
+   Check(actual.Class==e.GetProperty("className").GetString()&&actual.Offset==e.GetProperty("pathOffset").GetInt32()&&actual.Length==e.GetProperty("pathLength").GetInt32(),"Original class/path source range");
+   var matches=arc.Entries.Where(x=>x.Path==stem&&x.Type==type).ToArray();
+   Check(matches.Length==1&&ReferenceEquals(matches[0],arc.Entries[e.GetProperty("targetOrdinal").GetInt32()]),"Exact ARC identity and original ordinal");
+   var payload=arc.Read(matches[0]);
+   Check(payload.Length==e.GetProperty("targetBytes").GetInt32()&&Digest(payload)==e.GetProperty("targetSha256").GetString(),"Original target digest");
+   Check(ResourceReferences.Matches(actual,stem+Arc.Extension(payload,type),type),"Typed target collection eligibility");
+  }
+  Console.WriteLine("PASS original Mysree STI location and start-position references");return 0;
+ }
  static void PlacementLinks(){
   var lot=new byte[208];Text(lot,0,"lot\0");W(lot,4,138);W(lot,96,2);W(lot,104,40);
   lot[135]=3;Text(lot,147,"om123456\0");W(lot,156,123456);W(lot,196,uint.MaxValue);W(lot,200,1);W(lot,204,99);
@@ -101,5 +139,5 @@ static class ResourceReferenceChecks {
   other.Offset=12;other.Length=64;
   Check(ResourceReferences.GroupForCollection(new[]{strong,other,scan}).Count()==3,"Conflicting typed interpretations do not suppress scan");
  }
- internal static int Run(){Materials();SchedulerKeys();StageAndEffect();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
+ internal static int Run(){Materials();SchedulerKeys();StageAndEffect();StageLocation();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
 }

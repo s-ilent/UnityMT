@@ -21,7 +21,7 @@ namespace UnityMT {
    internal readonly List<Edge> Edges=new List<Edge>();
    internal readonly List<string> Issues=new List<string>();
   }
-  internal static string[] Typed(string cls){switch(cls){case "rStartPos":case "rOccluderEx":return new[]{".xfs"};case "rStageInfo":return new[]{".sti"};case "rEffectStrip":return new[]{".mtefs"};case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};case "rWeatherInfoTbl":return new[]{".mtwta"};case "rWeatherParamInfoTbl":return new[]{".mtwtl"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static string[] Typed(string cls){switch(cls){case "rLocationData":return new[]{".mtlcd"};case "rStartPos":case "rOccluderEx":return new[]{".xfs"};case "rStageInfo":return new[]{".sti"};case "rEffectStrip":return new[]{".mtefs"};case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};case "rWeatherInfoTbl":return new[]{".mtwta"};case "rWeatherParamInfoTbl":return new[]{".mtwtl"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
   internal static uint? ClassType(string cls){
    switch(cls){
     case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
@@ -29,7 +29,7 @@ namespace UnityMT {
     case "rGrass":return 0x2739b57cu;case "rPlantTree":return 0x3efa7724u;
     case "rScheduler":return 0x4c0db839u;case "rNavigationMesh":return 0x4ef19843u;
     case "rCollision":return 0x51fc779fu;case "rZone":return 0x1b520b68u;
-    case "rStartPos":return 0x671f21dau;case "rOccluderEx":return 0x151b711au;case "rStageInfo":return 0x2e11e10eu;case "rEffectStrip":return 0x02833703u;
+    case "rLocationData":return 0x68bfa317u;case "rStartPos":return 0x671f21dau;case "rOccluderEx":return 0x151b711au;case "rStageInfo":return 0x2e11e10eu;case "rEffectStrip":return 0x02833703u;
     case "rMotionList":return 0x76820d81u;case "rEffectList":return 0x6d5ae854u;
     case "rEffectAnim":return 0x4e397417u;case "rEffectProvider":return 0x12191ba1u;
     case "rSoundBank":return 0x15d782fbu;case "rSoundRequest":return 0x1bcc4966u;

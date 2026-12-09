@@ -498,6 +498,14 @@ string precedes the path; these are candidates, not a decoded tail schema.
 Remaining multi-type matches list their numeric type and dispatched path, without
 choosing a target. No additional sector archives are seeded by these rules.
 
+Original Mysree `st0100.arc` STI ordinal 18 contains the same stem at offsets
+48 (`rStartPos`) and 411 (`rLocationData`). The latter joins exact ARC type
+`0x68bfa317`, ordinal 17, `lcd` payload, independently corroborated by the
+class hash. Keep both distinct typed edges; the existing `.mtlcd` candidate
+profile does not establish the location table's runtime semantics. Reproduce
+with `python Tests~/Reference/check_stage_location_reference.py <st0100.arc> --expected Tests~/Reference/stage_location_reference_expected.json`
+and `dotnet run --project Tests~/Core -- --stage-location-reference-retail <st0100.arc> Tests~/Reference/stage_location_reference_expected.json`.
+
 ### Authored lighting and shadow units in SDL
 
 The scheduler source graph includes a lighting-unit index into its canonical
