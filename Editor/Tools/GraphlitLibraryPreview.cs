@@ -65,6 +65,67 @@ namespace UnityMT {
     if(result)UnityEngine.Object.DestroyImmediate(result);result=null;reason=ex.Message;return false;
    }
   }
+  // Part of the explicit stage import, never a ScriptedImporter callback.
+  internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination){
+   Require(SupportedGraphlit(),"Install the documented Graphlit 2.7.5 revision first");
+   var libraries=AssetDatabase.GetDependencies(stagePath,true).Where(x=>x.StartsWith(destination,StringComparison.Ordinal)&&x.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&AssetImporter.GetAtPath(x) is MrlImporter).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+   Require(libraries.Length>0&&libraries.Length<=4096,"No stage material dependencies or stage library budget exceeded");
+   string mfx=Path.Combine(Path.GetDirectoryName(rom),"usershader","DDOShaderPackage.mfx");
+   Require(File.Exists(mfx),"Original usershader/DDOShaderPackage.mfx not found");
+   var bytes=File.ReadAllBytes(mfx);string sha=Hash(bytes);
+   Require(sha==MaterialSurfaceAutoPreview.AuditedPackage,"Unsupported MFX package revision");
+   const string mfxRelative="usershader/DDOShaderPackage.mfx";
+   ArchiveTools.WriteResources(new Dictionary<string,byte[]>{{mfxRelative,bytes}},destination);
+   string mfxPath=destination+mfxRelative;
+   AssetDatabase.ImportAsset(mfxPath,ImportAssetOptions.ForceSynchronousImport);
+   var packageAsset=AssetDatabase.LoadAssetAtPath<SourceDataAsset>(mfxPath);
+   Require(packageAsset&&packageAsset.shaderPackageGraph!=null&&packageAsset.sourceSha256==sha,"Imported MFX source graph unavailable");
+   const string folder="Assets/DDON/Generated/Graphlit";
+   string parent="Assets";
+   Require((File.GetAttributes(parent)&FileAttributes.ReparsePoint)==0,"Linked Assets folder refused");
+   foreach(string part in new[]{"DDON","Generated","Graphlit"}){
+    string next=parent+"/"+part;
+    Require(!Directory.Exists(next)||(File.GetAttributes(next)&FileAttributes.ReparsePoint)==0,"Linked generated shader folder refused");
+    if(!AssetDatabase.IsValidFolder(next)){Require(!Directory.Exists(next),"Unregistered generated shader folder");Require(!string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent,part)),"Cannot create generated shader folder");}
+    parent=next;
+   }
+   var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
+   int configured=0,skipped=0,prepared=0,failed=0;
+   foreach(string path in libraries){
+    var importer=AssetImporter.GetAtPath(path) as MrlImporter;var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
+    if(!importer||!lib||importer.defaultShader||importer.shaderPackage&&importer.shaderPackage!=packageAsset||!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&importer.graphlitShaderFolder!=folder){skipped++;continue;}
+    try{
+     byte[] raw=File.ReadAllBytes(path);var source=MaterialSourceGraph.Build(raw);var strict=new MaterialData(raw);
+     Require(source.version==34&&source.records.Length==strict.Records.Length&&lib.entries.Length==strict.Records.Length&&strict.Records.Length<=4096&&strict.Records.Select(x=>x.Hash).Distinct().Count()==strict.Records.Length,"Material library framing or identity mismatch");
+     source.BindShaderPackage(packageAsset.shaderPackageGraph,sha);
+     var remaps=importer.GetExternalObjectMap();int eligible=0;
+     for(int i=0;i<source.records.Length;i++){
+      string key="material_"+strict.Records[i].Hash.ToString("x8",CultureInfo.InvariantCulture);
+      if(remaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),key)))continue;
+      try{
+       var plan=ImportedPlan(source,source.records[i],strict.Records[i],i,packageAsset.shaderPackageGraph,sha,out _);if(plan==null)continue;
+       var lowered=LowerSurface(plan);var textures=ImportedTextures(path,lib,plan,lowered);
+       if(!shaders.ContainsKey(plan.key)){
+        string file="Surface_"+plan.key+".graphlit";
+        shaders.Add(plan.key,ValidateGenerated(folder+"/"+file,file,lowered.graph,mat=>ApplySurface(mat,lowered,textures,plan.surfaceMode)));
+       }
+       eligible++;prepared++;
+      }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT material preparation: "+key+": "+ex.Message);}
+     }
+     if(eligible==0){skipped++;continue;}
+     importer=AssetImporter.GetAtPath(path) as MrlImporter;
+     Require(importer,"Material importer unavailable after graph preparation");
+     importer.shaderPackage=packageAsset;importer.graphlitShaderFolder=folder;importer.experimentalGraphlitPreview=true;ImporterSettings.Commit(importer);configured++;
+    }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT library preparation: "+path+": "+ex.Message);}
+   }
+   AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+   AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   var root=AssetDatabase.LoadAssetAtPath<GameObject>(stagePath);
+   Require(root,"Stage prefab missing after material projection");
+   var materials=root.GetComponentsInChildren<Renderer>(true).SelectMany(x=>x.sharedMaterials).ToArray();
+   int graphlit=materials.Count(x=>x&&x.shader&&x.shader.name.StartsWith("UnityMT/Generated/Surface_",StringComparison.Ordinal));
+   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+shaders.Count+" shared shaders, "+failed+" preparation failures; "+graphlit+"/"+materials.Length+" renderer slots use generated shaders.";
+  }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
    string Arg(string name){int i=Array.IndexOf(args,name);Require(i>=0&&i+1<args.Length,"Missing "+name);return args[i+1];}

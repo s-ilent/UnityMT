@@ -55,6 +55,34 @@ can read prepared shader artifacts and project stable material subassets without
 writing files. Preserve source graphs, external remaps and stable asset IDs. No original
 rendering parity is implied by successful graph compilation.
 
+## Importing Graphlit materials with a stage
+
+Install the pinned Graphlit package and enable **Graphlit Material Preview** in
+the Scene Browser experimental import options. The ordinary Import Prefab action
+prepares primary-UV modulated Lit graphs for the actual stage's imported MRL
+dependencies, including imported props and trees. The original audited
+usershader/DDOShaderPackage.mfx is copied through the no-overwrite resource
+extractor into the project source tree. Shared graphs are prepared in
+Assets/DDON/Generated/Graphlit. Existing differing graph content is not
+overwritten. The importer creates the same material hash subassets, using
+exact authored texture bindings and property assignments, without creating
+external .mat files or remaps.
+
+Eligible MRLs receive the shader package, graph folder and opt-in setting.
+Libraries with a custom default shader, different shader package or different
+configured graph folder are skipped. Disable experimentalGraphlitPreview on
+an MRL importer to return to its prior preview. Unchecking the stage option
+only skips preparation on subsequent imports; it does not silently undo
+persistent settings shared by other stages.
+
+The stage validation configuration accepts graphlitMaterials: true and uses
+the same path. Report actual final renderer shader slots, preparation failures,
+fallbacks and material identity on repeat import. Missing Graphlit or an
+unsupported source revision retains the normal stage projection with a
+diagnostic. This is an opt-in primary-UV preview, not automatic layered or
+original BRDF parity. The explicit batch/remap generator below remains a
+validation and research path.
+
 ## Expression lowering smoke test
 
 The second batch entry point connects the synthetic MRL/MFX selection graph to the

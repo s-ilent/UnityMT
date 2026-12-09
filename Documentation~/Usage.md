@@ -275,3 +275,13 @@ All extraction writes under `Assets/DDON/nativePC/rom`, mirroring the game's res
 paths. This location is fixed: dependency resolution is by original resource path, and
 moving files breaks it. Generated prefabs and materials sit beside their sources; keep
 user overrides outside that tree.
+
+### Graphlit material preview
+
+With the documented Graphlit version installed, enable Graphlit Material Preview
+in the Scene Browser's Experimental Options before importing a stage. The same
+Import Prefab action prepares shared graph shaders and enables native Lit
+projection for compatible material libraries. Existing material overrides and
+custom default shaders are preserved. Unsupported materials retain their previous
+preview. The MRL importer owns the resulting material subassets; disable its
+experimentalGraphlitPreview setting to revert. See [Graphlit](Graphlit.md).

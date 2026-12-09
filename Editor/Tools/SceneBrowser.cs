@@ -14,7 +14,7 @@ namespace UnityMT {
    {"st0100","Lestania"},{"st0322","White Deer Inn — Lynwood"},{"st0330","Black Grape Inn — Tel"},{"st0331","Sea Dragon Inn — Rotes"},{"st0370","Singing Winds Inn — Jingen"},{"st0380","Red Crystal Inn — Kinoza"},{"st0381","Sleeping Wolf Inn — Drawan"},{"st0620","Golden Tankard Inn — Zoma"},{"st0630","Piremoth Traveler's Inn"},{"st0631","Rothgill Traveler's Inn"},{"st0635","Mephite Traveler's Inn"}};
   [SerializeField] string rom="", search="", selected="", selectedEntry="";
   string resultPath="";
-  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false;
+  [SerializeField] bool props=true,trees=true,lights=true,grass=false,collectSourceGraph=false,outdoorProps=false,experimentalAnimatedProps=false,graphlitMaterials=false;
   [SerializeField] int region=5,collision=1,treeLodPreview=0;
   StageCatalogue catalogue=new StageCatalogue();
   [SerializeField] string localizationCsv="";
@@ -447,6 +447,8 @@ namespace UnityMT {
      AddToggle(experimental,"Grass Preview",grass,v=>grass=v);
     }
     if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve Rigid Props and Native Motion Clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
+    AddToggle(experimental,"Graphlit Material Preview",graphlitMaterials,v=>{graphlitMaterials=v;RefreshDetails();});
+    if(graphlitMaterials)experimental.Add(new HelpBox("Prepares shared shaders and enables Graphlit projection on stage material libraries. Existing external overrides and custom shader settings are preserved. Disable per MRL importer to restore its fallback.",HelpBoxMessageType.Info));
     var primary=AddButton(details,"Import Prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
     var actions=Horizontal();actions.style.flexWrap=Wrap.Wrap;details.Add(actions);
     AddButton(actions,"Import and Add to Scene",()=>{Run(true);RefreshList();RefreshDetails();}).SetEnabled(canImport);
@@ -611,7 +613,7 @@ namespace UnityMT {
    if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing));var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
     string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;renderDiagnostic+="\nMissing tree resources: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
     if(selected=="st0100"&&outdoorProps){var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps);propWarning=propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
-    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return path;
+    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return FinishMaterials(path);
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
     // have been imported. The final check must inspect the assembled STI, not architecture alone.
@@ -625,16 +627,23 @@ namespace UnityMT {
      propWarning=propResult.Rendered<propResult.Mapped||propResult.Attached!=propResult.Layouts||missing.Count>0||(propResult.Expected>0&&propResult.Rendered==0)||(selected=="st0322"&&propResult.Rendered<95);
      if(propWarning)Debug.LogWarning("UnityMT: "+propResult.Summary+" Check layout and model diagnostics."+(selected=="st0322"?" White Deer Inn reference expects 95 static placements across 8 layouts.":""));
     }
-    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return path;}
+    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishMaterials(path);}
+  }
+  string FinishMaterials(string path){
+   if(graphlitMaterials){
+    try{string report=GraphlitProbe.PrepareStageImportedMaterials(path,rom,Destination);renderDiagnostic+="\n"+report;Debug.Log(report);}
+    catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){renderWarning=true;renderDiagnostic+="\nGraphlit material preview incomplete: "+ex.Message;Debug.LogWarning(ex.Message);}
+   }
+   return path;
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
-  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,bool animatedProps,out string message,out bool outdoor){
+  internal static string ImportForValidation(string installRoot,string stageId,int regionIndex,int collisionIndex,bool resolveProps,bool populateTrees,bool includeLights,bool includeGrass,bool includeOutdoorProps,bool animatedProps,out string message,out bool outdoor,bool graphlitMaterials=false){
    var window=CreateInstance<SceneBrowser>();
    try{
     window.rom=NormalizeRoot(installRoot);
     window.selected=stageId;window.region=regionIndex;window.collision=collisionIndex;
-    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;window.experimentalAnimatedProps=animatedProps;
+    window.props=resolveProps;window.trees=populateTrees;window.lights=includeLights;window.grass=includeGrass;window.outdoorProps=includeOutdoorProps;window.experimentalAnimatedProps=animatedProps;window.graphlitMaterials=graphlitMaterials;
     window.LoadStage(stageId);
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;

@@ -17,7 +17,7 @@ namespace UnityMT {
 
   [Serializable] internal sealed class Config {
    public string install;public string output;public string[] stages;public int region=5;public int collision=1;
-   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public string weatherProbe;public string lightmapProbe;public string lightmapDiagnose;public bool animatedProps=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
+   public bool props=true;public bool trees=true;public bool lights=true;public bool grass=false;public bool outdoorProps=false;public bool reimport=true;public string remapTest;public bool render=false;public bool doubleSided=false;public bool flat=false;public bool includeSpecial=false;public string rigidAsset;public bool projectionAudit=false;public string isolate;public string extractArcs;public string removeRemaps;public string weatherProbe;public string lightmapProbe;public string lightmapDiagnose;public bool animatedProps=false;public bool graphlitMaterials=false;public string motionTest;public bool resetRigid=false;public string particleAssets;public int renderWidth=1280;public int renderHeight=720;
   }
 
   public static void Run(){
@@ -75,7 +75,7 @@ namespace UnityMT {
      .Append(",\n  \"stages\": [\n");
    foreach(string stage in stages){
     var sw=System.Diagnostics.Stopwatch.StartNew();string path=null,message=null;bool outdoor=false;string error=null;
-    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out message,out outdoor);}
+    try{path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out message,out outdoor,cfg.graphlitMaterials);}
     catch(Exception ex){error=ex.GetType().Name+": "+ex.Message;Debug.LogException(ex);}
     string entry;
     if(error==null){
@@ -321,7 +321,7 @@ namespace UnityMT {
   // Deterministic capture: fixed camera framing from prefab bounds, fixed sun and
   // ambient, fog off. Two views per stage so comparisons are reproducible.
   static void RenderStage(Config cfg,string stage,string outDir){
-   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _,cfg.graphlitMaterials);
    string specialSdl=null;
    if(cfg.includeSpecial){
     // Diagnostic: reimport this stage's render scheduler with special draw models enabled,
@@ -540,7 +540,7 @@ namespace UnityMT {
   // DD76 inn geometry projection audit: compare every imported mesh against its
   // source group and report the three meshes under investigation explicitly.
   static void ProjectionAudit(Config cfg,string stage,string outDir){
-   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _,cfg.graphlitMaterials);
    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
    if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
    var mods=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -636,7 +636,7 @@ namespace UnityMT {
   // Return every rigid prop asset of a stage to its non-experimental state and rebuild
   // the stage with the option off. Gives an honest disabled baseline in a dirty project.
   static void ResetRigidFlags(Config cfg,string stage){
-   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _);
+   string path=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,cfg.animatedProps,out var message,out _,cfg.graphlitMaterials);
    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
    if(!prefab)throw new InvalidDataException("prefab unavailable: "+path);
    var assets=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -666,7 +666,7 @@ namespace UnityMT {
     try{foreach(string asset in assets)AssetDatabase.ImportAsset(asset,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);}
     finally{AssetDatabase.StopAssetEditing();}
    }
-   string stagePath=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,false,out message,out _);
+   string stagePath=SceneBrowser.ImportForValidation(cfg.install,stage,cfg.region,cfg.collision,cfg.props,cfg.trees,cfg.lights,cfg.grass,cfg.outdoorProps,false,out message,out _,cfg.graphlitMaterials);
    // Force the stage asset itself to rebuild; its own settings are unchanged, so the
    // normal import path would otherwise skip regeneration.
    if(!string.IsNullOrEmpty(stagePath))AssetDatabase.ImportAsset(stagePath,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
