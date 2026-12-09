@@ -156,9 +156,14 @@ qualify.
 Expand **Diagnostics** to copy the diagnostic, export a probe ZIP, or
 collect additional source resources. **Collect Source Graph** follows
 decoded references and extracts source data without attempting a scenery prefab.
-The ordinary stage import resolves missing, explicitly typed MRL texture paths from the original ARC directories when possible, including prop and tree libraries. It verifies all indexed copies before extracting a cross-archive texture and reports missing or conflicting identities in Diagnostics. This does not infer albedo/normal semantics or reconstruct unsupported texture formats.
 It is not required before importing a prefab. The optional collection-during-import
 setting retains its existing behaviour and is off by default.
+
+Ordinary stage imports resolve missing, explicitly typed MRL texture paths from the
+original ARC directories when possible, including prop and tree libraries. A cross-archive
+texture requires a complete directory index and byte-identical copies. Existing extracted
+assets are not replaced. Diagnostics reports unresolved or conflicting identities. This
+step does not infer albedo/normal semantics or reconstruct unsupported texture formats.
 
 ## Optional model lightmap UVs
 

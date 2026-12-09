@@ -549,6 +549,14 @@ reference fixtures; they require a Unity Editor.
 
 **Outdoor**
 
+- To check cross-archive MRL texture collection, use a clean project for st0100 region 05
+  with regional props enabled. Inspect the original texture table and renderer slots for
+  `om507220`, `om507200`, `om507250`, `om500080`, `om500110` and `om500180`,
+  including `material_3df09cef` in `om507220.mrl`. Compare missing TEX paths, imported
+  texture artifacts and material bindings before and after the extraction change. A material
+  with no authored albedo binding is not an extraction failure. Check that inn imports,
+  existing overrides and repeat imports are unaffected. Conflicting copies, absent paths,
+  and an incomplete index must not publish a guessed texture.
 - `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer
   reports `Props: 235/242 rendered placements; 235 mapped; 15/15 layouts attached.`
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer

@@ -14,7 +14,9 @@ namespace UnityMT {
    const uint TextureType=0x241f5debu;
    readonly string rom,destination;
    HashedResourceIndex index;
-   readonly Dictionary<string,byte[]> verified=new Dictionary<string,byte[]>(StringComparer.Ordinal);
+   readonly HashSet<string> verified=new HashSet<string>(StringComparer.Ordinal);
+   const long MaxResolvedBytes=512L*1024*1024;
+   long resolvedBytes;
    readonly Dictionary<string,string> failed=new Dictionary<string,string>(StringComparer.Ordinal);
    readonly HashSet<string> reported=new HashSet<string>(StringComparer.Ordinal);
    internal readonly List<string> Notes=new List<string>();
@@ -22,19 +24,21 @@ namespace UnityMT {
    internal TextureResolver(string rom,string destination){this.rom=rom;this.destination=destination;}
    void BuildIndex(){
     if(index!=null)return;
-    index=new HashedResourceIndex();
+    var pending=new HashedResourceIndex();
     int count=0;
     foreach(string archive in Directory.EnumerateFiles(rom,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal)){
      if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing texture dependencies ("+count+" archives)",0.8f);
      try{
       if(new FileInfo(archive).Length==0)continue;
-      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType)index.Add(entry.Path,entry.Type,archive);
-     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){index.MarkIncomplete();Notes.Add("Texture index skipped "+archive+": "+ex.Message);}
+      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType)pending.Add(entry.Path,entry.Type,archive);
+     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){pending.MarkIncomplete();Notes.Add("Texture index skipped "+archive+": "+ex.Message);}
     }
+    index=pending;
    }
    byte[] Resolve(string stem,out string reason){
     reason=null;
-    if(verified.TryGetValue(stem,out var payload))return payload;
+    byte[] payload=null;
+    if(verified.Contains(stem)){reason="previously resolved payload not present in extraction or project";return null;}
     if(failed.TryGetValue(stem,out reason))return null;
     try{
      BuildIndex();
@@ -46,7 +50,8 @@ namespace UnityMT {
        var status=HashedResourceIndex.VerifyCopies(hits,archive=>Arc.ReadExactCopies(archive,stem,TextureType,256*1024*1024),out payload);
        if(status!=HashedResourceIndex.CopyStatus.Verified)reason="copy verification: "+status;
        else if(Arc.Extension(payload,TextureType)!=".tex")reason="original type has unexpected payload signature";
-       else{verified.Add(stem,payload);return payload;}
+       else if(resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive texture extraction budget exceeded";
+       else{resolvedBytes+=payload.LongLength;verified.Add(stem);return payload;}
       }
      }
     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){reason=ex.Message;}
