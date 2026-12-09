@@ -244,7 +244,10 @@ namespace UnityMT {
    result.ChildCount=prefab.transform.childCount;
    Transform scope=prefab.transform;
    if(outdoor){
-    result.ImportedRegions=Enumerable.Range(0,scope.childCount).Select(scope.GetChild).Where(t=>t.name.StartsWith("Region_",StringComparison.Ordinal)&&t.gameObject.activeSelf&&t.GetComponentsInChildren<MeshRenderer>(false).Any(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0)).Select(t=>int.TryParse(t.name.Substring(7),out int id)?id:-1).Where(id=>id>=0).ToArray();
+    result.ImportedRegions=Enumerable.Range(0,scope.childCount).Select(scope.GetChild)
+     .Where(t=>t.name.StartsWith("Region_",StringComparison.Ordinal)&&t.gameObject.activeSelf)
+     .Where(t=>Enumerable.Range(0,t.childCount).Select(t.GetChild).Any(root=>root.name.StartsWith("Render_",StringComparison.Ordinal)&&root.gameObject.activeSelf&&root.GetComponentsInChildren<MeshRenderer>(false).Any(r=>r.enabled&&r.GetComponent<MeshFilter>()&&r.GetComponent<MeshFilter>().sharedMesh&&r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0)))
+     .Select(t=>int.TryParse(t.name.Substring(7),out int id)?id:-1).Where(id=>id>=0).ToArray();
     scope=scope.Find("Region_"+region.ToString("D2"));
    }
    if(scope){
