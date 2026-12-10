@@ -29,7 +29,7 @@ namespace UnityMT {
    }
    return found;
   }
-  static bool HasRenderMesh(GameObject go)=>go&&(go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.GetComponent<MeshRenderer>())||go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0));
+  static bool HasRenderMesh(GameObject go)=>go&&(go.GetComponentsInChildren<MeshFilter>(true).Any(f=>f.sharedMesh&&f.sharedMesh.vertexCount>0&&f.GetComponent<MeshRenderer>())||go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r=>r.sharedMesh&&r.sharedMesh.vertexCount>0));
   internal static ImportResult ImportObjects(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1)=>ImportObjectsWithRigidPreview(stagePath,archives,selectedLayouts,select,region,false);
   internal static ImportResult ImportObjectsWithRigidPreview(string stagePath,IEnumerable<KeyValuePair<string,byte[]>> archives,Dictionary<string,Layout> selectedLayouts=null,Func<Layout.Placement,bool> select=null,int region=-1,bool experimentalAnimatedProps=false,RenderDependencies.DependencyResolver textureResolver=null){
    string root=ImportPaths.Root(stagePath);
@@ -69,7 +69,7 @@ namespace UnityMT {
      skipped.Add(id+": primary model hash zero; "+(other.Length==0?"no nonzero known resource references":"other authored references: "+other)+"; "+entries.Length+" archive entries. No primary mesh inferred.");continue;
     }
     if(textureResolver!=null)entries=entries.Concat(textureResolver.CompletePrimaryModel(obj,arc.Entries).Select(e=>new Resource{Entry=e.entry,Bytes=e.bytes})).ToArray();
-    var candidates=entries.Where(e=>e.Magic=="MOD"&&ObjectModelIdentity.Matches(obj,e.Entry)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model; hash "+SourceTree.Hex(obj.ModelHash)+"; "+candidates.Length+" matching MOD resources");continue;}var model=candidates[0];
+    var candidates=entries.Where(e=>ObjectModelIdentity.Matches(obj,e.Entry)).ToArray();if(candidates.Length!=1||candidates[0].Magic!="MOD"){skipped.Add(id+": missing/ambiguous or invalid primary model; hash "+SourceTree.Hex(obj.ModelHash)+"; "+candidates.Length+" matching typed entries");continue;}var model=candidates[0];
     Add(model);if(model.Bytes.Length<8){skipped.Add(id+": truncated primary MOD header");continue;}
     bool skeletal=new Bin(model.Bytes).U16(6)!=0;RigidModel rigid=null;
     if(skeletal){Add(model);foreach(var dep in entries.Where(e=>e.Magic=="MRL"||e.Magic=="TEX"||e.Magic=="LMT"))Add(dep);if(!experimentalAnimatedProps){skipped.Add(id+": skeletal model source retained; opt-in rigid props disabled");continue;}try{rigid=new RigidModel(model.Bytes);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){skipped.Add(id+": rigid candidate rejected: "+ex.Message);continue;}}

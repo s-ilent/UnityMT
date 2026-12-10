@@ -509,6 +509,17 @@ itself and the launched process is not necessarily the one that did the work. Pr
 earlier reports outside the results directory before rerunning. This gate establishes
 successful import execution, not visual fidelity or traversability.
 
+Object-model recovery uses the original primary hash and type. The existing
+`--hashed-resources` regression exercises the shared local/external identity
+policy, including wrong type, duplicate copies, distinct-path hash collisions
+and incomplete indices. The retail prop regression now uses the same typed
+identity check. For a stage containing a missing local MOD or sibling MRL,
+compare the recovered source paths and payload digests to the original
+archives; ambiguous or invalid identities must not yield a substituted mesh.
+For trees, compare saved mappings and actual PLT anchors, including an
+existing custom mapping. Valid static geometry must survive MRL rejection;
+a malformed object archive must not suppress other valid objects.
+
 The checks below describe what a correct import looks like. They are not run by the
 reference fixtures; they require a Unity Editor.
 
