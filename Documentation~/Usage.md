@@ -123,9 +123,11 @@ importer behaviour are unchanged.
 | Populate Trees | Outdoor regions | Resolves PLT anchors and maps tree models by hash |
 | Tree LOD Preview | Outdoor regions | Selects the existing PLT group preview |
 | Include Authored Lights | All importable areas | Projects the scheduler's static point lights |
-| Resolve Regional Static Props (Experimental) | st0100 | Filters the shared and cell LOT layouts to the selected region |
+| Resolve Regional Static Props (Experimental) | Outdoor SJA regions | Filters collected shared and selected-cell LOT layouts by authored placement position; retail validation covers st0100 / 05 only |
 | Grass Preview (Experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
 | Resolve Rigid Props and Native Motion Clips (Experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
+
+For regional props, the browser uses the same stage/grid archive selection as source collection. The diagnostic lists collected LOT identities and missing fully framed global/selected-cell GPL targets, separately from unsupported placement records or missing native prop meshes. It does not interpret activation volumes or infer geometry from GPL. Missing layout identities may include gameplay-only layouts.
 
 Experimental Options are collapsed by default. Turning an option off does not delete
 assets already extracted, nor user mappings already set.

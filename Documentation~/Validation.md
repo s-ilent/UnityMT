@@ -636,7 +636,13 @@ count is asserted until the original corpus is run.
 
 - Rendered images are diagnostic: fixed camera from prefab bounds, one sun, flat ambient,
   no skybox. They test assembly, not appearance.
-- Outdoor cell props are validated for `st0100` region 05 only, the region the preview
+- Outdoor cell props are validated for `st0100` region 05 only. The experimental option
+  is available for other SJA regions, but their archive placement conventions and native
+  results need separate retail acceptance. The existing source grid determines which cell
+  archives are selected; global/selected-cell GPL identity inventory is reported separately
+  from projected geometry. Verify that the Mysree baseline does not regress, then choose
+  another populated SJA stage and compare its exact archive/placement identities to the
+  scoped source collector before claiming coverage. This is not a guarantee that the preview
   targets.
 - The harness does not score LOT prefix coverage or source-tree completeness as parse
   successes.

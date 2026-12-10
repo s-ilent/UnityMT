@@ -446,10 +446,11 @@ namespace UnityMT {
     collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
     var experimental=new Foldout{text="Experimental Options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
     if(joints!=null){
-     if(selected=="st0100")AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>outdoorProps=v);
+     AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>outdoorProps=v);
+      if(outdoorProps&&selected!="st0100")experimental.Add(new HelpBox("Uses the selected SJA grid region and supported LOT placements. Retail area validation currently covers st0100 / 05 only.",HelpBoxMessageType.Info));
      AddToggle(experimental,"Grass Preview",grass,v=>grass=v);
     }
-    if(joints==null||selected=="st0100")AddToggle(experimental,"Resolve Rigid Props and Native Motion Clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
+    if(joints==null||outdoorProps)AddToggle(experimental,"Resolve Rigid Props and Native Motion Clips",experimentalAnimatedProps,v=>experimentalAnimatedProps=v);
     AddToggle(experimental,"Graphlit Material Preview",graphlitMaterials,v=>{graphlitMaterials=v;RefreshDetails();});
     if(graphlitMaterials)experimental.Add(new HelpBox("Prepares shared shaders and enables Graphlit projection on stage material libraries. Existing external overrides and custom shader settings are preserved. Disable per MRL importer to restore its fallback.",HelpBoxMessageType.Info));
     var primary=AddButton(details,"Import Prefab",()=>{Run(false);RefreshList();RefreshDetails();});primary.style.height=28;primary.SetEnabled(canImport);
@@ -551,7 +552,7 @@ namespace UnityMT {
     "Collision: "+Requested(collision!=0,ActiveRoots("Collision_").Sum(t=>t.GetComponentsInChildren<Collider>(false).Count(c=>c.enabled)),"colliders"),
     "Lights: "+Requested(lights,ActiveRoots("Lighting_").Sum(t=>t.GetComponentsInChildren<Light>(false).Count(l=>l.enabled)),"lights")
    };
-   bool resolve=joints==null?props:selected=="st0100"&&outdoorProps;
+   bool resolve=joints==null?props:outdoorProps;
    lines.Add("Props: "+(!resolve?Requested(false,Roots("Layout_"),"layout roots"):propResult==null||propResult.Layouts==0?"Requested; no supported layouts resolved":propResult.Summary));
    if(joints!=null){
     lines.Add("Trees: "+Requested(trees,Roots("Trees_"),"tree roots"));
@@ -589,9 +590,9 @@ namespace UnityMT {
    void StageFiles(string prefix){foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));}
    void ResourceArchive(string resource,bool required=false){if(string.IsNullOrEmpty(resource))return;string p=Path.Combine(rom,ImportPaths.SafeRelative(resource)+".arc");Add(p,required);}
    Add(StageArchive(selected),true);StageFiles(selected);
-   if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);if(outdoorProps&&selected=="st0100"){string folder=Path.Combine(StageFolder(),"lot");Add(Path.Combine(folder,selected+"_00m00n.arc"));for(int i=0;i<joints.Grid.Length;i++)if(joints.Grid[i]==region)Add(Path.Combine(folder,$"{selected}_{i/joints.Width:D2}m{i%joints.Width:D2}n.arc"));}}
+   if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);if(outdoorProps){foreach(string archive in OutdoorProps.CellArchives(rom,selected,joints,region))Add(archive);}}
    else {ResourceArchive(info.Model);ResourceArchive(info.Light);ResourceArchive(info.Filter);string folder=Path.Combine(StageFolder(),"lot");if(Directory.Exists(folder))foreach(string p in Directory.GetFiles(folder,selected+"_*.arc"))Add(p);}
-   var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);int done=0;
+   var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs",".gpl"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);int done=0;
    foreach(string source in sources.OrderBy(x=>x,StringComparer.Ordinal)){EditorUtility.DisplayProgressBar("UnityMT scene import",Path.GetFileName(source),(float)done++/sources.Count);var a=new Arc(File.ReadAllBytes(source));foreach(var e in a.Entries){if(e.Path.StartsWith("effect/",StringComparison.OrdinalIgnoreCase))continue;var bytes=a.Read(e);string ext=Arc.Extension(bytes,e.Type);if(!allowed.Contains(ext))continue;
     // Do not invoke the unsupported STI importer during an otherwise valid outdoor preview.
     // Original payload remains in the source ARC; no extracted file is removed or overwritten.
@@ -600,7 +601,8 @@ namespace UnityMT {
    string Key(string resource,string ext)=>ImportPaths.SafeRelative(resource)+ext;
    string renderKey=Key(ModelResource(),".sdl");
    RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(rom,StageFolder(),renderKey,resources,Destination);}catch(Exception ex){renderDiagnostic=ex.Message;throw;}
-   var regionalLotKeys=resources.Keys.Where(k=>k.StartsWith("scr/"+selected+"/etc/"+selected+"_",StringComparison.OrdinalIgnoreCase)&&k.EndsWith(".lot",StringComparison.OrdinalIgnoreCase)).ToArray();
+   string[] regionalLotKeys=Array.Empty<string>();
+   string regionalLayoutReport="";
    var textureResolver=new RenderDependencies.TextureResolver(rom,Destination);
    string graphReport="";
    if(collectSourceGraph){
@@ -609,16 +611,21 @@ namespace UnityMT {
     foreach(var pair in graph.Resources){if(pair.Key.EndsWith(".sti",StringComparison.OrdinalIgnoreCase)&&joints!=null&&info==null&&string.Equals(pair.Key,Key(stiResource,".sti"),StringComparison.OrdinalIgnoreCase)){resources[Path.ChangeExtension(pair.Key,".sti.mtres")]=pair.Value;continue;}resources[pair.Key]=pair.Value;}
     graphReport="\n"+graph.Report;Debug.Log("UnityMT "+graph.Summary);renderPlan.Sources.UnionWith(graph.Archives);
    }
-   renderDiagnostic=renderPlan.Report+graphReport;renderSources=renderPlan.Sources.ToArray();
+   if(joints!=null&&outdoorProps){
+    var layoutInventory=OutdoorProps.Inventory(selected,joints,region,resources);
+    regionalLotKeys=layoutInventory.Keys;
+    regionalLayoutReport="\n"+layoutInventory.Report;
+   }
+   renderDiagnostic=renderPlan.Report+graphReport+regionalLayoutReport;renderSources=renderPlan.Sources.Concat(sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    Debug.Log("UnityMT scenery dependency report:\n"+renderDiagnostic);
    textureResolver.Complete(resources,renderPlan.Materials);
    ArchiveTools.WriteResources(resources,Destination);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
    textureResolver.RefreshAffectedLibraries();
-   try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
+   try{RenderDependencies.Import(renderKey,renderPlan,Destination);}catch(Exception ex){renderDiagnostic=renderPlan.Report+graphReport+regionalLayoutReport+"\n"+ex.Message;throw;}renderDiagnostic=renderPlan.Report+graphReport+regionalLayoutReport;renderWarning=renderPlan.Incomplete||!string.IsNullOrEmpty(stiWarning);
 
    if(joints!=null){var r=joints.Regions[region];if(trees&&!string.IsNullOrEmpty(r.Metadata)){string plt=Destination+Key(r.Metadata,".plt");if(File.Exists(plt)){EditorUtility.DisplayProgressBar("UnityMT scene import","Tree models",0.9f);TreeBundleTools.Populate(plt,ObjectArchives.FromInstall(rom,TreeBundleTools.Ids(plt),missing),textureResolver);var plantImporter=AssetImporter.GetAtPath(plt) as PltImporter;if(plantImporter){plantImporter.lodPreview=(PltImporter.LodPreview)treeLodPreview;ImporterSettings.Commit(plantImporter);}}else missing.Add(plt);}
     string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;renderDiagnostic+="\nMissing tree resources: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
-    if(selected=="st0100"&&outdoorProps){var layoutNotes=new List<string>();var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region,layoutNotes);if(layoutNotes.Count>0)renderDiagnostic+="\n"+string.Join("\n",layoutNotes);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps,textureResolver);renderDiagnostic+="\n"+propResult.Diagnostic;propWarning=propResult.MaterialNotes.Count>0||propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}
+    if(outdoorProps){var layoutNotes=new List<string>();var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region,layoutNotes);if(layoutNotes.Count>0)renderDiagnostic+="\n"+string.Join("\n",layoutNotes);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps,textureResolver);renderDiagnostic+="\n"+propResult.Diagnostic;propWarning=propResult.MaterialNotes.Count>0||propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else {propWarning=true;renderDiagnostic+="\nNo supported placements in selected region; inspect regional LOT inventory.";OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}}
     else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return FinishMaterials(path,textureResolver);
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
