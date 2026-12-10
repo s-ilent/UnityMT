@@ -106,7 +106,22 @@ expected shaders against the original slot IDs. Actual non-Graphlit slots
 are logged separately, with exact recipe rejection reasons even for libraries
 that contained no candidates, bound albedo identity, texture import status,
 and recorded albedo/UV selections where available. An absent named binding
-is not the same as a missing imported texture. Missing Graphlit or an
+is not the same as a missing imported texture.
+
+For the Mysree scenery-water and reported prop material cases, run the
+read-only original-resource audit outside Unity:
+
+```text
+python Tests~/Reference/check_area_material_selections.py --mfx <original PC MFX> --root <extracted original MRL tree>
+```
+
+It identifies the three ma005 water MRL stems and six prop MRL stems,
+reports any missing targets, and preserves material hashes, class IDs,
+authored draw state, raw commands, exact MFX object/selection identities,
+texture-table references and declared pixel roots. Additional relative MRL
+paths can be supplied with `--mrl`. It does not establish runtime activation,
+texture availability in Unity or visual quality. Keep output private; no
+game payloads are written. Missing Graphlit or an
 unsupported source revision retains the normal stage projection with a
 diagnostic. This is an opt-in primary-UV preview, not automatic layered or
 original BRDF parity. The explicit batch/remap generator below remains a
