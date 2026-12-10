@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Linq;
 using System.Text.Json;
 using UnityMT;
@@ -176,7 +179,77 @@ static class WorldSourceGraphChecks {
   var opts=new JsonSerializerOptions{IncludeFields=true};var restored=JsonSerializer.Deserialize<WorldTableSourceGraph>(JsonSerializer.Serialize(graph,opts),opts);
   Check(restored.sections[2].offset==graph.sections[2].offset&&restored.layouts[1].fields.Length==graph.layouts[1].fields.Length,"Candidate graph round trip");
  }
- internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and fixed/nested table candidates");return 0;}
+ static void CheckCol114(byte[] b,int count,int node,int geom,int suffix,int attack,uint identity){
+  var g=WorldTableSourceGraph.Build(b,"col");
+  Check(g.versionCandidate==114&&g.exactCandidateFraming&&g.sourceEnd==b.Length&&g.sections.Length==5,"PC COL v114 exact source framing");
+  Check(g.layouts.Length==3&&g.layouts[0].stride==19&&g.layouts[0].fields.Single().kind=="opaque"&&g.layouts[1].stride==73&&g.layouts[2].stride==16,"PC row widths and opaque index");
+  var a=g.sections;
+  Check(a[0].offset==16&&a[0].count==count&&a[1].headerOffset==node&&a[1].count==1&&a[2].offset==geom&&a[2].count==1&&a[3].offset==suffix&&a[3].count==1&&a[4].headerOffset==attack&&a[4].count==0,"PC nested sections");
+  Check(a[1].identityOffset==node+4&&unchecked((uint)a[1].identityWord)==identity&&a[4].identityOffset==attack+4&&unchecked((uint)a[4].identityWord)==identity,"Repeated original identity words");
+  if(count>0)Check(g.FieldBytes(b,0,0,0).SequenceEqual(b.Skip(16).Take(19)),"Original widened opaque index bytes");
+  Check(g.FieldBytes(b,2,0,0)[0]==b[geom],"Original geometry byte");
+  Check(g.Tree(b).Nodes.Count(x=>x.name=="Original identity word"&&x.integer==identity)==2,"Original identity nodes");
+  var opts=new JsonSerializerOptions{IncludeFields=true};
+  var restored=JsonSerializer.Deserialize<WorldTableSourceGraph>(JsonSerializer.Serialize(g,opts),opts);
+  Check(restored.sections[1].identityWord==g.sections[1].identityWord&&restored.sections[4].identityOffset==attack+4,"PC COL persisted identity");
+ }
+ static int Col114Negatives(byte[] b,int node,int attack){
+  int rejected=0;
+  for(int stop=0;stop<b.Length;stop++){Check(!WorldTableSourceGraph.Build(b.Take(stop).ToArray(),"col").exactCandidateFraming,"PC COL proper truncation");rejected++;}
+  foreach(int at in new[]{4,8,12,node,node+4,node+8,node+12,node+16,attack,attack+4,attack+8}){
+   var bad=(byte[])b.Clone();bad[at+3]^=0x80;
+   Check(!WorldTableSourceGraph.Build(bad,"col").exactCandidateFraming,"PC COL changed header");rejected++;
+  }
+  return rejected;
+ }
+ static void Col114Synthetic(){
+  foreach(int count in new[]{0,1}){
+   var b=new byte[137+19*count];int node=16+19*count,geom=node+20,attack=b.Length-12;
+   const uint identity=0x12345678u;
+   W(b,0,0x004c4f43);W(b,4,114);W(b,8,114);W(b,12,(uint)count);
+   W(b,node,114);W(b,node+4,identity);W(b,node+8,1);W(b,node+12,114);W(b,node+16,1);
+   W(b,attack,114);W(b,attack+4,identity);
+   b[geom]=2;if(count>0)b[16]=0xa5;
+   CheckCol114(b,count,node,geom,geom+73,attack,identity);
+   Col114Negatives(b,node,attack);
+  }
+ }
+ internal static int Col114Retail(string bundle,string manifest){
+  using var zip=ZipFile.OpenRead(bundle);
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));var fixture=doc.RootElement;
+  int rows=0,negatives=0;var seen=new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+  foreach(var row in fixture.GetProperty("resources").EnumerateArray()){
+   string name=row.GetProperty("archive").GetString(),path=row.GetProperty("path").GetString();
+   int ordinal=row.GetProperty("ordinal").GetInt32();
+   using var stream=zip.GetEntry(name).Open();using var ms=new MemoryStream();stream.CopyTo(ms);
+   var arc=new Arc(ms.ToArray());var entry=arc.Entries[ordinal];var b=arc.Read(entry);
+   Check(entry.Path==path&&entry.Type==0x199c56c0u&&Arc.Extension(b,entry.Type)==".mtcol"&&seen.Add(name+":"+ordinal),"Original COL ARC identity");
+   Check(b.Length==row.GetProperty("bytes").GetInt32()&&Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant()==row.GetProperty("sha256").GetString(),"Original COL digest");
+   uint identity=uint.Parse(row.GetProperty("identity").GetString(),NumberStyles.HexNumber,CultureInfo.InvariantCulture);
+   Check(ResourcePathHash.Compute(path)==identity,"Exact original COL path hash");
+   var objBytes=arc.Read(arc.Entries.Single(x=>x.Type==0x52650ba4u));
+   var obj=new ObjectParameters(objBytes);
+   Check(obj.Id==(uint)row.GetProperty("objectId").GetInt32()&&obj.References[1].Hash==identity&&obj.References[1].Type==entry.Type,"Authored OMPP collision link");
+   Check((obj.ModelHash!=0)==row.GetProperty("hasPrimaryModel").GetBoolean()&&(obj.EffectProvider.Hash!=0)==row.GetProperty("hasEffectProvider").GetBoolean(),"Original primary-model and effect reference presence");
+   Check(ReferenceEquals(obj.ResolveObjectCollision(arc.Entries,arc.Read,out string note),entry)&&note==null,"Exact authored COL is independently retainable");
+   var noModel=(byte[])objBytes.Clone();Array.Clear(noModel,12,8);
+   Check(ReferenceEquals(new ObjectParameters(noModel).ResolveObjectCollision(arc.Entries,arc.Read,out note),entry)&&note==null,"COL acquisition independent of primary-model reference");
+   Check(obj.ResolveObjectCollision(arc.Entries.Where(x=>x!=entry),arc.Read,out note)==null&&note!=null,"Missing authored COL is reported");
+   Check(obj.ResolveObjectCollision(arc.Entries.Concat(new[]{entry}),arc.Read,out note)==null&&note!=null,"Ambiguous local COL is not selected");
+   Check(obj.ResolveObjectCollision(arc.Entries,x=>new byte[4],out note)==null&&note!=null,"COL type/magic mismatch rejected");
+   Check(ReferenceEquals(obj.ResolveObjectCollision(arc.Entries,x=>new byte[]{67,79,76,0,255,0,0,0},out note),entry)&&note==null,"Unknown COL revision remains retainable");
+   var badType=(byte[])objBytes.Clone();W(badType,24,0x58a15856u);
+   Check(new ObjectParameters(badType).ResolveObjectCollision(arc.Entries,arc.Read,out note)==null&&note!=null,"Wrong authored type rejected without guessed reference");
+   var absent=(byte[])objBytes.Clone();Array.Clear(absent,20,8);
+   Check(new ObjectParameters(absent).ResolveObjectCollision(arc.Entries,arc.Read,out note)==null&&note==null,"No authored COL distinguished from a failed dependency");
+   int node=row.GetProperty("nodeOffset").GetInt32(),attack=row.GetProperty("attackOffset").GetInt32();
+   CheckCol114(b,row.GetProperty("indexCount").GetInt32(),node,row.GetProperty("geometryOffset").GetInt32(),row.GetProperty("suffixOffset").GetInt32(),attack,identity);
+   negatives+=Col114Negatives(b,node,attack);rows++;
+  }
+  Check(rows==13&&negatives==fixture.GetProperty("negativeCases").GetInt32(),"PC COL original fixture totals");
+  Console.WriteLine($"PASS original COL v114: {rows} resources; {negatives} rejected mutations");return 0;
+ }
+ internal static int Run(){Windows();Gpl();Nav();Zones();Tables();Col114Synthetic();Console.WriteLine("PASS world source graphs: GPL, NAV, ZON descriptions and fixed/nested table candidates");return 0;}
  internal static int RunRetail(string root,string manifest){
   int samples=0,matched=0;
   foreach(string line in File.ReadLines(manifest)){

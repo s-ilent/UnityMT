@@ -1,0 +1,190 @@
+[
+  {
+    "file": "st0124_nonfreq_1.sdl",
+    "sha256": "f83a18027e2d6c80a8a45b410fe53caf6ed843c3bf85319992a955e0f9b0726e",
+    "units": [
+      {
+        "track": 1,
+        "className": "uInfiniteLight",
+        "role": "directional",
+        "classId": 1501692701,
+        "properties": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "track": 7,
+        "className": "uHemiSphereLight",
+        "role": "hemisphere",
+        "classId": 1623263353,
+        "properties": [
+          8,
+          9,
+          10
+        ]
+      },
+      {
+        "track": 11,
+        "className": "uAmbientLight",
+        "role": "ambient",
+        "classId": 2110580646,
+        "properties": [
+          12,
+          13
+        ]
+      }
+    ]
+  },
+  {
+    "file": "title_8.sdl",
+    "sha256": "b013a39320bc932038a7b4cf648d77a90020d879973d589f3e17d4342451f1d5",
+    "units": [
+      {
+        "track": 13,
+        "className": "uSkySpotLight",
+        "role": "spot",
+        "classId": 52910638,
+        "properties": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25
+        ]
+      },
+      {
+        "track": 26,
+        "className": "uSkyInfiniteLight",
+        "role": "directional",
+        "classId": 107128638,
+        "properties": [
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ]
+      },
+      {
+        "track": 33,
+        "className": "uSkyInfiniteLight",
+        "role": "directional",
+        "classId": 107128638,
+        "properties": [
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ]
+      },
+      {
+        "track": 40,
+        "className": "uSkyHemiSphereLight",
+        "role": "hemisphere",
+        "classId": 265537289,
+        "properties": [
+          41,
+          42,
+          43,
+          44,
+          45
+        ]
+      },
+      {
+        "track": 46,
+        "className": "uDayNightHemiSphereLight",
+        "role": "hemisphere",
+        "classId": 113521513,
+        "properties": [
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75
+        ]
+      },
+      {
+        "track": 76,
+        "className": "uSkyStableShadow",
+        "role": "shadow",
+        "classId": 57084329,
+        "properties": [
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103
+        ]
+      },
+      {
+        "track": 104,
+        "className": "uSkyColorFog",
+        "role": "fog",
+        "classId": 380776977,
+        "properties": [
+          105
+        ]
+      }
+    ]
+  }
+]

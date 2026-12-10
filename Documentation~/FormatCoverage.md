@@ -36,7 +36,7 @@ Three levels are distinguished throughout:
 | WTE | Native candidate ID | Inspectable candidate | Guarded environment-source profile |
 | SKY/STC/WTF/RTEX | Native candidate IDs | Inspectable candidate | Guarded environment-source profiles; no projection |
 | LMT | v67 | Inspectable, opt-in clips | Motion tracks, rigid prop clips |
-| COL | v114 unresolved; v110 earlier-source candidate | Inspectable candidate | Nested index/geometry/node windows; opaque attack rows |
+| COL | v114 bounded single-node PC profile; v110 earlier-source candidate | Inspectable candidate | Nested index/geometry/node windows; other v114 variants opaque |
 | RBD | — | Unsupported | Opaque payload retained |
 | FMD, MSD, MSL, STS, WAL, LCD, NMP, NCI, NCS, NSP, STA, OMP, OCC, ALI, ELI | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; WAL v353 rows opaque |
 | JEX2, JNT_INFO, JNT_ORDER, MOT_FILTER, MOTPARAM, IKCTRL, CAIP, EDT_*, SWM, DWM | Earlier-source profiles | Inspectable candidate | Guarded source-only table windows; EDT header-only |
@@ -231,8 +231,10 @@ placeholders), 557,649 resource occurrences, 139,100 unique payloads and 333
 ARC type IDs. Two scanners agreed. The original acquisition report found
 40/40 GMD and 187/229 world-table span matches against the C# and Python
 readers, and 40/40 E2D frames in the independent Python probe. These are
-framing results, not field semantics or Unity acceptance. COL v114 remains
-unresolved; earlier v110 layout did not frame the PC samples. WAL v353 has
+framing results, not field semantics or Unity acceptance. The bounded single-node
+COL v114 PC profile frames 13/13 original inn-prop collision resources; other
+v114 variants remain unresolved. The earlier v110 layout is not used for PC index
+or nested header framing. WAL v353 has
 two observed files matching 8 + 33*count; the new reader exposes opaque
 33-byte rows, not an extrapolated v352 layout. The revised WAL parser still
 requires original-fixture comparison. GPT and OMP were absent in the surveyed
@@ -259,7 +261,11 @@ profiles; only exact count/EOF matches expose typed candidate row windows.
 COL candidate v110 has nested 7-byte index, 73-byte geometry and 16-byte
 node suffix records, plus 275-byte opaque attack row candidates. A size match
 is not proof of field semantics, resource-path encoding, runtime ownership or
-PC compatibility. No new scene conversion is implemented. FMD/MSD/MSL/LCD
+PC compatibility. The original v114 single-node profile has a zero/one 19-byte
+opaque index, 12-byte identity-bearing node and attack headers, one 73-byte
+geometry and 16-byte suffix, and zero attack rows. Earlier field names in the
+size-matched geometry and suffix are candidates only. No new scene conversion
+is implemented. FMD/MSD/MSL/LCD
 require the full 32-bit revision word to match; this is a conservative candidate
 header assumption, not proof of a native field width.
 

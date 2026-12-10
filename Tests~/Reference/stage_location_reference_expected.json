@@ -1,0 +1,26 @@
+{
+  "archiveSha256": "94879058c443e5a0c3b6764e23bc34e5a9da08f42efc4d0ff8dac3688e0b1104",
+  "stem": "scr/st0100/etc/st0100",
+  "stiOrdinal": 18,
+  "stiSha256": "c21154c86724c4bc72398a319fad3288edf402b92d773f3c9371caf77862e729",
+  "references": [
+    {
+      "className": "rStartPos",
+      "typeId": "671f21da",
+      "pathOffset": 48,
+      "pathLength": 22,
+      "targetOrdinal": 14,
+      "targetBytes": 37701,
+      "targetSha256": "b47f97a2a534f2741bd582ffd043f69094b7eab0746967a606f7bfadae5633ec"
+    },
+    {
+      "className": "rLocationData",
+      "typeId": "68bfa317",
+      "pathOffset": 411,
+      "pathLength": 22,
+      "targetOrdinal": 17,
+      "targetBytes": 2949,
+      "targetSha256": "8de42278218c1b19d58bb37792110287ad6480e84ac3f8e0e1806b31c49ad9b9"
+    }
+  ]
+}

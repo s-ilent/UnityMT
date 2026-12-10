@@ -237,9 +237,31 @@ are dispatched by exact ARC type ID and compatible header, never generic TBL sni
 A candidate layout is exposed only when counts, revision and exact EOF agree; no
 partial row interpretation is promoted on a failed profile. COL preserves nested
 index, geometry and node suffix rows, with attack rows opaque. The reconstructed
-Season 2 source layouts have not been validated against retail Season 3 PC bytes.
+Season 2 field semantics remain unverified in retail Season 3 PC bytes.
 Raw resource-path pairs are not resolved as dependencies. No collision, lighting,
 NPC, occlusion or gameplay projection consumes these candidate records.
+
+The original PC COL v114 bounded single-node profile is separately framed from
+v110. In the inn-prop bundle, all 13 original `rObjCollision` resources have
+zero or one opaque 19-byte index row, one 73-byte geometry row, a 16-byte node
+suffix and zero attack rows. The nested node and attack headers carry matching
+original identity words, independently verified against the exact ARC path hash
+and the authored OMPP collision pair. Keep those original header spans and words.
+The geometry/suffix field names remain earlier-source candidates; unsupported
+counts, changed headers or unmatched EOF retain opaque source bytes. The OMPP
+records for om511150 and om522590 have no primary model or effect provider but
+link these original collision resources. No collider is synthesized.
+`ObjectParameters.ResolveObjectCollision` exposes the exact original local ARC
+entry independently of primary-model availability. It requires the authored
+hash/type pair, one local match and COL magic, but does not gate source
+retention on the v114 framing profile. Unknown COL revisions remain retainable;
+absent, ambiguous and wrong-type dependencies never select a guessed entry.
+
+```powershell
+python Tests~/Reference/check_col114.py <ddon-inn-props.zip> --expected Tests~/Reference/col114_expected.json
+dotnet run --project Tests~/Core -- --col114-retail <ddon-inn-props.zip> Tests~/Reference/col114_expected.json
+```
+
 
 ## Spatial schemas — XFS v15 and ZON
 
@@ -399,6 +421,21 @@ Survey: 4 SJA with 93 declared and 97 actual regions, 14,250 grid cells, 1,164 p
 (334 nonempty) and 1,552 neighbour slots; 3 STI framed prefixes plus the partial `st0160`,
 47 framed strings and 38 scanned path occurrences.
 
+The selected Mysree region 05 SJA metadata, sound and effect slots have original
+ARC joins to PLT (`0x3efa7724`), SAR (`0x2243c1dc`) and EPV (`0x12191ba1`)
+respectively. The matching slot/path families retain a class/type candidate and
+the original string span in the persistent graph; no class string is fabricated.
+Unknown naming profiles remain untyped. The selected-region collector consumes
+the same class classifier and exact source ranges, with no automatic traversal
+of other regions. The reference fixture records the three original target
+ordinals, sizes and SHA-256 digests.
+
+```powershell
+python Tests~/Reference/check_sja_region_references.py <probe-directory> --expected Tests~/Reference/sja_region_references_expected.json
+dotnet run --project Tests~/Core -- --sja-region-references-retail <probe-directory> Tests~/Reference/sja_region_references_expected.json
+```
+
+
 ## Collision and textures — SBC and TEX
 
 `CollisionSourceGraph` persists SBC header words, part and BVHC descriptor and node
@@ -497,3 +534,92 @@ an exact original class identity when a recognised adjacent NUL-terminated class
 string precedes the path; these are candidates, not a decoded tail schema.
 Remaining multi-type matches list their numeric type and dispatched path, without
 choosing a target. No additional sector archives are seeded by these rules.
+
+Original Mysree `st0100.arc` STI ordinal 18 contains the same stem at offsets
+48 (`rStartPos`) and 411 (`rLocationData`). The latter joins exact ARC type
+`0x68bfa317`, ordinal 17, `lcd` payload, independently corroborated by the
+class hash. Keep both distinct typed edges; the existing `.mtlcd` candidate
+profile does not establish the location table's runtime semantics. Reproduce
+with `python Tests~/Reference/check_stage_location_reference.py <st0100.arc> --expected Tests~/Reference/stage_location_reference_expected.json`
+and `dotnet run --project Tests~/Core -- --stage-location-reference-retail <st0100.arc> Tests~/Reference/stage_location_reference_expected.json`.
+
+
+Adjacent recognised STI class/path candidates retain the separate class string offset and length, the candidate ARC type word, and the original path span in the persistent stage definition graph. Resource collection consumes those same fields rather than rescanning the class token. Unknown classes remain untyped; this does not establish the framing of the remaining STI tail or its runtime semantics.
+
+### Authored lighting and shadow units in SDL
+
+The scheduler source graph includes a lighting-unit index into its canonical
+tracks. Class identity uses the original kind-2 descriptor hash, not the
+authored unit name. The initial catalogue covers nine class IDs observed in
+original retail SDLs plus two earlier-native point-light identities. Nested
+kind-5 bindings retain their original ownership; cycles, unknown owners and
+out-of-range parents are not attached to a recognised light. Each unit keeps
+its original track and the indices of all owned property tracks, including
+unresolved values. This is an index, not a second decoder or a Unity light
+projection. Original key words, class references, colour lanes, masks, resource
+paths and timing remain canonical in the scheduler graph.
+
+Independent reference fixture: `Tests~/Reference/lighting_sources_expected.json`.
+Extract `effect/sdl/li/s_li_cm` from `st0124_nonfreq.arc` as
+`st0124_nonfreq_1.sdl` (the st0322 copy has identical bytes), and
+`scr/sky/st_model_sdl` from `title.arc` as `title_8.sdl`.
+Use a private directory containing these two extracted original resources:
+
+```powershell
+python Tests~/Reference/check_lighting_sources.py --root "<samples>" --out "<new-manifest.json>"
+dotnet run --project Tests~/Core -- --lighting-source-retail "<samples>" Tests~/Reference/lighting_sources_expected.json
+dotnet run --project Tests~/Core -- --scheduler-source-graph
+```
+
+The independent descriptor walk found 10 light/shadow/fog units and 96 owned
+tracks in these two distinct SDLs. This establishes original class-hash and
+parent relationships, not light attenuation, units, active runtime state,
+shadow scheduling or visual equivalence.
+
+Primary stage lighting uses a separate original fixture. In White Deer Inn,
+`st0322.arc` entries 6 and 9 contain 3 and 15 recognised lighting/fog/shadow
+units (18 and 249 owned tracks). In Mysree Forest, `st0100_05.arc` entry 19
+contains 42 recognised units and 729 owned tracks. The five additional
+class identities are corroborated by the original kind-2 hash and their
+independently calculated class-name hashes: `uHemiSphereLightExt`,
+`uColorFogExt`, `uDayNightPointLight`, `uBlinkPointLight`, `uPointShadowExt`.
+Postprocessing filter classes remain general tracks; class identity is not
+an assertion of native units or runtime light projection.
+
+Extract these three exact entries as `st0322_6.sdl`, `st0322_9.sdl`,
+`st0100_05_19.sdl`. Verify independently with:
+
+```powershell
+python Tests~/Reference/check_stage_lighting_sources.py --root "<samples>" --expected Tests~/Reference/stage_lighting_sources_expected.json
+dotnet run --project Tests~/Core -- --lighting-source-retail "<samples>" Tests~/Reference/stage_lighting_sources_expected.json
+```
+
+
+### Retail aligned SDL timelines
+
+Original title SDL v22 files have multi-key kind-6 and kind-16 streams in which
+the 4-byte frame words end before an adjacent 16-byte-aligned value array.
+The source graph admits a narrow candidate only for these two observed kinds:
+1–15 zero bytes between the key words and the next (value) offset, exact
+declared value array size, bounded key count. No search or assumption about
+nonzero gaps. Existing exact-span and static candidate policies remain.
+Every accepted track separately indexes any remaining key/value storage bytes.
+The strict source tree consumes the same graph's multi-key candidates;
+the preview projection still uses the original strict reader.
+
+The independent reference walk over five distinct original SDLs found six
+aligned tracks, 24 keys, and 52 zero-suffix bytes; changing any suffix byte
+rejected that candidate. Four five-key tracks hold 64-byte colour-curve
+payloads (RGB and individual channels), and two two-key tracks hold the
+original WeatherTime Full integer words. These are source values only, not
+time-of-day interpolation or tone mapping semantics.
+
+Use the metadata-only fixture `Tests~/Reference/sdl_aligned_keys_expected.json`
+and extract the five original resources by ARC ordinal (st0124_nonfreq.arc
+0/1, title.arc 0/4/8), naming them `<archive_stem>_<ordinal>.sdl`.
+
+```powershell
+python Tests~/Reference/check_sdl_aligned_keys.py --root "<samples>" --out "<new-manifest.json>"
+dotnet run --project Tests~/Core -- --scheduler-aligned-retail "<samples>" Tests~/Reference/sdl_aligned_keys_expected.json
+dotnet run --project Tests~/Core -- --scheduler-timeline
+```
