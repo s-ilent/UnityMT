@@ -13,10 +13,10 @@ namespace UnityMT {
   private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
-   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched,ObjectCollisionSources;
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched,ObjectCollisionSources,AuxiliarySources;
    internal readonly List<string> MissingPlacements=new List<string>(),MaterialNotes=new List<string>();
    internal string Diagnostic=>string.Join("\n",MaterialNotes.Concat(MissingPlacements));
-   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(ObjectCollisionSources>0?$" {ObjectCollisionSources} authored object collision references retained (source only).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(AuxiliarySources>0?$" {AuxiliarySources} auxiliary authored references retained (source only).":"")+(ObjectCollisionSources>0?$" {ObjectCollisionSources} authored object collision references retained (source only).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
   }
   internal static Dictionary<string,Layout> FindLayouts(string stagePath,List<string> notes=null){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
@@ -37,7 +37,7 @@ namespace UnityMT {
    var result=new ImportResult{Layouts=layouts.Count,Expected=layouts.Values.Sum(l=>l.Placements.Count(select))};
    if(layouts.Count==0){Debug.LogWarning("UnityMT: no supported sibling LOT layouts to populate at "+stagePath);return result;}
    var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var rigidPaths=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflictingMotion=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var seen=new HashSet<string>();var skipped=new List<string>();
-   void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
+   void Add(Resource r){string p=ArcAssetPath.ForExtraction(r.Entry.Path,Arc.Extension(r.Bytes,r.Entry.Type));if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
    foreach(var member in archives){byte[] bytes=member.Value;Arc arc;Resource[] entries,ompp;ObjectParameters obj;
     try{
      arc=new Arc(bytes);entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();
@@ -55,6 +55,9 @@ namespace UnityMT {
     var objectCollision=obj.ResolveObjectCollision(arc.Entries,e=>byEntry[e].Bytes,out string collisionNote);
     if(objectCollision!=null){Add(byEntry[objectCollision]);result.ObjectCollisionSources++;}
     else if(collisionNote!=null)skipped.Add(id+": "+collisionNote);
+    var auxiliaryNotes=new List<string>();
+    foreach(var source in obj.ResolveAuxiliarySources(arc.Entries,auxiliaryNotes)){Add(byEntry[source.entry]);result.AuxiliarySources++;}
+    foreach(string note in auxiliaryNotes)skipped.Add(id+": "+note);
     var effects=ObjectEffectDependencies.Resolve(obj,arc.Entries,e=>byEntry[e].Bytes);
     foreach(var e in effects.Resources)Add(byEntry[e]);
     result.EffectProviders+=effects.Providers;result.EffectEntries+=effects.Entries;result.EffectMatched+=effects.Matched;

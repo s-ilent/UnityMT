@@ -105,7 +105,23 @@ boolean bytes and nonfinite float bit patterns remain visible. Enemy and warp pr
 uninterpreted because their observed PC lengths differ. No record framing, identity guard,
 projection eligibility or native class identity is inferred from these views.
 
-Survey: 69 OMPP definitions with 183 nonzero typed references. A separate five-bundle
+Survey: 69 OMPP definitions with 183 nonzero typed references. Normal prop and
+tree imports retain the direct auxiliary OMPP references before primary-model
+projection, using exact authored hash/type and one matching local ARC entry.
+The original inn-prop and Mysree-tree samples contain 88 such occurrences:
+2 motion lists, 2 motion sound tables, 14 sound requests, 10 swing models,
+3/5 rigid-body A/B entries, 5 secondary models, 3 additional resources and
+20/24 H/E collision references. These are original resource identities, not
+native behaviour. Unknown payloads use canonical opaque `.res_<type>.mtres`
+asset names. Missing and duplicate references are diagnosed; no substitute
+is selected. This local source-retention policy does not recursively collect
+auxiliary dependencies or implement sound, breakage, swing or collision.
+The complete stage source collector remains available for cross-archive closure.
+
+`dotnet run --project Tests~/Core -- --object-auxiliary-sources <probe-directory>`
+checks the same original census as `Tests~/Reference/check_ompp_references.py`
+and exact local acquisition, including missing, duplicate and wrong-type controls.
+ A separate five-bundle
 LOT survey (293 distinct path/digest pairs) found 184 complete ordinal-only walks versus
 282 with sparse authored IDs, and 130 versus 209 layouts meeting independent projection
 framing checks (4,436 versus 7,120 placements). These are reference checks, not Unity
