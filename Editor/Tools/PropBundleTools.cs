@@ -38,7 +38,16 @@ namespace UnityMT {
    if(layouts.Count==0){Debug.LogWarning("UnityMT: no supported sibling LOT layouts to populate at "+stagePath);return result;}
    var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var modelPaths=new Dictionary<string,string>(StringComparer.Ordinal);var collisionPaths=new Dictionary<string,string[]>(StringComparer.Ordinal);var rigidPaths=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);var conflictingMotion=new HashSet<string>(StringComparer.OrdinalIgnoreCase);var seen=new HashSet<string>();var skipped=new List<string>();
    void Add(Resource r){string p=r.Entry.Path+Arc.Extension(r.Bytes,r.Entry.Type);if(resources.TryGetValue(p,out var existing)){if(!ArchiveTools.Equal(existing,r.Bytes))throw new InvalidDataException("Conflicting shared resource: "+p);}else resources.Add(p,r.Bytes);}
-   foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
+   foreach(var member in archives){byte[] bytes=member.Value;Arc arc;Resource[] entries,ompp;ObjectParameters obj;
+    try{
+     arc=new Arc(bytes);entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();
+     ompp=entries.Where(e=>e.Entry.Type==0x52650ba4u&&e.Magic=="OMPP").ToArray();
+     if(ompp.Length!=1)throw new InvalidDataException("Expected one typed OMPP");
+     obj=new ObjectParameters(ompp[0].Bytes);
+    }catch(Exception ex) when(ex is InvalidDataException||ex is IOException||ex is OverflowException){
+     skipped.Add(Path.GetFileNameWithoutExtension(member.Key)+": object archive rejected: "+ex.Message);continue;
+    }
+    string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
     // Model-less effect objects must retain their authored source dependencies too.
     var byEntry=entries.ToDictionary(e=>e.Entry);
     // Preserve the exact authored COL even if there is no primary model or no
@@ -166,7 +175,7 @@ namespace UnityMT {
     if(rendered==0&&pair.Value.Placements.Where(select).Any(p=>modelPaths.ContainsKey(p.ObjectId)))Debug.LogWarning(detail);else Debug.Log(detail);
     attached.Add(pair.Key.Substring(root.Length,pair.Key.Length-root.Length-4));
    }
-   foreach(string id in wanted.Except(seen))skipped.Add(id+": archive absent");
+   foreach(string id in wanted.Except(seen))if(!skipped.Any(x=>x.StartsWith(id+":",StringComparison.Ordinal)))skipped.Add(id+": object archive absent or identity did not match");
    var reasonsById=skipped.Where(x=>x.Length>9&&x.StartsWith("om",StringComparison.Ordinal)&&x[8]==':').ToLookup(x=>x.Substring(0,8),StringComparer.Ordinal);
    // Verify exact expected anchors after final stage assembly. Distinguish
    // retained source-only records from failure to instantiate a mapped mesh.

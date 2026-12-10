@@ -178,9 +178,9 @@ modify a material or assign a guessed texture.
 
 Prop and tree resolution uses the authored OMPP primary hash and ARC type. Missing local MOD or exact same-stem MRL identities can be recovered from verified original ARC copies. Ambiguous paths and incomplete directory indices are not substituted.
 
-Static prop geometry is validated independently of the companion MRL. If the exact
+Static prop and tree geometry is validated independently of the companion MRL. If the exact
 MOD parses but the MRL cannot be projected, UnityMT retains the source assets and
-uses the normal MOD material fallback for unresolved hashes. The rigid-model opt-in
+uses the normal MOD material fallback for unresolved hashes. Tree population also reports saved mappings separately from actual native mesh anchors. Unreadable individual object archives are reported rather than preventing the rest of the area from importing. The rigid-model opt-in
 has its previous eligibility gate. Diagnostics lists missing assembled prop meshes by
 LOT path, authored placement ID and object ID. Zero primary model hashes are reported
 alongside other known nonzero authored resource references, not treated as missing MODs.
