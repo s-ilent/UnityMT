@@ -172,7 +172,7 @@ namespace UnityMT {
    var verifiedMaterials=new Dictionary<string,string>(StringComparer.Ordinal);
    var rejected=new Dictionary<string,string>(StringComparer.Ordinal);
    var skippedLibraries=new Dictionary<string,string>(StringComparer.Ordinal);
-   int configured=0,skipped=0,prepared=0,failed=0,verified=0,projectionFailures=0;
+   int configured=0,reusedLibraries=0,reusedGraphs=0,skipped=0,prepared=0,failed=0,verified=0,projectionFailures=0;
    foreach(string path in libraries){
     var importer=AssetImporter.GetAtPath(path) as MrlImporter;var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
     string skipReason=!importer||!lib?"Material importer/library unavailable":importer.defaultShader?"Explicit default shader":importer.shaderPackage&&importer.shaderPackage!=packageAsset?"Different shader package":!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&importer.graphlitShaderFolder!=folder?"Different configured graph folder":null;
@@ -192,7 +192,8 @@ namespace UnityMT {
        var lowered=LowerSurface(plan);var textures=ImportedTextures(path,lib,plan,lowered);
        if(!shaders.ContainsKey(plan.key)){
         string file="Surface_"+plan.key+".graphlit";
-        shaders.Add(plan.key,ValidateGenerated(folder+"/"+file,file,lowered.graph,mat=>ApplySurface(mat,lowered,textures,plan.surfaceMode)));
+        shaders.Add(plan.key,PrepareImportedGraph(folder+"/"+file,file,lowered.graph,mat=>ApplySurface(mat,lowered,textures,plan.surfaceMode),out bool reused));
+        if(reused)reusedGraphs++;
        }
        var entry=lib.entries[i];Require(entry!=null&&entry.sourceName==key&&entry.material&&AssetDatabase.GetAssetPath(entry.material)==path,"Expected original material subasset");
        expected.Add(key,(plan,MaterialIdentity(entry.material)));prepared++;
@@ -201,9 +202,37 @@ namespace UnityMT {
      if(expected.Count==0){skipped++;continue;}
      importer=AssetImporter.GetAtPath(path) as MrlImporter;
      Require(importer,"Material importer unavailable after graph preparation");
-     importer.shaderPackage=packageAsset;importer.graphlitShaderFolder=folder;importer.experimentalGraphlitPreview=true;ImporterSettings.Commit(importer);configured++;
-     // Re-read the published library. Graph preparation alone does not
-     // establish successful projection into a material subasset.
+     // Recheck the current settings after graph preparation, which can import
+     // dependent assets. Never overwrite a newly assigned user configuration.
+     Require(!importer.defaultShader&&(!importer.shaderPackage||importer.shaderPackage==packageAsset)&&(string.IsNullOrEmpty(importer.graphlitShaderFolder)||importer.graphlitShaderFolder==folder),"Material settings changed during preparation");
+     var currentRemaps=importer.GetExternalObjectMap();
+     Require(expected.Keys.All(key=>!currentRemaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),key))),"External override changed during preparation");
+     bool CanReuseLibrary(){
+      if(!importer.experimentalGraphlitPreview||importer.shaderPackage!=packageAsset||importer.graphlitShaderFolder!=folder)return false;
+      var current=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
+      if(!current||current.entries==null||current.entries.Length!=strict.Records.Length)return false;
+      try{
+       foreach(var entry in current.entries){
+        if(entry==null||!entry.material||!entry.material.shader)return false;
+        if(currentRemaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),entry.sourceName)))continue;
+        if(!expected.TryGetValue(entry.sourceName,out var candidate)){
+         // A formerly supported material must not keep a stale projection.
+         if(IsGeneratedSurface(entry.material.shader.name))return false;
+         continue;
+        }
+        if(entry.material.shader!=shaders[candidate.plan.key]||AssetDatabase.GetAssetPath(entry.material)!=path||MaterialIdentity(entry.material)!=candidate.id||entry.projectionStatus!="Graphlit Lit: "+MaterialSurfaceAutoPreview.ModulatedPolicy)return false;
+        var lowered=LowerSurface(candidate.plan);var textures=ImportedTextures(path,current,candidate.plan,lowered);
+        CheckSurface(entry.material,lowered,textures,candidate.plan.surfaceMode);
+       }
+       // Ensure every prepared identity was present exactly once.
+       return expected.Keys.All(key=>current.entries.Count(e=>e.sourceName==key)==1);
+      }catch(Exception ex) when(PreviewFailure(ex)){return false;}
+     }
+     if(CanReuseLibrary())reusedLibraries++;
+     else{
+      importer.shaderPackage=packageAsset;importer.graphlitShaderFolder=folder;importer.experimentalGraphlitPreview=true;ImporterSettings.Commit(importer);configured++;
+     }
+     // Re-read and verify the published library even on the reuse path.
      var published=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
      foreach(var pair in expected){
       try{
@@ -247,7 +276,7 @@ namespace UnityMT {
    }
    if(fallback.Length>0)Debug.Log("UnityMT actual fallback slot evidence ("+fallback.Length+" distinct rows; first 256):\n"+string.Join("\n",fallback.Take(256).Select(g=>g.Count()+" slots: "+g.Key.label+" | "+g.Key.shader+" | "+Explain(g.Key.label,g.Key.status))));
    incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||staleSlots>0||!before.Keys.SequenceEqual(after.Keys)||(prepared>0&&verifiedSlots==0);
-   return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders, "+verifiedSlots+" slots reference verified imported materials, "+staleSlots+" slots have a mismatched shader.\n"+DescribeStageMaterialChanges(before,after);
+   return "Graphlit material preview: "+configured+" libraries configured, "+reusedLibraries+" verified existing libraries reused, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders ("+reusedGraphs+" existing artifacts reused), "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders, "+verifiedSlots+" slots reference verified imported materials, "+staleSlots+" slots have a mismatched shader.\n"+DescribeStageMaterialChanges(before,after);
   }
   // Validation only: explicitly select one prepared MRL in a disposable
   // project. Never remove generated graphs, original files or external remaps.
