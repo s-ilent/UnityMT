@@ -105,9 +105,11 @@ namespace UnityMT.Validation {
    Check(inventory.Missing.SequenceEqual(new[]{selected}),"Preview inventory distinguishes collected and excluded target identities");
    preview.Add(selected,new byte[0]);
    Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.Length==0,"Preview inventory exact path closure");
+   preview.Remove(selected);preview.Remove(global);
    W(gpl,2068,1);
-   Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.Length==0,"Unframed GPL not eligible for preview dependency collection");
+   Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.Length==0,"Unframed GPL not eligible for preview dependency collection even with missing targets");
    W(gpl,2068,0);
+   Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.SequenceEqual(new[]{global,selected}),"Restored framing restores exact missing target inventory");
    // File inventory uses the same source seed selection; no actual archive
    // content is needed for this directory-only synthetic check.
    string lotDir=Path.Combine(dir,"stage","st0322","lot");Directory.CreateDirectory(lotDir);
