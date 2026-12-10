@@ -51,6 +51,10 @@ namespace UnityMT {
     if(plan==null)return false;
     var lowered=LowerSurface(plan);string filename="Surface_"+plan.key+".graphlit",path=folder.TrimEnd('/')+"/"+filename;
     Require(path.StartsWith("Assets/",StringComparison.Ordinal)&&!path.Contains("\\")&&!path.Split('/').Any(x=>x==""||x=="."||x==".."),"Invalid prepared graph path");
+    // An unprepared/nonexistent folder has no source artifact to register.
+    // Normal stage preparation explicitly reimports the MRL after creating graphs.
+    // Keep the missing-file dependency for an existing registered folder only.
+    if(!AssetDatabase.IsValidFolder(folder.TrimEnd('/'))){reason="Shared graph not prepared: folder unavailable";return false;}
     ctx.DependsOnSourceAsset(path);
     if(!File.Exists(path)){reason="Shared graph not prepared";return false;}
     CheckPath(path,filename);
@@ -285,6 +289,9 @@ namespace UnityMT {
    Require(args.Contains("--isolated-validation"),"Use a disposable validation project and explicitly pass --isolated-validation");
    int arg=Array.IndexOf(args,"--mrl-asset");Require(arg>=0&&arg+1<args.Length,"Missing --mrl-asset");
    string path=args[arg+1];
+   int caseArg=Array.IndexOf(args,"--fallback-case");
+   string selectedCase=caseArg<0?"all":caseArg+1<args.Length?args[caseArg+1]:"";
+   Require(new[]{"all","disabled","missing","custom"}.Contains(selectedCase),"Expected --fallback-case all, disabled, missing, or custom");
    Require(path.StartsWith("Assets/DDON/nativePC/rom/",StringComparison.Ordinal)&&path.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&!path.Contains("\\")&&!path.Split('/').Any(x=>x==""||x=="."||x==".."),"Expected an imported validation MRL");
    MrlImporter LoadImporter(){var i=AssetImporter.GetAtPath(path) as MrlImporter;Require(i,"MRL importer missing");return i;}
    var importer=LoadImporter();
@@ -315,27 +322,50 @@ namespace UnityMT {
     var current=LoadImporter().GetExternalObjectMap();
     Require(current.Count==originalRemaps.Count&&originalRemaps.All(x=>current.TryGetValue(x.Key,out var obj)&&(obj is Material mat?MaterialIdentity(mat):null)==x.Value),"External remap changed");
    }
-   void Set(bool enabled,string graphFolder,Shader defaultShader){
+   string sourceGuid=AssetDatabase.AssetPathToGUID(path);Require(!string.IsNullOrEmpty(sourceGuid),"MRL source GUID unavailable");
+   void Set(string step,bool enabled,string graphFolder,Shader defaultShader){
+    Debug.Log("UnityMT fallback step BEGIN: "+step+"; path="+path+"; guid="+sourceGuid);
     var i=LoadImporter();i.experimentalGraphlitPreview=enabled;i.graphlitShaderFolder=graphFolder;i.defaultShader=defaultShader;ImporterSettings.Commit(i);
+    Require(File.Exists(path)&&File.Exists(path+".meta")&&AssetDatabase.AssetPathToGUID(path)==sourceGuid,"MRL source identity unavailable after "+step);
+    LoadImporter();Debug.Log("UnityMT fallback step IMPORTED: "+step);
    }
+   Exception failure=null;
    try{
-    Set(false,folder,null);
-    var disabled=Snapshot();CheckIdentity(disabled);
-    Require(disabled.Values.All(x=>!IsGeneratedSurface(x.shader)),"Disabling did not restore fallback");
-    Set(true,missing,null);
-    var absent=Snapshot();CheckIdentity(absent);
-    foreach(var pair in absent)Require(pair.Value.shader==disabled[pair.Key].shader,"Missing graph did not retain fallback: "+pair.Key);
-    foreach(var key in before.Keys.Where(k=>IsGeneratedSurface(before[k].shader)))Require(absent[key].status.Contains("Shared graph not prepared"),"Missing graph reason absent: "+key);
-    Set(true,folder,standard);
-    var custom=Snapshot();CheckIdentity(custom);
-    Require(custom.Values.All(x=>x.shader==standard.name),"Explicit default shader did not win");
-    Debug.Log("UnityMT imported fallback probe: "+graphlit+" Graphlit originals, "+before.Count+" stable material identities; disabled, missing graph and explicit default shader fallback checks passed.");
-   }finally{
-    Set(true,folder,null);
-    var restored=Snapshot();CheckIdentity(restored);
-    foreach(var pair in restored)Require(pair.Value.shader==before[pair.Key].shader&&pair.Value.status==before[pair.Key].status,"Restored Graphlit projection differs: "+pair.Key);
-    Debug.Log("UnityMT imported fallback probe: original settings, shader projection and external remaps restored.");
+    // The disabled projection is the comparison baseline for missing graphs.
+    if(selectedCase=="all"||selectedCase=="disabled"||selectedCase=="missing"){
+     Set("disabled",false,folder,null);
+     var disabled=Snapshot();CheckIdentity(disabled);
+     Require(disabled.Values.All(x=>!IsGeneratedSurface(x.shader)),"Disabling did not restore fallback");
+     Debug.Log("UnityMT fallback step PASS: disabled");
+     if(selectedCase=="all"||selectedCase=="missing"){
+      Set("missing graph",true,missing,null);
+      var absent=Snapshot();CheckIdentity(absent);
+      foreach(var pair in absent)Require(pair.Value.shader==disabled[pair.Key].shader,"Missing graph did not retain fallback: "+pair.Key);
+      foreach(var key in before.Keys.Where(k=>IsGeneratedSurface(before[k].shader)))Require(absent[key].status.Contains("Shared graph not prepared"),"Missing graph reason absent: "+key);
+      Debug.Log("UnityMT fallback step PASS: missing graph");
+     }
+    }
+    if(selectedCase=="all"||selectedCase=="custom"){
+     Set("explicit default shader",true,folder,standard);
+     var custom=Snapshot();CheckIdentity(custom);
+     Require(custom.Values.All(x=>x.shader==standard.name),"Explicit default shader did not win");
+     Debug.Log("UnityMT fallback step PASS: explicit default shader");
+    }
+   }catch(Exception ex){failure=ex;Debug.LogException(ex);throw;}
+   finally{
+    // Do not let a failed restore replace the original failing-step exception.
+    // Never regenerate a lost .meta or assign a different source identity.
+    try{
+     Set("restore",true,folder,null);
+     var restored=Snapshot();CheckIdentity(restored);
+     foreach(var pair in restored)Require(pair.Value.shader==before[pair.Key].shader&&pair.Value.status==before[pair.Key].status,"Restored Graphlit projection differs: "+pair.Key);
+     Debug.Log("UnityMT imported fallback probe: original settings, shader projection and external remaps restored.");
+    }catch(Exception restore){
+     Debug.LogError("UnityMT fallback restore failed; stop using this disposable project for acceptance: "+restore);
+     if(failure==null)throw;
+    }
    }
+   Debug.Log("UnityMT imported fallback probe PASS: "+selectedCase+"; "+graphlit+" Graphlit originals, "+before.Count+" stable material identities.");
   }
   public static void RunLibraryPreviewBatch(){
    var args=Environment.GetCommandLineArgs();
