@@ -59,14 +59,16 @@ namespace UnityMT {
      string other=string.Join(", ",obj.References.Where(x=>x.Hash!=0).Select(x=>x.Name+" "+SourceTree.Hex(x.Hash)+"/"+SourceTree.Hex(x.Type)));
      skipped.Add(id+": primary model hash zero; "+(other.Length==0?"no nonzero known resource references":"other authored references: "+other)+"; "+entries.Length+" archive entries. No primary mesh inferred.");continue;
     }
-    var candidates=entries.Where(e=>e.Magic=="MOD"&&obj.MatchesModel(e.Entry.Path)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model; hash "+SourceTree.Hex(obj.ModelHash)+"; "+candidates.Length+" matching MOD resources");continue;}var model=candidates[0];
+    if(textureResolver!=null)entries=entries.Concat(textureResolver.CompletePrimaryModel(obj,arc.Entries).Select(e=>new Resource{Entry=e.entry,Bytes=e.bytes})).ToArray();
+    var candidates=entries.Where(e=>e.Magic=="MOD"&&ObjectModelIdentity.Matches(obj,e.Entry)).ToArray();if(candidates.Length!=1){skipped.Add(id+": missing/ambiguous primary model; hash "+SourceTree.Hex(obj.ModelHash)+"; "+candidates.Length+" matching MOD resources");continue;}var model=candidates[0];
+    Add(model);if(model.Bytes.Length<8){skipped.Add(id+": truncated primary MOD header");continue;}
     bool skeletal=new Bin(model.Bytes).U16(6)!=0;RigidModel rigid=null;
     if(skeletal){Add(model);foreach(var dep in entries.Where(e=>e.Magic=="MRL"||e.Magic=="TEX"||e.Magic=="LMT"))Add(dep);if(!experimentalAnimatedProps){skipped.Add(id+": skeletal model source retained; opt-in rigid props disabled");continue;}try{rigid=new RigidModel(model.Bytes);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){skipped.Add(id+": rigid candidate rejected: "+ex.Message);continue;}}
     // Model geometry and material-library validity are independent. Preserve the
     // authored assets even if a native conversion is not available. Static MOD's
     // existing importer-owned fallback materials are used for unresolved hashes.
     Add(model);
-    var mrl=entries.Where(e=>e.Magic=="MRL"&&e.Entry.Path==model.Entry.Path).ToArray();
+    var mrl=entries.Where(e=>e.Entry.Type==0x2749c8a8u&&e.Magic=="MRL"&&e.Entry.Path==model.Entry.Path).ToArray();
     if(mrl.Length==1)Add(mrl[0]);
     foreach(var tex in entries.Where(e=>e.Magic=="TEX"))Add(tex);
     string[] names;

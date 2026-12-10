@@ -11,7 +11,7 @@ namespace UnityMT {
   // MRL/EFL textures and framed scoped GPL layout references without inferring
   // shader usage or gameplay semantics. Share one lazy directory index per import.
   internal sealed class DependencyResolver {
-   const uint TextureType=0x241f5debu,LayoutType=0x15302ef4u;
+   const uint TextureType=0x241f5debu,LayoutType=0x15302ef4u,ModelType=0x58a15856u,MaterialType=0x2749c8a8u;
    readonly string rom,destination;
    HashedResourceIndex index;
    readonly HashSet<string> verified=new HashSet<string>(StringComparer.Ordinal);
@@ -33,7 +33,7 @@ namespace UnityMT {
      if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing area dependencies ("+count+" archives)",0.8f);
      try{
       if(new FileInfo(archive).Length==0)continue;
-      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType||entry.Type==LayoutType)pending.Add(entry.Path,entry.Type,archive);
+      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType||entry.Type==LayoutType||entry.Type==ModelType||entry.Type==MaterialType)pending.Add(entry.Path,entry.Type,archive);
      }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){pending.MarkIncomplete();Notes.Add("Area dependency index skipped "+archive+": "+ex.Message);}
     }
     index=pending;
@@ -42,7 +42,6 @@ namespace UnityMT {
     string identity=stem+extension;
     reason=null;
     byte[] payload=null;
-    if(verified.Contains(identity)){reason="previously resolved payload not present in extraction or project";return null;}
     if(failed.TryGetValue(identity,out reason))return null;
     try{
      BuildIndex();
@@ -54,8 +53,8 @@ namespace UnityMT {
        var status=HashedResourceIndex.VerifyCopies(hits,archive=>Arc.ReadExactCopies(archive,stem,type,256*1024*1024),out payload);
        if(status!=HashedResourceIndex.CopyStatus.Verified)reason="copy verification: "+status;
        else if(Arc.Extension(payload,type)!=extension)reason="original type has unexpected payload signature";
-       else if(resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive dependency extraction budget exceeded";
-       else{resolvedBytes+=payload.LongLength;verified.Add(identity);Sources.UnionWith(hits.Select(h=>h.Archive));return payload;}
+       else if(!verified.Contains(identity)&&resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive dependency extraction budget exceeded";
+       else{if(verified.Add(identity))resolvedBytes+=payload.LongLength;Sources.UnionWith(hits.Select(h=>h.Archive));return payload;}
       }
      }
     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){reason=ex.Message;}
@@ -96,6 +95,34 @@ namespace UnityMT {
       Report(pair.Key,key,(sourceOnly?"source-only effect reference; ":"")+"resolved exact typed cross-archive texture",false);
      }
     }
+   }
+   // Shared by props and trees. Local exact identities remain authoritative;
+   // external recovery is only for missing entries, never ambiguous local ones.
+   internal List<(Arc.Entry entry,byte[] bytes)> CompletePrimaryModel(ObjectParameters obj,IEnumerable<Arc.Entry> local){
+    var added=new List<(Arc.Entry,byte[])>();
+    var primary=obj.References[0];
+    if(primary.Hash==0||primary.Type!=ModelType)return added;
+    var entries=local.ToArray();
+    var matches=ObjectModelIdentity.Local(obj,entries);
+    if(matches.Length>1){Report(obj.ObjectId,"primary model","ambiguous local identity",true);return added;}
+    string stem;
+    if(matches.Length==1)stem=matches[0].Path;
+    else{
+     string reason=null;
+     try{BuildIndex();stem=ObjectModelIdentity.External(obj,index,out reason);}
+     catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){stem=null;reason=ex.Message;}
+     if(stem==null){Report(obj.ObjectId,"primary model "+SourceTree.Hex(primary.Hash),reason,true);return added;}
+     var model=Resolve(stem,ModelType,"."+Arc.ModelExtension,out reason);
+     if(model==null){Report(obj.ObjectId,stem,reason,true);return added;}
+     added.Add((new Arc.Entry{Path=stem,Type=ModelType,Size=model.Length},model));
+     Report(obj.ObjectId,stem,"verified cross-archive primary MOD",false);
+    }
+    if(!entries.Any(e=>e.Type==MaterialType&&string.Equals(e.Path,stem,StringComparison.Ordinal))){
+     var material=Resolve(stem,MaterialType,".mrl",out string reason);
+     if(material!=null){added.Add((new Arc.Entry{Path=stem,Type=MaterialType,Size=material.Length},material));Report(obj.ObjectId,stem,"verified cross-archive sibling MRL",false);}
+     else Report(obj.ObjectId,stem,"sibling MRL: "+reason,true);
+    }
+    return added;
    }
    // Follow only missing fully framed GPL targets scoped by the original SJA.
    // The caller supplies exact .lot identities from the existing source reader.

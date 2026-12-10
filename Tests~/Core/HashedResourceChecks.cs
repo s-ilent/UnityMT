@@ -33,7 +33,18 @@ static class HashedResourceChecks {
   var duplicates=new[]{new HashedResourceIndex.Location(a,"archive-a"),new HashedResourceIndex.Location(a,"archive-a")};
   Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good,good},out var duplicate)==HashedResourceIndex.CopyStatus.Verified&&duplicate.SequenceEqual(good),"Same-archive occurrences verified individually");
   Check(HashedResourceIndex.VerifyCopies(duplicates,_=>new[]{good},out var removed)==HashedResourceIndex.CopyStatus.MissingOrChangedCopies&&removed==null,"Removed same-archive occurrence is not verified");
+  var primaryBytes=new byte[406];W(primaryBytes,0,0x50504d4f);W(primaryBytes,4,69);W(primaryBytes,8,500001);W(primaryBytes,12,collision);W(primaryBytes,16,model);
+  var primary=new ObjectParameters(primaryBytes);
+  var right=new Arc.Entry{Path=a,Type=model};
+  var wrong=new Arc.Entry{Path=a,Type=tex};
+  Check(ObjectModelIdentity.Local(primary,new[]{right,wrong}).SequenceEqual(new[]{right}),"Native object projection requires authored ARC type");
+  Check(ObjectModelIdentity.External(primary,index,out _)==a,"Unique external typed path despite duplicate copies");
+  W(primaryBytes,16,tex);
+  Check(ObjectModelIdentity.External(new ObjectParameters(primaryBytes),index,out _)==null,"Non-MOD primary type not projected");
   index.Add(b,model,"archive-d");
+  Check(ObjectModelIdentity.External(primary,index,out _)==null,"Ambiguous external hash must not choose a model");
+  index.MarkIncomplete();
+  Check(ObjectModelIdentity.External(primary,index,out _)==null,"Incomplete index must not publish a model");
   Check(index.FindExactPath(a,model).Length==2&&index.FindExactPath(b,model).Length==1,"Authored path disambiguates same-type hash collision");
   Check(index.TypesAtPath(b).SequenceEqual(new[]{tex,model}.OrderBy(x=>x))&&index.TypesAtPath(a.ToUpperInvariant()).Length==0,"Exact stem and all original numeric types");
   Check(HashedResourceIndex.DistinctPaths(index.Find(collision,model)).SequenceEqual(new[]{a,b}),"Same-type CRC collision is ambiguous");

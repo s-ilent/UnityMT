@@ -176,6 +176,8 @@ an absent legacy albedo command from missing TEX files, missing native texture a
 missing library bindings, and a texture available to the material projection. It does not
 modify a material or assign a guessed texture.
 
+Prop and tree resolution uses the authored OMPP primary hash and ARC type. Missing local MOD or exact same-stem MRL identities can be recovered from verified original ARC copies. Ambiguous paths and incomplete directory indices are not substituted.
+
 Static prop geometry is validated independently of the companion MRL. If the exact
 MOD parses but the MRL cannot be projected, UnityMT retains the source assets and
 uses the normal MOD material fallback for unresolved hashes. The rigid-model opt-in
