@@ -569,6 +569,9 @@ reference fixtures; they require a Unity Editor.
   without requiring effect playback. Check that inn imports,
   existing overrides and repeat imports are unaffected. Conflicting copies, absent paths,
   and an incomplete index must not publish a guessed texture.
+  Run `python Tests~/Reference/check_area_texture_dependencies.py --rom <nativePC/rom>`
+  for a read-only original-path and payload-digest comparison of the reported objects
+  and shared textures. `--selftest` uses synthetic records, not original game data.
 - `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer
   reports `Props: 235/242 rendered placements; 235 mapped; 15/15 layouts attached.`
 - Tree LOD previews use the source group masks; 916 of 1,096 trees fall back to a nearer
