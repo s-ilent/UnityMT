@@ -256,6 +256,9 @@ entry independently of primary-model availability. It requires the authored
 hash/type pair, one local match and COL magic, but does not gate source
 retention on the v114 framing profile. Unknown COL revisions remain retainable;
 absent, ambiguous and wrong-type dependencies never select a guessed entry.
+Normal prop import calls this source acquisition before the primary-model gate,
+retains the original COL asset, and reports the number of authored references
+retained. This does not create a collider or change the existing H/E SBC mapping.
 
 ```powershell
 python Tests~/Reference/check_col114.py <ddon-inn-props.zip> --expected Tests~/Reference/col114_expected.json

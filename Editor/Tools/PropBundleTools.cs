@@ -13,10 +13,10 @@ namespace UnityMT {
   private sealed class Resource {internal Arc.Entry Entry;internal byte[] Bytes;internal string Magic=>Bytes.Length>=4?new Bin(Bytes).Text(0,4):"";}
   private static void ImportBundle(string stagePath,string zipPath){ImportObjects(stagePath,ObjectArchives.FromZip(zipPath));}
   internal sealed class ImportResult {
-   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched;
+   internal int Layouts,Expected,Mapped,Rendered,Attached,LayoutRendered,RigidModels,MotionModels,MotionClips,EffectProviders,EffectEntries,EffectMatched,EffectRenderReferences,EffectRenderMatched,ObjectCollisionSources;
    internal readonly List<string> MissingPlacements=new List<string>(),MaterialNotes=new List<string>();
    internal string Diagnostic=>string.Join("\n",MaterialNotes.Concat(MissingPlacements));
-   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
+   internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(ObjectCollisionSources>0?$" {ObjectCollisionSources} authored object collision references retained (source only).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
   }
   internal static Dictionary<string,Layout> FindLayouts(string stagePath,List<string> notes=null){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
@@ -41,6 +41,11 @@ namespace UnityMT {
    foreach(var member in archives){byte[] bytes=member.Value;var arc=new Arc(bytes);var entries=arc.Entries.Select(e=>new Resource{Entry=e,Bytes=arc.Read(e)}).ToArray();var ompp=entries.Where(e=>e.Magic=="OMPP").ToArray();if(ompp.Length!=1)throw new InvalidDataException("Expected one OMPP per object ARC: "+member.Key);var obj=new ObjectParameters(ompp[0].Bytes);string id=obj.ObjectId;if(!wanted.Contains(id))continue;if(!seen.Add(id))throw new InvalidDataException("Duplicate object ARC: "+id);Add(ompp[0]);
     // Model-less effect objects must retain their authored source dependencies too.
     var byEntry=entries.ToDictionary(e=>e.Entry);
+    // Preserve the exact authored COL even if there is no primary model or no
+    // supported COL projection. This is separate from the native H/E SBC path.
+    var objectCollision=obj.ResolveObjectCollision(arc.Entries,e=>byEntry[e].Bytes,out string collisionNote);
+    if(objectCollision!=null){Add(byEntry[objectCollision]);result.ObjectCollisionSources++;}
+    else if(collisionNote!=null)skipped.Add(id+": "+collisionNote);
     var effects=ObjectEffectDependencies.Resolve(obj,arc.Entries,e=>byEntry[e].Bytes);
     foreach(var e in effects.Resources)Add(byEntry[e]);
     result.EffectProviders+=effects.Providers;result.EffectEntries+=effects.Entries;result.EffectMatched+=effects.Matched;
