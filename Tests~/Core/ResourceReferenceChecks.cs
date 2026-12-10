@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -143,5 +144,48 @@ static class ResourceReferenceChecks {
   other.Offset=12;other.Length=64;
   Check(ResourceReferences.GroupForCollection(new[]{strong,other,scan}).Count()==3,"Conflicting typed interpretations do not suppress scan");
  }
- internal static int Run(){Materials();SchedulerKeys();StageAndEffect();StageLocation();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
+ static void RegionSlots(){
+  var r=new StageJoints.Region{Start=100,Model="",Collision=new string[6],Light="",Navigation="",
+   Metadata="scr\\st0100\\etc\\st0100_ma005",Sound="sound\\etc\\st0100\\st0100_05",Effect="effect\\epv\\st\\st\\st0100\\p_ma005_00"};
+  for(int i=0;i<6;i++)r.Collision[i]="";
+  r.End=r.Start+9+r.Metadata.Length+1+r.Sound.Length+1+20+r.Effect.Length+1+85;
+  var edges=ResourceReferences.SelectedRegion(r).ToArray();
+  Check(edges.Length==3&&edges.All(e=>e.Candidate&&!e.TokenScan&&!e.LookupOnly&&e.Offset>=100),"Selected region only, candidate class evidence and exact spans");
+  Check(edges[0].TypeId==0x3efa7724u&&edges[0].Extensions.Single()==".plt"&&edges[0].Offset==109,"Metadata source slot identity");
+  Check(edges[1].TypeId==0x2243c1dcu&&edges[2].TypeId==0x12191ba1u&&edges[2].Offset==edges[1].Offset+edges[1].Length+20,"Sound/effect typed slots and gap");
+  r.Metadata="scr\\st0100\\etc\\st0101_ma005";r.Sound="sound\\etc\\st0100\\wrong";r.Effect="effect\\epv\\unknown";
+  Check(ResourceReferences.SelectedRegion(r).All(e=>!e.TypeId.HasValue&&!e.Candidate),"Uncorroborated paths retain original untyped resolution");
+  Check(StageDefinitionSourceGraph.RegionSlotClass("Sound","scr/st0100/etc/st0100_ma005")==null,"Class candidate requires matching field role");
+ }
+ internal static int RegionSlotsRetail(string root,string manifest){
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));var f=doc.RootElement;
+  using var source=ZipFile.OpenRead(Path.Combine(root,"ddon-research.zip"));
+  using var targets=ZipFile.OpenRead(Path.Combine(root,"ddon-mysree-probe.zip"));
+  Arc Read(ZipArchive zip,string member){using var ms=new MemoryStream();using(var stream=zip.GetEntry(member).Open())stream.CopyTo(ms);return new Arc(ms.ToArray());}
+  string Digest(byte[] data)=>Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+  var arc=Read(source,f.GetProperty("sourceArchive").GetString());
+  var entry=arc.Entries[f.GetProperty("sourceOrdinal").GetInt32()];var bytes=arc.Read(entry);
+  Check(entry.Type==0x5d25e20au&&entry.Path==f.GetProperty("sourcePath").GetString()&&Digest(bytes)==f.GetProperty("sourceSha256").GetString(),"Original SJA identity");
+  int index=f.GetProperty("region").GetInt32();var graph=StageDefinitionSourceGraph.Build(bytes);var joints=new StageJoints(bytes);
+  Check(graph.complete&&graph.regions[index].complete,"Original SJA region framing");
+  var edges=ResourceReferences.SelectedRegion(joints.Regions[index]).ToArray();
+  foreach(var row in f.GetProperty("references").EnumerateArray()){
+   var field=graph.regions[index].fields[row.GetProperty("slot").GetInt32()];
+   string path=row.GetProperty("path").GetString();int offset=row.GetProperty("offset").GetInt32(),length=row.GetProperty("length").GetInt32();
+   uint type=uint.Parse(row.GetProperty("type").GetString(),NumberStyles.HexNumber,CultureInfo.InvariantCulture);
+   Check(field.name==row.GetProperty("name").GetString()&&field.value.Replace('\\','/')==path&&field.offset==offset&&field.length==length&&field.slotTypeCandidate&&field.classOffset==-1&&unchecked((uint)field.resourceTypeWordCandidate)==type,"Persistent SJA class candidate and original span");
+   var edge=edges.Single(e=>e.Offset==offset);
+   Check(edge.Candidate&&edge.TypeId==type&&edge.Length==length&&edge.Path.Replace('\\','/')==path,"Collector shares original slot type and span");
+   var targetArc=Read(targets,row.GetProperty("targetArchive").GetString());
+   var target=targetArc.Entries[row.GetProperty("targetOrdinal").GetInt32()];var payload=targetArc.Read(target);
+   Check(target.Path==path&&target.Type==type&&payload.Length==row.GetProperty("targetBytes").GetInt32()&&Digest(payload)==row.GetProperty("targetSha256").GetString(),"Exact original ARC target");
+   string key=path+Arc.Extension(payload,type);
+   Check(edge.Extensions.Single()==Path.GetExtension(key)&&ResourceReferences.Matches(edge,key,type)&&!ResourceReferences.Matches(edge,key,type^1),"Typed target rejects same-stem wrong class");
+  }
+  var options=new JsonSerializerOptions{IncludeFields=true};
+  var restored=JsonSerializer.Deserialize<StageDefinitionSourceGraph>(JsonSerializer.Serialize(graph,options),options);
+  Check(restored.regions[index].fields.Count(x=>x.slotTypeCandidate)==3,"SJA type candidates persist through serialization");
+  Console.WriteLine("PASS original Mysree SJA region 05 typed metadata, sound and effect references");return 0;
+ }
+ internal static int Run(){RegionSlots();Materials();SchedulerKeys();StageAndEffect();StageLocation();PlacementLinks();VegetationLinks();Grouping();Console.WriteLine("PASS source resource reference collection and match constraints");return 0;}
 }

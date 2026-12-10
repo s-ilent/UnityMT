@@ -1,0 +1,45 @@
+{
+  "sourceArchive": "st0100.arc",
+  "sourceOrdinal": 3,
+  "sourcePath": "scr/st0100/etc/st0100",
+  "sourceSha256": "b689004688f5dc1f5efa2212c4b6154ae9d1236b6ac50a233d6a80b64d4c1b31",
+  "region": 5,
+  "references": [
+    {
+      "slot": 9,
+      "name": "Metadata",
+      "offset": 5976,
+      "length": 28,
+      "path": "scr/st0100/etc/st0100_ma005",
+      "type": "3efa7724",
+      "targetArchive": "nativePC/rom/stage/st0100/st0100_05.arc",
+      "targetOrdinal": 12,
+      "targetBytes": 39624,
+      "targetSha256": "de0fffd9d7e60f072ba7c3580cfd383e74c6bd5bf5f3e90baf782375a7701321"
+    },
+    {
+      "slot": 10,
+      "name": "Sound",
+      "offset": 6004,
+      "length": 27,
+      "path": "sound/etc/st0100/st0100_05",
+      "type": "2243c1dc",
+      "targetArchive": "nativePC/rom/stage/st0100/st0100_05_sound.arc",
+      "targetOrdinal": 282,
+      "targetBytes": 967,
+      "targetSha256": "366d23e807c0350da187be784b49931f1b033d188165c626771db0aaa598b566"
+    },
+    {
+      "slot": 11,
+      "name": "Effect",
+      "offset": 6051,
+      "length": 35,
+      "path": "effect/epv/st/st/st0100/p_ma005_00",
+      "type": "12191ba1",
+      "targetArchive": "nativePC/rom/stage/st0100/st0100_05_nonfreq.arc",
+      "targetOrdinal": 26,
+      "targetBytes": 3620,
+      "targetSha256": "78167240426319d9858322cd7ab282849d743fb3408bdd05a507e6b356934678"
+    }
+  ]
+}

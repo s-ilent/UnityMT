@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 namespace UnityMT {
  [Serializable] public sealed class StageSourceField {
-  public int offset,length;public string name,value,resourceClass;public bool validAscii,scanCandidate,pathSlot;
+  public int offset,length;public string name,value,resourceClass;public bool validAscii,scanCandidate,pathSlot,slotTypeCandidate;
   // Only adjacent, separately terminated, known class tokens receive these spans.
   public int classOffset=-1,classLength,resourceTypeWordCandidate;
  }
@@ -23,6 +24,16 @@ namespace UnityMT {
   public int emptyGridCells,unresolvedGridCells;
   public StageSourceField[] fields=Array.Empty<StageSourceField>(),pathCandidates=Array.Empty<StageSourceField>();
   public StageSourceRegion[] regions=Array.Empty<StageSourceRegion>();
+  // Corroborated original region-05 path/slot families. These are class
+  // candidates, never embedded class tokens or a general path-extension rule.
+  internal static string RegionSlotClass(string slot,string value){
+   if(string.IsNullOrEmpty(value))return null;
+   string path=value.Replace('\\','/');
+   if(slot=="Metadata"&&Regex.IsMatch(path,@"\Ascr/(st[0-9]{4})/etc/\1_[a-z]{2}[0-9]{3}\z",RegexOptions.CultureInvariant))return "rPlantTree";
+   if(slot=="Sound"&&Regex.IsMatch(path,@"\Asound/etc/(st[0-9]{4})/\1_[0-9]{2}\z",RegexOptions.CultureInvariant))return "rSoundAreaInfo";
+   if(slot=="Effect"&&Regex.IsMatch(path,@"\Aeffect/epv/st/st/st[0-9]{4}/p_[a-z]{2}[0-9]{3}_[0-9]{2}\z",RegexOptions.CultureInvariant))return "rEffectProvider";
+   return null;
+  }
   internal static StageDefinitionSourceGraph Build(byte[] bytes){
    var g=new StageDefinitionSourceGraph();var b=new Bin(bytes);int p=0,len=bytes.Length;var fields=new List<StageSourceField>();var regions=new List<StageSourceRegion>();
    bool Window(int at,long n)=>at>=0&&at<=len&&n>=0&&n<=len-at;
@@ -96,6 +107,11 @@ namespace UnityMT {
     ok=ok&&Add(rf,"Light scheduler","rScheduler")&&Add(rf,"Navigation","rNavigationMesh")&&Add(rf,"Metadata")&&Add(rf,"Sound");
     if(ok&&Window(p,20)){r.neighbourOffset=p;r.neighbours=new int[16];for(int j=0;j<16;j++)r.neighbours[j]=bytes[p+j];p+=16;r.unknownWordOffset=p;r.unknownWord=b.U32(p);p+=4;ok=Add(rf,"Effect");}else ok=false;
     if(ok&&Window(p,85)){r.tailOffset=p;p+=85;r.complete=true;}
+    foreach(var f in rf){
+     if(f.resourceClass!=null||!f.validAscii)continue;
+     string cls=RegionSlotClass(f.name,f.value);if(cls==null)continue;
+     f.resourceClass=cls;f.slotTypeCandidate=true;f.resourceTypeWordCandidate=unchecked((int)ResourceReferences.ClassType(cls).Value);
+    }
     r.fields=rf.ToArray();r.length=p-r.offset;if(r.length>0||r.complete)regions.Add(r);if(!r.complete)return Stop("Truncated region "+i+"; retained framed prefix");
    }
    g.complete=p==len;return Stop(g.complete?null:"Unresolved SJA trailing bytes");
@@ -103,7 +119,7 @@ namespace UnityMT {
   public int GridCell(byte[] snapshot,int index){if(index<0||index>=gridCount)throw new ArgumentOutOfRangeException(nameof(index));return unchecked((sbyte)new Bin(snapshot).B(checked(gridOffset+index)));}
   internal SourceTree Tree(byte[] bytes){var t=new SourceTree(bytes,"Stage definition source");t.StageDefinitionGraph=this;
    t.Add(0,"Header","header",0,Math.Min(bytes.Length,signature=="sja"?32:8),"Partial",diagnostic);
-   void Field(int parent,StageSourceField f){int n=t.Add(parent,f.name,f.scanCandidate||(f.pathSlot&&f.resourceClass==null)?"path candidate":f.resourceClass!=null?"resource":"string",f.offset,f.length,f.validAscii?(f.scanCandidate?"Partial":"Decoded"):"Opaque",f.value);t.Nodes[n].resourcePath=f.scanCandidate||f.pathSlot?f.value:null;t.Nodes[n].resourceClass=f.resourceClass;if(f.classOffset>=0){int c=t.Add(n,"Adjacent original class","resource class candidate",f.classOffset,f.classLength,"Partial",f.resourceClass);t.Nodes[c].integer=unchecked((uint)f.resourceTypeWordCandidate);t.Nodes[c].resourceClass=f.resourceClass;}}
+   void Field(int parent,StageSourceField f){int n=t.Add(parent,f.name,f.scanCandidate||(f.pathSlot&&f.resourceClass==null)?"path candidate":f.resourceClass!=null?"resource":"string",f.offset,f.length,f.validAscii?(f.scanCandidate||f.slotTypeCandidate?"Partial":"Decoded"):"Opaque",f.value);t.Nodes[n].resourcePath=f.scanCandidate||f.pathSlot?f.value:null;t.Nodes[n].resourceClass=f.resourceClass;if(f.slotTypeCandidate){t.Nodes[n].integer=unchecked((uint)f.resourceTypeWordCandidate);}if(f.classOffset>=0){int c=t.Add(n,"Adjacent original class","resource class candidate",f.classOffset,f.classLength,"Partial",f.resourceClass);t.Nodes[c].integer=unchecked((uint)f.resourceTypeWordCandidate);t.Nodes[c].resourceClass=f.resourceClass;}}
    foreach(var f in fields)Field(0,f);
    if(gridCount>0)t.Add(0,"Spatial grid","stage grid",gridOffset,gridCount,"Partial",$"{width} x {height}; {gridCount} stored signed bytes");
    if(signature=="sja"&&width>0&&height>0&&(long)width*height==gridCount&&gridCount<=bytes.Length-gridOffset-4){int n=t.Add(0,"Declared region count","integer",gridOffset+gridCount,4,"Decoded",declaredRegions.ToString());t.Nodes[n].integer=declaredRegions;}

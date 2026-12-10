@@ -21,7 +21,7 @@ namespace UnityMT {
    internal readonly List<Edge> Edges=new List<Edge>();
    internal readonly List<string> Issues=new List<string>();
   }
-  internal static string[] Typed(string cls){switch(cls){case "rLocationData":return new[]{".mtlcd"};case "rStartPos":case "rOccluderEx":return new[]{".xfs"};case "rStageInfo":return new[]{".sti"};case "rEffectStrip":return new[]{".mtefs"};case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};case "rWeatherInfoTbl":return new[]{".mtwta"};case "rWeatherParamInfoTbl":return new[]{".mtwtl"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
+  internal static string[] Typed(string cls){switch(cls){case "rLocationData":return new[]{".mtlcd"};case "rStartPos":case "rOccluderEx":return new[]{".xfs"};case "rStageInfo":return new[]{".sti"};case "rEffectStrip":return new[]{".mtefs"};case "rSky":return new[]{".mtsky"};case "rStarCatalog":return new[]{".mtstc"};case "rWeatherEffectParam":return new[]{".mtwep"};case "rWeatherFogInfo":return new[]{".mtwtf"};case "rWeatherParamEfcInfo":return new[]{".mtwte"};case "rRenderTargetTexture":return new[]{".mtrtex"};case "rEffectList":return new[]{".mtefl"};case "rEffectAnim":return new[]{".mtean"};case "rTexture":return new[]{".tex"};case "rModel":return new[]{".mtmod"};case "rPlantTree":return new[]{".plt"};case "rGrass":return new[]{".grs"};case "rScheduler":return new[]{".sdl"};case "rNavigationMesh":return new[]{".nav"};case "rMotionList":return new[]{".mtlmt"};case "rEffectProvider":return new[]{".mtepv"};case "rSoundBank":return new[]{".mtsbk"};case "rWeatherInfoTbl":return new[]{".mtwta"};case "rWeatherParamInfoTbl":return new[]{".mtwtl"};default:var ext=SoundReference.Extension(cls);return ext==null?Array.Empty<string>():new[]{ext};}}
   internal static uint? ClassType(string cls){
    switch(cls){
     case "rModel":return 0x58a15856u;case "rMaterial":return 0x2749c8a8u;
@@ -78,6 +78,29 @@ namespace UnityMT {
     typed[(e.Path,e.Offset)].Where(t=>t.Length>=e.Length).Select(t=>t.TypeId.Value).Distinct().Count()!=1);
    return independent.GroupBy(e=>(e.PathHash.HasValue?"hash:"+e.PathHash.Value.ToString("x8"):"path:"+e.Path+"|"+(e.AlternativePath??""))+"|"+string.Join(",",e.Extensions.Select(x=>x.ToLowerInvariant()).OrderBy(x=>x,StringComparer.Ordinal))+"|"+(e.TypeId.HasValue?e.TypeId.Value.ToString("x8"):""),StringComparer.Ordinal)
     .Select(g=>g.OrderBy(e=>e.LookupOnly).ThenBy(e=>e.Candidate).ThenBy(e=>e.Offset<0?int.MaxValue:e.Offset).First());
+  }
+  // Only the explicitly selected SJA region supplies collection roots.
+  // Use the same slot classifier as the persisted graph; no other regions
+  // become dependencies merely because they occur in the same SJA.
+  internal static IEnumerable<Edge> SelectedRegion(StageJoints.Region r){
+   var paths=new List<(string slot,string path,string cls,string ext)>{("Render scheduler",r.Model,"rScheduler",".sdl")};
+   for(int i=0;i<r.Collision.Length;i++)paths.Add(("Collision "+i,r.Collision[i],"rCollision",".sbc"));
+   paths.Add(("Light scheduler",r.Light,"rScheduler",".sdl"));
+   paths.Add(("Navigation",r.Navigation,"rNavigationMesh",".nav"));
+   paths.Add(("Metadata",r.Metadata,null,null));paths.Add(("Sound",r.Sound,null,null));paths.Add(("Effect",r.Effect,null,null));
+   int p=r.Start;
+   bool exactSpans=r.End>r.Start&&r.Collision.Length==6&&paths.All(f=>f.path!=null)&&
+    (long)r.Start+paths.Sum(f=>(long)(f.path?.Length??0)+1)+20+85==r.End;
+   foreach(var f in paths){
+    if(f.slot=="Effect")p+=20;
+    int offset=p,length=(f.path?.Length??0)+1;p+=length;
+    if(string.IsNullOrEmpty(f.path))continue;
+    string candidate=StageDefinitionSourceGraph.RegionSlotClass(f.slot,f.path);
+    string cls=f.cls??candidate;
+    yield return new Edge{Path=f.path,Reason="Region field: "+f.slot,Class=cls,
+     TypeId=ClassType(cls),Extensions=f.ext!=null?new[]{f.ext}:Typed(cls),
+     Candidate=candidate!=null,Offset=exactSpans?offset:-1,Length=exactSpans?length:0};
+   }
   }
   internal static IEnumerable<Edge> Read(string key,byte[] bytes)=>ReadDetailed(key,bytes).Edges;
   internal static Result ReadDetailed(string key,byte[] bytes){

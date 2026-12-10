@@ -421,6 +421,21 @@ Survey: 4 SJA with 93 declared and 97 actual regions, 14,250 grid cells, 1,164 p
 (334 nonempty) and 1,552 neighbour slots; 3 STI framed prefixes plus the partial `st0160`,
 47 framed strings and 38 scanned path occurrences.
 
+The selected Mysree region 05 SJA metadata, sound and effect slots have original
+ARC joins to PLT (`0x3efa7724`), SAR (`0x2243c1dc`) and EPV (`0x12191ba1`)
+respectively. The matching slot/path families retain a class/type candidate and
+the original string span in the persistent graph; no class string is fabricated.
+Unknown naming profiles remain untyped. The selected-region collector consumes
+the same class classifier and exact source ranges, with no automatic traversal
+of other regions. The reference fixture records the three original target
+ordinals, sizes and SHA-256 digests.
+
+```powershell
+python Tests~/Reference/check_sja_region_references.py <probe-directory> --expected Tests~/Reference/sja_region_references_expected.json
+dotnet run --project Tests~/Core -- --sja-region-references-retail <probe-directory> Tests~/Reference/sja_region_references_expected.json
+```
+
+
 ## Collision and textures — SBC and TEX
 
 `CollisionSourceGraph` persists SBC header words, part and BVHC descriptor and node
