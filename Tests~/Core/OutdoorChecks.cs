@@ -17,5 +17,25 @@ internal static class OutdoorChecks {
  foreach(var row in root.GetProperty("grass").EnumerateObject()){var x=row.Value;var g=new Grass(resources[(row.Name,"GRS")]);Check(g.VertexCount==x.GetProperty("vertices").GetInt32()&&g.Cells.Length==x.GetProperty("cells").GetInt32()&&g.Tail.Length==x.GetProperty("tail_bytes").GetInt32(),row.Name+" counts");}
  foreach(var row in root.GetProperty("textures").EnumerateObject()){var x=row.Value;var t=new TextureData(resources[(row.Name,"TEX")]);Check(t.Width==x[0].GetInt32()&&t.Height==x[1].GetInt32()&&t.Mips==x[2].GetInt32()&&t.Format==x[3].GetInt32(),row.Name+" texture");}
  foreach(var row in root.GetProperty("scheduler").EnumerateObject()){var x=row.Value;var d=new Scheduler(resources[(row.Name,"SDL")]);Check(d.Tracks.Length==x.GetProperty("tracks").GetInt32(),"SDL tracks");var models=d.Tracks.Where(t=>t.Name=="mpModel"&&t.Resource!=null).ToArray();var rows=x.GetProperty("models").EnumerateArray().ToArray();Check(models.Length==rows.Length,"SDL models");for(int i=0;i<models.Length;i++)Check(models[i].Resource==rows[i].GetProperty("path").GetString()&&models[i].Parent==rows[i].GetProperty("parent").GetUInt32(),"SDL model ref");var pos=d.Tracks.Where(t=>t.Name=="mPos"&&t.Floats!=null).SelectMany(t=>t.Floats);Check(pos.SequenceEqual(x.GetProperty("positions").EnumerateArray().SelectMany(t=>t.EnumerateArray().Select(v=>v.GetSingle()))),"SDL positions");}
- Console.WriteLine($"PASS outdoor: {archives} archives, {resources.Count} unique resources, models/collision/trees/grass/textures/scheduler");return 0;}
+ // Use the original SJA slots, not fixture key order, to prove that the
+ // retail collision names actually form the three-pair profile.
+ var joints=resources.Where(x=>x.Key.Item2=="sja"&&x.Key.Item1.EndsWith("st0100",StringComparison.OrdinalIgnoreCase)).ToArray();
+ if(joints.Length==0)joints=resources.Where(x=>x.Key.Item2=="sja"&&x.Key.Item1.Contains("st0100",StringComparison.OrdinalIgnoreCase)).ToArray();
+ Check(joints.Length==1,"Mysree SJA fixture identity");
+ var region=new StageJoints(joints[0].Value).Regions[5];
+ var expectedCollisions=root.GetProperty("collisions");
+ var actualPaths=region.Collision.Where(x=>!string.IsNullOrEmpty(x)).Select(x=>x.Replace('/','\\')).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+ Check(actualPaths.SequenceEqual(expectedCollisions.EnumerateObject().Select(x=>x.Name).OrderBy(x=>x,StringComparer.Ordinal)),"Mysree actual SJA collision identity set");
+ for(int mode=0;mode<3;mode++){
+  var active=StageCollisionPreviewPolicy.Select(region.Collision,mode,out bool paired);
+  Check(paired,"Mysree paired SJA collision profile");
+  int count=0,vertices=0,triangles=0;
+  for(int i=0;i<active.Length;i++)if(active[i]){
+   string key=region.Collision[i].Replace('/','\\');
+   Check(key.EndsWith(mode==1?"_h00":"_e00",StringComparison.Ordinal)||key.EndsWith(mode==1?"_h01":"_e01",StringComparison.Ordinal)||key.EndsWith(mode==1?"_h02":"_e02",StringComparison.Ordinal),"Selected correct collision family");
+   var row=expectedCollisions.GetProperty(key);count++;vertices+=row.GetProperty("vertices").GetInt32();triangles+=row.GetProperty("triangles").GetInt32();
+  }
+  Check(count==(mode==0?0:3)&&vertices==(mode==0?0:mode==1?7230:22519)&&triangles==(mode==0?0:mode==1?13031:38629),"Mysree selected topology");
+ }
+ Console.WriteLine($"PASS outdoor: {archives} archives, {resources.Count} unique resources, models/collision/trees/grass/textures/scheduler and selected SJA collision topology");return 0;}
 }

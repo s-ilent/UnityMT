@@ -195,11 +195,12 @@ namespace UnityMT {
    internal RenderStats Render=new RenderStats(),Props=new RenderStats(),Trees=new RenderStats(),Grass=new RenderStats(),CollisionMeshes=new RenderStats();
    internal readonly List<LayoutStats> Layouts=new List<LayoutStats>();
    internal readonly List<string> InactiveRenderObjects=new List<string>();
-   internal int MeshColliders,EnabledMeshColliders,CollisionSlots;
+   internal int MeshColliders,EnabledMeshColliders,CollisionSlots,ActiveCollisionVertices,ActiveCollisionTriangles;
+   internal readonly List<string> ActiveCollisionAssets=new List<string>();
    internal int LightCount,LightsEnabled;
    internal bool RenderSubtreePresent;
 
-   internal bool SameTopology(Inspection other)=>Render.Meshes==other.Render.Meshes&&Render.Vertices==other.Render.Vertices&&Render.PopulatedRenderers==other.Render.PopulatedRenderers;
+   internal bool SameTopology(Inspection other)=>Render.Meshes==other.Render.Meshes&&Render.Vertices==other.Render.Vertices&&Render.PopulatedRenderers==other.Render.PopulatedRenderers&&EnabledMeshColliders==other.EnabledMeshColliders&&ActiveCollisionVertices==other.ActiveCollisionVertices&&ActiveCollisionTriangles==other.ActiveCollisionTriangles&&ActiveCollisionAssets.SequenceEqual(other.ActiveCollisionAssets);
 
    internal string ToJson(){
     var sb=new StringBuilder(1024);
@@ -210,7 +211,7 @@ namespace UnityMT {
     sb.Append(", \"trees\": ").Append(RenderJson(Trees));
     sb.Append(", \"grass\": ").Append(RenderJson(Grass));
     sb.Append(", \"layouts\": [").Append(string.Join(", ",Layouts.Select(l=>"{\"name\": "+J(l.Name)+", \"anchors\": "+l.Anchors+", \"anchorsWithMesh\": "+l.AnchorsWithMesh+", \"propInstances\": "+l.PropInstances+", \"meshRenderers\": "+l.MeshRenderers+"}"))).Append(']');
-    sb.Append(", \"collision\": {\"meshColliders\": ").Append(MeshColliders).Append(", \"enabled\": ").Append(EnabledMeshColliders).Append(", \"slots\": ").Append(CollisionSlots).Append(", \"meshes\": ").Append(RenderJson(CollisionMeshes)).Append('}');
+    sb.Append(", \"collision\": {\"meshColliders\": ").Append(MeshColliders).Append(", \"enabled\": ").Append(EnabledMeshColliders).Append(", \"slots\": ").Append(CollisionSlots).Append(", \"activeVertices\": ").Append(ActiveCollisionVertices).Append(", \"activeTriangles\": ").Append(ActiveCollisionTriangles).Append(", \"activeAssets\": [").Append(string.Join(", ",ActiveCollisionAssets.Select(J))).Append("], \"meshes\": ").Append(RenderJson(CollisionMeshes)).Append('}');
     sb.Append(", \"lights\": {\"count\": ").Append(LightCount).Append(", \"enabled\": ").Append(LightsEnabled).Append('}');
     sb.Append(", \"inactiveRenderObjects\": [").Append(string.Join(", ",InactiveRenderObjects.Select(J))).Append(']');
     sb.Append('}');
@@ -260,15 +261,19 @@ namespace UnityMT {
     if(!result.RenderSubtreePresent)result.Render.Add(scope);
    }
    result.MeshColliders=prefab.GetComponentsInChildren<MeshCollider>(true).Length;
-   result.EnabledMeshColliders=prefab.GetComponentsInChildren<MeshCollider>(true).Count(c=>c.enabled&&c.sharedMesh);
+   result.EnabledMeshColliders=prefab.GetComponentsInChildren<MeshCollider>(true).Count(c=>c.enabled&&c.sharedMesh&&RenderStats.ActiveInPrefab(c.transform));
    // SBC collision prefabs carry MeshColliders, not MeshFilters, so collect their
    // geometry separately; counting through RenderStats would report zero meshes.
    foreach(var collider in prefab.GetComponentsInChildren<MeshCollider>(true)){
     var mesh=collider.sharedMesh;if(!mesh)continue;
     result.CollisionMeshes.Meshes++;result.CollisionMeshes.Vertices+=mesh.vertexCount;result.CollisionMeshes.Triangles+=mesh.triangles.Length/3;
-    if(ValidationBatch.RenderStats.ActiveInPrefab(collider.transform))result.CollisionMeshes.PopulatedRenderers++;
+    if(collider.enabled&&RenderStats.ActiveInPrefab(collider.transform)){
+     result.CollisionMeshes.PopulatedRenderers++;result.ActiveCollisionVertices+=mesh.vertexCount;result.ActiveCollisionTriangles+=mesh.triangles.Length/3;
+     result.ActiveCollisionAssets.Add(AssetDatabase.GetAssetPath(mesh));
+    }
     result.CollisionMeshes.Renderers++;
    }
+   result.ActiveCollisionAssets.Sort(StringComparer.Ordinal);
    result.LightCount=prefab.GetComponentsInChildren<Light>(true).Length;
    result.LightsEnabled=prefab.GetComponentsInChildren<Light>(true).Count(l=>l.enabled);
    return result;

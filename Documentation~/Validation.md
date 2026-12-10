@@ -549,6 +549,14 @@ reference fixtures; they require a Unity Editor.
 
 **Outdoor**
 
+- Verify the actual SJA collision references in `st0100` region 05 with the existing
+  `--outdoor` source gate. The six retail SBC records in the reference manifest total
+  7,230 vertices / 13,031 triangles for H and 22,519 / 38,629 for E. Import each family
+  separately and None, with default prop collision settings, and inspect the active mesh
+  collider identities and topology in `stage-unity.json`. All six original collision
+  roots remain present; only the selected family should be active. A complete matched
+  filename profile is a provisional H/E projection policy, not proof of gameplay masks
+  or traversability. Inspect ground-level seams and raycast coverage before accepting it.
 - For validated static MODs with rejected MRLs, retain native geometry with the MOD
   importer’s existing fallback materials. The historical placement survey identifies
   `om507692` (bad texture index) and `om507451` (duplicate material hash) as concrete

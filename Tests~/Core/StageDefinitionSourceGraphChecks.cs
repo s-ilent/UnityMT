@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using UnityMT;
@@ -19,6 +20,23 @@ static class StageDefinitionSourceGraphChecks {
   Check(g.regions[0].neighbourRegionCandidates[0]==1&&g.regions[0].duplicateNeighbourCount==1&&g.regions[0].selfNeighbourCount==1&&g.regions[0].unresolvedNeighbourCount==1,"Neighbour identities retain duplicates and invalid values");
   var options=new JsonSerializerOptions{IncludeFields=true};var copy=JsonSerializer.Deserialize<StageDefinitionSourceGraph>(JsonSerializer.Serialize(g,options),options);Check(copy.GridCell(sja,1)==1&&copy.regions[1].fields.Length==12&&copy.regions[1].neighbours.Length==16,"Stage graph serialization");
   Array.Resize(ref sja,sja.Length-1);g=StageDefinitionSourceGraph.Build(sja);Check(!g.complete&&g.regions.Length==2&&g.regions[0].complete&&!g.regions[1].complete,"SJA truncated final region preserves prefix");g.Tree(sja);
-  Console.WriteLine("PASS stage definition source graph, invalid cells, partial framing and serialization");return 0;
+  // Test the same policy used by the actual importer. The six paths below
+  // are synthetic, with a deliberately shuffled H/E order.
+  string[] paths={"sample/sector_e02","sample/sector_h00","sample/sector_e00","sample/sector_h02","sample/sector_h01","sample/sector_e01"};
+  var h=StageCollisionPreviewPolicy.Select(paths,1,out bool paired);
+  Check(paired&&h.SequenceEqual(new[]{false,true,false,true,true,false}),"H family selection");
+  var e=StageCollisionPreviewPolicy.Select(paths,2,out paired);
+  Check(paired&&e.SequenceEqual(h.Select(x=>!x)),"E family selection");
+  Check(!StageCollisionPreviewPolicy.Select(paths,0,out paired).Any(x=>x)&&paired,"None selection");
+  paths[5]="sample/sector_e00";
+  Check(StageCollisionPreviewPolicy.Select(paths,1,out paired).SequenceEqual(new[]{true,false,false,false,false,false})&&!paired,"Duplicate rejects paired interpretation");
+  paths[5]="sample/sector_e99";
+  Check(StageCollisionPreviewPolicy.Select(paths,2,out paired).SequenceEqual(new[]{false,true,false,false,false,false})&&!paired,"Unmatched pair rejects profile");
+  paths[5]="sample/sector_other";
+  Check(!StageCollisionPreviewPolicy.Select(paths,0,out paired).Any(x=>x)&&!paired,"Unknown profile none");
+  var sparse=new[]{"","sample\\sector_e01","sample/sector_h01","sample/sector_e00","sample/sector_h00",""};
+  Check(StageCollisionPreviewPolicy.Select(sparse,1,out paired).SequenceEqual(new[]{false,false,true,false,true,false})&&paired,"Empty slots and path separators");
+  Check(!StageCollisionPreviewPolicy.Select(new[]{"","other"},1,out paired).Any(x=>x)&&!paired,"Legacy empty selected slot");
+  Console.WriteLine("PASS stage definition source graph, invalid cells, partial framing, serialization and collision selection policy");return 0;
  }
 }

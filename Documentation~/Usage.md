@@ -117,7 +117,7 @@ reference; existing material remaps and other importer behaviour are unchanged.
 
 | Option | Applies to | Effect |
 |---|---|---|
-| Collision | All importable areas | None, H / first reference, or E / second reference |
+| Collision | All importable areas | None; H or E. For a complete paired SJA chunk naming profile, select the whole family; otherwise use first/second reference as before. |
 | Resolve Static Props | Indoor stages | Resolves object placements through OMPP and maps them to prop prefabs |
 | Populate Trees | Outdoor regions | Resolves PLT anchors and maps tree models by hash |
 | Tree LOD Preview | Outdoor regions | Selects the existing PLT group preview |
