@@ -13,7 +13,7 @@ namespace UnityMT {
    return StageSourceGraph.Seeds(rom,stage,joints,region).Where(path=>string.Equals(Path.GetDirectoryName(path),folder,StringComparison.OrdinalIgnoreCase)).OrderBy(path=>path,StringComparer.Ordinal);
   }
   internal sealed class LayoutInventory {
-   internal string[] Keys;
+   internal string[] Keys,Missing;
    internal string Report;
   }
   internal static LayoutInventory Inventory(string stage,StageJoints joints,int region,Dictionary<string,byte[]> resources){
@@ -44,7 +44,7 @@ namespace UnityMT {
    var missing=required.Where(x=>!present.Contains(x)).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
    notes.Insert(0,"Regional LOT inventory: "+keys.Length+" collected layout identities; "+(required.Count-missing.Length)+"/"+required.Count+" distinct framed global/selected-cell GPL target identities present ("+global+" global, "+cell+" selected links); "+other+" other-region, "+unassigned+" unassigned, "+invalid+" invalid and "+partial+" unframed links not followed. Layout identity is not evidence of renderable scenery.");
    foreach(string key in missing)notes.Add("Regional GPL layout target not collected: "+key);
-   return new LayoutInventory{Keys=keys,Report=string.Join("\n",notes)};
+   return new LayoutInventory{Keys=keys,Missing=missing,Report=string.Join("\n",notes)};
   }
 
   internal static Dictionary<string,Layout> Find(string root,IEnumerable<string> keys,StageJoints joints,int region,List<string> notes=null){var result=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);int unsupported=0;foreach(string key in keys.Where(k=>k.EndsWith(".lot",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)){

@@ -446,7 +446,7 @@ namespace UnityMT {
     collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
     var experimental=new Foldout{text="Experimental Options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
     if(joints!=null){
-     AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>outdoorProps=v);
+     AddToggle(experimental,"Resolve Regional Static Props",outdoorProps,v=>{outdoorProps=v;RefreshDetails();});
       if(outdoorProps&&selected!="st0100")experimental.Add(new HelpBox("Uses the selected SJA grid region and supported LOT placements. Retail area validation currently covers st0100 / 05 only.",HelpBoxMessageType.Info));
      AddToggle(experimental,"Grass Preview",grass,v=>grass=v);
     }
@@ -603,7 +603,7 @@ namespace UnityMT {
    RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(rom,StageFolder(),renderKey,resources,Destination);}catch(Exception ex){renderDiagnostic=ex.Message;throw;}
    string[] regionalLotKeys=Array.Empty<string>();
    string regionalLayoutReport="";
-   var textureResolver=new RenderDependencies.TextureResolver(rom,Destination);
+   var textureResolver=new RenderDependencies.DependencyResolver(rom,Destination);
    string graphReport="";
    if(collectSourceGraph){
     var graphSeeds=SourceGraphSeeds();graphSeeds.UnionWith(sources);graphSeeds.UnionWith(renderPlan.Sources);
@@ -613,6 +613,7 @@ namespace UnityMT {
    }
    if(joints!=null&&outdoorProps){
     var layoutInventory=OutdoorProps.Inventory(selected,joints,region,resources);
+    if(layoutInventory.Missing.Length>0){textureResolver.CompleteLayouts(resources,layoutInventory.Missing);layoutInventory=OutdoorProps.Inventory(selected,joints,region,resources);}
     regionalLotKeys=layoutInventory.Keys;
     regionalLayoutReport="\n"+layoutInventory.Report;
    }
@@ -643,19 +644,19 @@ namespace UnityMT {
     }
     if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishMaterials(path,textureResolver);}
   }
-  string FinishMaterials(string path,RenderDependencies.TextureResolver resolver){
+  string FinishMaterials(string path,RenderDependencies.DependencyResolver resolver){
    if(graphlitMaterials){
     try{string report=GraphlitProbe.PrepareStageImportedMaterials(path,rom,Destination,out bool incomplete);renderWarning|=incomplete;renderDiagnostic+="\n"+report;Debug.Log(report);}
     catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){renderWarning=true;renderDiagnostic+="\nGraphlit material preview incomplete: "+ex.Message;Debug.LogWarning(ex.Message);}
    }
    return FinishTextureDependencies(path,resolver);
   }
-  string FinishTextureDependencies(string path,RenderDependencies.TextureResolver resolver){
+  string FinishTextureDependencies(string path,RenderDependencies.DependencyResolver resolver){
    resolver.InspectStage(path);
    InspectSelectedCollision(path);
    renderSources=renderSources.Concat(resolver.Sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    renderWarning|=resolver.Incomplete;
-   if(resolver.Notes.Count>0){string report="Texture dependencies and material bindings:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
+   if(resolver.Notes.Count>0){string report="Area dependencies and material bindings:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
    return path;
   }
   // Check the selected direct collision roots in the final prefab, without

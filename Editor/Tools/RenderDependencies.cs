@@ -7,11 +7,11 @@ using UnityEngine;
 namespace UnityMT {
  // Explicit browser dependency gate. Keep file writes and imports outside ScriptedImporters.
  internal static class RenderDependencies {
-  // Stage imports already extract the local ARC payloads. Follow only missing
-  // typed MRL texture references, without inferring their shader usage.
-  // A single lazy index serves architecture, vegetation and props in this import.
-  internal sealed class TextureResolver {
-   const uint TextureType=0x241f5debu;
+  // Stage imports already extract local ARC payloads. Follow missing exact typed
+  // MRL/EFL textures and framed scoped GPL layout references without inferring
+  // shader usage or gameplay semantics. Share one lazy directory index per import.
+  internal sealed class DependencyResolver {
+   const uint TextureType=0x241f5debu,LayoutType=0x15302ef4u;
    readonly string rom,destination;
    HashedResourceIndex index;
    readonly HashSet<string> verified=new HashSet<string>(StringComparer.Ordinal);
@@ -24,41 +24,42 @@ namespace UnityMT {
    internal readonly List<string> Notes=new List<string>();
    internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal bool Incomplete {get;private set;}
-   internal TextureResolver(string rom,string destination){this.rom=rom;this.destination=destination;}
+   internal DependencyResolver(string rom,string destination){this.rom=rom;this.destination=destination;}
    void BuildIndex(){
     if(index!=null)return;
     var pending=new HashedResourceIndex();
     int count=0;
     foreach(string archive in Directory.EnumerateFiles(rom,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal)){
-     if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing texture dependencies ("+count+" archives)",0.8f);
+     if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing area dependencies ("+count+" archives)",0.8f);
      try{
       if(new FileInfo(archive).Length==0)continue;
-      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType)pending.Add(entry.Path,entry.Type,archive);
-     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){pending.MarkIncomplete();Notes.Add("Texture index skipped "+archive+": "+ex.Message);}
+      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType||entry.Type==LayoutType)pending.Add(entry.Path,entry.Type,archive);
+     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){pending.MarkIncomplete();Notes.Add("Area dependency index skipped "+archive+": "+ex.Message);}
     }
     index=pending;
    }
-   byte[] Resolve(string stem,out string reason){
+   byte[] Resolve(string stem,uint type,string extension,out string reason){
+    string identity=stem+extension;
     reason=null;
     byte[] payload=null;
-    if(verified.Contains(stem)){reason="previously resolved payload not present in extraction or project";return null;}
-    if(failed.TryGetValue(stem,out reason))return null;
+    if(verified.Contains(identity)){reason="previously resolved payload not present in extraction or project";return null;}
+    if(failed.TryGetValue(identity,out reason))return null;
     try{
      BuildIndex();
      if(!index.Complete)reason="incomplete ARC directory index";
      else{
-      var hits=index.FindExactPath(stem,TextureType);
-      if(hits.Length==0)reason="no exact original TEX identity";
+      var hits=index.FindExactPath(stem,type);
+      if(hits.Length==0)reason="no exact original "+extension+" identity";
       else{
-       var status=HashedResourceIndex.VerifyCopies(hits,archive=>Arc.ReadExactCopies(archive,stem,TextureType,256*1024*1024),out payload);
+       var status=HashedResourceIndex.VerifyCopies(hits,archive=>Arc.ReadExactCopies(archive,stem,type,256*1024*1024),out payload);
        if(status!=HashedResourceIndex.CopyStatus.Verified)reason="copy verification: "+status;
-       else if(Arc.Extension(payload,TextureType)!=".tex")reason="original type has unexpected payload signature";
-       else if(resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive texture extraction budget exceeded";
-       else{resolvedBytes+=payload.LongLength;verified.Add(stem);Sources.UnionWith(hits.Select(h=>h.Archive));return payload;}
+       else if(Arc.Extension(payload,type)!=extension)reason="original type has unexpected payload signature";
+       else if(resolvedBytes+payload.LongLength>MaxResolvedBytes)reason="cross-archive dependency extraction budget exceeded";
+       else{resolvedBytes+=payload.LongLength;verified.Add(identity);Sources.UnionWith(hits.Select(h=>h.Archive));return payload;}
       }
      }
     }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){reason=ex.Message;}
-    failed.Add(stem,reason);return null;
+    failed.Add(identity,reason);return null;
    }
    void Report(string owner,string key,string detail,bool failure){
     Incomplete|=failure;
@@ -84,15 +85,34 @@ namespace UnityMT {
       string key=stem+".tex";
       // Local extracted payloads and existing project assets are not replaced.
       if(resources.ContainsKey(key)||File.Exists(destination+key)){
-       if(!sourceOnly&&verified.Contains(stem))affectedLibraries.Add(pair.Key);
+       if(!sourceOnly&&verified.Contains(key))affectedLibraries.Add(pair.Key);
        continue;
       }
-      byte[] payload=Resolve(stem,out string reason);
+      byte[] payload=Resolve(stem,TextureType,".tex",out string reason);
       if(payload==null){Report(pair.Key,key,(sourceOnly?"source-only effect reference; ":"")+reason,!sourceOnly);continue;}
       resources.Add(key,payload);
       pendingTextures.Add(key);if(!sourceOnly)affectedLibraries.Add(pair.Key);
       Report(pair.Key,key,(sourceOnly?"source-only effect reference; ":"")+"resolved exact typed cross-archive texture",false);
      }
+    }
+   }
+   // Follow only missing fully framed GPL targets scoped by the original SJA.
+   // The caller supplies exact .lot identities from the existing source reader.
+   // Do not grant closure using a stale or differently cased extracted asset.
+   internal void CompleteLayouts(Dictionary<string,byte[]> resources,IEnumerable<string> missing){
+    foreach(string key in missing.Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal)){
+     string stem;
+     try{
+      if(!key.EndsWith(".lot",StringComparison.Ordinal))throw new InvalidDataException("Expected LOT identity");
+      stem=ImportPaths.SafeRelative(key.Substring(0,key.Length-4));
+     }catch(InvalidDataException ex){Report("Scoped GPL",key,ex.Message,false);continue;}
+     if(resources.ContainsKey(key)){
+      Report("Scoped GPL",key,"case-differing collected identity; no replacement",false);continue;
+     }
+     byte[] payload=Resolve(stem,LayoutType,".lot",out string reason);
+     if(payload==null){Report("Scoped GPL",key,reason,false);continue;}
+     resources.Add(key,payload);
+     Report("Scoped GPL",key,"resolved exact typed cross-archive LOT",false);
     }
    }
    // Explicit tool action, after extraction and synchronous Refresh. Existing

@@ -127,7 +127,7 @@ importer behaviour are unchanged.
 | Grass Preview (Experimental) | Outdoor regions | Generates one quad per grass anchor with the preview shader |
 | Resolve Rigid Props and Native Motion Clips (Experimental) | Supported prop imports | Allows quantised rigid models to build SkinnedMeshRenderers and their clips |
 
-For regional props, the browser uses the same stage/grid archive selection as source collection. The diagnostic lists collected LOT identities and missing fully framed global/selected-cell GPL targets, separately from unsupported placement records or missing native prop meshes. It does not interpret activation volumes or infer geometry from GPL. Missing layout identities may include gameplay-only layouts.
+For regional props, the browser uses the same stage/grid archive selection as source collection. Fully framed global/selected-cell GPL targets missing from the selected archives are looked up by exact original type and path using the shared dependency resolver. Only verified original copies are collected. The diagnostic lists collected LOT identities and still-missing targets separately from unsupported placement records or missing native prop meshes. It does not interpret activation volumes or infer geometry from GPL. Missing layout identities may include gameplay-only layouts.
 
 Experimental Options are collapsed by default. Turning an option off does not delete
 assets already extracted, nor user mappings already set.

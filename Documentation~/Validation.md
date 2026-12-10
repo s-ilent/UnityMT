@@ -642,8 +642,9 @@ count is asserted until the original corpus is run.
   archives are selected; global/selected-cell GPL identity inventory is reported separately
   from projected geometry. Verify that the Mysree baseline does not regress, then choose
   another populated SJA stage and compare its exact archive/placement identities to the
-  scoped source collector before claiming coverage. This is not a guarantee that the preview
-  targets.
+  scoped source collector before claiming coverage. Missing fully framed scoped GPL targets
+  must resolve only through byte-identical exact typed copies; partial candidates and
+  other-region links must not be followed. A collected LOT is not necessarily projectable.
 - The harness does not score LOT prefix coverage or source-tree completeness as parse
   successes.
 - Reference agreement establishes decoding, not rendering. Visual correctness is a

@@ -10,7 +10,7 @@ namespace UnityMT {
   [MenuItem(Menu,true)] static bool CanImport()=>AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(Selection.activeObject)) is PltImporter;
   [MenuItem(Menu)] static void Import(){string path=AssetDatabase.GetAssetPath(Selection.activeObject);string zip=EditorUtility.OpenFilePanel("Select tree ARC ZIP","","zip");if(string.IsNullOrEmpty(zip))return;try{Populate(path,ObjectArchives.FromZip(zip));}catch(Exception ex){Debug.LogException(ex);}}
   internal static string[] Ids(string pltPath)=>new PlantTree(File.ReadAllBytes(pltPath)).Points.Select(p=>"om"+p.Id.ToString("D6")).Distinct().ToArray();
-  internal static void Populate(string pltPath,IEnumerable<KeyValuePair<string,byte[]>> archives,RenderDependencies.TextureResolver textureResolver=null){
+  internal static void Populate(string pltPath,IEnumerable<KeyValuePair<string,byte[]>> archives,RenderDependencies.DependencyResolver textureResolver=null){
    string root=ImportPaths.Root(pltPath);var wanted=new HashSet<string>(Ids(pltPath));var paths=new Dictionary<string,string>();var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var skipped=new List<string>();
    foreach(var source in archives){try{
     var arc=new Arc(source.Value);var entries=arc.Entries.Select(e=>new {Entry=e,Data=arc.Read(e)}).ToArray();
