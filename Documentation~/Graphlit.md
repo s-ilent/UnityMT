@@ -50,9 +50,106 @@ The intended translator consumes the existing typed MFX/MRL source representatio
 and resolves material operations independently of Unity shader property names. Graphlit
 provides native Lit and custom lighting targets, editable nodes and custom function
 nodes. Share graph assets by operation and state signature, keeping authored values
-on materials. Generate assets only in an explicit tool action, outside ScriptedImporter
-callbacks. Preserve source graphs, external remaps and stable asset IDs. No original
+on materials. Prepare shared graph files outside ScriptedImporter callbacks. The MRL importer
+can read prepared shader artifacts and project stable material subassets without
+writing files. Preserve source graphs, external remaps and stable asset IDs. No original
 rendering parity is implied by successful graph compilation.
+
+## Importing Graphlit materials with a stage
+
+Install the pinned Graphlit package and enable **Graphlit Material Preview** in
+the Scene Browser experimental import options. The ordinary Import Prefab action
+prepares primary-UV modulated Lit graphs for the actual stage's imported MRL
+dependencies, including imported props and trees. The original audited
+usershader/DDOShaderPackage.mfx is copied through the no-overwrite resource
+extractor into the project source tree. Shared graphs are prepared in
+Assets/DDON/Generated/Graphlit. Existing differing graph content is not
+overwritten. The importer creates the same material hash subassets, using
+exact authored texture bindings and property assignments, without creating
+external .mat files or remaps.
+
+Eligible MRLs receive the shader package, graph folder and opt-in setting.
+Libraries with a custom default shader, different shader package or different
+configured graph folder are skipped. Disable experimentalGraphlitPreview on
+an MRL importer to return to its prior preview. Unchecking the stage option
+only skips preparation on subsequent imports; it does not silently undo
+persistent settings shared by other stages. An explicitly assigned default shader
+also takes precedence over Graphlit during subsequent MRL imports.
+
+Ordinary repeated stage imports reuse exact existing graph files only after
+checking the imported shader, property contract and Graphlit reader. An
+unavailable artifact takes the full generation/validation path; a differing
+graph is never overwritten. Already configured MRLs avoid a forced reimport
+only when the current published materials pass the same source-plan,
+texture, property and identity checks, and no unremapped unsupported entry
+still uses a generated surface. The final published-library and stage-slot
+checks run in both cases. Explicit Graphlit research probes continue forcing
+two imports to test shader identity. Reuse counts are reported separately
+from newly configured libraries; this does not establish a measured speedup.
+
+The stage validation configuration accepts `graphlitMaterials: true`, the batch CLI
+accepts `--graphlit-materials 1`, and the existing PowerShell wrapper accepts
+`-GraphlitMaterials`. All use the same Scene Browser path. The stage report
+records the requested option; actual renderer shader counts remain separate. Preparation checks each successfully prepared candidate again
+after MRL import: shader identity, persistent material subasset identity,
+texture and authored property values, and supported surface state. The stage
+report distinguishes preparation failures from projection failures and lists
+actual renderer material slots by ownership and projection status. A bounded
+inventory logs material path/name, old and new shaders, status and slot
+occurrences. The same before/after slot audit runs in the existing stage
+preview batch. Slot correspondence is based on hierarchy sibling indices,
+renderer component ordinal and material slot, not names; it is not a geometry
+or pixel comparison. All renderer slots, including inactive renderers, are
+included. No visual improvement is inferred from these counts. The final audit requires
+unchanged material identities at corresponding renderer slots and checks
+expected shaders against the original slot IDs. Actual non-Graphlit slots
+are logged separately, with exact recipe rejection reasons even for libraries
+that contained no candidates, bound albedo identity, texture import status,
+and recorded albedo/UV selections where available. An absent named binding
+is not the same as a missing imported texture.
+
+For the Mysree scenery-water and reported prop material cases, run the
+read-only original-resource audit outside Unity:
+
+```text
+python Tests~/Reference/check_area_material_selections.py --mfx <original PC MFX> --root <extracted original MRL tree>
+```
+
+It identifies the three ma005 water MRL stems and six prop MRL stems,
+reports any missing targets, and preserves material hashes, class IDs,
+authored draw state, raw commands, exact MFX object/selection identities,
+texture-table references and declared pixel roots. Additional relative MRL
+paths can be supplied with `--mrl`. It does not establish runtime activation,
+texture availability in Unity or visual quality. Keep output private; no
+game payloads are written. Missing Graphlit or an
+unsupported source revision retains the normal stage projection with a
+diagnostic. This is an opt-in primary-UV preview, not automatic layered or
+original BRDF parity. The explicit batch/remap generator below remains a
+validation and research path.
+
+In a disposable project with a prepared MRL and Graphlit installed, the focused
+validation-only entry point `UnityMT.GraphlitProbe.RunImportedFallbackBatch`
+accepts `--isolated-validation --mrl-asset <imported MRL asset path>`. Optional
+`--fallback-case disabled|missing|missing-file|custom` isolates a transition in a
+disposable project. `missing` starts directly from a prepared MRL and selects
+an absent folder. `missing-file` requires `--empty-graph-folder <registered empty Assets folder>`
+and starts from the same prepared state, testing the separate missing-source-file
+case. The default runs disabled, missing-folder and explicit shader transitions.
+Each step checks the original source file, .meta and GUID before and after the
+settings commit; a lost identity is not repaired. The probe neither creates nor
+deletes graph folders. Each step reports its source GUID and success.
+A failed restoration is reported separately rather than replacing the first error.
+Do not reuse a failed validation project for stage acceptance. The importer avoids
+registering a source dependency under an unregistered graph folder and avoids
+registering built-in shader pseudo-paths as imported artifacts. Ordinary stage
+preparation explicitly reimports the library after generating missing graphs.
+The probe checks
+stable original and selected material identities and external remaps while
+disabling Graphlit, selecting an absent graph folder, assigning the Standard
+shader explicitly, and restoring the initial settings in a finally block. It
+requires at least one originally Graphlit-projected material. It does not delete
+or move graph files, and does not simulate package removal. An interrupted Unity
+process can prevent restoration; use only a disposable validation project.
 
 ## Expression lowering smoke test
 
@@ -894,3 +991,14 @@ used by a UV function with the named MOD attribute window in one coverage run.
 Profiles over the per-function budget are explicitly marked unexpanded. These
 profiles are syntactic and do not establish that the active GPU program uses the
 same vertex-fetch layout or control-flow branch.
+
+### Import-owned material projection
+
+The MRL importer has an opt-in experimentalGraphlitPreview setting. Assign the
+matching imported MFX source asset and the graphlitShaderFolder containing the
+prepared Surface_<key>.graphlit files. The importer uses the audited modulated
+primary-UV Lit policy, checks the canonical graph file and imported shader,
+validates exact texture bindings and preserves existing material subasset IDs.
+Missing or differing graphs and unsupported records retain the prior preview
+with a reason in the material library. Existing external remaps still win.
+No .mat or graph files are written from OnImportAsset.
