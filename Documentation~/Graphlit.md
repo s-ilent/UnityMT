@@ -129,7 +129,21 @@ validation and research path.
 
 In a disposable project with a prepared MRL and Graphlit installed, the focused
 validation-only entry point `UnityMT.GraphlitProbe.RunImportedFallbackBatch`
-accepts `--isolated-validation --mrl-asset <imported MRL asset path>`. It checks
+accepts `--isolated-validation --mrl-asset <imported MRL asset path>`. Optional
+`--fallback-case disabled|missing|missing-file|custom` isolates a transition in a
+disposable project. `missing` starts directly from a prepared MRL and selects
+an absent folder. `missing-file` requires `--empty-graph-folder <registered empty Assets folder>`
+and starts from the same prepared state, testing the separate missing-source-file
+case. The default runs disabled, missing-folder and explicit shader transitions.
+Each step checks the original source file, .meta and GUID before and after the
+settings commit; a lost identity is not repaired. The probe neither creates nor
+deletes graph folders. Each step reports its source GUID and success.
+A failed restoration is reported separately rather than replacing the first error.
+Do not reuse a failed validation project for stage acceptance. The importer avoids
+registering a source dependency under an unregistered graph folder and avoids
+registering built-in shader pseudo-paths as imported artifacts. Ordinary stage
+preparation explicitly reimports the library after generating missing graphs.
+The probe checks
 stable original and selected material identities and external remaps while
 disabling Graphlit, selecting an absent graph folder, assigning the Standard
 shader explicitly, and restoring the initial settings in a finally block. It
