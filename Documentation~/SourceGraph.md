@@ -251,6 +251,11 @@ The geometry/suffix field names remain earlier-source candidates; unsupported
 counts, changed headers or unmatched EOF retain opaque source bytes. The OMPP
 records for om511150 and om522590 have no primary model or effect provider but
 link these original collision resources. No collider is synthesized.
+`ObjectParameters.ResolveObjectCollision` exposes the exact original local ARC
+entry independently of primary-model availability. It requires the authored
+hash/type pair, one local match and COL magic, but does not gate source
+retention on the v114 framing profile. Unknown COL revisions remain retainable;
+absent, ambiguous and wrong-type dependencies never select a guessed entry.
 
 ```powershell
 python Tests~/Reference/check_col114.py <ddon-inn-props.zip> --expected Tests~/Reference/col114_expected.json
