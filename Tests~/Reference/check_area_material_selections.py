@@ -125,7 +125,7 @@ def selftest():
     # Synthetic records: test the exact handle/kind guards independently of Unity.
     obj, fn, tex = handle("FAlbedoMap",1), handle("FAlbedoMapWaterColor",2), handle("tAlbedoMap",3)
     records = {obj:{"name":"FAlbedoMap","kind":2},fn:{"name":"FAlbedoMapWaterColor","kind":2},
-               tex:{"name":"tAlbedoMap","kind":3}}
+               tex:{"name":"tAlbedoMap","kind":1}}
     b = bytearray(28+76+60+24)
     struct.pack_into("<4s6I", b,0,b"MRL\0",34,1,1,0,28,104)
     struct.pack_into("<I",b,28,0x241f5deb)
