@@ -96,6 +96,24 @@ namespace UnityMT.Validation {
    StageSourceGraph.Result Run(bool scoped=true)=>StageSourceGraph.Collect(dir,Array.Empty<string>(),
     new Dictionary<string,byte[]>{{"scr/st0322/etc/st0322_p.gpl",gpl}},scoped?joints.Regions[1]:null,null,scoped?scope:null);
    string selected="scr/st0322/etc/st0322_00m01n_p12.lot",other="scr/st0322/etc/st0322_01m00n_p13.lot",unassigned="scr/st0322/etc/st0322_01m01n_p14.lot";
+   string global="scr/st0322/etc/st0322_00m00n_p11.lot";
+   var preview=new Dictionary<string,byte[]>{{"scr/st0322/etc/st0322_p.gpl",gpl}};
+   var inventory=RegionalLayoutInventory.Inventory("st0322",joints,1,preview);
+   Check(inventory.Keys.Length==0&&inventory.Missing.SequenceEqual(new[]{global,selected}),"Preview inventory requests only framed global and selected identities");
+   preview.Add(global,new byte[0]);preview.Add(other,new byte[0]);preview.Add(unassigned,new byte[0]);
+   inventory=RegionalLayoutInventory.Inventory("st0322",joints,1,preview);
+   Check(inventory.Missing.SequenceEqual(new[]{selected}),"Preview inventory distinguishes collected and excluded target identities");
+   preview.Add(selected,new byte[0]);
+   Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.Length==0,"Preview inventory exact path closure");
+   W(gpl,2068,1);
+   Check(RegionalLayoutInventory.Inventory("st0322",joints,1,preview).Missing.Length==0,"Unframed GPL not eligible for preview dependency collection");
+   W(gpl,2068,0);
+   // File inventory uses the same source seed selection; no actual archive
+   // content is needed for this directory-only synthetic check.
+   string lotDir=Path.Combine(dir,"stage","st0322","lot");Directory.CreateDirectory(lotDir);
+   foreach(string name in new[]{"st0322_00m00n.arc","st0322_00m01n.arc","st0322_01m00n.arc","st0322_01m01n.arc"})File.WriteAllBytes(Path.Combine(lotDir,name),Array.Empty<byte>());
+   Check(RegionalLayoutInventory.CellArchives(dir,"st0322",joints,1).Select(Path.GetFileName).SequenceEqual(new[]{"st0322_00m00n.arc","st0322_00m01n.arc"}),"Preview archive selection global plus selected cell only");
+   Directory.Delete(Path.Combine(dir,"stage"),true);
    var a=Run();
    Check(a.KnownEdgesClosed&&a.GplGlobal==1&&a.GplGlobalResolved==1&&a.GplSelected==1&&a.GplSelectedResolved==1&&
     a.GplOtherRegion==1&&a.GplUnassigned==1&&a.Resources.ContainsKey(selected)&&!a.Resources.ContainsKey(other)&&!a.Resources.ContainsKey(unassigned)&&!a.Archives.Contains(otherArc),

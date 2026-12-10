@@ -645,6 +645,9 @@ count is asserted until the original corpus is run.
   scoped source collector before claiming coverage. Missing fully framed scoped GPL targets
   must resolve only through byte-identical exact typed copies; partial candidates and
   other-region links must not be followed. A collected LOT is not necessarily projectable.
+  `dotnet run --project Validation~/Harness -- stage-source-closure-selftest` exercises
+  the same regional inventory and archive selection used by the browser, using synthetic
+  grid/group records, including global sentinel and exclusion of other/unassigned cells.
 - The harness does not score LOT prefix coverage or source-tree completeness as parse
   successes.
 - Reference agreement establishes decoding, not rendering. Visual correctness is a

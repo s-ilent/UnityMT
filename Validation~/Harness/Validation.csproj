@@ -25,6 +25,7 @@
     <Compile Include="StageSourceClosure.cs" />
     <Compile Include="PlacementEvidence.cs" />
     <Compile Include="../../Editor/Tools/StageSourceGraph.cs" />
+    <Compile Include="../../Editor/Tools/RegionalLayoutInventory.cs" />
     <Compile Include="ArchiveClosure.cs" />
     <Compile Include="LotCensus.cs" />
     <Compile Include="Corpus.cs" />

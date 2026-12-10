@@ -76,8 +76,9 @@ namespace UnityMT {
      string path=destination+key;if(File.Exists(path))libraries.Add(key,File.ReadAllBytes(path));
     }
     foreach(var pair in libraries.OrderBy(p=>p.Key,StringComparer.Ordinal)){
-     var refs=ResourceReferences.ReadDetailed(pair.Key,pair.Value);
-     bool sourceOnly=!IsLibrary(pair.Key);
+     bool sourceOnly=!IsLibrary(pair.Key);ResourceReferences.Result refs;
+     try{refs=ResourceReferences.ReadDetailed(pair.Key,pair.Value);}
+     catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is System.Text.DecoderFallbackException){Report(pair.Key,"source reference inspection",ex.Message,!sourceOnly);continue;}
      foreach(var issue in refs.Issues)Report(pair.Key,"source reference inspection",issue,!sourceOnly);
      foreach(var edge in refs.Edges.Where(e=>!e.Candidate&&!e.LookupOnly&&e.TypeId==TextureType&&!e.PathHash.HasValue)){
       string stem;

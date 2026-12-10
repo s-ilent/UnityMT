@@ -590,7 +590,7 @@ namespace UnityMT {
    void StageFiles(string prefix){foreach(string suffix in new[]{".arc","_nonfreq.arc","_sbc.arc"})Add(Path.Combine(StageFolder(),prefix+suffix));}
    void ResourceArchive(string resource,bool required=false){if(string.IsNullOrEmpty(resource))return;string p=Path.Combine(rom,ImportPaths.SafeRelative(resource)+".arc");Add(p,required);}
    Add(StageArchive(selected),true);StageFiles(selected);
-   if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);if(outdoorProps){foreach(string archive in OutdoorProps.CellArchives(rom,selected,joints,region))Add(archive);}}
+   if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);if(outdoorProps){foreach(string archive in RegionalLayoutInventory.CellArchives(rom,selected,joints,region))Add(archive);}}
    else {ResourceArchive(info.Model);ResourceArchive(info.Light);ResourceArchive(info.Filter);string folder=Path.Combine(StageFolder(),"lot");if(Directory.Exists(folder))foreach(string p in Directory.GetFiles(folder,selected+"_*.arc"))Add(p);}
    var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs",".gpl"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);int done=0;
    foreach(string source in sources.OrderBy(x=>x,StringComparer.Ordinal)){EditorUtility.DisplayProgressBar("UnityMT scene import",Path.GetFileName(source),(float)done++/sources.Count);var a=new Arc(File.ReadAllBytes(source));foreach(var e in a.Entries){if(e.Path.StartsWith("effect/",StringComparison.OrdinalIgnoreCase))continue;var bytes=a.Read(e);string ext=Arc.Extension(bytes,e.Type);if(!allowed.Contains(ext))continue;
@@ -612,8 +612,8 @@ namespace UnityMT {
     graphReport="\n"+graph.Report;Debug.Log("UnityMT "+graph.Summary);renderPlan.Sources.UnionWith(graph.Archives);
    }
    if(joints!=null&&outdoorProps){
-    var layoutInventory=OutdoorProps.Inventory(selected,joints,region,resources);
-    if(layoutInventory.Missing.Length>0){textureResolver.CompleteLayouts(resources,layoutInventory.Missing);layoutInventory=OutdoorProps.Inventory(selected,joints,region,resources);}
+    var layoutInventory=RegionalLayoutInventory.Inventory(selected,joints,region,resources);
+    if(layoutInventory.Missing.Length>0){textureResolver.CompleteLayouts(resources,layoutInventory.Missing);layoutInventory=RegionalLayoutInventory.Inventory(selected,joints,region,resources);}
     regionalLotKeys=layoutInventory.Keys;
     regionalLayoutReport="\n"+layoutInventory.Report;
    }
