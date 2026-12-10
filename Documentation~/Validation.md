@@ -550,7 +550,10 @@ reference fixtures; they require a Unity Editor.
 **Outdoor**
 
 - Verify the actual SJA collision references in `st0100` region 05 with the existing
-  `--outdoor` source gate. The six retail SBC records in the reference manifest total
+  `--outdoor` source gate, passing the original `nativePC/rom` directory as its optional
+  fourth argument if the probe ZIP lacks the stage SJA. The original payload gate still
+  runs without it and explicitly reports when the SJA check was skipped. The six retail
+  SBC records in the reference manifest total
   7,230 vertices / 13,031 triangles for H and 22,519 / 38,629 for E. Import each family
   separately and None, with default prop collision settings, and inspect the active mesh
   collider identities and topology in `stage-unity.json`. All six original collision
