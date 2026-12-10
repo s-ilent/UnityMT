@@ -12,6 +12,7 @@ namespace UnityMT {
   // shader usage or gameplay semantics. Share one lazy directory index per import.
   internal sealed class DependencyResolver {
    const uint TextureType=0x241f5debu,LayoutType=0x15302ef4u,ModelType=0x58a15856u,MaterialType=0x2749c8a8u;
+   const uint SchedulerType=0x4c0db839u,CollisionType=0x51fc779fu,PlantType=0x3efa7724u,GrassType=0x2739b57cu;
    readonly string rom,destination;
    HashedResourceIndex index;
    readonly HashSet<string> verified=new HashSet<string>(StringComparer.Ordinal);
@@ -33,7 +34,7 @@ namespace UnityMT {
      if((count++&255)==0)EditorUtility.DisplayProgressBar("UnityMT scene import","Indexing area dependencies ("+count+" archives)",0.8f);
      try{
       if(new FileInfo(archive).Length==0)continue;
-      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType||entry.Type==LayoutType||entry.Type==ModelType||entry.Type==MaterialType)pending.Add(entry.Path,entry.Type,archive);
+      foreach(var entry in Arc.ReadIndex(archive))if(entry.Type==TextureType||entry.Type==LayoutType||entry.Type==ModelType||entry.Type==MaterialType||entry.Type==SchedulerType||entry.Type==CollisionType||entry.Type==PlantType||entry.Type==GrassType)pending.Add(entry.Path,entry.Type,archive);
      }catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException||ex is UnauthorizedAccessException){pending.MarkIncomplete();Notes.Add("Area dependency index skipped "+archive+": "+ex.Message);}
     }
     index=pending;
@@ -64,6 +65,23 @@ namespace UnityMT {
     Incomplete|=failure;
     string line=owner+" -> "+key+": "+detail;
     if(reported.Add(line))Notes.Add(line);
+   }
+   // Seed entries carry original ARC types independently of file extensions.
+   // An existing project file is not proof that this installation supplies the
+   // same identity; recover the original bytes and let WriteResources check it.
+   internal byte[] StageResource(string owner,string key,uint type,Dictionary<string,byte[]> resources,Dictionary<string,uint> types,bool required){
+    if(resources.TryGetValue(key,out var local)){
+     if(types.TryGetValue(key,out uint actual)&&actual==type)return local;
+     Report(owner,key,"collected resource case/type mismatch; no substitution",required);return null;
+    }
+    string extension=Path.GetExtension(key),stem;
+    try{stem=ImportPaths.SafeRelative(key.Substring(0,key.Length-extension.Length));}
+    catch(InvalidDataException ex){Report(owner,key,ex.Message,required);return null;}
+    var payload=Resolve(stem,type,extension,out string reason);
+    if(payload==null){Report(owner,key,reason,required);return null;}
+    resources.Add(key,payload);types.Add(key,type);
+    Report(owner,key,"verified exact typed cross-archive dependency",false);
+    return payload;
    }
    internal void Complete(Dictionary<string,byte[]> resources,IEnumerable<string> existingLibraries=null){
     // Snapshot original references before adding TEX entries. EFL references
@@ -210,26 +228,11 @@ namespace UnityMT {
    internal bool Incomplete;
    internal string Report=>string.Join("\n",Notes);
   }
-  internal static Plan Prepare(string rom,string stageFolder,string renderKey,Dictionary<string,byte[]> resources,string destination){
+  internal static Plan Prepare(string renderKey,Dictionary<string,byte[]> resources,Dictionary<string,uint> types,string destination,DependencyResolver resolver,bool includeGrass){
    var p=new Plan();p.Notes.Add("Scheduler: "+renderKey);
-   byte[] Get(string key){if(resources.TryGetValue(key,out var b))return b;string path=destination+key;return File.Exists(path)?File.ReadAllBytes(path):null;}
-   // Only search archives if an explicit model or material dependency is missing. Read encrypted
-   // directory tables, not the complete scenery archives, until a matching path is found.
-   Dictionary<string,List<string>> index=null;
-   void BuildIndex(){if(index!=null)return;index=new Dictionary<string,List<string>>(StringComparer.OrdinalIgnoreCase);
-    var folders=new[]{Path.Combine(rom,"scr"),stageFolder};
-    foreach(string folder in folders){if(!Directory.Exists(folder))continue;foreach(string archive in Directory.EnumerateFiles(folder,"*.arc",SearchOption.AllDirectories).OrderBy(x=>x,StringComparer.Ordinal)){
-     try{foreach(var e in Arc.ReadIndex(archive)){if(!index.TryGetValue(e.Path,out var list))index[e.Path]=list=new List<string>();if(!list.Contains(archive))list.Add(archive);}}
-     catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException){p.Notes.Add("Skipped unreadable ARC index: "+archive+" ("+ex.Message+")");}
-    }}
-   }
-   byte[] Find(string key){var data=Get(key);if(data!=null)return data;BuildIndex();string stem=key.Substring(0,key.Length-Path.GetExtension(key).Length);if(!index.TryGetValue(stem,out var files))return null;
-    byte[] found=null;foreach(string file in files){var arc=new Arc(File.ReadAllBytes(file));foreach(var e in arc.Entries.Where(e=>string.Equals(e.Path,stem,StringComparison.OrdinalIgnoreCase))){var bytes=arc.Read(e);if(!string.Equals(e.Path+Arc.Extension(bytes,e.Type),key,StringComparison.OrdinalIgnoreCase))continue;
-     if(found!=null&&!ArchiveTools.Equal(found,bytes))throw new InvalidDataException("Conflicting archive candidates for "+key);found=bytes;p.Sources.Add(file);p.Notes.Add("Resolved "+key+" from "+file);}}
-    if(found!=null)resources[key]=found;return found;
-   }
+   byte[] Find(string key,uint type,bool required=true)=>resolver.StageResource(renderKey,key,type,resources,types,required);
    try{
-    var blob=Find(renderKey);if(blob==null)throw new InvalidDataException("Render scheduler missing: "+renderKey);
+    var blob=Find(renderKey,0x4c0db839u);if(blob==null)throw new InvalidDataException("Render scheduler missing: "+renderKey);
     var d=new Scheduler(blob);var settings=AssetImporter.GetAtPath(destination+renderKey) as SdlImporter;bool special=settings!=null&&settings.includeSpecialDrawModels;
     foreach(var obj in d.Tracks.Where(t=>t.Kind==2)){
      var model=d.Property(obj,"mpModel");if(model?.Resource==null||model.ResourceType!=0x58a15856u)continue;
@@ -237,12 +240,17 @@ namespace UnityMT {
      p.Notes.Add($"Track {obj.Index}: {key}; draw mode {(draw==null?"unknown":draw.UInt.ToString())}; {(active?"active":"special/inactive")}");
      if(!p.Models.Contains(key))p.Models.Add(key);if(active&&!p.ActiveModels.Contains(key))p.ActiveModels.Add(key);
     }
+    if(includeGrass)foreach(var obj in d.Tracks.Where(t=>t.Kind==2)){
+     var track=d.Property(obj,"mpGrass");var draw=d.Property(obj,"Draw");
+     if(track?.Resource==null||track.ResourceType!=0x2739b57cu||(draw!=null&&draw.UInt==0))continue;
+     string key=ImportPaths.SafeRelative(track.Resource)+".grs";if(Find(key,0x2739b57cu)==null)p.Notes.Add("Requested grass source missing: "+key);
+    }
     if(p.Models.Count==0){foreach(var t in d.Tracks.Where(t=>t.Name=="mpModel"||t.ResourceType==0x58a15856u))p.Notes.Add($"Unresolved model track {t.Index}: {t.Name}; kind {t.Kind}; keys {t.Count}; path {t.Resource}");throw new InvalidDataException("Render scheduler has no supported static model bindings");}
     if(p.ActiveModels.Count==0)throw new InvalidDataException("All scenery model bindings are disabled special draw modes");
-    foreach(string key in p.Models){var b=Find(key);if(b==null){p.Notes.Add("Missing model payload: "+key);continue;}
+    foreach(string key in p.Models){var b=Find(key,0x58a15856u,p.ActiveModels.Contains(key));if(b==null){p.Notes.Add("Missing model payload: "+key);continue;}
      try{var m=new Model(b);p.Notes.Add($"MOD validated: {key}; {m.Groups.Length} groups, {m.Positions.Length/3} vertices");}
      catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){var h=new Bin(b);string header=b.Length>=12?$"version={h.U16(4)}, bones={h.U16(6)}, groups={h.U16(8)}":"short header";p.Notes.Add("MOD rejected: "+key+" ("+header+"): "+ex.Message);continue;}
-     string mrl=Path.ChangeExtension(key,".mrl");var mb=Find(mrl);if(mb==null){p.Notes.Add("Missing MRL (model can use fallback): "+mrl);continue;}
+     string mrl=Path.ChangeExtension(key,".mrl");var mb=Find(mrl,0x2749c8a8u,p.ActiveModels.Contains(key));if(mb==null){p.Notes.Add("Missing MRL (model can use fallback): "+mrl);continue;}
      try{new MaterialData(mb);if(!p.Materials.Contains(mrl))p.Materials.Add(mrl);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){p.Notes.Add("MRL rejected: "+mrl+": "+ex.Message);}
     }
     return p;

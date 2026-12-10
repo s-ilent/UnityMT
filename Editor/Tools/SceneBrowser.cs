@@ -592,21 +592,34 @@ namespace UnityMT {
    Add(StageArchive(selected),true);StageFiles(selected);
    if(joints!=null){var r=joints.Regions[region];StageFiles(selected+"_"+region.ToString("D2"));ResourceArchive(r.Model);ResourceArchive(r.Light);if(outdoorProps){foreach(string archive in RegionalLayoutInventory.CellArchives(rom,selected,joints,region))Add(archive);}}
    else {ResourceArchive(info.Model);ResourceArchive(info.Light);ResourceArchive(info.Filter);string folder=Path.Combine(StageFolder(),"lot");if(Directory.Exists(folder))foreach(string p in Directory.GetFiles(folder,selected+"_*.arc"))Add(p);}
-   var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs",".gpl"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);int done=0;
+   var allowed=new HashSet<string>{".sti",".sja",".sdl",".sbc",".mtmod",".mrl",".tex",".lot",".plt",".grs",".gpl"};var resources=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);var resourceTypes=new Dictionary<string,uint>(StringComparer.Ordinal);int done=0;
    foreach(string source in sources.OrderBy(x=>x,StringComparer.Ordinal)){EditorUtility.DisplayProgressBar("UnityMT scene import",Path.GetFileName(source),(float)done++/sources.Count);var a=new Arc(File.ReadAllBytes(source));foreach(var e in a.Entries){if(e.Path.StartsWith("effect/",StringComparison.OrdinalIgnoreCase))continue;var bytes=a.Read(e);string ext=Arc.Extension(bytes,e.Type);if(!allowed.Contains(ext))continue;
     // Do not invoke the unsupported STI importer during an otherwise valid outdoor preview.
     // Original payload remains in the source ARC; no extracted file is removed or overwritten.
     if(ext==".sti"&&joints!=null&&info==null&&string.Equals(e.Path,stiResource,StringComparison.OrdinalIgnoreCase))continue;
-    string key=e.Path+ext;if(resources.TryGetValue(key,out var prior)&&!ArchiveTools.Equal(prior,bytes))throw new InvalidDataException("Conflicting stage resource: "+key);resources[key]=bytes;}}
+    string key=e.Path+ext;if(resources.TryGetValue(key,out var prior)&&(!ArchiveTools.Equal(prior,bytes)||!resourceTypes.TryGetValue(key,out uint originalType)||originalType!=e.Type))throw new InvalidDataException("Conflicting stage resource identity: "+key);resources[key]=bytes;resourceTypes[key]=e.Type;}}
    string Key(string resource,string ext)=>ImportPaths.SafeRelative(resource)+ext;
    string renderKey=Key(ModelResource(),".sdl");
-   RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(rom,StageFolder(),renderKey,resources,Destination);}catch(Exception ex){renderDiagnostic=ex.Message;throw;}
+   var textureResolver=new RenderDependencies.DependencyResolver(rom,Destination);
+   RenderDependencies.Plan renderPlan;try{renderPlan=RenderDependencies.Prepare(renderKey,resources,resourceTypes,Destination,textureResolver,joints!=null&&grass);}catch(Exception ex){renderDiagnostic=ex.Message+"\n"+string.Join("\n",textureResolver.Notes);throw;}
+   // Collect the same direct resource slots consumed by the native stage importers.
+   // All collision slots are retained, but only the requested family is required.
+   void Direct(string owner,string resource,string ext,uint type,bool required){if(!string.IsNullOrEmpty(resource))textureResolver.StageResource(owner,Key(resource,ext),type,resources,resourceTypes,required);}
+   if(joints!=null){
+    var r=joints.Regions[region];var active=StageCollisionPreviewPolicy.Select(r.Collision,collision,out _);
+    for(int i=0;i<r.Collision.Length;i++)Direct("Region collision "+i,r.Collision[i],".sbc",0x51fc779fu,active[i]);
+    if(lights)Direct("Region lighting",r.Light,".sdl",0x4c0db839u,true);
+    if(trees&&!string.IsNullOrEmpty(r.Metadata)&&StageDefinitionSourceGraph.RegionSlotClass("Metadata",r.Metadata)=="rPlantTree")Direct("Region vegetation",r.Metadata,".plt",0x3efa7724u,true);
+   }else{
+    for(int i=0;i<info.Collisions.Length;i++)Direct("Stage collision "+i,info.Collisions[i],".sbc",0x51fc779fu,collision==i+1&&i<2);
+    Direct("Stage filter",info.Filter,".sdl",0x4c0db839u,false);
+    Direct("Stage lighting",info.Light,".sdl",0x4c0db839u,lights);
+   }
    string[] regionalLotKeys=Array.Empty<string>();
    string regionalLayoutReport="";
-   var textureResolver=new RenderDependencies.DependencyResolver(rom,Destination);
    string graphReport="";
    if(collectSourceGraph){
-    var graphSeeds=SourceGraphSeeds();graphSeeds.UnionWith(sources);graphSeeds.UnionWith(renderPlan.Sources);
+    var graphSeeds=SourceGraphSeeds();graphSeeds.UnionWith(sources);graphSeeds.UnionWith(renderPlan.Sources);graphSeeds.UnionWith(textureResolver.Sources);
     var graph=StageSourceGraph.Collect(rom,graphSeeds,resources,joints==null?null:joints.Regions[region],SourceGraphProgress,joints==null?null:new StageSourceGraph.RegionScope(selected,joints,region));
     foreach(var pair in graph.Resources){if(pair.Key.EndsWith(".sti",StringComparison.OrdinalIgnoreCase)&&joints!=null&&info==null&&string.Equals(pair.Key,Key(stiResource,".sti"),StringComparison.OrdinalIgnoreCase)){resources[Path.ChangeExtension(pair.Key,".sti.mtres")]=pair.Value;continue;}resources[pair.Key]=pair.Value;}
     graphReport="\n"+graph.Report;Debug.Log("UnityMT "+graph.Summary);renderPlan.Sources.UnionWith(graph.Archives);

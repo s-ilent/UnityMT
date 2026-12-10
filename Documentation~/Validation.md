@@ -509,6 +509,8 @@ itself and the launched process is not necessarily the one that did the work. Pr
 earlier reports outside the results directory before rerunning. This gate establishes
 successful import execution, not visual fidelity or traversability.
 
+Stage dependency recovery uses exact original typed identities for render SDL, MOD, MRL, direct SBC, requested light SDL, and supported PLT/GRS paths. For a missing local dependency, compare original source copies and the extracted payload; a mismatched case or type, conflicting copies, or incomplete index must not be accepted. Check that active scenery still gates the result and missing optional native resources remain diagnostic rather than guessed. Test with an already extracted project as well as a clean project; a stale file must not establish source closure.
+
 Object-model recovery uses the original primary hash and type. The existing
 `--hashed-resource-references` regression exercises the shared local/external identity
 policy, including wrong type, duplicate copies, distinct-path hash collisions
