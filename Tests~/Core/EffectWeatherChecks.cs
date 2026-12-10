@@ -33,6 +33,42 @@ static class EffectWeatherChecks {
   foreach(int off in new[]{4,8,48}){var bad=(byte[])bytes.Clone();for(int i=0;i<4;i++)bad[off+i]=255;bool rejected=false;try{ParticlePreviewEntry.Read(bad);}catch(Exception ex) when(ex is InvalidDataException||ex is OverflowException){rejected=true;}Eq(rejected,"Reject corrupt source "+off);}
   Console.WriteLine("PASS particle entry preview: 9 entries, 3 malformed sources");return 0;
  }
+ // The exact affected area EFLs exercise the source-reference contract used by
+ // both the complete stage graph and the normal import texture resolver.
+ internal static int AreaEffectReferences(string bundle,string manifest){
+  using var zip=ZipFile.OpenRead(bundle);
+  using var doc=JsonDocument.Parse(File.ReadAllText(manifest));
+  int textureSlots=0,atlasSlots=0,files=0;var textures=new HashSet<string>(StringComparer.Ordinal);
+  const uint tex=0x241f5debu,ean=0x4e397417u;
+  foreach(var row in doc.RootElement.EnumerateArray()){
+   using var ms=new MemoryStream();using(var stream=zip.GetEntry(row.GetProperty("archive").GetString()).Open())stream.CopyTo(ms);
+   var arc=new Arc(ms.ToArray());var entry=arc.Entries[row.GetProperty("ordinal").GetInt32()];
+   Eq(entry.Type==ObjectEffectDependencies.ListType&&entry.Path==row.GetProperty("path").GetString(),"Original EFL ARC identity");
+   var bytes=arc.Read(entry);
+   Eq(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==row.GetProperty("sha256").GetString(),"Original EFL digest");
+   var refs=ResourceReferences.ReadDetailed(entry.Path+".mtefl",bytes);
+   Eq(refs.Issues.Count==0,"Affected EFL source framing");
+   var typed=refs.Edges.Where(e=>!e.Candidate&&!e.LookupOnly&&!e.TokenScan&&!e.PathHash.HasValue&&(e.TypeId==tex||e.TypeId==ean)).ToArray();
+   var expected=new HashSet<(string path,uint type)>();
+   Eq(typed.Length==row.GetProperty("references").GetArrayLength(),"All original texture and atlas slot occurrences retained");
+   foreach(var field in row.GetProperty("references").EnumerateArray()){
+    int offset=field[0].GetInt32();bool texture=field[1].GetString()=="TEX";
+    string path=field[2].GetString();uint type=texture?tex:ean;
+    var actual=typed.Single(e=>e.Offset==offset&&e.TypeId==type&&e.Path==path);
+    Eq(actual.Length==64&&actual.Class==(texture?"rTexture":"rEffectAnim")&&actual.Extensions.Single()==(texture?".tex":".mtean"),"Exact original typed path slot");
+    Eq(ResourceReferences.Matches(actual,path+actual.Extensions[0],type)&&!ResourceReferences.Matches(actual,path+actual.Extensions[0],texture?ean:tex),"Same-stem different ARC class never satisfies typed edge");
+    expected.Add((path,type));
+    var local=arc.Entries.Where(e=>e.Path==path&&e.Type==type).ToArray();
+    if(texture){textureSlots++;textures.Add(path);Eq(local.Length==0,"Original probe does not contain the shared TEX payload");}
+    else{atlasSlots++;Eq(local.Length==1&&new Bin(arc.Read(local[0])).Text(0,4)=="EAN","Original EAN counterpart retained independently");}
+   }
+   var grouped=ResourceReferences.GroupForCollection(refs.Edges).Where(e=>e.Path!=null&&e.Path.StartsWith("effect/tex/cm/",StringComparison.Ordinal)).ToArray();
+   Eq(grouped.Length==expected.Count&&grouped.All(e=>e.TypeId.HasValue&&!e.Candidate&&!e.LookupOnly&&!e.TokenScan&&expected.Contains((e.Path,e.TypeId.Value))),"Grouping removes redundant token scans without conflating TEX and EAN");
+   files++;
+  }
+  Eq(files==3&&textureSlots==22&&atlasSlots==22&&textures.Count==9,"Affected original source totals");
+  Console.WriteLine($"PASS affected EFL source references: {files} resources, {textureSlots} TEX slots, {atlasSlots} EAN slots, {textures.Count} shared TEX identities");return 0;
+ }
  // Exercise the same resolver used by PropBundleTools against original archives.
  internal static int EffectRenderSources(string root){
   var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int refs=0,matched=0,mrl=0,negatives=0;
