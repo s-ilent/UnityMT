@@ -237,9 +237,26 @@ are dispatched by exact ARC type ID and compatible header, never generic TBL sni
 A candidate layout is exposed only when counts, revision and exact EOF agree; no
 partial row interpretation is promoted on a failed profile. COL preserves nested
 index, geometry and node suffix rows, with attack rows opaque. The reconstructed
-Season 2 source layouts have not been validated against retail Season 3 PC bytes.
+Season 2 field semantics remain unverified in retail Season 3 PC bytes.
 Raw resource-path pairs are not resolved as dependencies. No collision, lighting,
 NPC, occlusion or gameplay projection consumes these candidate records.
+
+The original PC COL v114 bounded single-node profile is separately framed from
+v110. In the inn-prop bundle, all 13 original `rObjCollision` resources have
+zero or one opaque 19-byte index row, one 73-byte geometry row, a 16-byte node
+suffix and zero attack rows. The nested node and attack headers carry matching
+original identity words, independently verified against the exact ARC path hash
+and the authored OMPP collision pair. Keep those original header spans and words.
+The geometry/suffix field names remain earlier-source candidates; unsupported
+counts, changed headers or unmatched EOF retain opaque source bytes. The OMPP
+records for om511150 and om522590 have no primary model or effect provider but
+link these original collision resources. No collider is synthesized.
+
+```powershell
+python Tests~/Reference/check_col114.py <ddon-inn-props.zip> --expected Tests~/Reference/col114_expected.json
+dotnet run --project Tests~/Core -- --col114-retail <ddon-inn-props.zip> Tests~/Reference/col114_expected.json
+```
+
 
 ## Spatial schemas — XFS v15 and ZON
 

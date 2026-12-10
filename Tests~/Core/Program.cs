@@ -14,7 +14,7 @@ if(args.Length==3&&args[0]=="--environment-retail-candidates"){try{return Weathe
   
 if(args.Length==3&&args[0]=="--gmd-spans"){try{return GuiMessageChecks.Retail(args[1],args[2]);}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
   
-if(args.Length==1&&args[0]=="--world-source-graph"){try{return WorldSourceGraphChecks.Run();}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
+if(args.Length==3&&args[0]=="--col114-retail"){try{return WorldSourceGraphChecks.Col114Retail(args[1],args[2]);}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}if(args.Length==1&&args[0]=="--world-source-graph"){try{return WorldSourceGraphChecks.Run();}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
   
 if(args.Length==3&&args[0]=="--world-retail-candidates"){try{return WorldSourceGraphChecks.RunRetail(args[1],args[2]);}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
   
