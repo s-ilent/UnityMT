@@ -655,7 +655,7 @@ namespace UnityMT {
    }
     string path=Destination+Key(sjaResource,".sja");var importer=AssetImporter.GetAtPath(path) as SjaImporter;if(!importer)throw new InvalidDataException("SJA importer unavailable");importer.regions=new[]{region};importer.collision=(SjaImporter.CollisionPreview)collision;importer.includeLights=lights;importer.includeTreeAnchors=trees;importer.includeGrass=grass;ImporterSettings.Commit(importer);if(missing.Count>0){renderWarning=true;renderDiagnostic+="\nMissing tree resources: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing tree resources: "+string.Join(", ",missing));}
     if(outdoorProps){var layoutNotes=new List<string>();var layouts=OutdoorProps.Find(Destination,regionalLotKeys,joints,region,layoutNotes);if(layoutNotes.Count>0)renderDiagnostic+="\n"+string.Join("\n",layoutNotes);var ids=layouts.Values.SelectMany(l=>l.Placements).Where(p=>joints.RegionAt(p.Position[0],p.Position[2])==region).Select(p=>p.ObjectId).Distinct().ToArray();var missingProps=new List<string>();if(layouts.Count>0){propResult=PropBundleTools.ImportObjectsWithRigidPreview(path,ObjectArchives.FromInstall(rom,ids,missingProps),layouts,p=>joints.RegionAt(p.Position[0],p.Position[2])==region,region,experimentalAnimatedProps,textureResolver);renderDiagnostic+="\n"+propResult.Diagnostic;propWarning=propResult.MaterialNotes.Count>0||propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missingProps.Count>0;if(missingProps.Count>0)renderDiagnostic+="\nMissing regional prop archives: "+string.Join(", ",missingProps);}else {propWarning=true;renderDiagnostic+="\nNo supported placements in selected region; inspect regional LOT inventory.";OutdoorProps.SetLayouts(path,region,Array.Empty<string>());}}
-    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return FinishMaterials(path,textureResolver);
+    else OutdoorProps.SetLayouts(path,region,Array.Empty<string>());return FinishMaterials(path,textureResolver,renderPlan);
    }else{string path=Destination+Key(stiResource,".sti");var importer=AssetImporter.GetAtPath(path) as StiImporter;if(!importer)throw new InvalidDataException("STI importer unavailable");importer.collision=(StiImporter.CollisionPreview)collision;importer.includeLights=lights;
     // Save stage options before mapping, but attach layouts only after their prefab mappings
     // have been imported. The final check must inspect the assembled STI, not architecture alone.
@@ -670,19 +670,19 @@ namespace UnityMT {
      propWarning=propResult.MaterialNotes.Count>0||propResult.Rendered<propResult.Expected||propResult.Attached!=propResult.Layouts||missing.Count>0;
      if(propWarning)Debug.LogWarning("UnityMT: "+propResult.Summary+" Check layout and model diagnostics.");
     }
-    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishMaterials(path,textureResolver);}
+    if(missing.Count>0){renderDiagnostic+="\nMissing prop archives: "+string.Join(", ",missing);Debug.LogWarning("UnityMT: missing prop archives: "+string.Join(", ",missing));}return FinishMaterials(path,textureResolver,renderPlan);}
   }
-  string FinishMaterials(string path,RenderDependencies.DependencyResolver resolver){
+  string FinishMaterials(string path,RenderDependencies.DependencyResolver resolver,RenderDependencies.Plan plan){
    if(graphlitMaterials){
     try{string report=GraphlitProbe.PrepareStageImportedMaterials(path,rom,Destination,out bool incomplete);renderWarning|=incomplete;renderDiagnostic+="\n"+report;Debug.Log(report);}
     catch(Exception ex) when(ex is InvalidDataException||ex is InvalidOperationException||ex is IOException||ex is ArgumentException||ex is UnauthorizedAccessException){renderWarning=true;renderDiagnostic+="\nGraphlit material preview incomplete: "+ex.Message;Debug.LogWarning(ex.Message);}
    }
-   return FinishTextureDependencies(path,resolver);
+   return FinishTextureDependencies(path,resolver,plan);
   }
-  string FinishTextureDependencies(string path,RenderDependencies.DependencyResolver resolver){
+  string FinishTextureDependencies(string path,RenderDependencies.DependencyResolver resolver,RenderDependencies.Plan plan){
    resolver.InspectStage(path);
    InspectSelectedCollision(path);
-   InspectOptionalNativeRoots(path);
+   InspectOptionalNativeRoots(path,plan);
    renderSources=renderSources.Concat(resolver.Sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    renderWarning|=resolver.Incomplete;
    if(resolver.Notes.Count>0){string report="Area dependencies and material bindings:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
@@ -690,7 +690,7 @@ namespace UnityMT {
   }
   // Inspect the final assembled stage, not merely imported PLT/GRS/SDL assets.
   // An empty root is not evidence of a native projection.
-  void InspectOptionalNativeRoots(string path){
+  void InspectOptionalNativeRoots(string path,RenderDependencies.Plan plan){
    var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(!prefab)return;
    var scope=joints==null?prefab.transform:prefab.transform.Find("Region_"+region.ToString("D2"));if(!scope)return;
    Transform[] Roots(string prefix)=>Enumerable.Range(0,scope.childCount).Select(scope.GetChild).Where(t=>t.gameObject.activeSelf&&t.name.StartsWith(prefix,StringComparison.Ordinal)).ToArray();
@@ -708,9 +708,16 @@ namespace UnityMT {
     if(populated==0){renderWarning=true;renderDiagnostic+="; requested native tree projection empty";}
    }
    if(grass){
-    var roots=Roots("Grass_");int populated=roots.Count(HasActiveMesh);
-    renderDiagnostic+="\nGrass in final stage: "+populated+"/"+roots.Length+" active roots with meshes";
-    if(populated!=roots.Length||roots.Length==0){renderWarning=true;renderDiagnostic+="; requested native grass projection incomplete or absent";}
+    var roots=Roots("Grass_");int populated=0;
+    foreach(string key in plan.Grass){
+     string name="Grass_"+Path.GetFileNameWithoutExtension(key);
+     var matches=roots.Where(t=>t.name==name).ToArray();
+     if(matches.Length==1&&HasActiveMesh(matches[0]))populated++;
+     else{renderWarning=true;renderDiagnostic+="\nRequested grass projection absent, empty or ambiguous: "+key;}
+    }
+    renderDiagnostic+="\nGrass in final stage: "+populated+"/"+plan.Grass.Count+" requested identities with active native meshes; "+roots.Length+" active roots.";
+    if(roots.Length!=plan.Grass.Count)renderWarning=true;
+    if(plan.Grass.Count==0)renderDiagnostic+=" No supported enabled grass bindings in the original scheduler.";
    }
   }
   // Check the selected direct collision roots in the final prefab, without

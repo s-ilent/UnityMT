@@ -223,7 +223,7 @@ namespace UnityMT {
    }
   }
   internal sealed class Plan {
-   internal readonly List<string> Models=new List<string>(), ActiveModels=new List<string>(), Materials=new List<string>(), Notes=new List<string>();
+   internal readonly List<string> Models=new List<string>(), ActiveModels=new List<string>(), Materials=new List<string>(), Grass=new List<string>(), Notes=new List<string>();
    internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal bool Incomplete;
    internal string Report=>string.Join("\n",Notes);
@@ -243,7 +243,7 @@ namespace UnityMT {
     if(includeGrass)foreach(var obj in d.Tracks.Where(t=>t.Kind==2)){
      var track=d.Property(obj,"mpGrass");var draw=d.Property(obj,"Draw");
      if(track?.Resource==null||track.ResourceType!=0x2739b57cu||(draw!=null&&draw.UInt==0))continue;
-     string key=ImportPaths.SafeRelative(track.Resource)+".grs";if(Find(key,0x2739b57cu)==null)p.Notes.Add("Requested grass source missing: "+key);
+     string key=ImportPaths.SafeRelative(track.Resource)+".grs";if(p.Grass.Contains(key,StringComparer.OrdinalIgnoreCase))continue;p.Grass.Add(key);if(Find(key,0x2739b57cu)==null)p.Notes.Add("Requested grass source missing: "+key);
     }
     if(p.Models.Count==0){foreach(var t in d.Tracks.Where(t=>t.Name=="mpModel"||t.ResourceType==0x58a15856u))p.Notes.Add($"Unresolved model track {t.Index}: {t.Name}; kind {t.Kind}; keys {t.Count}; path {t.Resource}");throw new InvalidDataException("Render scheduler has no supported static model bindings");}
     if(p.ActiveModels.Count==0)throw new InvalidDataException("All scenery model bindings are disabled special draw modes");
