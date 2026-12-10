@@ -13,6 +13,8 @@ namespace UnityMT {
  }
  [Serializable] public sealed class WorldTableSection {
   public int layoutIndex,ownerIndex=-1,headerOffset=-1,headerLength,offset,count;
+  // Retail COL v114 stores an original identity word in two nested headers.
+  public int identityOffset=-1,identityWord;
  }
  // Earlier Season 2 reconstructed loader profiles, deliberately candidate-only.
  // No source class, semantic, native layout or PC parity is inferred from size alone.
@@ -731,7 +733,9 @@ namespace UnityMT {
   static WorldTableSourceGraph CollisionCandidate(byte[] bytes,WorldTableSourceGraph g){
    g.classCandidate="rObjCollision";g.typeWordCandidate=unchecked((int)0x199c56c0u);g.versionCandidate=110;
    var b=new Bin(bytes);if(bytes.Length<8||b.U32(0)!=0x004c4f43u)return g;
-   if(b.U16(4)!=110){g.versionCandidate=b.U16(4);g.status="Unresolved COL revision; native v110 profile not applicable";return g;}
+   bool pc114=b.U32(4)==114;
+   if(b.U16(4)!=110&&!pc114){g.versionCandidate=b.U16(4);g.status="Unresolved COL revision";return g;}
+   if(pc114)g.versionCandidate=114;
    g.sourceEnd=8;
    var layouts=new[]{L("rCollIndex",7,F("mNode","s16",0,2),
      F("mAttack","s16",2,2),
@@ -763,6 +767,7 @@ namespace UnityMT {
      F("mColNodeFlag","u32",8,4),
      F("mHitCollisionFlag","u32",12,4)),
     L("rAttackParam opaque row candidate",275,F("Original row","opaque",0,275))};
+   if(pc114)return Collision114Candidate(bytes,g,layouts[1],layouts[2]);
    var sections=new List<WorldTableSection>();int pos=8;long budget=100000;
    int Root(out int header){
     header=pos;Bin.Require(pos<=bytes.Length-8&&b.U32(pos)==110,"COL nested revision/boundary");
@@ -783,6 +788,34 @@ namespace UnityMT {
    }catch(InvalidDataException e){g.status=e.Message+"; no candidate rows promoted";return g;}
    g.layouts=layouts;g.sections=sections.ToArray();g.sourceEnd=pos;g.exactCandidateFraming=true;g.status="Exact nested earlier-source candidate framing; attack rows opaque; PC unverified";return g;
   }
+  // Exact original PC profiles: one node and one geometry, no attack rows.
+  // The widened index row stays opaque; v110 geometry/suffix names are only
+  // earlier-source field candidates in these size-matched v114 windows.
+  static WorldTableSourceGraph Collision114Candidate(byte[] bytes,WorldTableSourceGraph g,WorldTableLayout geometry,WorldTableLayout suffix){
+   var b=new Bin(bytes);
+   g.status="Unresolved PC COL v114 variant; bounded single-node profile not established";
+   if(bytes.Length!=137&&bytes.Length!=156)return g;
+   uint count=b.U32(12);
+   if(b.U32(8)!=114||count>1||bytes.Length!=137+19*(int)count)return g;
+   int node=16+19*(int)count,geom=node+20,attack=bytes.Length-12;
+   uint identity=b.U32(node+4);
+   if(b.U32(node)!=114||identity==0||b.U32(node+8)!=1||
+      b.U32(node+12)!=114||b.U32(node+16)!=1||
+      b.U32(attack)!=114||b.U32(attack+4)!=identity||b.U32(attack+8)!=0)return g;
+   geometry.name="PC v114 geometry (earlier field candidates)";
+   suffix.name="PC v114 node suffix (earlier field candidates)";
+   g.layouts=new[]{L("PC v114 opaque index",19,F("Original row","opaque",0,19)),geometry,suffix};
+   g.sections=new[]{
+    new WorldTableSection{layoutIndex=0,headerOffset=8,headerLength=8,offset=16,count=(int)count},
+    new WorldTableSection{layoutIndex=-1,headerOffset=node,headerLength=12,offset=node+12,count=1,identityOffset=node+4,identityWord=unchecked((int)identity)},
+    new WorldTableSection{layoutIndex=1,ownerIndex=0,headerOffset=node+12,headerLength=8,offset=geom,count=1},
+    new WorldTableSection{layoutIndex=2,ownerIndex=0,offset=geom+73,count=1},
+    new WorldTableSection{layoutIndex=-1,headerOffset=attack,headerLength=12,offset=bytes.Length,count=0,identityOffset=attack+4,identityWord=unchecked((int)identity)}
+   };
+   g.sourceEnd=bytes.Length;g.exactCandidateFraming=true;
+   g.status="Original PC COL v114 bounded single-node framing; geometry and suffix semantics remain earlier-source candidates";
+   return g;
+  }
   public byte[] FieldBytes(byte[] snapshot,int section,int row,int field){
    if(section<0||section>=sections.Length)throw new ArgumentOutOfRangeException(nameof(section));
    var s=sections[section];if(s.layoutIndex<0||s.layoutIndex>=layouts.Length||row<0||row>=s.count)throw new ArgumentOutOfRangeException(nameof(row));
@@ -794,7 +827,7 @@ namespace UnityMT {
    if(!exactCandidateFraming){t.Add(0,"Unresolved original bytes","opaque",0,bytes.Length,"Opaque",status);return t;}
    t.Add(0,"Candidate header","header",0,profile=="col"?8:sections[0].headerLength,"Partial",status);
    for(int i=0;i<sections.Length;i++){
-    var s=sections[i];if(s.headerOffset>=0&&s.headerOffset!=0)t.Add(0,"Nested header "+i,"header",s.headerOffset,s.headerLength,"Partial");
+    var s=sections[i];if(s.headerOffset>=0&&s.headerOffset!=0){int h=t.Add(0,"Nested header "+i,"header",s.headerOffset,s.headerLength,"Partial");if(s.identityOffset>=0){int n=t.Add(h,"Original identity word","word",s.identityOffset,4,"Partial",SourceTree.Hex(unchecked((uint)s.identityWord)));t.Nodes[n].integer=unchecked((uint)s.identityWord);}}
     if(s.layoutIndex<0)continue;var l=layouts[s.layoutIndex];
     int n=t.Add(0,l.name+(s.ownerIndex>=0?" — node "+s.ownerIndex:""),"world candidate table",s.offset,s.count*l.stride,"Partial",
      s.count+" candidate rows, stride "+l.stride+"; "+status);t.Nodes[n].objectId=i;

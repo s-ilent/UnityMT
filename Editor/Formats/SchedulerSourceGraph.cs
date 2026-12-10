@@ -17,9 +17,70 @@ namespace UnityMT {
   public int keyLength,valueLength,parentTrack=-1,nameOffset=-1,nameLength;
   public int propertyTypeCandidate,bindingTrackCandidate=-1;
   public string bindingKindCandidate;
-  public bool extendedWidthCandidate;
+  public bool extendedWidthCandidate,alignedKeyTailCandidate;
+  public int keyRemainderOffset=-1,keyRemainderLength,valueRemainderOffset=-1,valueRemainderLength;
   public string name,status;
   public SchedulerSourceKey[] keys=Array.Empty<SchedulerSourceKey>();
+ }
+ // Source-only index into the canonical SDL tracks. Class names are exact
+ // original hash matches, not guesses from the authored unit's label.
+ [Serializable] public sealed class LightingSourceUnit {
+  public int trackIndex,classWord;
+  public string classNameCandidate,roleCandidate;
+  public int[] propertyTracks=Array.Empty<int>();
+ }
+ internal static class LightingSourceIndex {
+  // Observed PC SDL class IDs, including the primary inn/region lighting rigs,
+  // plus the earlier-native point-light declarations.
+  // Other unit classes remain in the general scheduler graph.
+  internal static (string name,string role) Class(uint id){
+   switch(id){
+    case 0x5982031d:return ("uInfiniteLight","directional");
+    case 0x60c10879:return ("uHemiSphereLight","hemisphere");
+    case 0x7dcce7a6:return ("uAmbientLight","ambient");
+    case 0x03275a2e:return ("uSkySpotLight","spot");
+    case 0x0662a73e:return ("uSkyInfiniteLight","directional");
+    case 0x0fd3c709:return ("uSkyHemiSphereLight","hemisphere");
+    case 0x06c43369:return ("uDayNightHemiSphereLight","hemisphere");
+    case 0x036709a9:return ("uSkyStableShadow","shadow");
+    case 0x16b23211:return ("uSkyColorFog","fog");
+    case 0x49a43f8e:return ("uPointLight","point");
+    case 0x2411727e:return ("uPointLightExt","point");
+    case 0x39452261:return ("uHemiSphereLightExt","hemisphere");
+    case 0x3da32165:return ("uColorFogExt","fog");
+    case 0x6047e73c:return ("uDayNightPointLight","point");
+    case 0x1b77ffbd:return ("uBlinkPointLight","point");
+    case 0x06a42f65:return ("uPointShadowExt","shadow");
+    default:return (null,null);
+   }
+  }
+  internal static LightingSourceUnit[] Build(SchedulerSourceTrack[] tracks){
+   var units=new List<LightingSourceUnit>();var propertyLists=new List<List<int>>();
+   // Resolve parent ownership in linear time, including malformed cycles.
+   // -2 means unexamined nested class, -1 no recognised owner.
+   var owners=new int[tracks.Length];
+   for(int i=0;i<tracks.Length;i++){
+    var t=tracks[i];owners[i]=t.kind==5?-2:-1;if(t.kind!=2)continue;
+    var c=Class(unchecked((uint)t.hashWord));if(c.name==null)continue;
+    owners[i]=units.Count;units.Add(new LightingSourceUnit{trackIndex=i,classWord=t.hashWord,classNameCandidate=c.name,roleCandidate=c.role});propertyLists.Add(new List<int>());
+   }
+   int Owner(int parent){
+    if(parent<0||parent>=tracks.Length)return -1;
+    var chain=new List<int>();int p=parent;
+    while(p>=0&&p<tracks.Length&&owners[p]==-2){
+     chain.Add(p);owners[p]=-1;p=tracks[p].parentWord;
+    }
+    int owner=p>=0&&p<tracks.Length?owners[p]:-1;
+    foreach(int j in chain)owners[j]=owner;
+    return owner;
+   }
+   for(int i=0;i<tracks.Length;i++){
+    var t=tracks[i];if(t.kind<5||t.kind>16)continue;
+    int owner=Owner(t.parentWord);if(owner>=0)propertyLists[owner].Add(i);
+   }
+   for(int i=0;i<units.Count;i++)units[i].propertyTracks=propertyLists[i].ToArray();
+   return units.ToArray();
+  }
  }
  [Serializable] public sealed class SchedulerSourceGraph {
   public int version,declaredTracks,stringOffsetWord;
@@ -27,6 +88,7 @@ namespace UnityMT {
   public bool floorFrameCandidate;
   public int[] headerWords=Array.Empty<int>();
   public SchedulerSourceTrack[] tracks=Array.Empty<SchedulerSourceTrack>();
+  public LightingSourceUnit[] lightingUnits=Array.Empty<LightingSourceUnit>();
   public string status;
   public bool framed;
   // Source ingestion deliberately does not use Scheduler's strict single-key projection parser.
@@ -75,12 +137,23 @@ namespace UnityMT {
     // cross-version candidates always require exact 32-bit PC key/value spans.
     // No PS4 pointer or vector stride is used for PC.
     if(width==0){width=t.kind==7||t.kind==10?8:t.kind==12||t.kind==14||t.kind==15?4:t.kind==16?64:0;t.extendedWidthCandidate=width>0;}
-    bool exact=t.count>0&&t.keyLength==4*t.count&&t.valueLength==width*t.count;
+    // Retail title SDLs corroborate kind 6 (u32) and kind 16 (64-byte
+    // colour-curve payload) with 4/8/12 zero bytes before 16-aligned values.
+    // No arbitrary padding, other kind inference or key/value resync.
+    int tail=t.keyLength-4*t.count;
+    bool aligned=t.count>1&&t.count<=4096&&(t.kind==6||t.kind==16)&&tail>0&&tail<16&&
+     t.valueLength==width*t.count&&t.valueOffsetWord%16==0&&
+     (long)t.keyOffsetWord+t.keyLength==t.valueOffsetWord;
+    if(aligned)for(int j=t.valueOffsetWord-tail;j<t.valueOffsetWord;j++)if(bytes[j]!=0){aligned=false;break;}
+    bool exact=t.count>0&&(t.keyLength==4*t.count||aligned)&&t.valueLength==width*t.count;
     bool fit=exact||!t.extendedWidthCandidate&&t.count==1&&t.keyLength>=4&&t.valueLength>=width;
     // Retain the existing one-key 12/15/16 cases with a padded key window.
     if(t.count==1&&(t.kind==12||t.kind==15||t.kind==16)&&t.keyLength>=4&&t.valueLength==width)fit=true;
     if(width==0||!fit||t.count>4096||t.count>budget||t.keyOffsetWord==t.valueOffsetWord){t.status="Descriptor and bounded spans retained; values unresolved";continue;}
-    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status=t.extendedWidthCandidate?"Cross-version fixed-span candidates; PC semantics unverified":"Fixed-width value candidates";
+    t.alignedKeyTailCandidate=aligned;
+    t.keyRemainderLength=t.keyLength-4*t.count;if(t.keyRemainderLength>0)t.keyRemainderOffset=t.keyOffsetWord+4*t.count;
+    t.valueRemainderLength=t.valueLength-width*t.count;if(t.valueRemainderLength>0)t.valueRemainderOffset=t.valueOffsetWord+width*t.count;
+    budget-=t.count;t.keys=new SchedulerSourceKey[t.count];t.status=aligned?"Retail-aligned key/value span candidate; interpolation unresolved":t.extendedWidthCandidate?"Cross-version fixed-span candidates; PC semantics unverified":"Fixed-width value candidates";
     for(int i=0;i<t.count;i++){
      int k=t.keyOffsetWord+4*i,v=t.valueOffsetWord+width*i;
      var key=new SchedulerSourceKey{keyOffset=k,keyWord=unchecked((int)b.U32(k)),valueOffset=v,valueLength=width,valueWords=new int[width==1?1:width/4]};t.keys[i]=key;
@@ -98,6 +171,7 @@ namespace UnityMT {
      }
     }
    }
+   g.lightingUnits=LightingSourceIndex.Build(g.tracks);
    return g;
   }
  }
@@ -115,6 +189,8 @@ namespace UnityMT {
     // Keep fallback node expansion bounded, independent of snapshot/graph retention.
     if(t.keyLength>0)tree.Add(n,"Key stream","scheduler key span",t.keyOffsetWord,t.keyLength,"Opaque");
     if(t.valueLength>0)tree.Add(n,"Value stream","scheduler value span",t.valueOffsetWord,t.valueLength,"Partial");
+    if(t.keyRemainderLength>0)tree.Add(n,"Key storage remainder","opaque",t.keyRemainderOffset,t.keyRemainderLength,"Opaque",t.alignedKeyTailCandidate?"Zero alignment suffix candidate":"Original uninterpreted bytes");
+    if(t.valueRemainderLength>0)tree.Add(n,"Value storage remainder","opaque",t.valueRemainderOffset,t.valueRemainderLength,"Opaque");
     foreach(var k in t.keys){int a=tree.Add(n,"Key word","scheduler key word",k.keyOffset,4,"Partial",SourceTree.Hex(unchecked((uint)k.keyWord)));tree.Nodes[a].integer=unchecked((uint)k.keyWord);
      int v=tree.Add(n,"Value candidate","scheduler value candidate",k.valueOffset,k.valueLength,"Partial",k.finiteValues!=null?SourceTree.Floats(k.finiteValues):string.Join(", ",Array.ConvertAll(k.valueWords,w=>SourceTree.Hex(unchecked((uint)w)))));tree.Nodes[v].floats=k.finiteValues;tree.Nodes[v].integer=unchecked((uint)k.valueWords[0]);tree.Nodes[v].resourcePath=k.resourcePath;if(k.resourceRecordOffset>=0)tree.Nodes[v].resourceClass=SourceTree.Hex(unchecked((uint)k.resourceTypeWord));}
    }

@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEditor.AssetImporters;
 namespace UnityMT {
- [ScriptedImporter(10,"sja",10)] public sealed class SjaImporter:ScriptedImporter {
+ [ScriptedImporter(11,"sja",10)] public sealed class SjaImporter:ScriptedImporter {
   public enum CollisionPreview {None,H,E}
   [Serializable] public sealed class RegionLayouts {public int region;public string[] resources=Array.Empty<string>();}
   public RegionLayouts[] regionLayouts=Array.Empty<RegionLayouts>();

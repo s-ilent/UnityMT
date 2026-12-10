@@ -100,6 +100,24 @@ Primitive-layout blocks passing the texture-path guard contain 13 intensity stre
 
 The colour slot at `+66` contains one 64-byte stream: header `0x40000205`, five 12-byte frame/two-packed-word keys with strictly increasing frame indices. PS4 `nEffect::calcKeyframeColorLinear` near `0x11511f0`, instructions `0x1151212..0x11512ef`, corroborates the 12-byte stride and separate packed bytes in the two words; channel order and exact interpolation behavior are not established.
 
+### Affected area shared texture references
+
+The original object effects for om507110, om507382 and om507383 retain 22 typed
+64-byte TEX slots and 22 separately typed EAN slots across three EFLs. The TEX
+slots name nine distinct `effect/tex/cm/` stems; none of the TEX payloads are
+present in the supplied inn-prop archive bundle. Each EAN counterpart has one
+exact local type/path match. This is evidence of archive-external acquisition
+requirements, not evidence that the full installed client lacks those textures.
+The source-reference regression checks every original offset, type, path and
+length, and requires grouping to suppress only redundant path scans. The same
+stem with another ARC type is never a substitute. No playback or rendering
+claim follows from these source tests.
+
+```powershell
+python Tests~/Reference/check_area_effect_references.py <ddon-inn-props.zip> --expected Tests~/Reference/area_effect_references_expected.json
+dotnet run --project Tests~/Core -- --area-effect-references <ddon-inn-props.zip> Tests~/Reference/area_effect_references_expected.json
+```
+
 ## EAN atlases
 
 Fourteen sampled EAN resources contain 90 entries and 473 packed rectangles. Each 24-byte rectangle has two packed unsigned-16 pairs (origin XY and size WH), followed by four float32 UV coordinates. The second packed word matches entry descriptor `+28` in every sampled record. Independently reconstructed atlas extents from packed width/UV width and height/UV height yield one integer extent per resource; origin/extent products agree within `0.01` source unit. Packed-coordinate units are unresolved (some descriptor sizes differ by a factor of two), and are not established as texture resolution. Stored record order is known; frame rate, loop rule and playback order semantics are not.
