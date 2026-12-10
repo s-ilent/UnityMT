@@ -112,8 +112,9 @@ the metadata cache. Localisation is optional.
 ### Import options
 
 The details pane shows the expected asset path, available metadata, and known blockers.
-Only applicable options are displayed. The default collision selection is H / first
-reference; existing material remaps and other importer behaviour are unchanged.
+Only applicable options are displayed. The default collision selection is H, or the first
+reference for profiles without complete matched chunks. Existing material remaps and other
+importer behaviour are unchanged.
 
 | Option | Applies to | Effect |
 |---|---|---|

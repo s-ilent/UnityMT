@@ -81,8 +81,15 @@ namespace UnityMT {
     if(error==null){
      var first=Inspect(path,outdoor,cfg.region);
      string reimportJson="null";
-     if(cfg.reimport){try{AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);var second=Inspect(path,outdoor,cfg.region);reimportJson="{\"stable\": "+(first.SameTopology(second)?"true":"false")+", \"renderedAfter\": "+second.Render.PopulatedRenderers+", \"meshesAfter\": "+second.Render.Meshes+", \"verticesAfter\": "+second.Render.Vertices+"}";}catch(Exception ex){reimportJson="{\"error\": "+J(ex.Message)+"}";}}
-     entry="    {\"id\": "+J(stage)+", \"outdoor\": "+(outdoor?"true":"false")+", \"path\": "+J(path)+", \"seconds\": "+sw.Elapsed.TotalSeconds.ToString("F1",CultureInfo.InvariantCulture)+", \"inspection\": "+first.ToJson()+", \"reimport\": "+reimportJson+", \"message\": "+J(message)+", \"error\": null}";
+     if(cfg.reimport){
+      try{
+       AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+       var second=Inspect(path,outdoor,cfg.region);bool stable=first.SameTopology(second);
+       reimportJson="{\"stable\": "+(stable?"true":"false")+", \"renderedAfter\": "+second.Render.PopulatedRenderers+", \"meshesAfter\": "+second.Render.Meshes+", \"verticesAfter\": "+second.Render.Vertices+", \"inspectionAfter\": "+second.ToJson()+"}";
+       if(!stable){exit=1;error="Stage topology changed during synchronous reimport";Debug.LogError(stage+": "+error);}
+      }catch(Exception ex){exit=1;error="Stage reimport failed: "+ex.Message;reimportJson="{\"error\": "+J(ex.Message)+"}";Debug.LogException(ex);}
+     }
+     entry="    {\"id\": "+J(stage)+", \"outdoor\": "+(outdoor?"true":"false")+", \"path\": "+J(path)+", \"seconds\": "+sw.Elapsed.TotalSeconds.ToString("F1",CultureInfo.InvariantCulture)+", \"inspection\": "+first.ToJson()+", \"reimport\": "+reimportJson+", \"message\": "+J(message)+", \"error\": "+J(error)+"}";
     }else{
      entry="    {\"id\": "+J(stage)+", \"outdoor\": "+(outdoor?"true":"false")+", \"path\": null, \"seconds\": "+sw.Elapsed.TotalSeconds.ToString("F1",CultureInfo.InvariantCulture)+", \"inspection\": null, \"reimport\": null, \"message\": "+J(message)+", \"error\": "+J(error)+"}";
      exit=1;
@@ -200,7 +207,12 @@ namespace UnityMT {
    internal int LightCount,LightsEnabled;
    internal bool RenderSubtreePresent;
 
-   internal bool SameTopology(Inspection other)=>Render.Meshes==other.Render.Meshes&&Render.Vertices==other.Render.Vertices&&Render.PopulatedRenderers==other.Render.PopulatedRenderers&&EnabledMeshColliders==other.EnabledMeshColliders&&ActiveCollisionVertices==other.ActiveCollisionVertices&&ActiveCollisionTriangles==other.ActiveCollisionTriangles&&ActiveCollisionAssets.SequenceEqual(other.ActiveCollisionAssets);
+   static bool SameMeshes(RenderStats a,RenderStats b)=>a.Meshes==b.Meshes&&a.Vertices==b.Vertices&&a.Triangles==b.Triangles&&a.PopulatedRenderers==b.PopulatedRenderers&&a.SkinnedProps==b.SkinnedProps&&a.SkinnedRendered==b.SkinnedRendered&&a.SkinnedVertices==b.SkinnedVertices;
+   internal bool SameTopology(Inspection other)=>RenderSubtreePresent&&other.RenderSubtreePresent
+    &&SameMeshes(Render,other.Render)&&SameMeshes(Props,other.Props)&&SameMeshes(Trees,other.Trees)&&SameMeshes(Grass,other.Grass)
+    &&Layouts.Count==other.Layouts.Count&&Layouts.Select(l=>l.Name+":"+l.Anchors+":"+l.AnchorsWithMesh).SequenceEqual(other.Layouts.Select(l=>l.Name+":"+l.Anchors+":"+l.AnchorsWithMesh))
+    &&EnabledMeshColliders==other.EnabledMeshColliders&&ActiveCollisionVertices==other.ActiveCollisionVertices&&ActiveCollisionTriangles==other.ActiveCollisionTriangles&&ActiveCollisionAssets.SequenceEqual(other.ActiveCollisionAssets)
+    &&LightCount==other.LightCount&&LightsEnabled==other.LightsEnabled;
 
    internal string ToJson(){
     var sb=new StringBuilder(1024);
@@ -249,7 +261,7 @@ namespace UnityMT {
      else if(child.name.StartsWith("Layout_")){
       var stats=new LayoutStats{Name=child.name,Anchors=child.childCount};
       for(int a=0;a<child.childCount;a++){var anchor=child.GetChild(a);
-       bool mesh=false;for(int c=0;c<anchor.childCount;c++){var prop=anchor.GetChild(c);var r=new RenderStats();r.Add(prop);result.Render.SkinnedProps+=r.SkinnedProps;foreach(var sk in prop.GetComponentsInChildren<SkinnedMeshRenderer>(true)){var sm=sk.sharedMesh;if(!sm)continue;string sp=AssetDatabase.GetAssetPath(sm);if(!string.IsNullOrEmpty(sp)&&result.Render.MotionClipSources.Add(sp))result.Render.MotionClips+=AssetDatabase.LoadAllAssetsAtPath(sp).OfType<AnimationClip>().Count();}result.Render.SkinnedRendered+=r.SkinnedRendered;result.Render.SkinnedVertices+=r.SkinnedVertices;result.Render.SkinnedFallbackMaterials+=r.SkinnedFallbackMaterials;if(r.Meshes>0){mesh=true;stats.PropInstances++;stats.MeshRenderers+=r.Meshes;result.Props.Add(prop);} }
+       bool mesh=false;for(int c=0;c<anchor.childCount;c++){var prop=anchor.GetChild(c);var r=new RenderStats();r.Add(prop);result.Render.SkinnedProps+=r.SkinnedProps;foreach(var sk in prop.GetComponentsInChildren<SkinnedMeshRenderer>(true)){var sm=sk.sharedMesh;if(!sm)continue;string sp=AssetDatabase.GetAssetPath(sm);if(!string.IsNullOrEmpty(sp)&&result.Render.MotionClipSources.Add(sp))result.Render.MotionClips+=AssetDatabase.LoadAllAssetsAtPath(sp).OfType<AnimationClip>().Count();}result.Render.SkinnedRendered+=r.SkinnedRendered;result.Render.SkinnedVertices+=r.SkinnedVertices;result.Render.SkinnedFallbackMaterials+=r.SkinnedFallbackMaterials;if(r.Meshes>0||r.SkinnedProps>0){mesh=true;stats.PropInstances++;stats.MeshRenderers+=r.Renderers+r.SkinnedProps;result.Props.Add(prop);} }
        if(mesh)stats.AnchorsWithMesh++;
       }
       result.Layouts.Add(stats);
@@ -275,7 +287,7 @@ namespace UnityMT {
    }
    result.ActiveCollisionAssets.Sort(StringComparer.Ordinal);
    result.LightCount=prefab.GetComponentsInChildren<Light>(true).Length;
-   result.LightsEnabled=prefab.GetComponentsInChildren<Light>(true).Count(l=>l.enabled);
+   result.LightsEnabled=prefab.GetComponentsInChildren<Light>(true).Count(l=>l.enabled&&RenderStats.ActiveInPrefab(l.transform));
    return result;
   }
 
@@ -359,7 +371,7 @@ namespace UnityMT {
     }
     Debug.Log("UnityMT isolate: "+kept+" renderers match ["+cfg.isolate+"]");
    }
-   var renderers=instance.GetComponentsInChildren<Renderer>(true).Where(r=>r.enabled).ToArray();
+   var renderers=instance.GetComponentsInChildren<Renderer>(true).Where(r=>r.enabled&&r.gameObject.activeInHierarchy).ToArray();
    if(renderers.Length==0)throw new InvalidDataException("no enabled renderers in "+stage);
    if(cfg.flat){
     // Diagnostic only: untextured opaque material. Makes triangle visibility independent

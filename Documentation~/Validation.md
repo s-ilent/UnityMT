@@ -557,6 +557,11 @@ reference fixtures; they require a Unity Editor.
   roots remain present; only the selected family should be active. A complete matched
   filename profile is a provisional H/E projection policy, not proof of gameplay masks
   or traversability. Inspect ground-level seams and raycast coverage before accepting it.
+  The Scene Browser labels complete chunk selections explicitly and reports the actual
+  active stage-collision topology, separately from prop collision. Reimport stability
+  compares scenery, prop (including skinned anchors), vegetation, active colliders and
+  lights, and a failed or changed reimport makes the batch unsuccessful. The report
+  retains the second inspection on failure. Diagnostic rendering excludes inactive roots.
 - For validated static MODs with rejected MRLs, retain native geometry with the MOD
   importer’s existing fallback materials. The historical placement survey identifies
   `om507692` (bad texture index) and `om507451` (duplicate material hash) as concrete

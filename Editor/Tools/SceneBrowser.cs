@@ -439,7 +439,10 @@ namespace UnityMT {
      lod.SetEnabled(trees);lod.RegisterValueChangedCallback(e=>treeLodPreview=lod.index);details.Add(lod);
     }else AddToggle(details,"Resolve Static Props",props,v=>props=v);
     AddToggle(details,"Include Authored Lights",lights,v=>lights=v);
-    var collisionField=new PopupField<string>("Collision",new List<string>{"None","H / first reference","E / second reference"},collision);
+    bool pairedCollision=false;
+    if(joints!=null)StageCollisionPreviewPolicy.Select(joints.Regions[region].Collision,0,out pairedCollision);
+    var collisionField=new PopupField<string>("Collision",pairedCollision?new List<string>{"None","H / all matched chunks","E / all matched chunks"}:new List<string>{"None","H / first reference","E / second reference"},collision);
+    if(pairedCollision)collisionField.tooltip="Complete matched H/E source path profile. Gameplay collision masks and sidedness are not verified.";
     collisionField.RegisterValueChangedCallback(e=>collision=collisionField.index);details.Add(collisionField);
     var experimental=new Foldout{text="Experimental Options",value=experimentalOpen};experimental.RegisterValueChangedCallback(e=>experimentalOpen=e.newValue);details.Add(experimental);
     if(joints!=null){
@@ -633,10 +636,34 @@ namespace UnityMT {
   }
   string FinishTextureDependencies(string path,RenderDependencies.TextureResolver resolver){
    resolver.InspectStage(path);
+   InspectSelectedCollision(path);
    renderSources=renderSources.Concat(resolver.Sources).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    renderWarning|=resolver.Incomplete;
    if(resolver.Notes.Count>0){string report="Texture dependencies and material bindings:\n"+string.Join("\n",resolver.Notes);renderDiagnostic+="\n"+report;if(resolver.Incomplete)Debug.LogWarning(report);else Debug.Log(report);}
    return path;
+  }
+  // Check the selected direct collision roots in the final prefab, without
+  // counting retained inactive chunks or collisions attached to LOT props.
+  void InspectSelectedCollision(string path){
+   var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(path);
+   if(!prefab)return;
+   var scope=joints==null?prefab.transform:prefab.transform.Find("Region_"+region.ToString("D2"));
+   if(!scope)return;
+   var paths=joints==null?info.Collisions:joints.Regions[region].Collision;
+   bool paired=false;bool[] desired;
+   if(joints!=null)desired=StageCollisionPreviewPolicy.Select(paths,collision,out paired);
+   else{desired=new bool[paths.Length];if(collision>0&&collision<=paths.Length)desired[collision-1]=!string.IsNullOrEmpty(paths[collision-1]);}
+   int active=0,vertices=0,triangles=0;
+   for(int i=0;i<paths.Length;i++){
+    string prefix="Collision_"+i+"_";
+    var roots=Enumerable.Range(0,scope.childCount).Select(scope.GetChild).Where(t=>t.name.StartsWith(prefix,StringComparison.Ordinal)).ToArray();
+    var colliders=roots.Where(t=>t.gameObject.activeSelf).SelectMany(t=>t.GetComponentsInChildren<MeshCollider>(false)).Where(c=>c.enabled&&c.sharedMesh).ToArray();
+    if(desired[i]&&colliders.Length==0||!desired[i]&&colliders.Length>0){
+     renderWarning=true;renderDiagnostic+="\nUnexpected active stage collision slot "+i+": "+paths[i]+"; requested "+desired[i]+", active colliders "+colliders.Length;
+    }
+    active+=colliders.Length;foreach(var c in colliders){vertices+=c.sharedMesh.vertexCount;triangles+=(int)c.sharedMesh.GetIndexCount(0)/3;}
+   }
+   renderDiagnostic+="\nStage collision: "+active+" active mesh colliders; "+vertices+" vertices; "+triangles+" triangles; "+(paired?"matched H/E chunk profile":"legacy first/second slot");
   }
   // Batch-mode validation entry point. Drives the same import path as the browser
   // without creating or showing a window, so a headless run exercises shipped code.
