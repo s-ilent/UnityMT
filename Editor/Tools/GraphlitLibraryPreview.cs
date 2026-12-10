@@ -291,7 +291,7 @@ namespace UnityMT {
    string path=args[arg+1];
    int caseArg=Array.IndexOf(args,"--fallback-case");
    string selectedCase=caseArg<0?"all":caseArg+1<args.Length?args[caseArg+1]:"";
-   Require(new[]{"all","disabled","missing","custom"}.Contains(selectedCase),"Expected --fallback-case all, disabled, missing, or custom");
+   Require(new[]{"all","disabled","missing","missing-file","custom"}.Contains(selectedCase),"Expected --fallback-case all, disabled, missing, missing-file, or custom");
    Require(path.StartsWith("Assets/DDON/nativePC/rom/",StringComparison.Ordinal)&&path.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)&&!path.Contains("\\")&&!path.Split('/').Any(x=>x==""||x=="."||x==".."),"Expected an imported validation MRL");
    MrlImporter LoadImporter(){var i=AssetImporter.GetAtPath(path) as MrlImporter;Require(i,"MRL importer missing");return i;}
    var importer=LoadImporter();
@@ -299,6 +299,18 @@ namespace UnityMT {
    string folder=importer.graphlitShaderFolder;
    string missing=folder+"/__UnityMTMissing_"+Guid.NewGuid().ToString("N");
    Require(!Directory.Exists(missing)&&!AssetDatabase.IsValidFolder(missing),"Missing-folder probe path already exists");
+   string emptyFolder=null;
+   if(selectedCase=="missing-file"){
+    int emptyArg=Array.IndexOf(args,"--empty-graph-folder");Require(emptyArg>=0&&emptyArg+1<args.Length,"Specify an existing empty Assets folder with --empty-graph-folder");
+    emptyFolder=args[emptyArg+1].TrimEnd('/');
+    Require(emptyFolder.StartsWith("Assets/",StringComparison.Ordinal)&&!emptyFolder.Contains("\\")&&!emptyFolder.Split('/').Any(x=>x==""||x=="."||x=="..")&&AssetDatabase.IsValidFolder(emptyFolder)&&Directory.Exists(emptyFolder),"Expected a registered project folder");
+    string current=emptyFolder;
+    while(!string.IsNullOrEmpty(current)){
+     Require((File.GetAttributes(current)&FileAttributes.ReparsePoint)==0,"Linked empty graph folder refused");
+     current=Path.GetDirectoryName(current);
+    }
+    Require(!Directory.EnumerateFileSystemEntries(emptyFolder).Any(),"Graph test folder must be empty");
+   }
    var standard=Shader.Find("Standard");Require(standard,"Standard shader missing");
    SortedDictionary<string,(string id,string shader,string status,string selected)> Snapshot(){
     var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);Require(lib&&lib.entries!=null&&lib.entries.Length>0,"Published material library missing");
@@ -325,25 +337,34 @@ namespace UnityMT {
    string sourceGuid=AssetDatabase.AssetPathToGUID(path);Require(!string.IsNullOrEmpty(sourceGuid),"MRL source GUID unavailable");
    void Set(string step,bool enabled,string graphFolder,Shader defaultShader){
     Debug.Log("UnityMT fallback step BEGIN: "+step+"; path="+path+"; guid="+sourceGuid);
+    Require(File.Exists(path)&&File.Exists(path+".meta")&&AssetDatabase.AssetPathToGUID(path)==sourceGuid,"Refusing to change settings for missing or changed source identity before "+step);
     var i=LoadImporter();i.experimentalGraphlitPreview=enabled;i.graphlitShaderFolder=graphFolder;i.defaultShader=defaultShader;ImporterSettings.Commit(i);
     Require(File.Exists(path)&&File.Exists(path+".meta")&&AssetDatabase.AssetPathToGUID(path)==sourceGuid,"MRL source identity unavailable after "+step);
     LoadImporter();Debug.Log("UnityMT fallback step IMPORTED: "+step);
    }
    Exception failure=null;
    try{
-    // The disabled projection is the comparison baseline for missing graphs.
-    if(selectedCase=="all"||selectedCase=="disabled"||selectedCase=="missing"){
+    if(selectedCase=="all"||selectedCase=="disabled"){
      Set("disabled",false,folder,null);
      var disabled=Snapshot();CheckIdentity(disabled);
-     Require(disabled.Values.All(x=>!IsGeneratedSurface(x.shader)),"Disabling did not restore fallback");
+     Require(disabled.Values.All(x=>x.shader==standard.name),"Disabling did not restore Standard fallback");
      Debug.Log("UnityMT fallback step PASS: disabled");
-     if(selectedCase=="all"||selectedCase=="missing"){
-      Set("missing graph",true,missing,null);
-      var absent=Snapshot();CheckIdentity(absent);
-      foreach(var pair in absent)Require(pair.Value.shader==disabled[pair.Key].shader,"Missing graph did not retain fallback: "+pair.Key);
-      foreach(var key in before.Keys.Where(k=>IsGeneratedSurface(before[k].shader)))Require(absent[key].status.Contains("Shared graph not prepared"),"Missing graph reason absent: "+key);
-      Debug.Log("UnityMT fallback step PASS: missing graph");
+     if(selectedCase=="all"){
+      Set("restore before missing graph",true,folder,null);
+      var restored=Snapshot();CheckIdentity(restored);
+      foreach(var pair in restored)Require(pair.Value.shader==before[pair.Key].shader&&pair.Value.status==before[pair.Key].status,"Intermediate restore differs: "+pair.Key);
      }
+    }
+    if(selectedCase=="all"||selectedCase=="missing"||selectedCase=="missing-file"){
+     // Missing-folder and missing-file runs start directly from the prepared
+     // projection, without first passing through the disabled state.
+     string target=selectedCase=="missing-file"?emptyFolder:missing;
+     string reason=selectedCase=="missing-file"?"Shared graph not prepared":"Shared graph not prepared: folder unavailable";
+     Set(selectedCase=="missing-file"?"missing file":"missing folder",true,target,null);
+     var absent=Snapshot();CheckIdentity(absent);
+     Require(absent.Values.All(x=>x.shader==standard.name),"Missing graph did not retain Standard fallback");
+     foreach(var key in before.Keys.Where(k=>IsGeneratedSurface(before[k].shader)))Require(absent[key].status.EndsWith(reason,StringComparison.Ordinal),"Expected missing graph reason absent: "+key);
+     Debug.Log("UnityMT fallback step PASS: "+(selectedCase=="missing-file"?"missing file":"missing folder"));
     }
     if(selectedCase=="all"||selectedCase=="custom"){
      Set("explicit default shader",true,folder,standard);
