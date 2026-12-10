@@ -510,7 +510,7 @@ earlier reports outside the results directory before rerunning. This gate establ
 successful import execution, not visual fidelity or traversability.
 
 Object-model recovery uses the original primary hash and type. The existing
-`--hashed-resources` regression exercises the shared local/external identity
+`--hashed-resource-references` regression exercises the shared local/external identity
 policy, including wrong type, duplicate copies, distinct-path hash collisions
 and incomplete indices. The retail prop regression now uses the same typed
 identity check. For a stage containing a missing local MOD or sibling MRL,
