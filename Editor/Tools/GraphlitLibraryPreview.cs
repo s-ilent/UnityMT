@@ -126,6 +126,22 @@ namespace UnityMT {
    Debug.Log("UnityMT stage material slot inventory ("+materialRows.Length+" distinct rows; first 256):\n"+string.Join("\n",materialRows.Take(256).Select(g=>g.Count()+" slots: "+g.Key.label+" | "+g.Key.oldShader+" -> "+g.Key.shader+" | "+g.Key.ownership+" | "+g.Key.status)));
    return "Material slots: "+before.Count+" before, "+after.Count+" after, "+matched+" matched by hierarchy/renderer/slot, "+changed+" shader changes, "+newGraphlit+" newly Graphlit, "+identityChanges+" material identity changes. Ownership: "+string.Join("; ",ownership.Select(g=>g.Key+"="+g.Count()))+". Projection status: "+string.Join("; ",reasons.Select(g=>g.Key+"="+g.Count()))+". Visual parity not measured.";
   }
+  // Explain rejected records using the original bound commands, not guesses
+  // based on texture suffixes or the appearance of the fallback shader.
+  static string RejectedMaterialEvidence(MaterialSourceRecord record,MaterialData.Record strict,int index,MaterialLibrary lib,string reason){
+   if(!MaterialPreviewPolicy.Matches(record,strict,index))return reason+"; source record mismatch";
+   int count=lib.texturePaths?.Length??0;
+   int albedo=MaterialPreviewPolicy.FindTexture(record,"tAlbedoMap",0x36d,count);
+   string binding=albedo==-1?"no named albedo binding":albedo==-2?"unresolved/conflicting albedo binding":
+    lib.texturePaths[albedo]+" (imported="+(lib.textures!=null&&albedo<lib.textures.Length&&lib.textures[albedo]!=null)+")";
+   var selections=record.commands.Where(c=>c.kind==0&&(c.pcShaderObjectName=="FAlbedoMap"||c.pcShaderObjectName=="FUVAlbedoMap")).Select(c=>c.pcShaderObjectName+"="+(c.pcFunctionSelectionName??"(unresolved)")).Distinct().ToArray();
+   var tex=record.commands.Where(c=>c.kind==3).Select(c=>{
+    int n=c.textureIndex;string name=n>=0&&n<count?lib.texturePaths[n]:"(unresolved texture index)";
+    bool imported=lib.textures!=null&&n>=0&&n<lib.textures.Length&&lib.textures[n]!=null;
+    return "0x"+c.slot.ToString("x")+":"+(c.pcShaderObjectName??"(unresolved)")+"="+name+" (imported="+imported+")";
+   }).ToArray();
+   return reason+"; tAlbedoMap: "+binding+"; selections: "+string.Join(", ",selections.Take(16))+"; authored alpha policy: "+MaterialPreviewPolicy.SelectAlpha(record.drawFields,out _)+"; texture commands ("+tex.Length+", first 16): "+string.Join(", ",tex.Take(16));
+  }
   // Part of the explicit stage import, never a ScriptedImporter callback.
   internal static string PrepareStageImportedMaterials(string stagePath,string rom,string destination,out bool incomplete){
    incomplete=true;
@@ -154,10 +170,13 @@ namespace UnityMT {
    }
    var shaders=new Dictionary<string,Shader>(StringComparer.Ordinal);
    var verifiedMaterials=new Dictionary<string,string>(StringComparer.Ordinal);
+   var rejected=new Dictionary<string,string>(StringComparer.Ordinal);
+   var skippedLibraries=new Dictionary<string,string>(StringComparer.Ordinal);
    int configured=0,skipped=0,prepared=0,failed=0,verified=0,projectionFailures=0;
    foreach(string path in libraries){
     var importer=AssetImporter.GetAtPath(path) as MrlImporter;var lib=AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path);
-    if(!importer||!lib||importer.defaultShader||importer.shaderPackage&&importer.shaderPackage!=packageAsset||!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&importer.graphlitShaderFolder!=folder){skipped++;continue;}
+    string skipReason=!importer||!lib?"Material importer/library unavailable":importer.defaultShader?"Explicit default shader":importer.shaderPackage&&importer.shaderPackage!=packageAsset?"Different shader package":!string.IsNullOrEmpty(importer.graphlitShaderFolder)&&importer.graphlitShaderFolder!=folder?"Different configured graph folder":null;
+    if(skipReason!=null){skippedLibraries.Add(path,skipReason);skipped++;continue;}
     try{
      byte[] raw=File.ReadAllBytes(path);var source=MaterialSourceGraph.Build(raw);var strict=new MaterialData(raw);
      Require(source.version==34&&source.records.Length==strict.Records.Length&&lib.entries.Length==strict.Records.Length&&strict.Records.Length<=4096&&strict.Records.Select(x=>x.Hash).Distinct().Count()==strict.Records.Length,"Material library framing or identity mismatch");
@@ -166,9 +185,10 @@ namespace UnityMT {
      var expected=new Dictionary<string,(MaterialSurfacePlan plan,string id)>(StringComparer.Ordinal);
      for(int i=0;i<source.records.Length;i++){
       string key="material_"+strict.Records[i].Hash.ToString("x8",CultureInfo.InvariantCulture);
-      if(remaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),key)))continue;
+      if(remaps.ContainsKey(new AssetImporter.SourceAssetIdentifier(typeof(Material),key))){rejected[path+":"+key]="Existing external override preserved";continue;}
       try{
-       var plan=ImportedPlan(source,source.records[i],strict.Records[i],i,packageAsset.shaderPackageGraph,sha,out _);if(plan==null)continue;
+       var plan=ImportedPlan(source,source.records[i],strict.Records[i],i,packageAsset.shaderPackageGraph,sha,out string reason);
+       if(plan==null){rejected[path+":"+key]=RejectedMaterialEvidence(source.records[i],strict.Records[i],i,lib,reason);continue;}
        var lowered=LowerSurface(plan);var textures=ImportedTextures(path,lib,plan,lowered);
        if(!shaders.ContainsKey(plan.key)){
         string file="Surface_"+plan.key+".graphlit";
@@ -176,7 +196,7 @@ namespace UnityMT {
        }
        var entry=lib.entries[i];Require(entry!=null&&entry.sourceName==key&&entry.material&&AssetDatabase.GetAssetPath(entry.material)==path,"Expected original material subasset");
        expected.Add(key,(plan,MaterialIdentity(entry.material)));prepared++;
-      }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT material preparation: "+key+": "+ex.Message);}
+      }catch(Exception ex) when(PreviewFailure(ex)){failed++;rejected[path+":"+key]="Preparation failed: "+ex.Message;Debug.LogWarning("UnityMT material preparation: "+path+":"+key+": "+ex.Message);}
      }
      if(expected.Count==0){skipped++;continue;}
      importer=AssetImporter.GetAtPath(path) as MrlImporter;
@@ -195,7 +215,7 @@ namespace UnityMT {
        var lowered=LowerSurface(plan);var textures=ImportedTextures(path,published,plan,lowered);
        CheckSurface(entry.material,lowered,textures,plan.surfaceMode);
        verifiedMaterials.Add(pair.Value.id,entry.material.shader.name);verified++;
-      }catch(Exception ex) when(PreviewFailure(ex)){projectionFailures++;Debug.LogWarning("UnityMT material projection: "+path+":"+pair.Key+": "+ex.Message);}
+      }catch(Exception ex) when(PreviewFailure(ex)){projectionFailures++;rejected[path+":"+pair.Key]="Projection failed: "+ex.Message;Debug.LogWarning("UnityMT material projection: "+path+":"+pair.Key+": "+ex.Message);}
      }
     }catch(Exception ex) when(PreviewFailure(ex)){failed++;Debug.LogWarning("UnityMT library preparation: "+path+": "+ex.Message);}
    }
@@ -205,10 +225,27 @@ namespace UnityMT {
    int graphlit=after.Values.Count(s=>IsGeneratedSurface(s.shader));
    int verifiedSlots=0,staleSlots=0;
    foreach(var pair in after){
-    if(!verifiedMaterials.TryGetValue(pair.Value.materialId,out var expectedShader))continue;
+    if(!before.TryGetValue(pair.Key,out var old))continue;
+    if(old.materialId!=pair.Value.materialId||old.label!=pair.Value.label){
+     staleSlots++;Debug.LogWarning("UnityMT renderer slot material identity changed: "+pair.Key+" "+old.label+" -> "+pair.Value.label);continue;
+    }
+    if(!verifiedMaterials.TryGetValue(old.materialId,out var expectedShader)){
+     if(old.shader!=pair.Value.shader){staleSlots++;Debug.LogWarning("UnityMT unverified renderer shader change: "+pair.Key+" "+old.shader+" -> "+pair.Value.shader);}
+     continue;
+    }
     if(pair.Value.shader==expectedShader)verifiedSlots++;
     else{staleSlots++;Debug.LogWarning("UnityMT renderer slot shader mismatch: "+pair.Key+" "+pair.Value.label+" expected "+expectedShader+" actual "+pair.Value.shader);}
    }
+   // Show only actual stage fallback slots, including libraries where no
+   // record was eligible and no importer configuration change took place.
+   var fallback=after.Values.Where(x=>!IsGeneratedSurface(x.shader)).GroupBy(x=>new{x.label,x.status,x.shader}).OrderBy(x=>x.Key.label,StringComparer.Ordinal).ToArray();
+   string Explain(string label,string status){
+    if(rejected.TryGetValue(label,out string evidence))return evidence;
+    int colon=label.LastIndexOf(':');
+    if(colon>=0&&skippedLibraries.TryGetValue(label.Substring(0,colon),out string skippedReason))return skippedReason;
+    return status;
+   }
+   if(fallback.Length>0)Debug.Log("UnityMT actual fallback slot evidence ("+fallback.Length+" distinct rows; first 256):\n"+string.Join("\n",fallback.Take(256).Select(g=>g.Count()+" slots: "+g.Key.label+" | "+g.Key.shader+" | "+Explain(g.Key.label,g.Key.status))));
    incomplete=failed>0||projectionFailures>0||verified!=prepared||graphlit==0||staleSlots>0||!before.Keys.SequenceEqual(after.Keys)||(prepared>0&&verifiedSlots==0);
    return "Graphlit material preview: "+configured+" libraries configured, "+skipped+" skipped, "+prepared+" candidates prepared, "+verified+" published materials verified, "+shaders.Count+" shared shaders, "+failed+" preparation failures, "+projectionFailures+" projection failures; "+graphlit+"/"+after.Count+" renderer slots use generated shaders, "+verifiedSlots+" slots reference verified imported materials, "+staleSlots+" slots have a mismatched shader.\n"+DescribeStageMaterialChanges(before,after);
   }

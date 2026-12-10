@@ -89,7 +89,13 @@ occurrences. The same before/after slot audit runs in the existing stage
 preview batch. Slot correspondence is based on hierarchy sibling indices,
 renderer component ordinal and material slot, not names; it is not a geometry
 or pixel comparison. All renderer slots, including inactive renderers, are
-included. No visual improvement is inferred from these counts. Missing Graphlit or an
+included. No visual improvement is inferred from these counts. The final audit requires
+unchanged material identities at corresponding renderer slots and checks
+expected shaders against the original slot IDs. Actual non-Graphlit slots
+are logged separately, with exact recipe rejection reasons even for libraries
+that contained no candidates, bound albedo identity, texture import status,
+and recorded albedo/UV selections where available. An absent named binding
+is not the same as a missing imported texture. Missing Graphlit or an
 unsupported source revision retains the normal stage projection with a
 diagnostic. This is an opt-in primary-UV preview, not automatic layered or
 original BRDF parity. The explicit batch/remap generator below remains a
