@@ -19,6 +19,8 @@ namespace UnityMT {
    long resolvedBytes;
    readonly Dictionary<string,string> failed=new Dictionary<string,string>(StringComparer.Ordinal);
    readonly HashSet<string> reported=new HashSet<string>(StringComparer.Ordinal);
+   readonly HashSet<string> affectedLibraries=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   readonly HashSet<string> pendingTextures=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal readonly List<string> Notes=new List<string>();
    internal readonly HashSet<string> Sources=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    internal bool Incomplete {get;private set;}
@@ -64,28 +66,55 @@ namespace UnityMT {
     if(reported.Add(line))Notes.Add(line);
    }
    internal void Complete(Dictionary<string,byte[]> resources,IEnumerable<string> existingLibraries=null){
-    // Snapshot the libraries before adding TEX entries. Source table framing and
-    // exact type identity are provided by the existing source reference reader.
-    var libraries=resources.Where(p=>p.Key.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.OrdinalIgnoreCase);
+    // Snapshot original references before adding TEX entries. EFL references
+    // are retained for source inspection only; no effect projection is implied.
+    bool IsLibrary(string key)=>key.EndsWith(".mrl",StringComparison.OrdinalIgnoreCase);
+    var libraries=resources.Where(p=>IsLibrary(p.Key)||p.Key.EndsWith(".mtefl",StringComparison.OrdinalIgnoreCase)).ToDictionary(p=>p.Key,p=>p.Value,StringComparer.OrdinalIgnoreCase);
     foreach(string key in existingLibraries??Array.Empty<string>()){
      if(libraries.ContainsKey(key))continue;
      string path=destination+key;if(File.Exists(path))libraries.Add(key,File.ReadAllBytes(path));
     }
     foreach(var pair in libraries.OrderBy(p=>p.Key,StringComparer.Ordinal)){
      var refs=ResourceReferences.ReadDetailed(pair.Key,pair.Value);
-     foreach(var issue in refs.Issues)Report(pair.Key,"MRL source",issue,true);
+     bool sourceOnly=!IsLibrary(pair.Key);
+     foreach(var issue in refs.Issues)Report(pair.Key,"source reference inspection",issue,!sourceOnly);
      foreach(var edge in refs.Edges.Where(e=>!e.Candidate&&!e.LookupOnly&&e.TypeId==TextureType&&!e.PathHash.HasValue)){
       string stem;
-      try{stem=ImportPaths.SafeRelative(edge.Path);}catch(InvalidDataException ex){Report(pair.Key,edge.Path,ex.Message,true);continue;}
+      try{stem=ImportPaths.SafeRelative(edge.Path);}catch(InvalidDataException ex){Report(pair.Key,edge.Path,ex.Message,!sourceOnly);continue;}
       string key=stem+".tex";
       // Local extracted payloads and existing project assets are not replaced.
-      if(resources.ContainsKey(key)||File.Exists(destination+key))continue;
+      if(resources.ContainsKey(key)||File.Exists(destination+key)){
+       if(!sourceOnly&&verified.Contains(stem))affectedLibraries.Add(pair.Key);
+       continue;
+      }
       byte[] payload=Resolve(stem,out string reason);
-      if(payload==null){Report(pair.Key,key,reason,true);continue;}
+      if(payload==null){Report(pair.Key,key,(sourceOnly?"source-only effect reference; ":"")+reason,!sourceOnly);continue;}
       resources.Add(key,payload);
-      Report(pair.Key,key,"resolved exact typed cross-archive texture",false);
+      pendingTextures.Add(key);if(!sourceOnly)affectedLibraries.Add(pair.Key);
+      Report(pair.Key,key,(sourceOnly?"source-only effect reference; ":"")+"resolved exact typed cross-archive texture",false);
      }
     }
+   }
+   // Explicit tool action, after extraction and synchronous Refresh. Existing
+   // importer settings and external material overrides remain authoritative.
+   // A missing native texture is reported instead of pretending a file is enough.
+   internal void RefreshAffectedLibraries(){
+    var sync=ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport;
+    foreach(string key in pendingTextures.OrderBy(x=>x,StringComparer.Ordinal)){
+     string path=destination+key;
+     if(!AssetDatabase.LoadAssetAtPath<Texture>(path))AssetDatabase.ImportAsset(path,sync);
+     if(!AssetDatabase.LoadAssetAtPath<Texture>(path))Report(key,"native texture","source extracted; native Texture unavailable",false);
+    }
+    pendingTextures.Clear();
+    foreach(string key in affectedLibraries.OrderBy(x=>x,StringComparer.Ordinal)){
+     string path=destination+key;
+     if(!File.Exists(path))continue;
+     AssetDatabase.ImportAsset(path,sync);
+     string model=Path.ChangeExtension(path,"."+Arc.ModelExtension);
+     if(File.Exists(model))AssetDatabase.ImportAsset(model,sync);
+     if(!AssetDatabase.LoadAssetAtPath<MaterialLibrary>(path))Report(key,"material library","source retained; native MRL unavailable",true);
+    }
+    affectedLibraries.Clear();
    }
    // Audit actual native slots after all dependencies and stage projection.
    // Standard's legacy binding is a narrow, established comparison, not a

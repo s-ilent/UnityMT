@@ -549,12 +549,24 @@ reference fixtures; they require a Unity Editor.
 
 **Outdoor**
 
+- For validated static MODs with rejected MRLs, retain native geometry with the MOD
+  importer’s existing fallback materials. The historical placement survey identifies
+  `om507692` (bad texture index) and `om507451` (duplicate material hash) as concrete
+  MRL rejection cases. On a stage containing either, verify the exact MOD and original
+  MRL source asset, rendered placement anchor, fallback only on unresolved material
+  hashes, and retained explicit mappings. An invalid MOD remains source-only. Do not
+  count a primary model hash of zero as failed model decoding; inspect the other
+  authored references and archive contents. Rigid-model eligibility is unchanged.
 - To check cross-archive MRL texture collection, use a clean project for st0100 region 05
   with regional props enabled. Inspect the original texture table and renderer slots for
   `om507220`, `om507200`, `om507250`, `om500080`, `om500110` and `om500180`,
   including `material_3df09cef` in `om507220.mrl`. Compare missing TEX paths, imported
   texture artifacts and material bindings before and after the extraction change. A material
-  with no authored albedo binding is not an extraction failure. Check that inn imports,
+  with no authored albedo binding is not an extraction failure. Check the exact active
+  Standard slot diagnostics for absent source, native artifact or library binding.
+  The effect lists of `om507110`, `om507382` and `om507383` reference shared
+  `effect/tex/cm` textures; verify their exact source identities and copied payloads
+  without requiring effect playback. Check that inn imports,
   existing overrides and repeat imports are unaffected. Conflicting copies, absent paths,
   and an incomplete index must not publish a guessed texture.
 - `st0100` region 05 imports terrain, 5,300 tree anchors and 767 grass chunks. The importer

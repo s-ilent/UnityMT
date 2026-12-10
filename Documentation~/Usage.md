@@ -164,6 +164,10 @@ original ARC directories when possible, including prop and tree libraries. A cro
 texture requires a complete directory index and byte-identical copies. Existing extracted
 assets are not replaced. Diagnostics reports unresolved or conflicting identities. This
 step does not infer albedo/normal semantics or reconstruct unsupported texture formats.
+Explicitly typed effect-list texture references use the same source collection step;
+this retains dependencies for source inspection, not effect playback. Repaired texture
+references trigger synchronous reimport of affected material libraries and companion
+models using their existing settings.
 For active imported Standard materials without `_MainTex`, the diagnostic distinguishes
 an absent legacy albedo command from missing TEX files, missing native texture artifacts,
 missing library bindings, and a texture available to the material projection. It does not

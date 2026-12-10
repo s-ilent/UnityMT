@@ -96,6 +96,7 @@ namespace UnityMT {
    // All shared-path conflicts are checked before writing. No generated asset is written during import callbacks.
    textureResolver?.Complete(resources);
    ArchiveTools.WriteResources(resources,root);AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+   textureResolver?.RefreshAffectedLibraries();
    // Explicit synchronous imports for the generated dependency chain. Refresh alone is not
    // an acceptance gate for existing failed/stale importer artifacts.
    var sync=ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate;
