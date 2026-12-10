@@ -76,6 +76,9 @@ namespace UnityMT {
   }
   static Shader ImportShader(string path,Graph expected,Action<Material> check){
    AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate|ImportAssetOptions.ForceSynchronousImport);
+   return CheckImportedShader(path,expected,check);
+  }
+  static Shader CheckImportedShader(string path,Graph expected,Action<Material> check){
    var shader=AssetDatabase.LoadAllAssetsAtPath(path).OfType<Shader>().SingleOrDefault();
    Require(shader!=null&&shader.name==expected.data.shaderName,"Expected a single generated shader");
    Require(!ShaderUtil.ShaderHasError(shader),"Generated shader has compiler errors: "+string.Join("; ",ShaderUtil.GetShaderMessages(shader).Select(x=>x.message)));
@@ -112,6 +115,28 @@ namespace UnityMT {
    CheckExternalReader(path,graph);Require(File.ReadAllBytes(full).SequenceEqual(bytes),"Graph changed during import");
    Debug.Log("UnityMT Graphlit probe PASS: serialized graph round-trip, shader properties, synchronous reimport identity "+identity+"; pipeline="+(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline?.name??"Built-in"));
    return shader;
+  }
+  // The normal stage import may reuse a published graph, but never a different
+  // graph or unchecked shader. The explicit research probes still force two
+  // imports and compare persistent shader identity.
+  static Shader PrepareImportedGraph(string path,string filename,Graph graph,Action<Material> check,out bool reused){
+   reused=false;
+   string full=CheckPath(path,filename);var bytes=new UTF8Encoding(false).GetBytes(JsonUtility.ToJson(graph,true)+"\n");
+   if(!File.Exists(full))return ValidateGenerated(path,filename,graph,check);
+   Require(new FileInfo(full).Length==bytes.Length&&File.ReadAllBytes(full).SequenceEqual(bytes),"Existing graph differs; refusing to overwrite");
+   // Let Unity update dirty artifacts rather than forcibly recompiling an
+   // unchanged shared graph for every stage. Missing or invalid artifacts
+   // take the original fully validated preparation path.
+   AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+   try{
+    var shader=CheckImportedShader(path,graph,check);
+    Identity(shader);CheckExternalReader(path,graph);
+    Require(File.ReadAllBytes(full).SequenceEqual(bytes),"Graph changed during import");
+    reused=true;return shader;
+   }catch(Exception ex) when(PreviewFailure(ex)){
+    Debug.LogWarning("UnityMT shared graph reuse unavailable: "+path+": "+ex.Message);
+   }
+   return ValidateGenerated(path,filename,graph,check);
   }
   // -executeMethod UnityMT.GraphlitProbe.RunBatch --graphlit-output Assets/<folder>/GraphlitProbe.graphlit
   

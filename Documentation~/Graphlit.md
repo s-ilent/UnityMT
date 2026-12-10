@@ -76,6 +76,17 @@ only skips preparation on subsequent imports; it does not silently undo
 persistent settings shared by other stages. An explicitly assigned default shader
 also takes precedence over Graphlit during subsequent MRL imports.
 
+Ordinary repeated stage imports reuse exact existing graph files only after
+checking the imported shader, property contract and Graphlit reader. An
+unavailable artifact takes the full generation/validation path; a differing
+graph is never overwritten. Already configured MRLs avoid a forced reimport
+only when the current published materials pass the same source-plan,
+texture, property and identity checks, and no unremapped unsupported entry
+still uses a generated surface. The final published-library and stage-slot
+checks run in both cases. Explicit Graphlit research probes continue forcing
+two imports to test shader identity. Reuse counts are reported separately
+from newly configured libraries; this does not establish a measured speedup.
+
 The stage validation configuration accepts `graphlitMaterials: true`, the batch CLI
 accepts `--graphlit-materials 1`, and the existing PowerShell wrapper accepts
 `-GraphlitMaterials`. All use the same Scene Browser path. The stage report
