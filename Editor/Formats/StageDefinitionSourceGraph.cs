@@ -29,9 +29,9 @@ namespace UnityMT {
   internal static string RegionSlotClass(string slot,string value){
    if(string.IsNullOrEmpty(value))return null;
    string path=value.Replace('\\','/');
-   if(slot=="Metadata"&&Regex.IsMatch(path,@"\Ascr/(st[0-9]{4})/etc/\1_[a-z]{2}[0-9]{3}\z",RegexOptions.CultureInvariant))return "rPlantTree";
+   if(slot=="Metadata"&&Regex.IsMatch(path,@"\Ascr/(st[0-9]{4})/etc/\1_(?:ma|ja)[0-9]{3}\z",RegexOptions.CultureInvariant))return "rPlantTree";
    if(slot=="Sound"&&Regex.IsMatch(path,@"\Asound/etc/(st[0-9]{4})/\1_[0-9]{2}\z",RegexOptions.CultureInvariant))return "rSoundAreaInfo";
-   if(slot=="Effect"&&Regex.IsMatch(path,@"\Aeffect/epv/st/st/st[0-9]{4}/p_[a-z]{2}[0-9]{3}_[0-9]{2}\z",RegexOptions.CultureInvariant))return "rEffectProvider";
+   if(slot=="Effect"&&Regex.IsMatch(path,@"\Aeffect/epv/st/st/st[0-9]{4}/p_(?:ma|ja)[0-9]{3}_[0-9]{2}\z",RegexOptions.CultureInvariant))return "rEffectProvider";
    return null;
   }
   internal static StageDefinitionSourceGraph Build(byte[] bytes){
