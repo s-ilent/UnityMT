@@ -648,6 +648,7 @@ namespace UnityMT {
     if(!window.loaded)throw new InvalidDataException("Stage definition unavailable: "+window.status);
     outdoor=window.joints!=null;
     string result=window.ImportPreview();
+    window.RequireScenery(AssetDatabase.LoadAssetAtPath<GameObject>(result));
     message=window.status+(string.IsNullOrEmpty(window.renderDiagnostic)?"":"\n"+window.renderDiagnostic);
     return result;
    }finally{DestroyImmediate(window);}

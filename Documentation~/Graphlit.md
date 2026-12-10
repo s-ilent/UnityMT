@@ -76,8 +76,10 @@ only skips preparation on subsequent imports; it does not silently undo
 persistent settings shared by other stages. An explicitly assigned default shader
 also takes precedence over Graphlit during subsequent MRL imports.
 
-The stage validation configuration accepts graphlitMaterials: true and uses
-the same path. Preparation checks each successfully prepared candidate again
+The stage validation configuration accepts `graphlitMaterials: true`, the batch CLI
+accepts `--graphlit-materials 1`, and the existing PowerShell wrapper accepts
+`-GraphlitMaterials`. All use the same Scene Browser path. The stage report
+records the requested option; actual renderer shader counts remain separate. Preparation checks each successfully prepared candidate again
 after MRL import: shader identity, persistent material subasset identity,
 texture and authored property values, and supported surface state. The stage
 report distinguishes preparation failures from projection failures and lists

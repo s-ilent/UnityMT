@@ -42,6 +42,7 @@ namespace UnityMT {
      case "--rigid-asset":cfg.rigidAsset=argv[++j];break;
      case "--projection-audit":cfg.projectionAudit=argv[++j]!="0";break;
      case "--animated-props":cfg.animatedProps=argv[++j]!="0";break;
+     case "--graphlit-materials":cfg.graphlitMaterials=argv[++j]!="0";break;
      case "--motion-test":cfg.motionTest=argv[++j];break;
      case "--reset-rigid":cfg.resetRigid=argv[++j]!="0";break;
      case "--particle-assets":cfg.particleAssets=argv[++j];break;
@@ -72,6 +73,7 @@ namespace UnityMT {
      .Append(",\n  \"install\": ").Append(J(cfg.install))
      .Append(",\n  \"outdoorRegion\": ").Append(cfg.region)
      .Append(",\n  \"collisionPreview\": ").Append(cfg.collision)
+     .Append(",\n  \"graphlitMaterials\": ").Append(cfg.graphlitMaterials?"true":"false")
      .Append(",\n  \"stages\": [\n");
    foreach(string stage in stages){
     var sw=System.Diagnostics.Stopwatch.StartNew();string path=null,message=null;bool outdoor=false;string error=null;
@@ -132,7 +134,8 @@ namespace UnityMT {
        .FirstOrDefault(p=>p!=null);
     }
    }
-   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget)).Append("\n}\n");
+   report.Append("\n  ],\n  \"remapTest\": ").Append(string.IsNullOrEmpty(remapTarget)?"null":RemapSurvival(remapTarget))
+     .Append(",\n  \"exitCode\": ").Append(exit).Append("\n}\n");
    File.WriteAllText(Path.Combine(outDir,"stage-unity.json"),report.ToString());
    Debug.Log("UnityMT validation complete: "+outDir+"/stage-unity.json");
    EditorApplication.Exit(exit);
