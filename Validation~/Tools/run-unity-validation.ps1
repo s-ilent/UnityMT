@@ -23,6 +23,7 @@ param(
   [switch]$ProjectionAudit,
   [string]$Isolate = '',
   [switch]$AnimatedProps,
+  [switch]$GraphlitMaterials,
   [string]$MotionTest = '',
   [switch]$ResetRigid,
   [string]$ParticleAssets = '',
@@ -71,6 +72,7 @@ $config = [ordered]@{
   projectionAudit = [bool]$ProjectionAudit
   isolate   = $Isolate
   animatedProps = [bool]$AnimatedProps
+  graphlitMaterials = [bool]$GraphlitMaterials
   motionTest = $MotionTest
   resetRigid = [bool]$ResetRigid
   particleAssets = $ParticleAssets
