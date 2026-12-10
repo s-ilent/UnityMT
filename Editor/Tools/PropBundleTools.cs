@@ -18,12 +18,13 @@ namespace UnityMT {
    internal string Diagnostic=>string.Join("\n",MaterialNotes.Concat(MissingPlacements));
    internal string Summary=>$"Props: {Rendered}/{Expected} rendered placements; {Mapped} mapped; {Attached}/{Layouts} layouts attached."+(RigidModels>0?$" {RigidModels} rigid model assets; {MotionModels} motion assets ({MotionClips} clips).":"")+(ObjectCollisionSources>0?$" {ObjectCollisionSources} authored object collision references retained (source only).":"")+(EffectProviders>0?$" {EffectProviders} object effect providers; {EffectMatched}/{EffectEntries} effect-list references retained (source only); {EffectRenderMatched}/{EffectRenderReferences} local render references retained.":"");
   }
-  internal static Dictionary<string,Layout> FindLayouts(string stagePath,List<string> notes=null){
+  internal static Dictionary<string,Layout> FindLayouts(string stagePath,List<string> notes=null,IEnumerable<string> currentPaths=null){
    var found=new Dictionary<string,Layout>(StringComparer.OrdinalIgnoreCase);
    string directory=Path.GetDirectoryName(stagePath),stem=Path.GetFileNameWithoutExtension(stagePath);
-   foreach(string file in Directory.GetFiles(directory,"*.lot").OrderBy(x=>x,StringComparer.Ordinal)){
+   foreach(string file in (currentPaths??Directory.GetFiles(directory,"*.lot")).Where(p=>string.Equals(Path.GetDirectoryName(p.Replace('\\','/')).Replace('\\','/'),directory.Replace('\\','/'),StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x,StringComparer.Ordinal)){
     if(!Path.GetFileName(file).StartsWith(stem+"_",StringComparison.OrdinalIgnoreCase))continue;
-    string path=file.Replace('\\','/');var layout=new Layout(File.ReadAllBytes(path));
+    string path=file.Replace('\\','/');Layout layout;
+    try{layout=new Layout(File.ReadAllBytes(path));}catch(Exception ex) when(ex is IOException||ex is InvalidDataException||ex is OverflowException){notes?.Add("LOT retained as source: "+path+": "+ex.Message);continue;}
     if(layout.Supported&&layout.Placements.Length>0)found.Add(path,layout);
     else if(!layout.Supported)notes?.Add("LOT projection unsupported: "+path+"; "+layout.DeclaredCount+" declared records; "+layout.DecodedPrefix.Count+" strict placement prefix records (not projected).");
    }

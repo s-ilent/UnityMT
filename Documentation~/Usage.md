@@ -176,7 +176,7 @@ an absent legacy albedo command from missing TEX files, missing native texture a
 missing library bindings, and a texture available to the material projection. It does not
 modify a material or assign a guessed texture.
 
-The architecture scheduler, its model dependencies, direct stage collision and lighting references, and requested supported vegetation dependencies use the same exact typed recovery path. Original seed ARC identities are checked before reusing payloads; a pre-existing extracted file is not used as evidence of a missing source identity. Recovered bytes must pass the normal no-overwrite extraction check.
+The architecture scheduler, its model dependencies, direct stage collision and lighting references, and requested supported vegetation dependencies use the same exact typed recovery path. Original seed ARC identities are checked before reusing payloads; a pre-existing extracted file is not used as evidence of a missing source identity. Recovered bytes must pass the normal no-overwrite extraction check. Unsupported tree layouts remain source-only. The final stage report distinguishes actual native tree anchors, grass mesh roots and enabled lights from merely collected source files. Indoor layout discovery for the browser uses the current collection rather than scanning stale sibling files; existing explicit layout settings are retained.
 
 Prop and tree resolution uses the authored OMPP primary hash and ARC type. Missing local MOD or exact same-stem MRL identities can be recovered from verified original ARC copies. Ambiguous paths and incomplete directory indices are not substituted.
 
